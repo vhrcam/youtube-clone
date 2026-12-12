@@ -1,18 +1,22 @@
+import { Suspense } from "react";
 import PlayerHost from "@/components/player/PlayerHost";
+import Guide from "@/components/shell/Guide";
 import Masthead from "@/components/shell/Masthead";
+import { Content, ShellProvider } from "@/components/shell/ShellProvider";
 import { Toaster } from "@/components/Toast";
 import WatchDialogs from "@/components/watch/WatchDialogs";
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
   return (
-    <>
+    <ShellProvider>
       <Masthead />
-      <div id="content" className="pt-14">
-        {children}
-      </div>
+      <Suspense>
+        <Guide />
+      </Suspense>
+      <Content>{children}</Content>
       <PlayerHost />
       <WatchDialogs />
       <Toaster />
-    </>
+    </ShellProvider>
   );
 }

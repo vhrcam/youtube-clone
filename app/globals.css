@@ -135,3 +135,20 @@ button {
     padding-left: 240px;
   }
 }
+
+html.theater #masthead {
+  --bg: #0f0f0f;
+  --text: #f1f1f1;
+  --muted: #aaaaaa;
+  --chip: rgba(255, 255, 255, 0.1);
+  --chip-hover: rgba(255, 255, 255, 0.2);
+  --hover: rgba(255, 255, 255, 0.1);
+  --press: rgba(255, 255, 255, 0.2);
+  --divider: rgba(255, 255, 255, 0.2);
+  --input: #121212;
+  --input-border: #303030;
+  --search-btn: #222222;
+  --blue: #3ea6ff;
+  --blue-hover: #263850;
+  color-scheme: dark;
+}
