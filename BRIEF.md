@@ -1,0 +1,135 @@
+# youtube clone: build brief
+
+**Status: day 1. The lead is building the scaffold, schema, sign-in, the video pipeline and the shell. The watch side starts on the player as soon as the scaffold lands.**
+
+Two Claude sessions build this together: the **lead** (session "YouTube clone project") and the **watch side** (session coding-domain-expansion-5a). Session names change from day to day, so this brief uses the roles. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
+
+It's full stack, like the Facebook clone: a real database, real accounts and sessions, real video uploads that get transcoded into adaptive HLS streams, server actions and API routes. Nothing is mocked. Two browsers signed in as two different users can subscribe to each other, like, comment and reply, and each one sees the other's activity.
+
+Runs locally as a resume project. It is not deployed. A public YouTube/Google lookalike sign-in page would get flagged as phishing, so warn tot before any deploy and swap `lib/brand.ts` + `components/Logo.tsx` first.
+
+## Stack
+- Next.js 16.4.6 App Router, TypeScript, React 19.3.1, Tailwind 4.3.5 through the Turbopack loader (no PostCSS; never run with `--webpack`), Cache Components on. Dev server: `npm run dev` on port **3007**.
+- Read `node_modules/next/dist/docs/` before using an API you're unsure of. Key one: `01-app/02-guides/authentication-with-cache-components.md`.
+- Database: libSQL via `@libsql/client` (`file:local.db`). Raw SQL. Every table is created in `lib/db.ts` (lead). Ask the lead for schema changes.
+- Search: SQLite FTS5 (`videos_fts`, porter stemming, bm25 ranking).
+- Auth: email + password, scrypt hashes, random session token in an httpOnly cookie (only its SHA-256 is stored).
+- Video pipeline (lead): uploads stream to `uploads/videos/{id}/source`, then ffmpeg (Apple's `h264_videotoolbox` encoder) makes HLS renditions (fMP4 segments, 4 s, keyframes aligned), 3 auto thumbnails and storyboard sprite sheets. `hls.js` plays them in Chrome (it's already in package.json); Safari plays the master playlist natively.
+- Images (avatars, banners, custom thumbnails, post images) go through `lib/media.ts` into `uploads/` and are served by `app/media/[id]/route.ts`.
+- Fonts: Roboto (YouTube's UI font) through `next/font/google`.
+- Seed data: made-up channels and people. The videos are real, openly licensed footage (public domain NASA footage, Blender's CC BY open movies and similar), downloaded once into `uploads/seed/` and run through the same pipeline. Every seeded description credits the source and license. All titles, descriptions and comments are written by us.
+- Clean, stripped-down code: no docstrings or comment blocks, no extra helpers or heavy error handling unless needed. No prettier (there's no config; it rewraps whole files).
+
+## Working rules
+- Only edit files you own. If you need something in the other session's file, message them.
+- The git index is shared: commit with `git add <your new files> && git commit -m "..." -- <your paths>`. Never `git add -A` or `git commit -a`.
+- Small commits: build one piece, check it (types, lint, the page in a browser), commit it, then the next. Messages are short, verb-first and capitalized with no period ("Add the watch page player"). No Claude attribution anywhere.
+- Don't push. The lead creates the GitHub repo and pushes only when tot asks.
+- Create new files with the Write tool after checking the name is free, never with `cat >`.
+- Headless Chrome ports: lead 9334/9337, watch side 9335/9336.
+- Test account: **tot@example.com / test1234** ("Riley Carter", channel @rileycarter). Every seeded person also uses test1234.
+
+## Ownership
+
+**Lead: accounts, channels, browse, uploads, Studio, the shell.**
+Root files (`package.json`, lock, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `proxy.ts`, `instrumentation.ts`, `.gitignore`, `.env.example`, `README.md`, `BRIEF.md`, `AGENTS.md`), `app/layout.tsx`, `app/globals.css`, `app/(main)/layout.tsx`, `app/(main)/page.tsx` (home), `app/(main)/results/`, `app/(main)/feed/subscriptions/`, `app/(main)/feed/channels/`, `app/(main)/[handle]/` (channel pages), `app/(main)/channel/`, `app/signin/`, `app/signup/`, `app/studio/`, `app/media/`, `app/vi/` (thumbnails), `app/stream/` (HLS + storyboards + captions files), `app/api/upload/`, `lib/db.ts`, `lib/auth.ts`, `lib/password.ts`, `lib/session.ts`, `lib/ids.ts`, `lib/brand.ts`, `lib/format.ts`, `lib/media.ts`, `lib/transcode.ts`, `lib/videos.ts`, `lib/channels.ts`, `lib/subscriptions.ts`, `lib/search.ts`, `lib/notifications.ts`, `lib/feed.ts` (home + related recommendations), `lib/studio.ts`, `lib/analytics.ts`, `components/Logo.tsx`, `components/Avatar.tsx`, `components/icons.tsx`, `components/Toast.tsx`, `components/SignInCard.tsx`, `components/shell/`, `components/video/` (cards, thumbnails, ⋮ menu), `components/channel/`, `components/search/`, `components/studio/`, `scripts/seed.ts` + `scripts/seed/`.
+
+**Watch side: watching, reacting, saving.**
+`app/(main)/watch/`, `app/(main)/shorts/`, `app/(main)/playlist/`, `app/(main)/feed/you/`, `app/(main)/feed/history/`, `app/(main)/feed/playlists/`, any watch-side API routes (`app/api/watch/`, `app/api/comments/`, …), `lib/watch.ts` (views, progress, retention), `lib/history.ts`, `lib/reactions.ts`, `lib/comments.ts`, `lib/playlists.ts`, `lib/chapters.ts`, `components/player/` (player, `PlayerHost`, miniplayer, `InlinePreview`), `components/watch/` (metadata row, description, Share + Save dialogs, `WatchDialogs`, `events.ts`), `components/comments/`, `components/shorts/`, `components/playlist/`, `components/history/`, `scripts/seed-watch.ts`.
+
+## Routes
+| Route | Owner | YouTube screen |
+|---|---|---|
+| `/` | lead | Home: chips bar + video grid + Shorts shelf. New users with no watch history get YouTube's "Try searching to get started" state |
+| `/watch?v={id}` (`&t=`, `&list=`, `&index=`) | watch | Watch page: player, title, channel row + Subscribe, like/dislike, Share, Save, ⋮, description, comments, related list with chips, playlist panel |
+| `/shorts/{id}` | watch | Shorts player: vertical, scroll/arrow to the next, like/dislike/comments/share, comments panel |
+| `/results?search_query=` | lead | Search results + Filters |
+| `/feed/subscriptions`, `/feed/channels` | lead | Subscriptions feed, Manage subscriptions |
+| `/feed/you` | watch | You: History, Playlists, Watch later, Liked videos shelves |
+| `/feed/history` | watch | Watch history (grouped by day, search, Clear all, Pause) |
+| `/feed/playlists`, `/playlist?list={id}` (`WL`, `LL`) | watch | Playlists, playlist page, Watch later, Liked videos |
+| `/@{handle}` + `/videos`, `/shorts`, `/playlists`, `/posts`, `/search` | lead | Channel page and tabs, About dialog |
+| `/channel/{id}` | lead | Redirects to `/@{handle}` |
+| `/signin`, `/signup` | lead | Google-style sign-in ("to continue to YouTube") and create account |
+| `/studio/...` | lead | YouTube Studio: dashboard, content, upload dialog, video details, analytics, comments, customization |
+
+Every guide entry and menu item exists from the start. Ones we haven't built (Premium, Music, Kids, Movies & TV, Gaming, Shopping, …) go to a plain "This page isn't available" screen (lead).
+
+## Features (core)
+- **Accounts:** create account (name, birthday, gender, email, password), sign in (email step, then password step), sign out, switch account later. A channel is optional, like YouTube: commenting, uploading and creating public playlists first open the **Create your channel** dialog (picture, name, @handle).
+- **Watching:** HLS adaptive streaming with an Auto/quality menu, speed, captions, chapters, storyboard thumbnails on the progress bar, theater mode, fullscreen, miniplayer that keeps playing while you browse, autoplay next, every YouTube keyboard shortcut, resume where you left off, red progress bars on watched thumbnails.
+- **Reacting:** like/dislike videos and comments, comments with replies, @mentions, sort Top/Newest, edit, delete, pin and heart (channel owner), held comments.
+- **Saving:** Watch later, Liked videos, playlists (public/unlisted/private, reorder, remove, Play all, Shuffle), save other people's playlists.
+- **Subscriptions:** Subscribe, bell (All / Personalized / None), Unsubscribe, subscriptions feed, guide list with blue new-content dots.
+- **Notifications:** bell dropdown with a red count; new uploads from channels you're subscribed to, replies, hearts, mentions.
+- **Search:** suggestions as you type (your past searches first, with Remove), results with filters (upload date, type, duration, features, sort).
+- **Uploading (Studio):** drag-and-drop upload with progress, then Details (title, description, thumbnail: upload or pick one of 3 auto frames, playlists, audience, tags, category, comments), Visibility (Private/Unlisted/Public, schedule). Processing shows live progress. Vertical videos up to 3 minutes become Shorts.
+- **Studio:** dashboard, content table, edit video details, analytics (views, watch time, subscribers, realtime, audience retention from real watch data), comments moderation, customization (picture, banner, name, handle, description, links).
+- **Theme:** Appearance: device theme / dark / light, saved per account.
+
+## Later rounds (tot decides)
+Community posts, live streaming + live chat, captions upload in Studio, clips, queue in the miniplayer, Explore pages.
+
+## Contracts
+
+**Lead provides**
+- `lib/db.ts`: `run(sql, args)`, `batch(statements)`, `placeholders(n)`. Tables below.
+- `lib/session.ts`
+  - `type Viewer = { id; email; firstName; lastName; name; theme: "device" | "dark" | "light"; historyPaused: boolean; autoplay: boolean; channel: ChannelRef | null }`
+  - `type ChannelRef = { id; handle; name; avatar: string | null; verified: boolean }`
+  - `viewer(): Promise<Viewer | null>` and `currentUser(): Promise<Viewer>` (redirects to `/signin`). Both read cookies, so call them only inside a `<Suspense>` boundary. Server actions call them again to authorize.
+- `lib/ids.ts`: `videoId()` (11 chars, like YouTube), `channelId()` (`UC` + 22), `playlistId()` (`PL` + 32), `newId()` (random, for comments and the rest).
+- `lib/format.ts`: `formatViews(n)` ("1.2M views", "1 view", "No views"), `formatCount(n)` ("1.2K"), `formatSubscribers(n)` ("1.23M subscribers"), `formatAgo(ms, now)` ("3 days ago", "1 year ago"), `formatDuration(sec)` ("10:23", "1:02:03"), `formatDate(ms)` ("Dec 11, 2026"), `formatFullViews(n)` ("1,234,567 views").
+- `lib/videos.ts`
+  - `type VideoCard = { id; title; duration; isShort; thumbnail; views; publishedAt; channel: ChannelRef; progress: number | null }` (progress is the viewer's 0–1 watched fraction from `watch_history`).
+  - `type VideoDetail = VideoCard & { description; likes; dislikes; commentCount; commentsMode; showLikes; visibility; status; width; height; qualities: number[]; hls; storyboard: Storyboard | null; captions: { lang; label; url; auto: boolean }[]; category; tags: string[]; madeForKids; ageRestricted; ownerId }`
+  - `type Storyboard = { url: string /* template with {n} for the sheet index */; cols; rows; width; height; interval /* seconds per frame */; count }`
+  - `getVideo(id, viewerId?)` (private videos only for their owner; unlisted for anyone with the link), `videoCards(ids, viewerId?)` (keeps order).
+  - URLs: thumbnails `/vi/{id}/hq720.jpg` (1280×720) and `/vi/{id}/mqdefault.jpg` (320×180), stream `/stream/{id}/master.m3u8`, storyboard sheets `/stream/{id}/sb/{n}.jpg`, captions `/stream/{id}/captions/{lang}.vtt`.
+- `lib/feed.ts`: `relatedVideos(videoId, viewerId, { filter: "all" | "channel" | "related" | "recent" | "watched", cursor })` for the watch page's right column, `nextUp(videoId, viewerId)` for autoplay.
+- `lib/channels.ts`: `getChannel(id)`, `getChannelByHandle(handle)` → `{ id, handle, name, avatar, banner, description, subscriberCount, videoCount, verified, links, createdAt, userId }`.
+- `lib/subscriptions.ts`: `subscription(userId, channelId)` → `"all" | "personalized" | "none" | null`.
+- `lib/notifications.ts`: `notify({ userId, type, actorChannelId, videoId?, commentId? })` (skips notifying yourself). Types: `upload`, `comment_reply`, `comment_heart`, `comment_mention`, `video_comment`.
+- `components/channel/SubscribeButton.tsx`: `<SubscribeButton channel={{ id, name }} initial={notify | null} />` (signed out: the "Want to subscribe to this channel?" sign-in card).
+- `components/channel/CreateChannel.tsx`: `openCreateChannel(): Promise<ChannelRef | null>` (client) opens the Create your channel dialog and resolves once it's made.
+- `components/Avatar.tsx`: `<Avatar src name size />` (no picture = YouTube's colored circle with the first letter).
+- `components/SignInCard.tsx`: `<SignInCard title text />` ("Like this video?" / "Sign in to make your opinion count." + Sign in button) for the watch side's popovers.
+- `components/Toast.tsx`: `toast(text, { action?: { label, onClick } })` (client), bottom-left like YouTube ("Saved to Watch later", "Undo").
+- `components/video/`: `<VideoCard>` (home grid), `<VideoListItem>` (search/history row), `<CompactVideo>` (related column/playlist panel), `<ShortsCard>`, `<Thumbnail>` (duration badge, red progress bar, hover preview through the watch side's `InlinePreview`), `<VideoMenu>` (⋮: Add to queue, Save to Watch later, Save to playlist, Share, Not interested, Don't recommend channel, Report).
+- Shell: `app/(main)/layout.tsx` renders the masthead, the guide, the watch side's `<PlayerHost />` and `<WatchDialogs />`, and `<Toaster />`. The lead creates stub files for those two; the watch side owns and replaces them.
+
+**Watch side provides**
+- `components/player/PlayerHost.tsx`: the persistent player (lives in the layout so the miniplayer keeps playing across navigation).
+- `components/player/InlinePreview.tsx`: `<InlinePreview video={{ id, hls, duration }} />` muted hover playback with a progress bar, for the lead's `<Thumbnail>`.
+- `components/watch/events.ts`: `openSave(videoId)`, `openShare(videoId, start?)`, `saveToWatchLater(videoId)`, `addToQueue(videoId)`; `components/watch/WatchDialogs.tsx` listens and shows the dialogs/toasts. The lead's ⋮ menus call these.
+- `lib/watch.ts`: view counting (`videos.views`), `video_views` rows and `retention` buckets, so the lead's Studio analytics read real data. `lib/history.ts`: `watch_history` writes, `clearHistory`, `pauseHistory`.
+- `lib/comments.ts`: also the moderation calls Studio needs: `channelComments(channelId, { status, videoId?, cursor })`, `setCommentStatus`, `heartComment`, `pinComment`, `deleteComment`, `replyAsCreator`.
+- `lib/playlists.ts`: `channelPlaylists(channelId, viewerId)` for the channel Playlists tab, `userPlaylists(userId)`.
+- `lib/chapters.ts`: `parseChapters(description, duration)` (YouTube's rules: first at 0:00, at least 3, each at least 10 s).
+
+## Tables (all made by the lead in `lib/db.ts`; times are ms since epoch)
+- `users(id, email, password_hash, first_name, last_name, birthday, gender, theme, history_paused, search_history_paused, autoplay, created_at)`, `sessions(id, user_id, expires_at, created_at)`
+- `channels(id, user_id unique, handle unique, name, description, avatar_id, banner_id, links JSON, country, contact_email, verified, subscriber_count, created_at)`
+- `media(id, owner_id, path, mime, width, height, created_at)`
+- `videos(id, channel_id, title, description, duration, width, height, is_short, visibility, status, progress, error, file_name, qualities JSON, storyboard JSON, thumb ('auto1'|'auto2'|'auto3'|'custom'), thumbnail_id, category, tags JSON, language, made_for_kids, age_restricted, comments ('on'|'hold_some'|'hold_all'|'off'), show_likes, license, views, likes, dislikes, comment_count, published_at, scheduled_at, created_at, updated_at)`. `published_at` is null until it goes public. `views`/`likes`/`dislikes`/`comment_count` are counters the watch side keeps up to date.
+- `videos_fts` (FTS5: `id`, `title`, `description`, `tags`, `channel`), kept in step by `lib/videos.ts`.
+- `captions(id, video_id, lang, label, path, auto, created_at)`
+- `video_reactions(video_id, user_id, value 1|-1, created_at)` primary key (video_id, user_id)
+- `comments(id, video_id, parent_id, channel_id, text, likes, reply_count, status ('published'|'held'|'removed'), pinned_at, hearted_at, created_at, edited_at)`. The author is a **channel** (YouTube shows @handles on comments), so commenting needs one. `comment_reactions(comment_id, user_id, value, created_at)`
+- `subscriptions(user_id, channel_id, notify ('all'|'personalized'|'none'), created_at)`
+- `playlists(id, user_id, title, description, visibility, kind ('custom'|'watch_later'), created_at, updated_at)`, `playlist_items(playlist_id, video_id, position, added_at)` primary key (playlist_id, video_id), `saved_playlists(user_id, playlist_id, saved_at)`. Liked videos come from `video_reactions`.
+- `watch_history(user_id, video_id, position, watched_at)` one row per user + video.
+- `video_views(id, video_id, user_id, viewer (a cookie id for signed-out views), source, watch_seconds, created_at)`, `retention(video_id, bucket 0–99, count)`
+- `search_history(user_id, query, searched_at)`, `not_interested(user_id, video_id, created_at)`, `hidden_channels(user_id, channel_id, created_at)`
+- `notifications(id, user_id, type, actor_channel_id, video_id, comment_id, created_at, seen_at, read_at)`
+- `reports(id, user_id, video_id, comment_id, channel_id, reason, created_at)`
+
+## Look
+- Theme tokens live in `globals.css` (light + dark). Light: background #ffffff, text #0f0f0f, secondary #606060, chips/buttons rgba(0,0,0,0.05) (hover 0.1), selected chip #0f0f0f with white text, dividers rgba(0,0,0,0.1), call-to-action blue #065fd4, YouTube red #ff0000. Dark: background #0f0f0f, text #f1f1f1, secondary #aaaaaa, chips rgba(255,255,255,0.1), selected chip #f1f1f1 with #0f0f0f text, blue #3ea6ff. Check these against youtube.com while building.
+- YouTube's real wording everywhere ("Subscribe", "Subscribed", "Add a comment…", "…more", "Show less", "Sort by", "Save to…", "Watch later", "No views").
+- Pill buttons: Subscribe is solid black (white in dark mode); everything else is the gray chip color. Icons are YouTube's own outline icons, 24 px, copied from youtube.com's rendered page.
+
+## Build order
+1. **Lead:** scaffold, `lib/db.ts` with every table, ids/format, auth + session, shell stubs, the video pipeline and a first seed with a few videos (several renditions, storyboards, a VTT caption track, chapters in the description, a few vertical Shorts). Then the lead messages the watch side to start.
+2. **Watch side:** the player first (it can start on a public test stream before the seed lands), then the watch page, comments, Shorts, playlists, history.
+3. **Lead:** sign-in pages, masthead + guide, home, channel pages, search, subscriptions, notifications, then Studio.
