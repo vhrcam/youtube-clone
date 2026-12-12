@@ -1,0 +1,37 @@
+# YouTube clone
+
+A full-stack YouTube clone built with Next.js. It has real accounts, real video uploads that get transcoded into adaptive HLS streams, and the look and feel of YouTube's desktop site.
+
+## What works so far
+
+- Google-style sign-in (email, then password) and account creation
+- Masthead with search, the Create menu and an account menu with device, dark and light themes
+- Guide sidebar that collapses to the mini guide like YouTube's, with the drawer on narrower screens
+- Home feed with topic chips, a Shorts shelf, red resume bars on watched videos, and Not interested / Don't recommend channel
+- Video pipeline: one ffmpeg pass makes up to six HLS renditions (1080p down to 144p) with fMP4 segments, storyboard sprite sheets for scrubbing previews and three auto thumbnails
+- The custom player and the watch page are in progress
+
+## Stack
+
+Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, libSQL (SQLite) with FTS5 search, ffmpeg and hls.js.
+
+## Run it
+
+Needs Node 24 and ffmpeg (`brew install ffmpeg`).
+
+```bash
+npm install
+npm run seed   # creates the accounts, downloads the sample videos and transcodes them
+npm run dev    # http://localhost:3007
+```
+
+Sign in with `tot@example.com` / `test1234`.
+
+## Sample videos
+
+The seed uses openly licensed footage, credited in each video's description:
+
+- NASA Image and Video Library (public domain)
+- Sintel and Big Buck Bunny, © Blender Foundation, CC BY 3.0
+
+This is a learning project. It isn't affiliated with YouTube or Google.
