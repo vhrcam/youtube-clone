@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { Roboto } from "next/font/google";
+import { BRAND } from "@/lib/brand";
+import "./globals.css";
+
+const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-roboto" });
+
+export const metadata: Metadata = {
+  title: { default: BRAND, template: `%s - ${BRAND}` },
+  description: "Enjoy the videos and music you love, upload original content, and share it all with friends, family, and the world on YouTube.",
+};
+
+const THEME = `(function(){try{var m=document.cookie.match(/(?:^|; )theme=([^;]*)/);var t=m?m[1]:"device";if(t==="dark"||(t==="device"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}})()`;
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={roboto.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME }} />
+      </head>
+      <body className="min-h-screen font-sans">{children}</body>
+    </html>
+  );
+}

@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #ffffff;
+  --text: #0f0f0f;
+  --muted: #606060;
+  --chip: rgba(0, 0, 0, 0.05);
+  --chip-hover: rgba(0, 0, 0, 0.1);
+  --chip-active: #0f0f0f;
+  --chip-active-text: #ffffff;
+  --divider: rgba(0, 0, 0, 0.1);
+  --hover: rgba(0, 0, 0, 0.05);
+  --press: rgba(0, 0, 0, 0.1);
+  --menu: #ffffff;
+  --input: #ffffff;
+  --input-border: #c6c6c6;
+  --search-btn: #f8f8f8;
+  --blue: #065fd4;
+  --blue-hover: #def1ff;
+  --red: #ff0000;
+  --badge: #cc0000;
+  --cta: #0f0f0f;
+  --cta-text: #ffffff;
+  --cta-blue: #3ea6ff;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow: rgba(0, 0, 0, 0.1);
+  --skeleton: rgba(0, 0, 0, 0.05);
+  --tooltip: rgba(97, 97, 97, 0.92);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0f0f0f;
+  --text: #f1f1f1;
+  --muted: #aaaaaa;
+  --chip: rgba(255, 255, 255, 0.1);
+  --chip-hover: rgba(255, 255, 255, 0.2);
+  --chip-active: #f1f1f1;
+  --chip-active-text: #0f0f0f;
+  --divider: rgba(255, 255, 255, 0.2);
+  --hover: rgba(255, 255, 255, 0.1);
+  --press: rgba(255, 255, 255, 0.2);
+  --menu: #282828;
+  --input: #121212;
+  --input-border: #303030;
+  --search-btn: #222222;
+  --blue: #3ea6ff;
+  --blue-hover: #263850;
+  --red: #ff0000;
+  --badge: #cc0000;
+  --cta: #f1f1f1;
+  --cta-text: #0f0f0f;
+  --cta-blue: #065fd4;
+  --scrim: rgba(0, 0, 0, 0.8);
+  --shadow: rgba(0, 0, 0, 0.5);
+  --skeleton: rgba(255, 255, 255, 0.1);
+  --tooltip: rgba(97, 97, 97, 0.92);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-chip: var(--chip);
+  --color-chip-hover: var(--chip-hover);
+  --color-chip-active: var(--chip-active);
+  --color-chip-active-text: var(--chip-active-text);
+  --color-divider: var(--divider);
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  --color-menu: var(--menu);
+  --color-input: var(--input);
+  --color-input-border: var(--input-border);
+  --color-search-btn: var(--search-btn);
+  --color-blue: var(--blue);
+  --color-blue-hover: var(--blue-hover);
+  --color-red: var(--red);
+  --color-badge: var(--badge);
+  --color-cta: var(--cta);
+  --color-cta-text: var(--cta-text);
+  --color-cta-blue: var(--cta-blue);
+  --color-scrim: var(--scrim);
+  --color-skeleton: var(--skeleton);
+  --color-tooltip: var(--tooltip);
+  --font-sans: var(--font-roboto), Arial, sans-serif;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+button {
+  cursor: pointer;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
