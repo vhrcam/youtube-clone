@@ -2,7 +2,7 @@ import "server-only";
 import { run } from "./db";
 import { videoId } from "./ids";
 import { mediaUrl } from "./media";
-import { viewer, type ChannelRef } from "./session";
+import type { ChannelRef } from "./session";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
 
@@ -151,14 +151,4 @@ export async function indexVideo(id: string) {
   if (!r) return;
   const tags = (JSON.parse(r.tags as string) as string[]).join(" ");
   await run("insert into videos_fts (id, title, description, tags, channel) values (?, ?, ?, ?, ?)", [id, r.title, r.description, tags, r.name]);
-}
-
-export async function streamAccess(id: string) {
-  const { rows } = await run("select v.visibility, v.thumb, c.user_id from videos v join channels c on c.id = v.channel_id where v.id = ?", [id]);
-  const r = rows[0];
-  if (!r) return null;
-  const thumb = r.thumb as string;
-  if (r.visibility !== "private") return { thumb, private: false };
-  const me = await viewer();
-  return me?.id === r.user_id ? { thumb, private: true } : null;
 }

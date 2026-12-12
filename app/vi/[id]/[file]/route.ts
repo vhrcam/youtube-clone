@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { videoDir } from "@/lib/transcode";
-import { streamAccess } from "@/lib/videos";
+import { streamAccess } from "@/lib/stream";
 
 const SMALL = new Set(["mqdefault.jpg", "default.jpg"]);
 const LARGE = new Set(["hq720.jpg", "maxresdefault.jpg", "sddefault.jpg", "hqdefault.jpg"]);

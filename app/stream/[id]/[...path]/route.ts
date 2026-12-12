@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { videoDir } from "@/lib/transcode";
-import { streamAccess } from "@/lib/videos";
+import { streamAccess } from "@/lib/stream";
 
 const TYPES: Record<string, string> = {
   ".m3u8": "application/vnd.apple.mpegurl",
