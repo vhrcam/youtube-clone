@@ -1,0 +1,164 @@
+import "server-only";
+import { run } from "./db";
+import { videoId } from "./ids";
+import { mediaUrl } from "./media";
+import { viewer, type ChannelRef } from "./session";
+
+export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
+
+export type VideoCard = {
+  id: string;
+  title: string;
+  duration: number;
+  isShort: boolean;
+  thumbnail: string;
+  views: number;
+  publishedAt: number;
+  channel: ChannelRef;
+  progress: number | null;
+};
+
+export type VideoDetail = VideoCard & {
+  description: string;
+  likes: number;
+  dislikes: number;
+  commentCount: number;
+  commentsMode: "on" | "hold_some" | "hold_all" | "off";
+  showLikes: boolean;
+  visibility: "public" | "unlisted" | "private";
+  status: "uploading" | "processing" | "ready" | "failed";
+  width: number;
+  height: number;
+  qualities: number[];
+  hls: string;
+  storyboard: Storyboard | null;
+  captions: { lang: string; label: string; url: string; auto: boolean }[];
+  category: string;
+  tags: string[];
+  madeForKids: boolean;
+  ageRestricted: boolean;
+  ownerId: string;
+};
+
+type Row = Record<string, unknown>;
+
+export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at,
+  c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified`;
+
+export const progressColumn = (viewerId: string | null | undefined) =>
+  viewerId && /^[0-9a-f-]{36}$/.test(viewerId)
+    ? `(select h.position from watch_history h where h.user_id = '${viewerId}' and h.video_id = v.id)`
+    : "null";
+
+export const PUBLIC = "v.visibility = 'public' and v.status = 'ready' and v.published_at <= strftime('%s', 'now') * 1000";
+
+export const thumbnailUrl = (id: string, version: unknown, size: "hq720" | "mqdefault" = "hq720") => `/vi/${id}/${size}.jpg?v=${version}`;
+
+export function toCard(r: Row): VideoCard {
+  const duration = Number(r.duration);
+  const position = r.position == null ? null : Number(r.position);
+  return {
+    id: r.id as string,
+    title: r.title as string,
+    duration,
+    isShort: Boolean(r.is_short),
+    thumbnail: thumbnailUrl(r.id as string, r.updated_at),
+    views: Number(r.views),
+    publishedAt: Number(r.published_at ?? r.created_at),
+    channel: {
+      id: r.channel_id as string,
+      handle: r.handle as string,
+      name: r.channel_name as string,
+      avatar: mediaUrl(r.avatar_id as string | null),
+      verified: Boolean(r.verified),
+    },
+    progress: position == null || !duration ? null : Math.min(1, position / duration),
+  };
+}
+
+export async function videoCards(ids: string[], viewerId?: string | null) {
+  if (!ids.length) return [];
+  const { rows } = await run(
+    `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position
+     from videos v join channels c on c.id = v.channel_id
+     where v.id in (${ids.map(() => "?").join(", ")}) and v.status = 'ready'`,
+    ids,
+  );
+  const byId = new Map(rows.map((r) => [r.id as string, toCard(r)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+export async function getVideo(id: string, viewerId?: string | null): Promise<VideoDetail | null> {
+  const { rows } = await run(
+    `select v.*, ${progressColumn(viewerId)} position,
+       c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id
+     from videos v join channels c on c.id = v.channel_id where v.id = ?`,
+    [id],
+  );
+  const r = rows[0];
+  if (!r) return null;
+  if (r.visibility === "private" && r.owner_id !== viewerId) return null;
+  const captions = await run("select lang, label, auto from captions where video_id = ? order by auto, label", [id]);
+  const sb = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
+  return {
+    ...toCard(r),
+    description: r.description as string,
+    likes: Number(r.likes),
+    dislikes: Number(r.dislikes),
+    commentCount: Number(r.comment_count),
+    commentsMode: r.comments as VideoDetail["commentsMode"],
+    showLikes: Boolean(r.show_likes),
+    visibility: r.visibility as VideoDetail["visibility"],
+    status: r.status as VideoDetail["status"],
+    width: Number(r.width),
+    height: Number(r.height),
+    qualities: JSON.parse(r.qualities as string) as number[],
+    hls: `/stream/${id}/master.m3u8`,
+    storyboard: sb && { ...sb, url: `/stream/${id}/sb/{n}.jpg` },
+    captions: captions.rows.map((c) => ({
+      lang: c.lang as string,
+      label: c.label as string,
+      url: `/stream/${id}/captions/${c.lang}.vtt`,
+      auto: Boolean(c.auto),
+    })),
+    category: r.category as string,
+    tags: JSON.parse(r.tags as string) as string[],
+    madeForKids: Boolean(r.made_for_kids),
+    ageRestricted: Boolean(r.age_restricted),
+    ownerId: r.owner_id as string,
+  };
+}
+
+export async function createVideo(channelId: string, fileName: string) {
+  const id = videoId();
+  const now = Date.now();
+  const title = fileName.replace(/\.[^.]+$/, "").slice(0, 100) || "Untitled";
+  await run(
+    "insert into videos (id, channel_id, title, file_name, status, created_at, updated_at) values (?, ?, ?, ?, 'uploading', ?, ?)",
+    [id, channelId, title, fileName, now, now],
+  );
+  await indexVideo(id);
+  return id;
+}
+
+export async function indexVideo(id: string) {
+  await run("delete from videos_fts where id = ?", [id]);
+  const { rows } = await run(
+    "select v.title, v.description, v.tags, c.name from videos v join channels c on c.id = v.channel_id where v.id = ?",
+    [id],
+  );
+  const r = rows[0];
+  if (!r) return;
+  const tags = (JSON.parse(r.tags as string) as string[]).join(" ");
+  await run("insert into videos_fts (id, title, description, tags, channel) values (?, ?, ?, ?, ?)", [id, r.title, r.description, tags, r.name]);
+}
+
+export async function streamAccess(id: string) {
+  const { rows } = await run("select v.visibility, v.thumb, c.user_id from videos v join channels c on c.id = v.channel_id where v.id = ?", [id]);
+  const r = rows[0];
+  if (!r) return null;
+  const thumb = r.thumb as string;
+  if (r.visibility !== "private") return { thumb, private: false };
+  const me = await viewer();
+  return me?.id === r.user_id ? { thumb, private: true } : null;
+}
