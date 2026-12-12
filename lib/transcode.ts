@@ -1,0 +1,194 @@
+import { execFile, spawn } from "node:child_process";
+import { mkdir, readdir, rm } from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
+import { run } from "./db";
+import { UPLOADS } from "./media";
+
+const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
+const FFPROBE = process.env.FFPROBE_PATH ?? "ffprobe";
+const exec = promisify(execFile);
+
+export const VIDEOS = path.join(UPLOADS, "videos");
+export const videoDir = (id: string) => path.join(VIDEOS, id);
+
+const LADDER = [
+  { p: 1080, kbps: 4500 },
+  { p: 720, kbps: 2500 },
+  { p: 480, kbps: 1100 },
+  { p: 360, kbps: 650 },
+  { p: 240, kbps: 350 },
+  { p: 144, kbps: 160 },
+];
+
+export type Probe = { width: number; height: number; duration: number; audio: boolean };
+
+export async function probe(file: string): Promise<Probe> {
+  const { stdout } = await exec(FFPROBE, [
+    "-v", "error",
+    "-show_entries", "stream=codec_type,width,height:stream_side_data=rotation:format=duration",
+    "-of", "json", file,
+  ]);
+  const info = JSON.parse(stdout) as {
+    streams?: { codec_type?: string; width?: number; height?: number; side_data_list?: { rotation?: number }[] }[];
+    format?: { duration?: string };
+  };
+  const video = info.streams?.find((s) => s.codec_type === "video");
+  if (!video) throw new Error("No video stream");
+  const turned = Math.abs(Number(video.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0)) === 90;
+  const [w, h] = [Number(video.width) || 1, Number(video.height) || 1];
+  return {
+    width: turned ? h : w,
+    height: turned ? w : h,
+    duration: Number(info.format?.duration ?? 0),
+    audio: Boolean(info.streams?.some((s) => s.codec_type === "audio")),
+  };
+}
+
+export const isShort = (p: Probe) => p.duration <= 180 && p.height >= p.width;
+
+function storyboardPlan(p: Probe) {
+  const interval = p.duration <= 120 ? 1 : p.duration <= 600 ? 2 : p.duration <= 1800 ? 5 : 10;
+  const landscape = p.width >= p.height;
+  const width = landscape ? 160 : even((90 * p.width) / p.height);
+  const height = landscape ? even((160 * p.height) / p.width) : 160;
+  return { cols: 10, rows: 10, width, height, interval, count: Math.max(1, Math.ceil(p.duration / interval)) };
+}
+
+const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+
+function encodeArgs(source: string, dir: string, p: Probe) {
+  const short = Math.min(p.width, p.height);
+  const rungs = LADDER.filter((r) => r.p <= short);
+  if (!rungs.length) rungs.push(LADDER[LADDER.length - 1]);
+  const landscape = p.width >= p.height;
+  const sb = storyboardPlan(p);
+  const outs = rungs.map((_, i) => `[v${i}]`).join("");
+  const scales = rungs.map((r, i) => {
+    const long = even((r.p * Math.max(p.width, p.height)) / short);
+    const [w, h] = landscape ? [long, r.p] : [r.p, long];
+    return `[v${i}]scale=${w}:${h}:flags=bicubic,setsar=1,format=yuv420p[o${i}]`;
+  });
+  const filter = [
+    `[0:v]split=${rungs.length + 1}${outs}[sbin]`,
+    ...scales,
+    `[sbin]fps=1/${sb.interval},scale=${sb.width}:${sb.height},tile=${sb.cols}x${sb.rows}[sb]`,
+  ].join(";");
+  const args = ["-v", "error", "-y", "-nostats", "-progress", "pipe:1", "-i", source, "-filter_complex", filter];
+  rungs.forEach((r, i) => {
+    args.push("-map", `[o${i}]`);
+    if (p.audio) args.push("-map", "0:a:0");
+    const hw = i === 0 && r.p >= 720;
+    args.push(
+      `-c:v:${i}`, hw ? "h264_videotoolbox" : "libx264",
+      `-b:v:${i}`, `${r.kbps}k`,
+      `-maxrate:v:${i}`, `${Math.round(r.kbps * 1.5)}k`,
+      `-bufsize:v:${i}`, `${r.kbps * 2}k`,
+    );
+  });
+  args.push(
+    "-preset", "veryfast", "-profile:v", "high", "-sc_threshold", "0",
+    "-force_key_frames", "expr:gte(t,n_forced*2)",
+  );
+  if (p.audio) args.push("-c:a", "aac", "-b:a", "128k", "-ac", "2");
+  const streams = rungs.map((r, i) => (p.audio ? `v:${i},a:${i},name:${r.p}p` : `v:${i},name:${r.p}p`)).join(" ");
+  args.push(
+    "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod",
+    "-hls_segment_type", "fmp4", "-hls_flags", "independent_segments",
+    "-hls_fmp4_init_filename", "init.mp4",
+    "-hls_segment_filename", path.join(dir, "hls", "%v", "%03d.m4s"),
+    "-master_pl_name", "master.m3u8",
+    "-var_stream_map", streams,
+    path.join(dir, "hls", "%v", "index.m3u8"),
+    "-map", "[sb]", "-c:v", "mjpeg", "-q:v", "5", "-start_number", "0", "-f", "image2",
+    path.join(dir, "sb", "%d.jpg"),
+  );
+  return { args, qualities: rungs.map((r) => r.p), storyboard: sb };
+}
+
+function ffmpeg(args: string[], duration: number, onProgress: (fraction: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const child = spawn(FFMPEG, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let errors = "";
+    let buffer = "";
+    child.stdout.on("data", (chunk: Buffer) => {
+      buffer += chunk.toString();
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const m = /^out_time_us=(\d+)/.exec(line);
+        if (m && duration > 0) onProgress(Math.min(1, Number(m[1]) / 1e6 / duration));
+      }
+    });
+    child.stderr.on("data", (chunk: Buffer) => (errors = (errors + chunk.toString()).slice(-4000)));
+    child.on("error", reject);
+    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(errors.trim() || `ffmpeg exited with ${code}`))));
+  });
+}
+
+async function frame(source: string, at: number) {
+  const { stdout } = await exec(
+    FFMPEG,
+    ["-v", "error", "-ss", at.toFixed(2), "-i", source, "-frames:v", "1", "-f", "image2", "-c:v", "mjpeg", "-q:v", "2", "pipe:1"],
+    { encoding: "buffer", maxBuffer: 50 * 1024 * 1024 },
+  );
+  return stdout;
+}
+
+export async function writeThumbnail(input: Buffer, dir: string, name: string, vertical: boolean) {
+  const sharp = (await import("sharp")).default;
+  await mkdir(path.join(dir, "thumbs"), { recursive: true });
+  const [w, h] = vertical ? [720, 1280] : [1280, 720];
+  const base = sharp(input).rotate();
+  await base.clone().resize(w, h, { fit: "cover" }).jpeg({ quality: 82, mozjpeg: true }).toFile(path.join(dir, "thumbs", `${name}.jpg`));
+  await base.clone().resize(w / 4, h / 4, { fit: "cover" }).jpeg({ quality: 80, mozjpeg: true }).toFile(path.join(dir, "thumbs", `${name}_mq.jpg`));
+}
+
+export async function processVideo(id: string, source = path.join(videoDir(id), "source"), onProgress?: (percent: number) => void) {
+  const dir = videoDir(id);
+  await run("update videos set status = 'processing', progress = 0, error = null, updated_at = ? where id = ?", [Date.now(), id]);
+  try {
+    const info = await probe(source);
+    const short = isShort(info);
+    await rm(path.join(dir, "hls"), { recursive: true, force: true });
+    await rm(path.join(dir, "sb"), { recursive: true, force: true });
+    await mkdir(path.join(dir, "sb"), { recursive: true });
+    const { args, qualities, storyboard } = encodeArgs(source, dir, info);
+    for (const q of qualities) await mkdir(path.join(dir, "hls", `${q}p`), { recursive: true });
+    for (let i = 0; i < 3; i++) {
+      const at = info.duration * [0.25, 0.5, 0.75][i];
+      await writeThumbnail(await frame(source, at), dir, `auto${i + 1}`, info.height > info.width);
+    }
+    let last = 0;
+    await ffmpeg(args, info.duration, (f) => {
+      const percent = Math.floor(f * 100);
+      if (percent === last) return;
+      last = percent;
+      onProgress?.(percent);
+      run("update videos set progress = ? where id = ?", [percent, id]).catch(() => {});
+    });
+    const sheets = (await readdir(path.join(dir, "sb"))).filter((f) => f.endsWith(".jpg")).length;
+    await run(
+      `update videos set status = 'ready', progress = 100, duration = ?, width = ?, height = ?, is_short = ?,
+         qualities = ?, storyboard = ?, updated_at = ? where id = ?`,
+      [info.duration, info.width, info.height, short ? 1 : 0, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), Date.now(), id],
+    );
+  } catch (e) {
+    await run("update videos set status = 'failed', error = ?, updated_at = ? where id = ?", [String((e as Error).message).slice(0, 500), Date.now(), id]);
+    throw e;
+  }
+}
+
+type Queue = { chain: Promise<unknown>; pending: Set<string> };
+const g = globalThis as typeof globalThis & { __ytQueue?: Queue };
+const queue = (g.__ytQueue ??= { chain: Promise.resolve(), pending: new Set() });
+
+export function enqueue(id: string, after?: (id: string) => Promise<unknown>) {
+  if (queue.pending.has(id)) return;
+  queue.pending.add(id);
+  queue.chain = queue.chain
+    .then(() => processVideo(id))
+    .then(() => after?.(id))
+    .catch((e) => console.error(`processing ${id} failed:`, (e as Error).message))
+    .finally(() => queue.pending.delete(id));
+}
