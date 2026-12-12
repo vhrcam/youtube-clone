@@ -1,0 +1,18 @@
+"use server";
+
+import { setVideoReaction, type Reaction } from "../reactions";
+import { viewer } from "../session";
+import { getVideo } from "../videos";
+
+async function me() {
+  const user = await viewer();
+  if (!user) throw new Error("Sign in first");
+  return user.id;
+}
+
+export async function reactToVideo(videoId: string, value: Reaction) {
+  const userId = await me();
+  if (value !== 1 && value !== -1 && value !== 0) return;
+  if (!(await getVideo(videoId, userId))) return;
+  await setVideoReaction(userId, videoId, value);
+}
