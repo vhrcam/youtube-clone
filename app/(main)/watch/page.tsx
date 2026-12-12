@@ -1,0 +1,166 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import Link from "next/link";
+import { Suspense } from "react";
+import Avatar from "@/components/Avatar";
+import SubscribeButton from "@/components/channel/SubscribeButton";
+import PlayerSlot from "@/components/player/PlayerSlot";
+import Actions from "@/components/watch/Actions";
+import Description from "@/components/watch/Description";
+import { VerifiedIcon } from "@/components/watch/icons";
+import LikeButtons from "@/components/watch/LikeButtons";
+import WatchLayout from "@/components/watch/WatchLayout";
+import { getChannel } from "@/lib/channels";
+import { parseChapters } from "@/lib/chapters";
+import { formatSubscribers } from "@/lib/format";
+import { videoReaction } from "@/lib/reactions";
+import { viewer } from "@/lib/session";
+import { subscription } from "@/lib/subscriptions";
+import { requestTime } from "@/lib/time";
+import { getVideo } from "@/lib/videos";
+import { parseStart } from "@/lib/watch";
+
+export async function generateMetadata({ searchParams }: PageProps<"/watch">): Promise<Metadata> {
+  const { v } = await searchParams;
+  const video = typeof v === "string" ? await getVideo(v, (await viewer())?.id) : null;
+  return { title: video?.status === "ready" ? video.title : "YouTube" };
+}
+
+function Skeleton() {
+  return (
+    <WatchLayout
+      wide={false}
+      player={<div className="w-slot" />}
+      info={
+        <div className="mt-3 space-y-3">
+          <div className="h-7 w-3/4 rounded bg-skeleton" />
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-full bg-skeleton" />
+            <div className="h-5 w-40 rounded bg-skeleton" />
+          </div>
+        </div>
+      }
+      side={
+        <div className="space-y-2">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="flex gap-2">
+              <div className="aspect-video w-[62.6%] shrink-0 rounded-lg bg-skeleton" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 rounded bg-skeleton" />
+                <div className="h-4 w-2/3 rounded bg-skeleton" />
+              </div>
+            </div>
+          ))}
+        </div>
+      }
+      comments={null}
+    />
+  );
+}
+
+function Unavailable({ wide, reason }: { wide: boolean; reason: string }) {
+  return (
+    <WatchLayout
+      wide={wide}
+      player={
+        <div className="w-slot flex flex-col items-center justify-center gap-2 text-center text-white">
+          <svg viewBox="0 0 24 24" className="size-16 fill-white/70" aria-hidden>
+            <path d="M12 2a10 10 0 110 20 10 10 0 010-20Zm0 2a8 8 0 100 16 8 8 0 000-16Zm0 11a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5ZM12 6a1 1 0 011 1v6a1 1 0 01-2 0V7a1 1 0 011-1Z" />
+          </svg>
+          <div className="text-xl leading-7 font-medium">Video unavailable</div>
+          <div className="text-sm leading-5 text-white/70">{reason}</div>
+        </div>
+      }
+      info={null}
+      side={null}
+      comments={null}
+    />
+  );
+}
+
+async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["searchParams"] }) {
+  const [params, me, jar] = await Promise.all([searchParams, viewer(), cookies()]);
+  const wide = jar.get("wide")?.value === "1";
+  const id = typeof params.v === "string" ? params.v : "";
+  const video = id ? await getVideo(id, me?.id) : null;
+  if (!video) return <Unavailable wide={wide} reason="This video isn't available anymore" />;
+  if (video.status !== "ready") return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
+
+  const now = await requestTime();
+  const [info, reaction, notify] = await Promise.all([getChannel(video.channel.id), videoReaction(me?.id, video.id), subscription(me?.id, video.channel.id)]);
+  const subscribers = info?.subscriberCount ?? 0;
+  const chapters = parseChapters(video.description, video.duration);
+  const position = video.progress != null ? video.progress * video.duration : 0;
+  const start = parseStart(params.t) || (position > 5 && position < video.duration - 20 ? position : 0);
+  const channel = video.channel;
+
+  return (
+    <WatchLayout
+      wide={wide}
+      player={
+        <PlayerSlot
+          className="w-slot"
+          video={{
+            id: video.id,
+            title: video.title,
+            hls: video.hls,
+            duration: video.duration,
+            poster: video.thumbnail,
+            channel: { name: channel.name, handle: channel.handle },
+            storyboard: video.storyboard,
+            captions: video.captions,
+            chapters,
+            start,
+          }}
+        />
+      }
+      info={
+        <div className="@container">
+          <h1 className="mt-3 text-xl leading-7 font-bold break-words">{video.title}</h1>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div className="flex min-w-0 items-center">
+              <Link href={`/@${channel.handle}`} className="shrink-0">
+                <Avatar src={channel.avatar} name={channel.name} size={40} />
+              </Link>
+              <div className="mr-6 ml-3 min-w-0">
+                <Link href={`/@${channel.handle}`} className="flex items-center gap-1 text-base leading-[22px] font-medium">
+                  <span className="truncate">{channel.name}</span>
+                  {channel.verified && <VerifiedIcon className="size-3.5 shrink-0 text-muted" />}
+                </Link>
+                <div className="truncate text-xs leading-[18px] text-muted">{formatSubscribers(subscribers)}</div>
+              </div>
+              {me?.channel?.id !== channel.id && (
+                <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} />
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <LikeButtons videoId={video.id} likes={video.likes} showLikes={video.showLikes} initial={reaction} signedIn={Boolean(me)} />
+              <Actions videoId={video.id} saved={false} transcript={video.captions.length > 0} />
+            </div>
+          </div>
+          <Description
+            views={video.views}
+            publishedAt={video.publishedAt}
+            now={now}
+            text={video.description}
+            tags={video.tags}
+            chapters={chapters}
+            storyboard={video.storyboard}
+            transcript={video.captions.length > 0}
+            channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers }}
+          />
+        </div>
+      }
+      side={null}
+      comments={null}
+    />
+  );
+}
+
+export default function WatchPage({ searchParams }: PageProps<"/watch">) {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Watch searchParams={searchParams} />
+    </Suspense>
+  );
+}

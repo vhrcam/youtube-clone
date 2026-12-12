@@ -1,0 +1,184 @@
+"use client";
+
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
+import Avatar from "@/components/Avatar";
+import { sprite } from "@/components/player/ProgressBar";
+import { seekTo, type Storyboard } from "@/components/player/store";
+import type { Chapter } from "@/lib/chapters";
+import { formatAgoShort, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
+
+type Props = {
+  views: number;
+  publishedAt: number;
+  now: number;
+  text: string;
+  tags: string[];
+  chapters: Chapter[];
+  storyboard: Storyboard | null;
+  transcript: boolean;
+  channel: { handle: string; name: string; avatar: string | null; subscribers: number };
+};
+
+const TOKEN = /(https?:\/\/[^\s]+)|(?<![\w:/])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\w:])|(?<![\w/])(#[\p{L}\p{N}_]+)|(?<![\w/])(@[\w.-]+)/gu;
+
+function seconds(stamp: string) {
+  return stamp.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+}
+
+function jump(time: number) {
+  seekTo(time);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+export function Linkified({ text }: { text: string }) {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(TOKEN)) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    const [whole, url, stamp, tag, mention] = m;
+    const key = m.index;
+    if (url)
+      parts.push(
+        <a key={key} href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-blue" onClick={(e) => e.stopPropagation()}>
+          {url}
+        </a>,
+      );
+    else if (stamp)
+      parts.push(
+        <a
+          key={key}
+          href={`?t=${seconds(stamp)}`}
+          className="text-blue"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            jump(seconds(stamp));
+          }}
+        >
+          {stamp}
+        </a>,
+      );
+    else if (tag)
+      parts.push(
+        <Link key={key} href={`/hashtag/${encodeURIComponent(tag.slice(1).toLowerCase())}`} className="text-blue" onClick={(e) => e.stopPropagation()}>
+          {tag}
+        </Link>,
+      );
+    else
+      parts.push(
+        <Link key={key} href={`/${mention}`} className="text-blue" onClick={(e) => e.stopPropagation()}>
+          {mention}
+        </Link>,
+      );
+    last = m.index + whole.length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
+export default function Description(p: Props) {
+  const [open, setOpen] = useState(false);
+  const hashtags = p.tags.slice(0, 3).map((t) => `#${t.replace(/\s+/g, "")}`);
+
+  return (
+    <div
+      className={`mt-3 rounded-xl bg-chip p-3 text-sm leading-5 ${open ? "" : "cursor-pointer hover:bg-chip-hover"}`}
+      onClick={() => !open && setOpen(true)}
+    >
+      <div className="font-medium">
+        {open ? (
+          <>
+            <span className="mr-2">{formatFullViews(p.views)}</span>
+            <span className="mr-2">{formatDate(p.publishedAt)}</span>
+          </>
+        ) : (
+          <>
+            <span className="mr-2">{formatViews(p.views)}</span>
+            <span className="mr-2">{formatAgoShort(p.publishedAt, p.now)}</span>
+          </>
+        )}
+        {hashtags.map((h) => (
+          <Link key={h} href={`/hashtag/${encodeURIComponent(h.slice(1).toLowerCase())}`} className="mr-1 text-blue" onClick={(e) => e.stopPropagation()}>
+            {h}
+          </Link>
+        ))}
+      </div>
+
+      {open ? (
+        <>
+          <div className="break-words whitespace-pre-wrap">
+            <Linkified text={p.text} />
+          </div>
+
+          {p.chapters.length > 0 && (
+            <section className="mt-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base leading-[22px] font-bold">Chapters</h2>
+                <button className="h-9 rounded-full px-4 font-medium hover:bg-chip-hover" onClick={() => window.dispatchEvent(new CustomEvent("yt:chapters"))}>
+                  View all
+                </button>
+              </div>
+              <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+                {p.chapters.map((c) => (
+                  <button key={c.start} className="flex w-[168px] shrink-0 flex-col rounded-lg text-left hover:bg-chip-hover" onClick={() => jump(c.start)}>
+                    <div
+                      className="aspect-video w-full rounded-lg bg-black bg-no-repeat"
+                      style={p.storyboard ? sprite(p.storyboard, c.start + 1, 168).style : undefined}
+                    />
+                    <div className="px-1 pt-2 pb-1">
+                      <div className="line-clamp-2 font-medium">{c.title}</div>
+                      <div className="mt-1 text-xs leading-[18px] text-blue">{formatDuration(c.start)}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {p.transcript && (
+            <section className="mt-6">
+              <h2 className="text-base leading-[22px] font-bold">Transcript</h2>
+              <p className="mt-1 text-muted">Follow along using the transcript.</p>
+              <button
+                className="mt-3 h-9 rounded-full border border-divider px-4 font-medium text-blue hover:bg-blue-hover hover:border-transparent"
+                onClick={() => window.dispatchEvent(new CustomEvent("yt:transcript"))}
+              >
+                Show transcript
+              </button>
+            </section>
+          )}
+
+          <section className="mt-6">
+            <Link href={`/@${p.channel.handle}`} className="flex items-center gap-3">
+              <Avatar src={p.channel.avatar} name={p.channel.name} size={56} />
+              <div>
+                <div className="text-base leading-[22px] font-bold">{p.channel.name}</div>
+                <div className="text-xs leading-[18px] text-muted">{formatSubscribers(p.channel.subscribers)}</div>
+              </div>
+            </Link>
+            <div className="mt-4 flex gap-2">
+              <Link href={`/@${p.channel.handle}/videos`} className="flex h-9 items-center rounded-full border border-divider px-4 font-medium hover:bg-chip-hover">
+                Videos
+              </Link>
+              <Link href={`/@${p.channel.handle}`} className="flex h-9 items-center rounded-full border border-divider px-4 font-medium hover:bg-chip-hover">
+                About
+              </Link>
+            </div>
+          </section>
+
+          <button className="mt-6 block font-medium" onClick={() => setOpen(false)}>
+            Show less
+          </button>
+        </>
+      ) : (
+        <div className="flex">
+          <div className="line-clamp-3 break-words whitespace-pre-wrap before:float-right before:h-[calc(100%-20px)] before:content-['']">
+            <span className="float-right clear-both pl-1 font-medium">...more</span>
+            <Linkified text={p.text} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -118,7 +118,7 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
   );
 }
 
-function sprite(sb: Storyboard, time: number, width: number) {
+export function sprite(sb: Storyboard, time: number, width: number) {
   const index = Math.min(sb.count - 1, Math.floor(time / sb.interval));
   const perSheet = sb.cols * sb.rows;
   const sheet = Math.floor(index / perSheet);
