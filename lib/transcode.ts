@@ -126,7 +126,7 @@ function ffmpeg(args: string[], duration: number, onProgress: (fraction: number)
   });
 }
 
-async function frame(source: string, at: number) {
+export async function grabFrame(source: string, at: number) {
   const { stdout } = await exec(
     FFMPEG,
     ["-v", "error", "-ss", at.toFixed(2), "-i", source, "-frames:v", "1", "-f", "image2", "-c:v", "mjpeg", "-q:v", "2", "pipe:1"],
@@ -157,7 +157,7 @@ export async function processVideo(id: string, source = path.join(videoDir(id), 
     for (const q of qualities) await mkdir(path.join(dir, "hls", `${q}p`), { recursive: true });
     for (let i = 0; i < 3; i++) {
       const at = info.duration * [0.25, 0.5, 0.75][i];
-      await writeThumbnail(await frame(source, at), dir, `auto${i + 1}`, info.height > info.width);
+      await writeThumbnail(await grabFrame(source, at), dir, `auto${i + 1}`, info.height > info.width);
     }
     let last = 0;
     await ffmpeg(args, info.duration, (f) => {
