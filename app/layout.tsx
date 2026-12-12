@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Enjoy the videos and music you love, upload original content, and share it all with friends, family, and the world on YouTube.",
 };
 
-const THEME = `(function(){try{var m=document.cookie.match(/(?:^|; )theme=([^;]*)/);var t=m?m[1]:"device";if(t==="dark"||(t==="device"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}})()`;
+const THEME = `(function(){try{var m=document.cookie.match(/(?:^|; )theme=([^;]*)/);var t=m?m[1]:"device";if(t==="dark"||(t==="device"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");if(localStorage.getItem("guide-mini")==="1")document.documentElement.classList.add("guide-mini")}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

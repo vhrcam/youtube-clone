@@ -109,3 +109,29 @@ button {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.guide-full,
+.guide-mini-bar {
+  display: none;
+}
+
+@media (min-width: 792px) {
+  .guide-mini-bar {
+    display: flex;
+  }
+  #content.has-guide {
+    padding-left: 72px;
+  }
+}
+
+@media (min-width: 1312px) {
+  html:not(.guide-mini) .guide-full {
+    display: block;
+  }
+  html:not(.guide-mini) .guide-mini-bar {
+    display: none;
+  }
+  html:not(.guide-mini) #content.has-guide {
+    padding-left: 240px;
+  }
+}
