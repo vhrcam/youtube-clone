@@ -46,7 +46,10 @@ export function attach(slot: HTMLElement, video: PlayerVideo) {
 
 export function detach(slot: HTMLElement) {
   if (state.slot !== slot) return;
-  set(state.mini ? { slot: null } : { slot: null, video: null });
+  set({ slot: null });
+  queueMicrotask(() => {
+    if (!state.slot && !state.mini) set({ video: null });
+  });
 }
 
 export const openMini = () => set({ mini: Boolean(state.video) });
