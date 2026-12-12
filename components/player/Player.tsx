@@ -1,0 +1,680 @@
+"use client";
+
+import type HlsType from "hls.js";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { chapterAt } from "@/lib/chapters";
+import { formatDuration } from "@/lib/format";
+import { toast } from "@/components/Toast";
+import { parseVtt, type Cue } from "./captions";
+import * as I from "./icons";
+import ProgressBar from "./ProgressBar";
+import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu";
+import Slider from "./Slider";
+import { closeMini, openMini, playerStore, setMedia, setTheater, type PlayerVideo } from "./store";
+
+const CAPTION_SIZES = [0.5, 0.75, 1, 1.5, 2, 3, 4];
+
+const KEYFRAMES = `@keyframes bezel{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(2)}}@keyframes bezelText{0%,70%{opacity:1}to{opacity:0}}`;
+
+function stored<T>(key: string, fallback: T): T {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : (JSON.parse(value) as T);
+  } catch {
+    return fallback;
+  }
+}
+
+const keep = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
+
+type Graph = { src: MediaElementAudioSourceNode; eq: BiquadFilterNode; comp: DynamicsCompressorNode };
+
+let audioCtx: AudioContext | null = null;
+const graphs = new WeakMap<HTMLMediaElement, Graph>();
+
+function graphFor(el: HTMLMediaElement) {
+  audioCtx ??= new AudioContext();
+  let graph = graphs.get(el);
+  if (!graph) {
+    const eq = audioCtx.createBiquadFilter();
+    eq.type = "peaking";
+    eq.frequency.value = 2500;
+    eq.Q.value = 0.8;
+    graph = { src: audioCtx.createMediaElementSource(el), eq, comp: audioCtx.createDynamicsCompressor() };
+    graphs.set(el, graph);
+  }
+  return { ctx: audioCtx, ...graph };
+}
+
+export default function Player({ video, mini }: { video: PlayerVideo; mini: boolean }) {
+  const router = useRouter();
+  const root = useRef<HTMLDivElement>(null);
+  const media = useRef<HTMLVideoElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const miniBar = useRef<HTMLDivElement>(null);
+  const hls = useRef<HlsType | null>(null);
+  const hideTimer = useRef(0);
+  const resumeAfterScrub = useRef(false);
+  const { theater } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
+
+  const [playing, setPlaying] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [waiting, setWaiting] = useState(true);
+  const [time, setTime] = useState(video.start);
+  const [duration, setDuration] = useState(video.duration);
+  const [volume, setVolume] = useState(() => stored("player-volume", 1));
+  const [muted, setMuted] = useState(() => stored("player-muted", false));
+  const [rate, setRate] = useState(1);
+  const [levels, setLevels] = useState<Level[]>([]);
+  const [level, setLevel] = useState(-1);
+  const [autoHeight, setAutoHeight] = useState(0);
+  const [caption, setCaption] = useState<string | null>(() => {
+    const lang = stored<string | null>("player-captions", null);
+    return video.captions.some((c) => c.lang === lang) ? lang : null;
+  });
+  const [cues, setCues] = useState<Cue[]>([]);
+  const [captionSize, setCaptionSize] = useState(2);
+  const [active, setActive] = useState(true);
+  const [overControls, setOverControls] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [bezel, setBezel] = useState<{ key: number; icon?: ReactNode; text?: string } | null>(null);
+  const [remaining, setRemaining] = useState(false);
+  const [sleep, setSleep] = useState<Sleep>(null);
+  const [stable, setStable] = useState(() => stored("player-stable-volume", true));
+  const [boost, setBoost] = useState(() => stored("player-voice-boost", false));
+  const [autoplay, setAutoplay] = useState(() => stored("player-autoplay", true));
+  const [volumeOpen, setVolumeOpen] = useState(false);
+  const [tip, setTip] = useState<{ text: string; x: number } | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [scrubbing, setScrubbing] = useState(false);
+
+  const show = !mini && (active || !playing || overControls || panel !== null || scrubbing);
+  const chapter = chapterAt(video.chapters, time);
+  const lines = caption ? cues.filter((c) => c.start <= time && time < c.end) : [];
+
+  useEffect(() => {
+    const el = media.current!;
+    let instance: HlsType | undefined;
+    let cancelled = false;
+    setMedia(el);
+    el.volume = stored("player-volume", 1);
+    el.muted = stored("player-muted", false);
+    const start = video.start > 0 && video.start < video.duration - 5 ? video.start : 0;
+    import("hls.js").then(({ default: Hls }) => {
+      if (cancelled) return;
+      if (Hls.isSupported()) {
+        instance = new Hls({ startPosition: start });
+        hls.current = instance;
+        instance.on(Hls.Events.MANIFEST_PARSED, (_, data) =>
+          setLevels(data.levels.map((l, index) => ({ height: l.height, index })).sort((a, b) => b.height - a.height)),
+        );
+        instance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setAutoHeight(instance?.levels[data.level]?.height ?? 0));
+        instance.loadSource(video.hls);
+        instance.attachMedia(el);
+      } else {
+        el.src = video.hls;
+        if (start) el.addEventListener("loadedmetadata", () => (el.currentTime = start), { once: true });
+      }
+      el.play().catch(() => setWaiting(false));
+    });
+    return () => {
+      cancelled = true;
+      instance?.destroy();
+      hls.current = null;
+      setMedia(null);
+    };
+  }, [video.hls, video.start, video.duration]);
+
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    const tick = () => {
+      const t = String(media.current?.currentTime ?? 0);
+      bar.current?.style.setProperty("--t", t);
+      miniBar.current?.style.setProperty("--t", t);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
+
+  useEffect(() => {
+    const track = video.captions.find((c) => c.lang === caption);
+    if (!track) return;
+    let live = true;
+    fetch(track.url)
+      .then((r) => r.text())
+      .then((text) => live && setCues(parseVtt(text)));
+    return () => {
+      live = false;
+    };
+  }, [caption, video.captions]);
+
+  useEffect(() => {
+    const el = media.current;
+    if (!el || (!stable && !boost && !graphs.has(el))) return;
+    const { ctx, src, eq, comp } = graphFor(el);
+    eq.gain.value = boost ? 6 : 0;
+    src.connect(eq);
+    if (stable) {
+      eq.connect(comp);
+      comp.connect(ctx.destination);
+    } else eq.connect(ctx.destination);
+    void ctx.resume();
+    return () => {
+      src.disconnect();
+      eq.disconnect();
+      comp.disconnect();
+    };
+  }, [stable, boost]);
+
+  useEffect(() => {
+    if (!sleep || sleep === "end") return;
+    const timer = setTimeout(() => {
+      media.current?.pause();
+      setSleep(null);
+      toast("Sleep timer ended. Video paused.");
+    }, sleep.end - Date.now());
+    return () => clearTimeout(timer);
+  }, [sleep]);
+
+  useEffect(() => {
+    const el = root.current!;
+    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
+    observer.observe(el);
+    const onFullscreen = () => setFullscreen(Boolean(document.fullscreenElement && document.fullscreenElement === el.parentElement));
+    document.addEventListener("fullscreenchange", onFullscreen);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("fullscreenchange", onFullscreen);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: video.title,
+      artist: video.channel.name,
+      artwork: video.poster ? [{ src: video.poster, sizes: "1280x720", type: "image/jpeg" }] : [],
+    });
+  }, [video]);
+
+  const flash = (icon?: ReactNode, text?: string) => setBezel({ key: Date.now(), icon, text });
+
+  const play = () => {
+    void audioCtx?.resume();
+    void media.current?.play().catch(() => {});
+  };
+
+  const toggle = () => {
+    const el = media.current!;
+    if (el.paused || el.ended) {
+      play();
+      flash(<I.PlayIcon />);
+    } else {
+      el.pause();
+      flash(<I.PauseIcon />);
+    }
+  };
+
+  const seek = (t: number) => {
+    const el = media.current!;
+    const end = el.duration || duration;
+    el.currentTime = Math.max(0, Math.min(t, end));
+    bar.current?.style.setProperty("--t", String(el.currentTime));
+    miniBar.current?.style.setProperty("--t", String(el.currentTime));
+    setTime(el.currentTime);
+  };
+
+  const changeVolume = (value: number) => {
+    const el = media.current!;
+    el.volume = Math.min(1, Math.max(0, value));
+    el.muted = el.volume === 0;
+  };
+
+  const toggleMute = () => {
+    const el = media.current!;
+    if (el.muted || el.volume === 0) {
+      el.muted = false;
+      if (el.volume === 0) el.volume = 0.5;
+    } else el.muted = true;
+    flash(el.muted ? <I.VolumeMutedIcon /> : <I.VolumeHighIcon />);
+  };
+
+  const chooseCaption = (lang: string | null) => {
+    setCaption(lang);
+    if (lang) keep("player-captions", lang);
+    else localStorage.removeItem("player-captions");
+  };
+
+  const toggleCaptions = () => {
+    if (!video.captions.length) return;
+    const last = stored<string | null>("player-captions-last", null);
+    const next = caption ? null : (video.captions.find((c) => c.lang === last) ?? video.captions[0]).lang;
+    if (caption) keep("player-captions-last", caption);
+    chooseCaption(next);
+    flash(undefined, next ? `${video.captions.find((c) => c.lang === next)!.label}` : "Subtitles/closed captions off");
+  };
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void root.current?.parentElement?.requestFullscreen();
+  };
+
+  const goMini = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    openMini();
+    const nav = (window as Window & { navigation?: { entries(): { url: string | null }[]; currentEntry: { index: number } | null } }).navigation;
+    const prev = nav?.currentEntry ? nav.entries()[nav.currentEntry.index - 1]?.url : null;
+    const back = prev ? new URL(prev) : null;
+    if (back && back.origin === location.origin && back.pathname !== "/watch") router.back();
+    else router.push("/");
+  };
+
+  const expand = () => router.push(`/watch?v=${video.id}`);
+
+  const changeRate = (r: number) => {
+    const el = media.current!;
+    el.playbackRate = r;
+  };
+
+  const wake = () => {
+    setActive(true);
+    window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => setActive(false), 3000);
+  };
+
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const target = e.target as HTMLElement;
+    if (e.metaKey || e.ctrlKey || e.defaultPrevented) return;
+    if (target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog']")) return;
+    const el = media.current;
+    if (!el) return;
+    const focused = target === document.body || Boolean(root.current?.contains(target));
+    const end = el.duration || duration;
+    const k = e.key;
+    let handled = true;
+    if (k === "k" || k === "K" || (k === " " && focused && target.tagName !== "BUTTON")) toggle();
+    else if (k === "j" || k === "J") {
+      seek(el.currentTime - 10);
+      flash(undefined, "-10 seconds");
+    } else if (k === "l" || k === "L") {
+      seek(el.currentTime + 10);
+      flash(undefined, "+10 seconds");
+    } else if (e.altKey && (k === "ArrowLeft" || k === "ArrowRight")) {
+      if (!video.chapters.length) return;
+      const i = chapterAt(video.chapters, el.currentTime);
+      const target = k === "ArrowRight" ? video.chapters[i + 1] : el.currentTime - video.chapters[i].start > 3 ? video.chapters[i] : video.chapters[i - 1];
+      if (target) seek(target.start);
+    } else if (k === "ArrowLeft") {
+      seek(el.currentTime - 5);
+      flash(undefined, "-5 seconds");
+    } else if (k === "ArrowRight") {
+      seek(el.currentTime + 5);
+      flash(undefined, "+5 seconds");
+    } else if ((k === "ArrowUp" || k === "ArrowDown") && focused && !mini) {
+      changeVolume((el.muted ? 0 : el.volume) + (k === "ArrowUp" ? 0.05 : -0.05));
+      flash(undefined, `${Math.round(el.volume * 100)}%`);
+    } else if (k === "Home") seek(0);
+    else if (k === "End") seek(end);
+    else if (/^[0-9]$/.test(k) && !e.altKey) seek((end * Number(k)) / 10);
+    else if ((k === "," || k === ".") && el.paused) seek(el.currentTime + (k === "," ? -1 / 30 : 1 / 30));
+    else if (k === "<" || k === ">") {
+      const r = Math.min(2, Math.max(0.25, el.playbackRate + (k === ">" ? 0.25 : -0.25)));
+      changeRate(r);
+      flash(undefined, `${r}x`);
+    } else if (k === "m" || k === "M") toggleMute();
+    else if ((k === "f" || k === "F") && !mini) toggleFullscreen();
+    else if ((k === "t" || k === "T") && !mini && !fullscreen) setTheater(!theater);
+    else if (k === "i" || k === "I") {
+      if (mini) expand();
+      else goMini();
+    } else if (k === "c" || k === "C") toggleCaptions();
+    else if ((k === "+" || k === "=" || k === "-" || k === "_") && caption) {
+      setCaptionSize((s) => Math.min(CAPTION_SIZES.length - 1, Math.max(0, s + (k === "+" || k === "=" ? 1 : -1))));
+    } else if (k === "Escape" && mini) closeMini();
+    else handled = false;
+    if (handled) {
+      e.preventDefault();
+      if (!mini) wake();
+    }
+  });
+
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const captionFont = Math.max(12, size.h * 0.045) * CAPTION_SIZES[captionSize];
+  const frameWidth = size.w >= 1300 ? 320 : size.w >= 640 ? 242 : 158;
+  const tipFor = (e: React.PointerEvent) => {
+    const button = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]");
+    if (!button || !root.current) return setTip(null);
+    const r = button.getBoundingClientRect();
+    const box = root.current.getBoundingClientRect();
+    setTip({ text: button.dataset.tip!, x: r.left + r.width / 2 - box.left });
+  };
+
+  return (
+    <div
+      ref={root}
+      data-player=""
+      tabIndex={-1}
+      className={`group/player absolute inset-0 overflow-hidden bg-black font-sans text-white outline-none select-none ${!mini && !show ? "cursor-none" : ""}`}
+      onMouseMove={() => !mini && wake()}
+      onMouseLeave={() => {
+        window.clearTimeout(hideTimer.current);
+        setActive(false);
+      }}
+    >
+      <style href="yt-player-keyframes" precedence="default">
+        {KEYFRAMES}
+      </style>
+      <video
+        ref={media}
+        className="absolute inset-0 size-full"
+        poster={video.poster || undefined}
+        playsInline
+        onClick={() => {
+          if (mini) return;
+          if (panel) setPanel(null);
+          else toggle();
+        }}
+        onDoubleClick={() => !mini && toggleFullscreen()}
+        onPlay={() => {
+          setPlaying(true);
+          setEnded(false);
+        }}
+        onPause={() => setPlaying(false)}
+        onPlaying={() => setWaiting(false)}
+        onWaiting={() => setWaiting(true)}
+        onCanPlay={() => setWaiting(false)}
+        onEnded={() => {
+          setEnded(true);
+          setPlaying(false);
+          if (sleep === "end") setSleep(null);
+        }}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || video.duration)}
+        onTimeUpdate={(e) => {
+          const t = e.currentTarget.currentTime;
+          setTime(t);
+          if (e.currentTarget.paused) {
+            bar.current?.style.setProperty("--t", String(t));
+            miniBar.current?.style.setProperty("--t", String(t));
+          }
+        }}
+        onProgress={(e) => {
+          const b = e.currentTarget.buffered;
+          const t = e.currentTarget.currentTime;
+          let end = 0;
+          for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 1) end = Math.max(end, b.end(i));
+          bar.current?.style.setProperty("--b", String(end));
+        }}
+        onVolumeChange={(e) => {
+          setVolume(e.currentTarget.volume);
+          setMuted(e.currentTarget.muted);
+          keep("player-volume", e.currentTarget.volume);
+          keep("player-muted", e.currentTarget.muted);
+        }}
+        onRateChange={(e) => setRate(e.currentTarget.playbackRate)}
+      />
+
+      {lines.length > 0 && (
+        <div
+          className="pointer-events-none absolute inset-x-0 flex flex-col items-center px-[5%] text-center transition-[bottom] duration-200"
+          style={{ bottom: show ? 72 : Math.max(16, size.h * 0.04), fontSize: captionFont, lineHeight: 1.3 }}
+        >
+          {lines.map((c) => (
+            <span key={c.start} className="whitespace-pre-line bg-[rgba(8,8,8,0.75)] px-[0.25em]">
+              {c.text}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {waiting && !ended && (
+        <div className="pointer-events-none absolute top-1/2 left-1/2 size-16 -translate-1/2">
+          <svg viewBox="0 0 64 64" className="size-full animate-spin [animation-duration:1.2s]">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeDasharray="120 200" />
+          </svg>
+        </div>
+      )}
+
+      {bezel && (
+        <div
+          key={bezel.key}
+          className="pointer-events-none absolute inset-0 grid place-items-center"
+          onAnimationEnd={() => setBezel(null)}
+        >
+          {bezel.icon ? (
+            <div className="grid size-[52px] animate-[bezel_0.5s_linear_forwards] place-items-center rounded-full bg-black/50 [&>svg]:size-9">
+              {bezel.icon}
+            </div>
+          ) : (
+            <div className="absolute top-[10%] animate-[bezelText_0.9s_linear_forwards] rounded-[3px] bg-black/50 px-3 py-2 text-[18px] leading-[22px]">
+              {bezel.text}
+            </div>
+          )}
+        </div>
+      )}
+
+      {fullscreen && show && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/50 to-transparent px-6 pt-4 pb-10 text-lg leading-[23px]">
+          {video.title}
+        </div>
+      )}
+
+      {!mini && (
+        <div
+          className={`absolute inset-x-3 bottom-0 transition-opacity duration-200 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          onPointerEnter={() => setOverControls(true)}
+          onPointerLeave={() => {
+            setOverControls(false);
+            setTip(null);
+          }}
+          onPointerOver={tipFor}
+        >
+          <ProgressBar
+            ref={bar}
+            time={time}
+            duration={duration}
+            chapters={video.chapters}
+            storyboard={video.storyboard}
+            frameWidth={frameWidth}
+            onScrub={(t) => {
+              const el = media.current!;
+              if (t === null) {
+                if (resumeAfterScrub.current) play();
+                setScrubbing(false);
+                return;
+              }
+              if (!scrubbing) {
+                resumeAfterScrub.current = !el.paused;
+                setScrubbing(true);
+                el.pause();
+              }
+              seek(t);
+            }}
+            onSeek={seek}
+          />
+          <div className="flex h-14 items-center justify-between py-2 text-sm font-medium">
+            <div className="flex min-w-0 items-center">
+              <button
+                aria-label={playing ? "Pause (k)" : ended ? "Replay" : "Play (k)"}
+                data-tip={playing ? "Pause (k)" : ended ? "Replay" : "Play (k)"}
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-black/30"
+                onClick={() => (ended ? (seek(0), play()) : toggle())}
+              >
+                {playing ? <I.PauseIcon className="size-6" /> : <I.PlayIcon className="size-6" />}
+              </button>
+              <div
+                className="ml-3 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30"
+                onPointerEnter={() => setVolumeOpen(true)}
+                onPointerLeave={() => setVolumeOpen(false)}
+              >
+                <button
+                  aria-label={muted ? "Unmute (m)" : "Mute (m)"}
+                  data-tip={muted ? "Unmute (m)" : "Mute (m)"}
+                  className="grid size-10 place-items-center"
+                  onClick={toggleMute}
+                >
+                  {muted || volume === 0 ? (
+                    <I.VolumeMutedIcon className="size-6" />
+                  ) : volume < 0.5 ? (
+                    <I.VolumeLowIcon className="size-6" />
+                  ) : (
+                    <I.VolumeHighIcon className="size-6" />
+                  )}
+                </button>
+                <div className={`overflow-hidden transition-[width] duration-200 ${volumeOpen ? "w-[71px]" : "w-0"}`}>
+                  <Slider label="Volume" className="w-[52px]" value={muted ? 0 : volume} onChange={changeVolume} />
+                </div>
+              </div>
+              <button
+                className="ml-2 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-4 tabular-nums"
+                onClick={() => setRemaining((r) => !r)}
+              >
+                {remaining ? `-${formatDuration(duration - time)}` : formatDuration(time)}
+                <span className="px-1">/</span>
+                {formatDuration(duration)}
+              </button>
+              {chapter >= 0 && (
+                <button
+                  className="ml-2 flex h-10 min-w-0 items-center rounded-[28px] bg-black/30 pr-3 pl-4 text-[13px]"
+                  onClick={() => window.dispatchEvent(new CustomEvent("yt:chapters"))}
+                >
+                  <span className="truncate">{video.chapters[chapter].title}</span>
+                  <I.ChevronRightIcon className="size-5 shrink-0" />
+                </button>
+              )}
+            </div>
+            <div className="ml-3 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-1">
+              <button
+                aria-label={autoplay ? "Autoplay is on" : "Autoplay is off"}
+                data-tip={autoplay ? "Autoplay is on" : "Autoplay is off"}
+                className="grid h-10 w-12 place-items-center"
+                onClick={() => {
+                  keep("player-autoplay", !autoplay);
+                  setAutoplay(!autoplay);
+                }}
+              >
+                <span className={`relative h-[18px] w-[30px] rounded-[9px] transition-colors ${autoplay ? "bg-white" : "bg-white/30"}`}>
+                  <span
+                    className={`absolute top-0 grid size-[18px] place-items-center rounded-full transition-transform ${autoplay ? "translate-x-3 bg-[#0f0f0f]" : "bg-[#717171]"}`}
+                  >
+                    {autoplay ? <I.PlayIcon className="size-2.5" /> : <I.PauseIcon className="size-2.5" />}
+                  </span>
+                </span>
+              </button>
+              <button
+                aria-label={video.captions.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
+                aria-pressed={Boolean(caption)}
+                data-tip={video.captions.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
+                className={`relative grid h-10 w-12 place-items-center ${video.captions.length ? "" : "opacity-50"}`}
+                onClick={toggleCaptions}
+              >
+                <I.CaptionsIcon className="size-6" />
+                {caption && <span className="absolute bottom-[7px] left-3.5 h-[3px] w-5 rounded-full bg-[#ff0033]" />}
+              </button>
+              <button
+                aria-label="Settings"
+                data-tip={panel ? "" : "Settings"}
+                className="grid h-10 w-12 place-items-center"
+                onClick={() => setPanel(panel ? null : "main")}
+              >
+                <I.SettingsIcon className={`size-6 transition-transform duration-100 ${panel ? "rotate-[30deg]" : ""}`} />
+              </button>
+              {!fullscreen && (
+                <button
+                  aria-label={theater ? "Default view (t)" : "Theater mode (t)"}
+                  data-tip={theater ? "Default view (t)" : "Theater mode (t)"}
+                  className="grid h-10 w-12 place-items-center"
+                  onClick={() => setTheater(!theater)}
+                >
+                  {theater ? <I.TheaterExitIcon className="size-6" /> : <I.TheaterIcon className="size-6" />}
+                </button>
+              )}
+              <button
+                aria-label={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
+                data-tip={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
+                className="grid h-10 w-12 place-items-center"
+                onClick={toggleFullscreen}
+              >
+                {fullscreen ? <I.FullscreenExitIcon className="size-6" /> : <I.FullscreenIcon className="size-6" />}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tip?.text && show && !panel && (
+        <div
+          className="pointer-events-none absolute bottom-[74px] -translate-x-1/2 rounded-[4px] bg-[rgba(28,28,28,0.9)] px-[9px] py-[5px] text-[13px] leading-[15px] font-medium whitespace-nowrap"
+          style={{ left: Math.min(Math.max(tip.x, 60), size.w - 60) }}
+        >
+          {tip.text}
+        </div>
+      )}
+
+      {panel && !mini && (
+        <SettingsMenu
+          panel={panel}
+          setPanel={setPanel}
+          maxHeight={Math.max(120, size.h - 74)}
+          levels={levels}
+          level={level}
+          autoHeight={autoHeight}
+          setLevel={(index) => {
+            setLevel(index);
+            if (hls.current) hls.current.currentLevel = index;
+          }}
+          rate={rate}
+          setRate={changeRate}
+          captions={video.captions}
+          caption={caption}
+          setCaption={chooseCaption}
+          sleep={sleep}
+          setSleep={setSleep}
+          stable={stable}
+          setStable={(on) => {
+            keep("player-stable-volume", on);
+            setStable(on);
+          }}
+          boost={boost}
+          setBoost={(on) => {
+            keep("player-voice-boost", on);
+            setBoost(on);
+          }}
+        />
+      )}
+
+      {mini && (
+        <>
+          <div className="absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-200 group-hover/player:opacity-100">
+            <button aria-label="Expand" className="absolute top-0 left-0 grid size-10 place-items-center" onClick={expand}>
+              <I.ExpandIcon className="size-6" />
+            </button>
+            <button aria-label="Close" className="absolute top-0 right-0 grid size-10 place-items-center" onClick={closeMini}>
+              <I.CloseIcon className="size-6" />
+            </button>
+            <button
+              aria-label={playing ? "Pause (k)" : "Play (k)"}
+              className="absolute top-1/2 left-1/2 grid size-[42px] -translate-1/2 place-items-center"
+              onClick={() => (ended ? (seek(0), play()) : toggle())}
+            >
+              {playing ? <I.PauseIcon className="size-[42px]" /> : <I.PlayIcon className="size-[42px]" />}
+            </button>
+            <div className="absolute bottom-3 left-3 text-xs leading-[14px] font-medium tabular-nums">
+              {formatDuration(time)} / {formatDuration(duration)}
+            </div>
+          </div>
+          <div ref={miniBar} className="absolute inset-x-0 bottom-0 h-[3px] bg-white/20" style={{ "--d": duration || 1 } as React.CSSProperties}>
+            <div className="h-full bg-[#ff0033]" style={{ width: "calc(clamp(0, var(--t) / var(--d), 1) * 100%)" }} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

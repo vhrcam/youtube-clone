@@ -1,0 +1,240 @@
+"use client";
+
+import type { ReactNode } from "react";
+import * as I from "./icons";
+import Slider from "./Slider";
+import type { Caption } from "./store";
+
+export type Panel = "main" | "speed" | "quality" | "captions" | "sleep";
+export type Sleep = { end: number; minutes: number } | "end" | null;
+export type Level = { height: number; index: number };
+
+type Props = {
+  panel: Panel;
+  setPanel: (panel: Panel | null) => void;
+  maxHeight: number;
+  levels: Level[];
+  level: number;
+  autoHeight: number;
+  setLevel: (index: number) => void;
+  rate: number;
+  setRate: (rate: number) => void;
+  captions: Caption[];
+  caption: string | null;
+  setCaption: (lang: string | null) => void;
+  sleep: Sleep;
+  setSleep: (sleep: Sleep) => void;
+  stable: boolean;
+  setStable: (on: boolean) => void;
+  boost: boolean;
+  setBoost: (on: boolean) => void;
+};
+
+const SPEEDS = [1, 1.25, 1.5, 2];
+const SLEEP = [10, 15, 20, 30, 45, 60];
+
+export function qualityLabel(height: number) {
+  return `${height}p`;
+}
+
+function Quality({ height }: { height: number }) {
+  const badge = height >= 2160 ? "4K" : height >= 720 ? "HD" : "";
+  return (
+    <>
+      {qualityLabel(height)}
+      {badge && <sup className="ml-0.5 text-[10px] font-medium">{badge}</sup>}
+    </>
+  );
+}
+
+export default function SettingsMenu(p: Props) {
+  const close = () => p.setPanel(null);
+  const sleepLabel = p.sleep === "end" ? "End of video" : p.sleep ? `${p.sleep.minutes} min` : "Off";
+
+  return (
+    <div
+      className="absolute right-3 bottom-[62px] z-[70] overflow-x-hidden overflow-y-auto rounded-xl bg-black/60 text-sm leading-[18px] text-[#eee] no-scrollbar"
+      style={{ maxHeight: p.maxHeight }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {p.panel === "main" && (
+        <div className="w-[328px] p-2">
+          <Item icon={<I.StableVolumeIcon />} label="Stable Volume" onClick={() => p.setStable(!p.stable)}>
+            <Toggle on={p.stable} />
+          </Item>
+          <Item icon={<I.VoiceBoostIcon />} label="Voice boost" onClick={() => p.setBoost(!p.boost)}>
+            <Toggle on={p.boost} />
+          </Item>
+          {p.captions.length > 0 && (
+            <Item icon={<I.CaptionsIcon />} label="Subtitles/CC" onClick={() => p.setPanel("captions")} more>
+              {p.captions.find((c) => c.lang === p.caption)?.label ?? "Off"}
+            </Item>
+          )}
+          <Item icon={<I.SleepTimerIcon />} label="Sleep timer" onClick={() => p.setPanel("sleep")} more>
+            {sleepLabel}
+          </Item>
+          <Item icon={<I.SpeedIcon />} label="Playback speed" onClick={() => p.setPanel("speed")} more>
+            {p.rate === 1 ? "Normal" : String(p.rate)}
+          </Item>
+          {p.levels.length > 0 && (
+            <Item icon={<I.QualityIcon />} label="Quality" onClick={() => p.setPanel("quality")} more>
+              {p.level === -1 ? (
+                <>Auto {p.autoHeight > 0 && <>({qualityLabel(p.autoHeight)})</>}</>
+              ) : (
+                <Quality height={p.levels.find((l) => l.index === p.level)?.height ?? 0} />
+              )}
+            </Item>
+          )}
+        </div>
+      )}
+
+      {p.panel === "speed" && (
+        <div className="w-[330px]">
+          <Header title="Playback speed" back={() => p.setPanel("main")} />
+          <div className="px-4 pt-6 pb-4">
+            <div className="text-center text-base leading-[22px] font-medium">{p.rate.toFixed(2)}x</div>
+            <div className="mt-6 flex h-8 items-center gap-4">
+              <Round label="Decrease playback speed 0.05" onClick={() => p.setRate(Math.max(0.25, round(p.rate - 0.05)))}>
+                -
+              </Round>
+              <Slider
+                label="Playback speed"
+                className="flex-1"
+                value={(p.rate - 0.25) / 1.75}
+                onChange={(v) => p.setRate(round(0.25 + v * 1.75))}
+              />
+              <Round label="Increase playback speed 0.05" onClick={() => p.setRate(Math.min(2, round(p.rate + 0.05)))}>
+                +
+              </Round>
+            </div>
+            <div className="mt-6 flex justify-between">
+              {SPEEDS.map((s) => (
+                <div key={s} className="flex w-[64px] flex-col items-center gap-1">
+                  <button
+                    className={`h-8 w-full rounded-2xl font-medium ${p.rate === s ? "bg-white text-[#0f0f0f]" : "bg-white/10 hover:bg-white/20"}`}
+                    onClick={() => p.setRate(s)}
+                  >
+                    {s % 1 ? s : s.toFixed(1)}
+                  </button>
+                  <span className="h-3.5 text-xs leading-[14px] text-white/70">{s === 1 ? "Normal" : ""}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {p.panel === "quality" && (
+        <div className="w-[251px]">
+          <Header title="Quality" back={() => p.setPanel("main")} />
+          <div className="p-2">
+            {p.levels.map((l) => (
+              <Choice key={l.index} checked={p.level === l.index} onClick={() => (p.setLevel(l.index), close())}>
+                <Quality height={l.height} />
+              </Choice>
+            ))}
+            <Choice checked={p.level === -1} onClick={() => (p.setLevel(-1), close())}>
+              Auto
+            </Choice>
+          </div>
+        </div>
+      )}
+
+      {p.panel === "captions" && (
+        <div className="w-[251px]">
+          <Header title="Subtitles/CC" back={() => p.setPanel("main")} />
+          <div className="p-2">
+            <Choice checked={!p.caption} onClick={() => (p.setCaption(null), close())}>
+              Off
+            </Choice>
+            {p.captions.map((c) => (
+              <Choice key={c.lang} checked={p.caption === c.lang} onClick={() => (p.setCaption(c.lang), close())}>
+                {c.label}
+              </Choice>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {p.panel === "sleep" && (
+        <div className="w-[251px]">
+          <Header title="Sleep timer" back={() => p.setPanel("main")} />
+          <div className="p-2">
+            <Choice checked={p.sleep === null} onClick={() => (p.setSleep(null), close())}>
+              Off
+            </Choice>
+            {SLEEP.map((m) => (
+              <Choice
+                key={m}
+                checked={typeof p.sleep === "object" && p.sleep?.minutes === m}
+                onClick={() => (p.setSleep({ end: Date.now() + m * 60000, minutes: m }), close())}
+              >
+                {m}
+              </Choice>
+            ))}
+            <Choice checked={p.sleep === "end"} onClick={() => (p.setSleep("end"), close())}>
+              End of video
+            </Choice>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const round = (n: number) => Math.round(n * 20) / 20;
+
+function Item({ icon, label, onClick, more, children }: { icon: ReactNode; label: string; onClick: () => void; more?: boolean; children: ReactNode }) {
+  return (
+    <div role="menuitem" tabIndex={0} className="flex h-12 cursor-pointer items-center rounded-lg hover:bg-white/10" onClick={onClick}>
+      <div className="grid w-14 shrink-0 place-items-center pr-2 [&>svg]:size-6">{icon}</div>
+      <div className="flex-1 whitespace-nowrap">{label}</div>
+      <div className="flex items-center pr-2 pl-4 text-white/70">
+        {children}
+        {more && <I.ChevronRightIcon className="ml-1 size-6" />}
+      </div>
+    </div>
+  );
+}
+
+function Toggle({ on }: { on: boolean }) {
+  return (
+    <div className={`relative h-6 w-10 rounded-xl transition-colors ${on ? "bg-white/30" : "bg-white/10"}`}>
+      <div className={`absolute top-0.5 left-0.5 size-5 rounded-full transition-transform ${on ? "translate-x-4 bg-white" : "bg-[#bdbdbd]"}`} />
+    </div>
+  );
+}
+
+function Header({ title, back }: { title: string; back: () => void }) {
+  return (
+    <div className="flex h-[57px] items-center gap-2 border-b border-white/20 px-2">
+      <button aria-label="Back to previous menu" className="grid size-8 place-items-center rounded-full hover:bg-white/10" onClick={back}>
+        <I.BackIcon className="size-8" />
+      </button>
+      <span className="font-medium">{title}</span>
+    </div>
+  );
+}
+
+function Choice({ checked, onClick, children }: { checked: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <div
+      role="menuitemradio"
+      aria-checked={checked}
+      tabIndex={0}
+      className="flex h-12 cursor-pointer items-center rounded-lg pr-4 hover:bg-white/10"
+      onClick={onClick}
+    >
+      <div className="grid w-[35px] shrink-0 place-items-center">{checked && <I.CheckIcon className="size-5" />}</div>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+function Round({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button aria-label={label} className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-xl hover:bg-white/20" onClick={onClick}>
+      {children}
+    </button>
+  );
+}

@@ -1,0 +1,67 @@
+import type { Chapter } from "@/lib/chapters";
+
+export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
+export type Caption = { lang: string; label: string; url: string; auto: boolean };
+
+export type PlayerVideo = {
+  id: string;
+  title: string;
+  hls: string;
+  duration: number;
+  poster: string;
+  channel: { name: string; handle: string };
+  storyboard: Storyboard | null;
+  captions: Caption[];
+  chapters: Chapter[];
+  start: number;
+};
+
+type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean };
+
+const listeners = new Set<() => void>();
+let state: State = {
+  video: null,
+  slot: null,
+  mini: false,
+  theater: typeof document !== "undefined" && /(?:^|; )wide=1(?:;|$)/.test(document.cookie),
+};
+let media: HTMLVideoElement | null = null;
+
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  for (const listener of listeners) listener();
+}
+
+export const playerStore = {
+  get: () => state,
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  },
+};
+
+export function attach(slot: HTMLElement, video: PlayerVideo) {
+  set({ slot, mini: false, video: state.video?.id === video.id ? state.video : video });
+}
+
+export function detach(slot: HTMLElement) {
+  if (state.slot !== slot) return;
+  set(state.mini ? { slot: null } : { slot: null, video: null });
+}
+
+export const openMini = () => set({ mini: Boolean(state.video) });
+export const closeMini = () => set({ mini: false, video: state.slot ? state.video : null });
+
+export function setTheater(on: boolean) {
+  document.cookie = `wide=${on ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
+  document.documentElement.classList.toggle("theater", on);
+  set({ theater: on });
+}
+
+export const setMedia = (el: HTMLVideoElement | null) => void (media = el);
+
+export function seekTo(time: number) {
+  if (!media) return;
+  media.currentTime = time;
+  void media.play().catch(() => {});
+}
