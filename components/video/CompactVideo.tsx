@@ -1,0 +1,52 @@
+import Link from "next/link";
+import { Icon } from "@/components/icons";
+import { formatAgoShort, formatCount } from "@/lib/format";
+import type { VideoCard } from "@/lib/videos";
+import Removable from "./Removable";
+import Thumbnail from "./Thumbnail";
+import { ChannelName } from "./VideoCard";
+import VideoMenu from "./VideoMenu";
+
+export default function CompactVideo({
+  video,
+  now,
+  signedIn,
+  href,
+  thumbClass = "w-[248px]",
+}: {
+  video: VideoCard;
+  now: number;
+  signedIn: boolean;
+  href?: string;
+  thumbClass?: string;
+}) {
+  const link = href ?? `/watch?v=${video.id}`;
+  return (
+    <Removable videoId={video.id} channelId={video.channel.id}>
+      <div className="group flex gap-2">
+        <Link href={link} className={`shrink-0 ${thumbClass}`}>
+          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} rounded="rounded-lg" />
+        </Link>
+        <div className="relative min-w-0 flex-1 pr-6">
+          <Link href={link} title={video.title}>
+            <h3 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
+          </Link>
+          <div className="mt-1 text-xs leading-[18px] text-muted">
+            <ChannelName channel={video.channel} />
+            <p className="flex items-center">
+              <Icon name="playSmall" size={12} className="mr-0.5 shrink-0" />
+              {formatCount(video.views)} • {formatAgoShort(video.publishedAt, now)}
+            </p>
+          </div>
+          {signedIn && (
+            <VideoMenu
+              videoId={video.id}
+              channelId={video.channel.id}
+              className="absolute -top-2 -right-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100"
+            />
+          )}
+        </div>
+      </div>
+    </Removable>
+  );
+}

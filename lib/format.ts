@@ -58,3 +58,21 @@ export function formatDuration(sec: number) {
 
 export const formatDate = (ms: number) =>
   new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+const SHORT: [number, string][] = [
+  [365 * 86_400_000, "y"],
+  [30 * 86_400_000, "mo"],
+  [86_400_000, "d"],
+  [3_600_000, "h"],
+  [60_000, "m"],
+  [1000, "s"],
+];
+
+export function formatAgoShort(ms: number, now: number) {
+  const diff = Math.max(0, now - ms);
+  for (const [size, unit] of SHORT) {
+    const n = Math.floor(diff / size);
+    if (n >= 1) return `${n}${unit} ago`;
+  }
+  return "0s ago";
+}
