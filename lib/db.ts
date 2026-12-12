@@ -1,0 +1,182 @@
+import "server-only";
+import { createClient, type InStatement, type InValue } from "@libsql/client";
+
+const db = createClient({ url: process.env.DATABASE_URL || "file:local.db" });
+
+const TABLES = [
+  `create table if not exists users (
+    id text primary key, email text not null unique, password_hash text not null,
+    first_name text not null, last_name text not null default '', birthday text, gender text,
+    theme text not null default 'device', history_paused integer not null default 0,
+    search_history_paused integer not null default 0, autoplay integer not null default 1,
+    created_at integer not null)`,
+  `create table if not exists sessions (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    expires_at integer not null, created_at integer not null)`,
+  `create index if not exists sessions_user on sessions (user_id)`,
+
+  `create table if not exists media (
+    id text primary key, owner_id text references users(id) on delete cascade,
+    path text not null, mime text not null, width integer not null, height integer not null,
+    created_at integer not null)`,
+  `create index if not exists media_owner on media (owner_id, created_at)`,
+
+  `create table if not exists channels (
+    id text primary key, user_id text not null unique references users(id) on delete cascade,
+    handle text not null unique collate nocase, name text not null, description text not null default '',
+    avatar_id text references media(id) on delete set null, banner_id text references media(id) on delete set null,
+    links text not null default '[]', country text, contact_email text,
+    verified integer not null default 0, subscriber_count integer not null default 0,
+    created_at integer not null)`,
+
+  `create table if not exists videos (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    title text not null, description text not null default '',
+    duration real not null default 0, width integer not null default 0, height integer not null default 0,
+    is_short integer not null default 0,
+    visibility text not null default 'private', status text not null default 'uploading',
+    progress real not null default 0, error text, file_name text,
+    qualities text not null default '[]', storyboard text,
+    thumb text not null default 'auto1', thumbnail_id text references media(id) on delete set null,
+    category text not null default 'People & Blogs', tags text not null default '[]', language text,
+    made_for_kids integer not null default 0, age_restricted integer not null default 0,
+    comments text not null default 'on', show_likes integer not null default 1,
+    license text not null default 'youtube',
+    views integer not null default 0, likes integer not null default 0, dislikes integer not null default 0,
+    comment_count integer not null default 0,
+    published_at integer, scheduled_at integer, created_at integer not null, updated_at integer not null)`,
+  `create index if not exists videos_channel on videos (channel_id, published_at)`,
+  `create index if not exists videos_published on videos (published_at)`,
+  `create index if not exists videos_status on videos (status, scheduled_at)`,
+  `create virtual table if not exists videos_fts using fts5(
+    id unindexed, title, description, tags, channel, tokenize = 'porter unicode61 remove_diacritics 2')`,
+
+  `create table if not exists captions (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    lang text not null, label text not null, path text not null, auto integer not null default 0,
+    created_at integer not null)`,
+  `create index if not exists captions_video on captions (video_id)`,
+
+  `create table if not exists video_reactions (
+    video_id text not null references videos(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    value integer not null, created_at integer not null, primary key (video_id, user_id))`,
+  `create index if not exists video_reactions_user on video_reactions (user_id, value, created_at)`,
+
+  `create table if not exists comments (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    parent_id text references comments(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    text text not null, likes integer not null default 0, reply_count integer not null default 0,
+    status text not null default 'published', pinned_at integer, hearted_at integer,
+    created_at integer not null, edited_at integer)`,
+  `create index if not exists comments_video on comments (video_id, parent_id, created_at)`,
+  `create index if not exists comments_parent on comments (parent_id, created_at)`,
+  `create index if not exists comments_channel on comments (channel_id, created_at)`,
+  `create table if not exists comment_reactions (
+    comment_id text not null references comments(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    value integer not null, created_at integer not null, primary key (comment_id, user_id))`,
+
+  `create table if not exists subscriptions (
+    user_id text not null references users(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    notify text not null default 'personalized', created_at integer not null,
+    primary key (user_id, channel_id))`,
+  `create index if not exists subscriptions_channel on subscriptions (channel_id, created_at)`,
+
+  `create table if not exists playlists (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    title text not null, description text not null default '', visibility text not null default 'private',
+    kind text not null default 'custom', created_at integer not null, updated_at integer not null)`,
+  `create index if not exists playlists_user on playlists (user_id, updated_at)`,
+  `create table if not exists playlist_items (
+    playlist_id text not null references playlists(id) on delete cascade,
+    video_id text not null references videos(id) on delete cascade,
+    position real not null, added_at integer not null, primary key (playlist_id, video_id))`,
+  `create index if not exists playlist_items_order on playlist_items (playlist_id, position)`,
+  `create index if not exists playlist_items_video on playlist_items (video_id)`,
+  `create table if not exists saved_playlists (
+    user_id text not null references users(id) on delete cascade,
+    playlist_id text not null references playlists(id) on delete cascade,
+    saved_at integer not null, primary key (user_id, playlist_id))`,
+
+  `create table if not exists watch_history (
+    user_id text not null references users(id) on delete cascade,
+    video_id text not null references videos(id) on delete cascade,
+    position real not null default 0, watched_at integer not null, primary key (user_id, video_id))`,
+  `create index if not exists watch_history_time on watch_history (user_id, watched_at)`,
+
+  `create table if not exists video_views (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    user_id text references users(id) on delete set null, viewer text, source text,
+    watch_seconds real not null default 0, created_at integer not null)`,
+  `create index if not exists video_views_video on video_views (video_id, created_at)`,
+  `create table if not exists retention (
+    video_id text not null references videos(id) on delete cascade,
+    bucket integer not null, count integer not null default 0, primary key (video_id, bucket))`,
+
+  `create table if not exists search_history (
+    user_id text not null references users(id) on delete cascade,
+    query text not null, searched_at integer not null, primary key (user_id, query))`,
+  `create table if not exists not_interested (
+    user_id text not null references users(id) on delete cascade,
+    video_id text not null references videos(id) on delete cascade,
+    created_at integer not null, primary key (user_id, video_id))`,
+  `create table if not exists hidden_channels (
+    user_id text not null references users(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    created_at integer not null, primary key (user_id, channel_id))`,
+
+  `create table if not exists notifications (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    type text not null, actor_channel_id text references channels(id) on delete cascade,
+    video_id text references videos(id) on delete cascade,
+    comment_id text references comments(id) on delete cascade,
+    created_at integer not null, seen_at integer, read_at integer)`,
+  `create index if not exists notifications_user on notifications (user_id, created_at)`,
+
+  `create table if not exists reports (
+    id text primary key, user_id text references users(id) on delete set null,
+    video_id text references videos(id) on delete cascade,
+    comment_id text references comments(id) on delete cascade,
+    channel_id text references channels(id) on delete cascade,
+    reason text not null, created_at integer not null)`,
+];
+
+const COLUMNS: [table: string, column: string, type: string][] = [];
+
+async function addMissingColumns() {
+  for (const table of new Set(COLUMNS.map((c) => c[0]))) {
+    const { rows } = await db.execute(`pragma table_info(${table})`);
+    const have = new Set(rows.map((r) => r.name as string));
+    for (const [t, column, type] of COLUMNS) {
+      if (t === table && !have.has(column)) await db.execute(`alter table ${table} add column ${column} ${type}`);
+    }
+  }
+}
+
+let ready: Promise<unknown> | undefined;
+
+function setup() {
+  ready ??= (async () => {
+    await db.execute("pragma journal_mode = wal");
+    await db.execute("pragma busy_timeout = 5000");
+    await db.execute("pragma foreign_keys = on");
+    await db.batch(TABLES, "write");
+    await addMissingColumns();
+  })();
+  return ready;
+}
+
+export async function run(sql: string, args: InValue[] = []) {
+  await setup();
+  return db.execute({ sql, args });
+}
+
+export async function batch(statements: InStatement[]) {
+  await setup();
+  return db.batch(statements, "write");
+}
+
+export const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(", ");
