@@ -1,0 +1,91 @@
+import "server-only";
+import { run } from "./db";
+import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
+
+type Ranked = VideoCard & { subscribed: boolean; watched: boolean; category: string; tags: string[] };
+
+function seeded(seed: string) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+async function candidates(viewerId: string | null, shorts: boolean): Promise<Ranked[]> {
+  const me = viewerId ?? "";
+  const { rows } = await run(
+    `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.category, v.tags,
+       exists (select 1 from subscriptions s where s.user_id = ? and s.channel_id = v.channel_id) subscribed,
+       exists (select 1 from watch_history h where h.user_id = ? and h.video_id = v.id) watched
+     from videos v join channels c on c.id = v.channel_id
+     where ${PUBLIC} and v.is_short = ?
+       and not exists (select 1 from not_interested n where n.user_id = ? and n.video_id = v.id)
+       and not exists (select 1 from hidden_channels hc where hc.user_id = ? and hc.channel_id = v.channel_id)`,
+    [me, me, shorts ? 1 : 0, me, me],
+  );
+  return rows.map((r) => ({
+    ...toCard(r),
+    subscribed: Boolean(r.subscribed),
+    watched: Boolean(r.watched),
+    category: r.category as string,
+    tags: JSON.parse(r.tags as string) as string[],
+  }));
+}
+
+function rank(list: Ranked[], seed: string, now: number) {
+  const random = seeded(seed);
+  return list
+    .map((v) => {
+      const days = Math.max(0, (now - v.publishedAt) / 86_400_000);
+      const score =
+        Math.log10(v.views + 10) +
+        (v.subscribed ? 1.5 : 0) +
+        Math.max(0, 2 - days / 30) -
+        (v.progress != null && v.progress > 0.9 ? 2 : 0) +
+        random() * 2.5;
+      return { v, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map(({ v }) => v);
+}
+
+export const HOME_CHIPS = ["All", "Space", "Animation", "Rockets", "Short films", "Recently uploaded", "Watched", "New to you"];
+
+const CHIP_TAGS: Record<string, string[]> = {
+  Space: ["nasa", "artemis", "moon", "mars", "orion", "space"],
+  Animation: ["animation", "cartoon"],
+  Rockets: ["rocket launch", "sls", "slow motion"],
+  "Short films": ["short film", "open movie"],
+};
+
+export async function hasHistory(viewerId: string | null, viewerKey: string | null) {
+  if (viewerId) {
+    const { rows } = await run("select 1 from watch_history where user_id = ? limit 1", [viewerId]);
+    if (rows.length) return true;
+  }
+  if (!viewerKey) return false;
+  const { rows } = await run("select 1 from video_views where viewer = ? limit 1", [viewerKey]);
+  return rows.length > 0;
+}
+
+export async function homeFeed(viewerId: string | null, chip: string, now: number) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  let list = rank(await candidates(viewerId, false), `${viewerId ?? "anon"}:${day}`, now);
+  if (CHIP_TAGS[chip]) list = list.filter((v) => v.tags.some((t) => CHIP_TAGS[chip].includes(t)));
+  if (chip === "Recently uploaded") list = list.filter((v) => now - v.publishedAt < 30 * 86_400_000).sort((a, b) => b.publishedAt - a.publishedAt);
+  if (chip === "Watched") list = list.filter((v) => v.watched);
+  if (chip === "New to you") list = list.filter((v) => !v.watched && !v.subscribed);
+  return list.map(strip);
+}
+
+export async function shortsShelf(viewerId: string | null, now: number) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  return rank(await candidates(viewerId, true), `shorts:${viewerId ?? "anon"}:${day}`, now).map(strip);
+}
+
+function strip(v: Ranked): VideoCard {
+  return { id: v.id, title: v.title, duration: v.duration, isShort: v.isShort, thumbnail: v.thumbnail, views: v.views, publishedAt: v.publishedAt, channel: v.channel, progress: v.progress };
+}
