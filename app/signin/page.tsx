@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { AuthPage } from "@/components/auth/AuthCard";
+import SignInFlow from "@/components/auth/SignInFlow";
+
+export const metadata: Metadata = { title: { absolute: "YouTube" } };
+
+async function Flow({ searchParams }: { searchParams: PageProps<"/signin">["searchParams"] }) {
+  const { next } = await searchParams;
+  return <SignInFlow next={typeof next === "string" ? next : "/"} />;
+}
+
+export default function SignIn({ searchParams }: PageProps<"/signin">) {
+  return (
+    <AuthPage>
+      <Suspense>
+        <Flow searchParams={searchParams} />
+      </Suspense>
+    </AuthPage>
+  );
+}
