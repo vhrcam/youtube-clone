@@ -52,12 +52,16 @@ function rank(list: Ranked[], seed: string, now: number) {
     .map(({ v }) => v);
 }
 
-export const HOME_CHIPS = ["All", "Space", "Animation", "Rockets", "Short films", "Recently uploaded", "Watched", "New to you"];
+export const HOME_CHIPS = ["All", "Space", "Mars", "Astronomy", "Animation", "Rockets", "Earth", "Aviation", "Short films", "Recently uploaded", "Watched", "New to you"];
 
 const CHIP_TAGS: Record<string, string[]> = {
-  Space: ["nasa", "artemis", "moon", "mars", "orion", "space"],
+  Space: ["nasa", "artemis", "moon", "mars", "orion", "space", "iss", "webb"],
+  Mars: ["mars", "perseverance", "ingenuity", "rover"],
+  Astronomy: ["astronomy", "webb", "jwst", "telescope"],
   Animation: ["animation", "cartoon"],
-  Rockets: ["rocket launch", "sls", "slow motion"],
+  Rockets: ["rocket launch", "sls", "slow motion", "core stage"],
+  Earth: ["earth", "hurricane", "storm", "weather", "iss"],
+  Aviation: ["aviation", "x-59", "supersonic", "flight test", "helicopter"],
   "Short films": ["short film", "open movie"],
 };
 
