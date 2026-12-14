@@ -40,9 +40,10 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
     const id = r.id as string;
     let poll: PollState | null = null;
     if (r.poll) {
-      const options = (JSON.parse(r.poll as string) as { options: string[] }).options.map((text, i) => ({
+      const stored = JSON.parse(r.poll as string) as { options: string[]; base?: number[] };
+      const options = stored.options.map((text, i) => ({
         text,
-        votes: Number(votes.rows.find((v) => v.post_id === id && Number(v.option) === i)?.n ?? 0),
+        votes: (stored.base?.[i] ?? 0) + Number(votes.rows.find((v) => v.post_id === id && Number(v.option) === i)?.n ?? 0),
       }));
       const vote = mine?.rows.find((v) => v.post_id === id);
       poll = { options, total: options.reduce((sum, o) => sum + o.votes, 0), mine: vote ? Number(vote.option) : null };
