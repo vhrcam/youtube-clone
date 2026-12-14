@@ -5,6 +5,7 @@ import { unseenCount } from "@/lib/notifications";
 import { viewer } from "@/lib/session";
 import AccountMenu from "./AccountMenu";
 import CreateMenu from "./CreateMenu";
+import MobileSearch from "./MobileSearch";
 import Notifications from "./Notifications";
 import SearchBox from "./SearchBox";
 import { MastheadStartClient } from "./MastheadStartClient";
@@ -14,6 +15,7 @@ async function End() {
   if (!me) {
     return (
       <div className="flex items-center gap-2">
+        <MobileSearch />
         <AccountMenu me={null} />
         <Link
           href="/signin"
@@ -27,6 +29,7 @@ async function End() {
   }
   return (
     <div className="flex items-center gap-2">
+      <MobileSearch />
       <CreateMenu />
       <Notifications initial={await unseenCount(me.id)} />
       <AccountMenu
@@ -40,7 +43,7 @@ export default function Masthead() {
   return (
     <header id="masthead" className="fixed inset-x-0 top-0 z-[2000] flex h-14 items-center justify-between gap-4 bg-bg px-4 text-text">
       <MastheadStartClient />
-      <div className="hidden min-w-0 flex-[0_1_732px] items-center sm:flex">
+      <div className="hidden min-w-0 flex-[0_1_732px] items-center min-[657px]:flex">
         <Suspense fallback={<div className="ml-8 h-10 flex-1 rounded-full border border-input-border" />}>
           <SearchBox />
         </Suspense>
