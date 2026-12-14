@@ -1,0 +1,62 @@
+import { run } from "@/lib/db";
+import { addViewer, publish, removeViewer } from "@/lib/live";
+import { addChat, liveVideo, recentChat } from "@/lib/livestream";
+import { viewer } from "@/lib/session";
+
+const bad = (message: string, status = 400) => Response.json({ error: message }, { status });
+
+export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[action]">) {
+  const { id, action } = await ctx.params;
+  if (action !== "chat") return bad("Unknown action", 404);
+  const video = await liveVideo(id);
+  if (!video) return bad("Not found", 404);
+  return Response.json({ messages: await recentChat(id) });
+}
+
+export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[action]">) {
+  const { id, action } = await ctx.params;
+  const video = await liveVideo(id);
+  if (!video) return bad("Not found", 404);
+  const body = (await req.json().catch(() => ({}))) as { peerId?: string; offer?: unknown; answer?: unknown; text?: string };
+  const peerId = typeof body.peerId === "string" && /^[\w-]{8,64}$/.test(body.peerId) ? body.peerId : null;
+
+  if (action === "join") {
+    if (video.live !== "live") return bad("This stream has ended", 410);
+    if (!peerId || !body.offer) return bad("Missing offer");
+    publish(`broadcast:${id}`, "join", { peerId, offer: body.offer });
+    const count = addViewer(id, peerId);
+    publish(`live:${id}`, "viewers", { count });
+    publish(`broadcast:${id}`, "viewers", { count });
+    await run("update videos set peak_viewers = max(peak_viewers, ?) where id = ?", [count, id]);
+    return Response.json({ ok: true });
+  }
+
+  if (action === "leave") {
+    if (!peerId) return bad("Missing peer");
+    publish(`broadcast:${id}`, "leave", { peerId });
+    const count = removeViewer(id, peerId);
+    publish(`live:${id}`, "viewers", { count });
+    publish(`broadcast:${id}`, "viewers", { count });
+    return Response.json({ ok: true });
+  }
+
+  if (action === "answer") {
+    const me = await viewer();
+    if (me?.id !== video.user_id) return bad("Not your stream", 403);
+    if (!peerId || !body.answer) return bad("Missing answer");
+    publish(`peer:${peerId}`, "answer", { answer: body.answer });
+    return Response.json({ ok: true });
+  }
+
+  if (action === "chat") {
+    const me = await viewer();
+    if (!me) return bad("Sign in to chat", 401);
+    if (!me.channel) return bad("Create a channel to chat", 403);
+    if (video.live !== "live") return bad("Chat is disabled for this live stream", 410);
+    const text = String(body.text ?? "").trim();
+    if (!text) return bad("Say something");
+    return Response.json({ message: await addChat(id, me.channel, text) });
+  }
+
+  return bad("Unknown action", 404);
+}
