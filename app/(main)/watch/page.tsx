@@ -136,7 +136,7 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
                 <div className="truncate text-xs leading-[18px] text-muted">{formatSubscribers(subscribers)}</div>
               </div>
               {me?.channel?.id !== channel.id && (
-                <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} />
+                <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} size="lg" />
               )}
             </div>
             <div className="flex items-center gap-2">
