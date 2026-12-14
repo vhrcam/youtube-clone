@@ -152,6 +152,12 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     option integer not null, created_at integer not null, primary key (post_id, user_id))`,
 
+  `create table if not exists live_chat (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    text text not null, created_at integer not null)`,
+  `create index if not exists live_chat_video on live_chat (video_id, created_at)`,
+
   `create table if not exists reports (
     id text primary key, user_id text references users(id) on delete set null,
     video_id text references videos(id) on delete cascade,
@@ -174,6 +180,10 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["users", "private_playlists", "integer not null default 1"],
   ["notifications", "post_id", "text references posts(id) on delete cascade"],
   ["reports", "post_id", "text references posts(id) on delete cascade"],
+  ["videos", "live", "text"],
+  ["videos", "live_started_at", "integer"],
+  ["videos", "live_ended_at", "integer"],
+  ["videos", "peak_viewers", "integer not null default 0"],
 ];
 
 async function addMissingColumns() {
