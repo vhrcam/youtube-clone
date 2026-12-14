@@ -1,0 +1,75 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import Avatar from "@/components/Avatar";
+import CreateChannelButton from "@/components/settings/CreateChannelButton";
+import SettingsShell, { Section } from "@/components/settings/SettingsShell";
+import SignedOutPrompt from "@/components/SignedOutPrompt";
+import { viewer } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Account settings" };
+
+const link = "text-sm text-blue hover:underline";
+
+async function Account() {
+  const me = await viewer();
+  if (!me) return <SignedOutPrompt icon="settings" title="Manage your settings" text="Sign in to change your YouTube settings" next="/account" />;
+  return (
+    <SettingsShell active="account" title="Account" subtitle="Choose how you appear and what you see on YouTube">
+      <p className="text-sm">
+        Signed in as <span className="font-medium">{me.email}</span>
+      </p>
+      <Section title="Your YouTube channel" text="This is your public presence on YouTube. You need a channel to upload your own videos, comment on videos, or create playlists.">
+        {me.channel ? (
+          <div className="flex items-start gap-6">
+            <span className="w-40 shrink-0 text-sm">Your channel</span>
+            <div className="space-y-2">
+              <Link href={`/@${me.channel.handle}`} className="flex items-center gap-3 text-sm">
+                <Avatar src={me.channel.avatar} name={me.channel.name} size={32} />
+                {me.channel.name}
+              </Link>
+              <Link href="/studio" className={`${link} block`}>
+                Channel status and features
+              </Link>
+              <Link href="/studio/customization" className={`${link} block`}>
+                Edit your channel
+              </Link>
+              <Link href="/account_advanced" className={`${link} block`}>
+                View advanced settings
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <CreateChannelButton />
+        )}
+      </Section>
+      <Section title="Your account" text="You sign in to YouTube with your Google Account">
+        <div className="space-y-4 text-sm">
+          <div className="flex gap-6">
+            <span className="w-40 shrink-0">Google Account</span>
+            <Link href="/unavailable" className={link}>
+              View or change your Google Account settings
+            </Link>
+          </div>
+          <div className="flex gap-6">
+            <span className="w-40 shrink-0">Membership</span>
+            <span>
+              No membership |{" "}
+              <Link href="/unavailable" className={link}>
+                Get YouTube Premium
+              </Link>
+            </span>
+          </div>
+        </div>
+      </Section>
+    </SettingsShell>
+  );
+}
+
+export default function AccountPage() {
+  return (
+    <Suspense>
+      <Account />
+    </Suspense>
+  );
+}
