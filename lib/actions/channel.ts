@@ -4,6 +4,7 @@ import { run } from "../db";
 import { channelId } from "../ids";
 import { saveUpload } from "../media";
 import { viewer, type ChannelRef } from "../session";
+import { indexVideo } from "../videos";
 
 const RESERVED = new Set(["youtube", "studio", "shorts", "watch", "feed", "results", "channel", "playlist", "signin", "signup", "admin", "help"]);
 
@@ -48,4 +49,44 @@ export async function createChannel(form: FormData): Promise<{ error: string } |
   const id = channelId();
   await run("insert into channels (id, user_id, handle, name, avatar_id, created_at) values (?, ?, ?, ?, ?, ?)", [id, me.id, handle, name, avatar?.id ?? null, Date.now()]);
   return { channel: { id, handle, name, avatar: avatar?.url ?? null, verified: false } };
+}
+
+export async function updateChannel(form: FormData): Promise<{ error: string } | { ok: true }> {
+  const me = await viewer();
+  if (!me?.channel) return { error: "Create a channel first" };
+  const name = String(form.get("name") ?? "").trim();
+  const handle = String(form.get("handle") ?? "").trim().replace(/^@/, "");
+  const description = String(form.get("description") ?? "").slice(0, 1000);
+  const email = String(form.get("email") ?? "").trim();
+  const links = (JSON.parse(String(form.get("links") ?? "[]")) as { title: string; url: string }[])
+    .map((l) => ({ title: String(l.title).trim().slice(0, 100), url: String(l.url).trim() }))
+    .filter((l) => l.title && /^https?:\/\/\S+$/i.test(l.url))
+    .slice(0, 14);
+  if (!name) return { error: "Enter a channel name" };
+  if (name.length > 50) return { error: "Name must be 50 characters or fewer" };
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email address" };
+  if (handle.toLowerCase() !== me.channel.handle.toLowerCase()) {
+    const problem = await checkHandle(handle);
+    if (problem) return { error: problem };
+  }
+  const updates: [string, string | null][] = [];
+  for (const [field, column, fit] of [
+    ["avatar", "avatar_id", { width: 800, height: 800, cover: true }],
+    ["banner", "banner_id", { width: 2560, height: 1440, cover: true }],
+  ] as const) {
+    const file = form.get(field);
+    if (file instanceof File && file.size) {
+      if (file.size > 6 * 1024 * 1024) return { error: "Images can be up to 6 MB" };
+      updates.push([column, (await saveUpload(file, me.id, fit)).id]);
+    } else if (form.get(`remove_${field}`) === "1") updates.push([column, null]);
+  }
+  await run(
+    `update channels set name = ?, handle = ?, description = ?, links = ?, contact_email = ?${updates.map(([c]) => `, ${c} = ?`).join("")} where id = ?`,
+    [name, handle, description, JSON.stringify(links), email || null, ...updates.map(([, v]) => v), me.channel.id],
+  );
+  if (name !== me.channel.name) {
+    const { rows } = await run("select id from videos where channel_id = ?", [me.channel.id]);
+    for (const r of rows) await indexVideo(r.id as string);
+  }
+  return { ok: true };
 }
