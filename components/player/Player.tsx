@@ -13,6 +13,7 @@ import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu
 import Slider from "./Slider";
 import { closeMini, openMini, playerStore, setMedia, setTheater, type PlayerVideo } from "./store";
 import { useViewTracking } from "./tracking";
+import UpNext from "./UpNext";
 
 const CAPTION_SIZES = [0.5, 0.75, 1, 1.5, 2, 3, 4];
 
@@ -90,6 +91,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const [tip, setTip] = useState<{ text: string; x: number } | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [scrubbing, setScrubbing] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
 
   const show = !mini && (active || !playing || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
@@ -389,6 +391,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         onPlay={() => {
           setPlaying(true);
           setEnded(false);
+          setCancelled(false);
         }}
         onPause={() => setPlaying(false)}
         onPlaying={() => setWaiting(false)}
@@ -463,6 +466,10 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         </div>
       )}
 
+      {ended && autoplay && !cancelled && !mini && video.next && (
+        <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />
+      )}
+
       {fullscreen && show && (
         <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/50 to-transparent px-6 pt-4 pb-10 text-lg leading-[23px]">
           {video.title}
@@ -471,7 +478,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
 
       {!mini && (
         <div
-          className={`absolute inset-x-3 bottom-0 transition-opacity duration-200 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className={`absolute inset-x-3 bottom-0 z-20 transition-opacity duration-200 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`}
           onPointerEnter={() => setOverControls(true)}
           onPointerLeave={() => {
             setOverControls(false);

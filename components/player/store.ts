@@ -3,6 +3,8 @@ import type { Chapter } from "@/lib/chapters";
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
 export type Caption = { lang: string; label: string; url: string; auto: boolean };
 
+export type NextVideo = { id: string; title: string; channel: string; thumbnail: string; views: number; duration: number };
+
 export type PlayerVideo = {
   id: string;
   title: string;
@@ -14,6 +16,7 @@ export type PlayerVideo = {
   captions: Caption[];
   chapters: Chapter[];
   start: number;
+  next?: NextVideo | null;
 };
 
 type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean };

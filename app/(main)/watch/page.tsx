@@ -14,7 +14,7 @@ import Related from "@/components/watch/Related";
 import WatchLayout from "@/components/watch/WatchLayout";
 import { getChannel } from "@/lib/channels";
 import { parseChapters } from "@/lib/chapters";
-import { relatedVideos } from "@/lib/feed";
+import { nextUp, relatedVideos } from "@/lib/feed";
 import { isSaved } from "@/lib/playlists";
 import { formatSubscribers } from "@/lib/format";
 import { videoReaction } from "@/lib/reactions";
@@ -91,12 +91,13 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
   if (video.status !== "ready") return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
 
   const now = await requestTime();
-  const [info, reaction, notify, saved, related] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
     me ? isSaved(me.id, video.id) : false,
     relatedVideos(video.id, me?.id ?? null),
+    nextUp(video.id, me?.id ?? null),
   ]);
   const subscribers = info?.subscriberCount ?? 0;
   const chapters = parseChapters(video.description, video.duration);
@@ -121,6 +122,14 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
             captions: video.captions,
             chapters,
             start,
+            next: upNext && {
+              id: upNext.id,
+              title: upNext.title,
+              channel: upNext.channel.name,
+              thumbnail: upNext.thumbnail,
+              views: upNext.views,
+              duration: upNext.duration,
+            },
           }}
         />
       }
