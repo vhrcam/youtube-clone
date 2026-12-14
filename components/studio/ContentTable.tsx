@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
+import { bulkVisibility } from "@/lib/actions/bulk";
 import { deleteVideo } from "@/lib/actions/studio";
 import { formatDate, formatDuration } from "@/lib/format";
 import type { StudioVideo } from "@/lib/studio";
@@ -59,8 +60,18 @@ function Options({ video, onDelete }: { video: StudioVideo; onDelete: () => void
 
 export default function ContentTable({ videos }: { videos: StudioVideo[] }) {
   const router = useRouter();
-  const [confirm, setConfirm] = useState<StudioVideo | null>(null);
-  const [checked, setChecked] = useState(false);
+  const [confirm, setConfirm] = useState<StudioVideo[] | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [editOpen, setEditOpen] = useState(false);
+  const closeEdit = useCallback(() => setEditOpen(false), []);
+  const editRef = useDismiss<HTMLDivElement>(editOpen, closeEdit);
+  const toggle = (id: string) => setSelected((s) => {
+    const next = new Set(s);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  const chosen = videos.filter((v) => selected.has(v.id));
   const busy = videos.some((v) => v.status === "uploading" || v.status === "processing");
 
   useEffect(() => {
@@ -83,11 +94,53 @@ export default function ContentTable({ videos }: { videos: StudioVideo[] }) {
 
   return (
     <>
+      {selected.size > 0 && (
+        <div className="flex h-12 items-center gap-4 bg-[#1f1f1f] px-4 text-sm text-white dark:bg-[#3f3f3f]">
+          <span className="font-medium">{selected.size} selected</span>
+          <div ref={editRef} className="relative">
+            <button onClick={() => setEditOpen(!editOpen)} className="flex h-8 items-center gap-1 rounded-sm px-2 font-medium uppercase hover:bg-white/10">
+              Edit
+              <Icon name="chevronDown" size={18} />
+            </button>
+            {editOpen && (
+              <MenuPanel className="top-9 left-0 w-max min-w-[180px] text-text">
+                {(["public", "unlisted", "private"] as const).map((vis) => (
+                  <MenuItem
+                    key={vis}
+                    icon={<Icon name={VISIBILITY[vis][0]} />}
+                    onClick={async () => {
+                      closeEdit();
+                      await bulkVisibility([...selected], vis);
+                      toast(`${selected.size} video${selected.size === 1 ? "" : "s"} set to ${VISIBILITY[vis][1].toLowerCase()}`);
+                      setSelected(new Set());
+                      router.refresh();
+                    }}
+                  >
+                    Make {VISIBILITY[vis][1].toLowerCase()}
+                  </MenuItem>
+                ))}
+              </MenuPanel>
+            )}
+          </div>
+          <button onClick={() => setConfirm(chosen)} className="h-8 rounded-sm px-2 font-medium uppercase hover:bg-white/10">
+            Delete forever
+          </button>
+          <button aria-label="Clear selection" onClick={() => setSelected(new Set())} className="ml-auto flex size-8 items-center justify-center rounded-full hover:bg-white/10">
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
       <table className="w-full min-w-[1000px] border-collapse text-left text-[13px]">
         <thead>
           <tr className="h-12 border-b border-studio-border text-xs text-muted">
             <th className="w-12 pl-4">
-              <input type="checkbox" aria-label="Select all" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="size-4 accent-text" />
+              <input
+                type="checkbox"
+                aria-label="Select all"
+                checked={selected.size > 0 && selected.size === videos.length}
+                onChange={(e) => setSelected(e.target.checked ? new Set(videos.map((v) => v.id)) : new Set())}
+                className="size-4 accent-text"
+              />
             </th>
             <th className="font-medium">Video</th>
             <th className="w-32 font-medium">Visibility</th>
@@ -106,7 +159,7 @@ export default function ContentTable({ videos }: { videos: StudioVideo[] }) {
             return (
               <tr key={v.id} className="group h-[104px] border-b border-studio-border hover:bg-studio-bg">
                 <td className="pl-4 align-top">
-                  <input type="checkbox" aria-label={`Select ${v.title}`} checked={checked} readOnly className="mt-5 size-4 accent-text" />
+                  <input type="checkbox" aria-label={`Select ${v.title}`} checked={selected.has(v.id)} onChange={() => toggle(v.id)} className="mt-5 size-4 accent-text" />
                 </td>
                 <td className="py-3">
                   <div className="flex gap-4">
@@ -143,7 +196,7 @@ export default function ContentTable({ videos }: { videos: StudioVideo[] }) {
                             <Icon name={icon} size={20} />
                           </Link>
                         ))}
-                        <Options video={v} onDelete={() => setConfirm(v)} />
+                        <Options video={v} onDelete={() => setConfirm([v])} />
                       </div>
                     </div>
                   </div>
@@ -181,19 +234,20 @@ export default function ContentTable({ videos }: { videos: StudioVideo[] }) {
       </table>
       {confirm && (
         <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={() => setConfirm(null)}>
-          <div role="dialog" aria-label="Permanently delete this video?" className="w-[480px] max-w-full rounded-xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-medium">Permanently delete this video?</h2>
-            <p className="mt-3 text-[13px] text-muted">Deleting {confirm.title} is permanent and can&apos;t be undone.</p>
+          <div role="dialog" aria-label="Permanently delete" className="w-[480px] max-w-full rounded-xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-xl font-medium">{confirm.length === 1 ? "Permanently delete this video?" : `Permanently delete ${confirm.length} videos?`}</h2>
+            <p className="mt-3 text-[13px] text-muted">Deleting {confirm.length === 1 ? confirm[0].title : `${confirm.length} videos`} is permanent and can&apos;t be undone.</p>
             <div className="mt-6 flex justify-end gap-2">
               <button onClick={() => setConfirm(null)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
                 Cancel
               </button>
               <button
                 onClick={async () => {
-                  const v = confirm;
+                  const list = confirm;
                   setConfirm(null);
-                  await deleteVideo(v.id);
-                  toast("Video deleted");
+                  for (const v of list) await deleteVideo(v.id);
+                  toast(list.length === 1 ? "Video deleted" : `${list.length} videos deleted`);
+                  setSelected(new Set());
                   router.refresh();
                 }}
                 className="h-9 rounded-sm px-4 text-sm font-medium text-blue uppercase hover:bg-blue-hover"
