@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { PlayMark } from "@/components/Logo";
 import { COPYRIGHT } from "@/lib/brand";
 import { MastheadStartClient } from "./MastheadStartClient";
-import { useShell } from "./ShellProvider";
+import { noGuidePage, useShell } from "./ShellProvider";
 
 type Sub = { id: string; handle: string; name: string; avatar: string | null; fresh: boolean };
 type Entry = { label: string; href: string; icon: IconName; active?: IconName };
@@ -191,7 +191,10 @@ function MiniGuide() {
 }
 
 export default function GuideFrame({ signedIn, subs }: { signedIn: boolean; subs: Sub[] }) {
-  const { drawer, setDrawer, noGuide } = useShell();
+  const { drawerAt, setDrawer } = useShell();
+  const pathname = usePathname();
+  const noGuide = noGuidePage(pathname);
+  const drawer = drawerAt === pathname;
   return (
     <>
       {!noGuide && (

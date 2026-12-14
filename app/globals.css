@@ -136,6 +136,10 @@ button {
   }
 }
 
+html #content.has-guide:has(.watch) {
+  padding-left: 0;
+}
+
 html.theater #masthead {
   --bg: #0f0f0f;
   --text: #f1f1f1;

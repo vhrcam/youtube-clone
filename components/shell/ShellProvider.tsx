@@ -1,22 +1,18 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useState } from "react";
 import { Icon } from "@/components/icons";
 
-type Shell = { drawer: boolean; setDrawer: (open: boolean) => void; toggleGuide: () => void; noGuide: boolean };
+type Shell = { drawerAt: string | null; setDrawer: (open: boolean) => void; toggleGuide: () => void };
 
-const ShellContext = createContext<Shell>({ drawer: false, setDrawer: () => {}, toggleGuide: () => {}, noGuide: false });
+const ShellContext = createContext<Shell>({ drawerAt: null, setDrawer: () => {}, toggleGuide: () => {} });
 
 export const useShell = () => useContext(ShellContext);
 
-const noGuidePage = (path: string) => path === "/watch";
+export const noGuidePage = (path: string) => path === "/watch";
 
 export function ShellProvider({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const noGuide = noGuidePage(pathname);
   const [drawerAt, setDrawerAt] = useState<string | null>(null);
-  const drawer = drawerAt === pathname;
   const setDrawer = useCallback((open: boolean) => setDrawerAt(open ? location.pathname : null), []);
 
   const toggleGuide = useCallback(() => {
@@ -26,13 +22,12 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     } else setDrawerAt((at) => (at === location.pathname ? null : location.pathname));
   }, []);
 
-  return <ShellContext.Provider value={{ drawer, setDrawer, toggleGuide, noGuide }}>{children}</ShellContext.Provider>;
+  return <ShellContext.Provider value={{ drawerAt, setDrawer, toggleGuide }}>{children}</ShellContext.Provider>;
 }
 
 export function Content({ children }: { children: React.ReactNode }) {
-  const { noGuide } = useShell();
   return (
-    <div id="content" className={`pt-14 ${noGuide ? "" : "has-guide"}`}>
+    <div id="content" className="has-guide pt-14">
       {children}
     </div>
   );
