@@ -1,7 +1,7 @@
 import "server-only";
 import { run } from "./db";
 import { mediaUrl } from "./media";
-import { PUBLIC } from "./videos";
+import { CARD_COLUMNS, progressColumn, PUBLIC, toCard } from "./videos";
 
 export type Channel = {
   id: string;
@@ -51,3 +51,40 @@ async function load(where: string, value: string): Promise<Channel | null> {
 export const getChannel = (id: string) => load("c.id = ?", id);
 export const getChannelByHandle = (handle: string) => load("c.handle = ? collate nocase", handle.replace(/^@/, ""));
 export const getChannelByUser = (userId: string) => load("c.user_id = ?", userId);
+
+export type ChannelSort = "latest" | "popular" | "oldest";
+
+const ORDER: Record<ChannelSort, string> = {
+  latest: "v.published_at desc",
+  popular: "v.views desc",
+  oldest: "v.published_at asc",
+};
+
+export async function channelVideos(channelId: string, { shorts = false, sort = "latest", viewerId = null, limit = 60 }: { shorts?: boolean; sort?: ChannelSort; viewerId?: string | null; limit?: number } = {}) {
+  const { rows } = await run(
+    `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position
+     from videos v join channels c on c.id = v.channel_id
+     where v.channel_id = ? and ${PUBLIC} and v.is_short = ?
+     order by ${ORDER[sort] ?? ORDER.latest} limit ?`,
+    [channelId, shorts ? 1 : 0, limit],
+  );
+  return rows.map(toCard);
+}
+
+export async function channelSearch(channelId: string, query: string, viewerId: string | null) {
+  const terms = query.match(/[\p{L}\p{N}]+/gu)?.map((t) => `"${t}"*`).join(" ");
+  if (!terms) return [];
+  const { rows } = await run(
+    `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description
+     from videos_fts f join videos v on v.id = f.id join channels c on c.id = v.channel_id
+     where videos_fts match ? and v.channel_id = ? and ${PUBLIC}
+     order by bm25(videos_fts, 0, 10, 2, 4, 1) limit 50`,
+    [terms, channelId],
+  );
+  return rows.map((r) => ({ ...toCard(r), description: r.description as string }));
+}
+
+export async function channelCounts(channelId: string) {
+  const { rows } = await run(`select sum(v.is_short = 0) videos, sum(v.is_short = 1) shorts from videos v where v.channel_id = ? and ${PUBLIC}`, [channelId]);
+  return { videos: Number(rows[0]?.videos ?? 0), shorts: Number(rows[0]?.shorts ?? 0) };
+}
