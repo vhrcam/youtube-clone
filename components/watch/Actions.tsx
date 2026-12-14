@@ -1,17 +1,33 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import SignInCard from "@/components/SignInCard";
 import { openSave, openShare } from "./events";
 import { MoreIcon, SaveFilledIcon, SaveIcon, ShareIcon } from "./icons";
 
 const pill = "flex h-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-medium hover:bg-chip-hover active:bg-press";
 
-export default function Actions({ videoId, saved, transcript }: { videoId: string; saved: boolean; transcript: boolean }) {
+type Props = { videoId: string; saved: boolean; signedIn: boolean; transcript: boolean };
+
+export default function Actions({ videoId, saved: initialSaved, signedIn, transcript }: Props) {
   const [open, setOpen] = useState(false);
+  const [card, setCard] = useState(false);
+  const [saved, setSaved] = useState(initialSaved);
   const close = useCallback(() => setOpen(false), []);
+  const closeCard = useCallback(() => setCard(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
+  const cardRef = useDismiss<HTMLDivElement>(card, closeCard);
+
+  useEffect(() => {
+    const onSaved = (e: Event) => {
+      const detail = (e as CustomEvent<{ videoId: string; saved: boolean }>).detail;
+      if (detail.videoId === videoId) setSaved(detail.saved);
+    };
+    window.addEventListener("yt:saved", onSaved);
+    return () => window.removeEventListener("yt:saved", onSaved);
+  }, [videoId]);
 
   return (
     <>
@@ -23,10 +39,17 @@ export default function Actions({ videoId, saved, transcript }: { videoId: strin
         <ShareIcon className="size-6" />
         <span className="ml-1.5 hidden @min-[1000px]:inline">Share</span>
       </button>
-      <button aria-label="Save to playlist" className={`${pill} w-10 @min-[1000px]:w-auto @min-[1000px]:pr-4 @min-[1000px]:pl-3`} onClick={() => openSave(videoId)}>
-        {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
-        <span className="ml-1.5 hidden @min-[1000px]:inline">Save</span>
-      </button>
+      <div ref={cardRef} className="relative">
+        <button
+          aria-label="Save to playlist"
+          className={`${pill} w-10 @min-[1000px]:w-auto @min-[1000px]:pr-4 @min-[1000px]:pl-3`}
+          onClick={() => (signedIn ? openSave(videoId) : setCard(!card))}
+        >
+          {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
+          <span className="ml-1.5 hidden @min-[1000px]:inline">Save</span>
+        </button>
+        {card && <SignInCard className="absolute top-12 right-0" title="Want to watch this again later?" text="Sign in to add this video to a playlist." />}
+      </div>
       <div ref={ref} className="relative">
         <button aria-label="More actions" className={`${pill} w-10`} onClick={() => setOpen(!open)}>
           <MoreIcon className="size-6" />
