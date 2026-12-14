@@ -19,6 +19,8 @@ function message(n: NotificationItem) {
       return `${who} uploaded: ${n.video?.title ?? ""}`;
     case "post":
       return `${who} posted: ${n.post?.text ?? ""}`;
+    case "live":
+      return `🔴 ${who} is live now: ${n.video?.title ?? ""}`;
     case "comment_reply":
       return `${handle} replied: ${quote}`;
     case "comment_heart":
