@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import ContentTable from "@/components/studio/ContentTable";
 import NoChannel from "@/components/studio/NoChannel";
+import PlaylistTable from "@/components/studio/PlaylistTable";
 import { viewer } from "@/lib/session";
+import { userPlaylists } from "@/lib/playlists";
 import { studioVideos } from "@/lib/studio";
 
 export const metadata: Metadata = { title: "Channel content" };
@@ -19,15 +21,16 @@ const TABS = [
 async function Content({ searchParams }: { searchParams: PageProps<"/studio/content">["searchParams"] }) {
   const [me, params] = await Promise.all([viewer(), searchParams]);
   if (!me?.channel) return <NoChannel />;
-  const tab = params.tab === "shorts" ? "shorts" : "videos";
+  const tab = params.tab === "shorts" || params.tab === "playlists" ? params.tab : "videos";
   const q = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
-  const videos = (await studioVideos(me.channel.id, tab === "shorts")).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
+  const videos = tab === "playlists" ? [] : (await studioVideos(me.channel.id, tab === "shorts")).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
+  const playlists = tab === "playlists" ? await userPlaylists(me.id) : [];
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[25px] font-medium">Channel content</h1>
       <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
         {TABS.map(([key, label]) => {
-          const usable = key === "videos" || key === "shorts";
+          const usable = key === "videos" || key === "shorts" || key === "playlists";
           return usable ? (
             <Link key={key} href={key === "videos" ? "/studio/content" : `/studio/content?tab=${key}`} className={`flex h-12 shrink-0 items-center border-b-[3px] px-6 text-[15px] ${tab === key ? "border-[#cc0000] font-medium" : "border-transparent text-muted hover:text-text"}`}>
               {label}
@@ -41,7 +44,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
       </div>
       {q && <p className="py-3 text-[13px] text-muted">Showing results for &quot;{q}&quot;</p>}
       <div className="overflow-x-auto">
-        <ContentTable videos={videos} />
+        {tab === "playlists" ? <PlaylistTable playlists={playlists} /> : <ContentTable videos={videos} />}
       </div>
     </div>
   );
