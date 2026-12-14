@@ -20,35 +20,41 @@ const SOURCES = path.join(UPLOADS, "seed");
 const exists = (file: string) => access(file).then(() => true, () => false);
 const slug = (s: string) => s.replace(/[^\w-]+/g, "_").slice(0, 90);
 
-let active = 0;
-const waiting: (() => void)[] = [];
-async function limited<T>(job: () => Promise<T>) {
-  if (active >= 3) await new Promise<void>((resolve) => waiting.push(resolve));
-  active++;
+const active = new Map<string, number>();
+const waiting = new Map<string, (() => void)[]>();
+
+async function limited<T>(host: string, job: () => Promise<T>) {
+  const limit = host.endsWith("archive.org") ? 3 : 4;
+  while ((active.get(host) ?? 0) >= limit) await new Promise<void>((resolve) => waiting.set(host, [...(waiting.get(host) ?? []), resolve]));
+  active.set(host, (active.get(host) ?? 0) + 1);
   try {
     return await job();
   } finally {
-    active--;
-    waiting.shift()?.();
+    active.set(host, (active.get(host) ?? 1) - 1);
+    waiting.get(host)?.shift()?.();
   }
 }
 
 async function download(url: string, file: string) {
   if (await exists(file)) return file;
   await mkdir(path.dirname(file), { recursive: true });
-  return limited(async () => {
+  const part = `${file}.part`;
+  return limited(new URL(url).host, async () => {
     for (let attempt = 1; ; attempt++) {
       try {
-        const res = await fetch(url);
+        const have = await stat(part).then((s) => s.size, () => 0);
+        const res = await fetch(url, { headers: have ? { Range: `bytes=${have}-` } : {} });
+        if (res.status === 416) break;
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-        await pipeline(Readable.fromWeb(res.body as WebStream), createWriteStream(`${file}.part`));
-        await rename(`${file}.part`, file);
-        console.log(`  downloaded ${path.basename(file)}`);
-        return file;
+        await pipeline(Readable.fromWeb(res.body as WebStream), createWriteStream(part, { flags: res.status === 206 ? "a" : "w" }));
+        break;
       } catch (e) {
-        if (attempt >= 3) throw new Error(`Download failed: ${url} (${(e as Error).message})`);
+        if (attempt >= 4) throw new Error(`Download failed: ${url} (${(e as Error).message})`);
       }
     }
+    await rename(part, file);
+    console.log(`  downloaded ${path.basename(file)}`);
+    return file;
   });
 }
 
@@ -267,7 +273,8 @@ async function main() {
   console.log(`users + channels: ${CHANNELS.length} creators, ${PEOPLE.length} people`);
 
   for (const v of VIDEOS) fetchSource(v.source).catch(() => {});
-  for (const v of VIDEOS) await seedVideo(v, channelIds);
+  const order = [...VIDEOS].sort((a, b) => Number("archive" in a.source) - Number("archive" in b.source));
+  for (const v of order) await seedVideo(v, channelIds);
   await channelArt();
 
   const riley = (await run("select id from users where email = 'tot@example.com'")).rows[0].id as string;
