@@ -1,0 +1,51 @@
+import { Suspense } from "react";
+import ChannelHeader from "@/components/channel/ChannelHeader";
+import ChannelTabs from "@/components/channel/ChannelTabs";
+import { channelCounts } from "@/lib/channels";
+import { viewer } from "@/lib/session";
+import { subscription } from "@/lib/subscriptions";
+import { channelFromParam } from "./data";
+
+async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }) {
+  const { handle } = await params;
+  const channel = await channelFromParam(handle);
+  if (!channel) return null;
+  const [me, counts] = await Promise.all([viewer(), channelCounts(channel.id)]);
+  const tabs = [
+    { label: "Home", path: "" },
+    ...(counts.videos ? [{ label: "Videos", path: "/videos" }] : []),
+    ...(counts.shorts ? [{ label: "Shorts", path: "/shorts" }] : []),
+  ];
+  return (
+    <>
+      <ChannelHeader channel={channel} own={me?.id === channel.userId} notify={await subscription(me?.id, channel.id)} signedIn={Boolean(me)} />
+      <ChannelTabs handle={channel.handle} tabs={tabs} />
+    </>
+  );
+}
+
+function HeaderSkeleton() {
+  return (
+    <div className="mt-4">
+      <div className="aspect-[6.2/1] rounded-2xl bg-skeleton" />
+      <div className="mt-4 flex items-center gap-4">
+        <div className="size-40 rounded-full bg-skeleton" />
+        <div className="flex-1 space-y-3">
+          <div className="h-9 w-72 rounded bg-skeleton" />
+          <div className="h-5 w-96 rounded bg-skeleton" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function ChannelLayout({ children, params }: LayoutProps<"/[handle]">) {
+  return (
+    <div className="mx-auto max-w-[1284px] px-6 pb-10">
+      <Suspense fallback={<HeaderSkeleton />}>
+        <Header params={params} />
+      </Suspense>
+      {children}
+    </div>
+  );
+}
