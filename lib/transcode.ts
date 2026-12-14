@@ -39,9 +39,16 @@ export async function probe(file: string): Promise<Probe> {
   return {
     width: turned ? h : w,
     height: turned ? w : h,
-    duration: Number(info.format?.duration ?? 0),
+    duration: Number(info.format?.duration) || (await measureDuration(file)),
     audio: Boolean(info.streams?.some((s) => s.codec_type === "audio")),
   };
+}
+
+async function measureDuration(file: string) {
+  const { stderr } = await exec(FFMPEG, ["-v", "info", "-nostats", "-i", file, "-map", "0:v:0", "-c", "copy", "-f", "null", "-"]).catch((e) => e as { stderr: string });
+  const times = [...String(stderr).matchAll(/time=(\d+):(\d+):([\d.]+)/g)];
+  const last = times.at(-1);
+  return last ? Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3]) : 0;
 }
 
 export const isShort = (p: Probe) => p.duration <= 180 && p.height >= p.width;
