@@ -27,6 +27,16 @@ export type CommentItem = {
 
 export type Reader = { userId: string | null; channelId: string | null };
 
+export type Target = { kind: "video" | "post"; id: string };
+
+const column = (t: Target) => (t.kind === "post" ? "post_id" : "video_id");
+const targetOf = (c: Row): Target => (c.post_id ? { kind: "post", id: c.post_id as string } : { kind: "video", id: c.video_id as string });
+const about = (t: Target) => (t.kind === "post" ? { postId: t.id } : { videoId: t.id });
+const bump = (t: Target, delta: number): InStatement => ({
+  sql: `update ${t.kind === "post" ? "posts" : "videos"} set comment_count = max(0, comment_count + ?) where id = ?`,
+  args: [delta, t.id],
+});
+
 type Row = Record<string, unknown>;
 
 const PAGE = 20;
@@ -66,14 +76,14 @@ const page = (rows: Row[], size: number, start: number) => ({
   next: rows.length > size ? String(start + size) : null,
 });
 
-export async function videoComments(videoId: string, reader: Reader, { sort = "top", cursor = null }: { sort?: CommentSort; cursor?: string | null } = {}) {
+export async function threadComments(target: Target, reader: Reader, { sort = "top", cursor = null }: { sort?: CommentSort; cursor?: string | null } = {}) {
   const start = Math.max(0, Number(cursor) || 0);
   const order = sort === "newest" ? "c.created_at desc" : "c.likes + c.reply_count * 2 desc, c.created_at desc";
   const { rows } = await run(
     `select ${COLUMNS} from comments c join channels ch on ch.id = c.channel_id
-     where c.video_id = ? and c.parent_id is null and ${VISIBLE}
+     where c.${column(target)} = ? and c.parent_id is null and ${VISIBLE}
      order by c.pinned_at is not null desc, ${order} limit ? offset ?`,
-    [reader.userId, videoId, reader.channelId, PAGE + 1, start],
+    [reader.userId, target.id, reader.channelId, PAGE + 1, start],
   );
   return page(rows, PAGE, start);
 }
@@ -95,37 +105,41 @@ async function getComment(id: string, reader: Reader) {
 
 async function context(commentId: string) {
   const { rows } = await run(
-    `select c.id, c.video_id, c.parent_id, c.status, c.channel_id, a.user_id author_user, v.channel_id video_channel, o.user_id owner_user,
-       (select p.parent_id from comments p where p.id = c.parent_id) grandparent
-     from comments c join channels a on a.id = c.channel_id join videos v on v.id = c.video_id join channels o on o.id = v.channel_id
+    `select c.id, c.video_id, c.post_id, c.parent_id, c.status, c.channel_id, a.user_id author_user, o.id target_channel, o.user_id owner_user,
+       (select gp.parent_id from comments gp where gp.id = c.parent_id) grandparent
+     from comments c join channels a on a.id = c.channel_id
+       left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
+       join channels o on o.id = coalesce(v.channel_id, p.channel_id)
      where c.id = ?`,
     [commentId],
   );
   return rows[0] ?? null;
 }
 
-async function notifyMentions(text: string, actor: string, videoId: string, commentId: string, skip: unknown) {
+async function notifyMentions(text: string, actor: string, target: Target, commentId: string, skip: unknown) {
   const handles = [...new Set([...text.matchAll(/(?:^|\s)@([\w.-]{3,30})/g)].map((m) => m[1].toLowerCase()))].slice(0, 5);
   if (!handles.length) return;
   const { rows } = await run(`select user_id from channels where handle in (${handles.map(() => "?").join(", ")})`, handles);
   for (const r of rows) {
-    if (r.user_id !== skip) await notify({ userId: r.user_id as string, type: "comment_mention", actorChannelId: actor, videoId, commentId });
+    if (r.user_id !== skip) await notify({ userId: r.user_id as string, type: "comment_mention", actorChannelId: actor, ...about(target), commentId });
   }
 }
 
-export async function addComment(author: ChannelRef, viewerId: string, videoId: string, raw: string, parentId: string | null = null) {
+export async function addComment(author: ChannelRef, viewerId: string, target: Target, raw: string, parentId: string | null = null) {
   let text = raw.trim().slice(0, 10000);
   if (!text) return null;
   const { rows } = await run(
-    "select v.comments, v.channel_id, o.user_id owner from videos v join channels o on o.id = v.channel_id where v.id = ? and v.status = 'ready'",
-    [videoId],
+    target.kind === "post"
+      ? "select 'on' comments, p.channel_id, o.user_id owner from posts p join channels o on o.id = p.channel_id where p.id = ?"
+      : "select v.comments, v.channel_id, o.user_id owner from videos v join channels o on o.id = v.channel_id where v.id = ? and v.status = 'ready'",
+    [target.id],
   );
   const video = rows[0];
   if (!video || video.comments === "off") return null;
   let repliedTo: unknown = null;
   if (parentId) {
     const parent = await context(parentId);
-    if (!parent || parent.video_id !== videoId || parent.status === "removed") return null;
+    if (!parent || parent[column(target)] !== target.id || parent.status === "removed") return null;
     repliedTo = parent.author_user;
     if (parent.grandparent) {
       const { rows: handle } = await run("select handle from channels where id = ?", [parent.channel_id]);
@@ -139,19 +153,19 @@ export async function addComment(author: ChannelRef, viewerId: string, videoId: 
   const id = newId();
   const statements: InStatement[] = [
     {
-      sql: "insert into comments (id, video_id, parent_id, channel_id, text, status, created_at) values (?, ?, ?, ?, ?, ?, ?)",
-      args: [id, videoId, parentId, author.id, text, held ? "held" : "published", Date.now()],
+      sql: `insert into comments (id, ${column(target)}, parent_id, channel_id, text, status, created_at) values (?, ?, ?, ?, ?, ?, ?)`,
+      args: [id, target.id, parentId, author.id, text, held ? "held" : "published", Date.now()],
     },
   ];
   if (!held) {
-    statements.push({ sql: "update videos set comment_count = comment_count + 1 where id = ?", args: [videoId] });
+    statements.push(bump(target, 1));
     if (parentId) statements.push({ sql: "update comments set reply_count = reply_count + 1 where id = ?", args: [parentId] });
   }
   await batch(statements);
   if (!held) {
-    if (parentId) await notify({ userId: repliedTo as string, type: "comment_reply", actorChannelId: author.id, videoId, commentId: id });
-    else await notify({ userId: video.owner as string, type: "video_comment", actorChannelId: author.id, videoId, commentId: id });
-    await notifyMentions(text, author.id, videoId, id, parentId ? repliedTo : null);
+    if (parentId) await notify({ userId: repliedTo as string, type: "comment_reply", actorChannelId: author.id, ...about(target), commentId: id });
+    else await notify({ userId: video.owner as string, type: "video_comment", actorChannelId: author.id, ...about(target), commentId: id });
+    await notifyMentions(text, author.id, target, id, parentId ? repliedTo : null);
   }
   return getComment(id, { userId: viewerId, channelId: author.id });
 }
@@ -175,7 +189,7 @@ export async function deleteComment(userId: string, commentId: string) {
   );
   const statements: InStatement[] = [
     { sql: "delete from comments where id = ?", args: [commentId] },
-    { sql: "update videos set comment_count = max(0, comment_count - ?) where id = ?", args: [Number(rows[0].n), c.video_id as string] },
+    bump(targetOf(c), -Number(rows[0].n)),
   ];
   if (c.parent_id && c.status === "published") statements.push({ sql: "update comments set reply_count = max(0, reply_count - 1) where id = ?", args: [c.parent_id as string] });
   await batch(statements);
@@ -206,7 +220,7 @@ export async function heartComment(userId: string, commentId: string, on: boolea
   const c = await context(commentId);
   if (!c || c.owner_user !== userId) return false;
   await run("update comments set hearted_at = ? where id = ?", [on ? Date.now() : null, commentId]);
-  if (on) await notify({ userId: c.author_user as string, type: "comment_heart", actorChannelId: c.video_channel as string, videoId: c.video_id as string, commentId });
+  if (on) await notify({ userId: c.author_user as string, type: "comment_heart", actorChannelId: c.target_channel as string, ...about(targetOf(c)), commentId });
   return true;
 }
 
@@ -214,7 +228,7 @@ export async function pinComment(userId: string, commentId: string, on: boolean)
   const c = await context(commentId);
   if (!c || c.owner_user !== userId || c.parent_id || c.status !== "published") return false;
   await batch([
-    { sql: "update comments set pinned_at = null where video_id = ? and pinned_at is not null", args: [c.video_id as string] },
+    { sql: `update comments set pinned_at = null where ${column(targetOf(c))} = ? and pinned_at is not null`, args: [targetOf(c).id] },
     ...(on ? [{ sql: "update comments set pinned_at = ? where id = ?", args: [Date.now(), commentId] }] : []),
   ]);
   return true;
@@ -226,7 +240,7 @@ export async function setCommentStatus(userId: string, commentId: string, status
   const delta = status === "published" ? 1 : c.status === "published" ? -1 : 0;
   const statements: InStatement[] = [{ sql: "update comments set status = ?, pinned_at = case when ? = 'published' then pinned_at end where id = ?", args: [status, status, commentId] }];
   if (delta) {
-    statements.push({ sql: "update videos set comment_count = max(0, comment_count + ?) where id = ?", args: [delta, c.video_id as string] });
+    statements.push(bump(targetOf(c), delta));
     if (c.parent_id) statements.push({ sql: "update comments set reply_count = max(0, reply_count + ?) where id = ?", args: [delta, c.parent_id as string] });
   }
   await batch(statements);
@@ -236,10 +250,10 @@ export async function setCommentStatus(userId: string, commentId: string, status
 export async function replyAsCreator(userId: string, commentId: string, text: string) {
   const c = await context(commentId);
   if (!c || c.owner_user !== userId) return null;
-  const { rows } = await run("select id, handle, name, avatar_id, verified from channels where id = ?", [c.video_channel as string]);
+  const { rows } = await run("select id, handle, name, avatar_id, verified from channels where id = ?", [c.target_channel as string]);
   const ch = rows[0];
   const channel = { id: ch.id as string, handle: ch.handle as string, name: ch.name as string, avatar: mediaUrl(ch.avatar_id as string | null), verified: Boolean(ch.verified) };
-  return addComment(channel, userId, c.video_id as string, text, commentId);
+  return addComment(channel, userId, targetOf(c), text, commentId);
 }
 
 export async function channelComments(channelId: string, { status = "published", videoId = null, cursor = null }: { status?: CommentStatus; videoId?: string | null; cursor?: string | null } = {}) {
