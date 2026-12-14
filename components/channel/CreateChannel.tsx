@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Avatar from "@/components/Avatar";
@@ -95,9 +96,9 @@ function Dialog({ onDone }: { onDone: (channel: ChannelRef | null) => void }) {
           <p className="text-xs leading-[18px] text-muted">
             By clicking Create channel you agree to YouTube&apos;s Terms of Service. Changes made to your name and profile picture are visible only on YouTube and not other
             Google services.{" "}
-            <a href="/unavailable" className="text-blue">
+            <Link href="/unavailable" className="text-blue">
               Learn more
-            </a>
+            </Link>
           </p>
           {error && <p className="text-sm text-[#cc0000]">{error}</p>}
         </div>
