@@ -1,0 +1,70 @@
+import Link from "next/link";
+import Avatar from "@/components/Avatar";
+import { formatAgo, formatViews } from "@/lib/format";
+import type { VideoCard } from "@/lib/videos";
+import Removable from "./Removable";
+import Thumbnail from "./Thumbnail";
+import { ChannelName } from "./VideoCard";
+import VideoMenu from "./VideoMenu";
+
+export default function VideoListItem({
+  video,
+  now,
+  signedIn,
+  description,
+  badges = [],
+  showChannel = true,
+  thumbClass = "w-[360px] max-w-[45%]",
+}: {
+  video: VideoCard;
+  now: number;
+  signedIn: boolean;
+  description?: string | null;
+  badges?: string[];
+  showChannel?: boolean;
+  thumbClass?: string;
+}) {
+  const href = `/watch?v=${video.id}`;
+  return (
+    <Removable videoId={video.id} channelId={video.channel.id}>
+      <div className="group flex gap-4">
+        <Link href={href} className={`shrink-0 grow-0 basis-auto ${thumbClass}`}>
+          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} />
+        </Link>
+        <div className="relative min-w-0 flex-1 pr-8">
+          <Link href={href} title={video.title}>
+            <h3 className="line-clamp-2 text-lg leading-[26px] font-normal">{video.title}</h3>
+          </Link>
+          <p className="text-xs leading-[18px] text-muted">
+            {formatViews(video.views)} • {formatAgo(video.publishedAt, now)}
+          </p>
+          {showChannel && (
+            <div className="flex items-center gap-2 py-3 text-xs leading-[18px] text-muted">
+              <Link href={`/@${video.channel.handle}`} aria-label={video.channel.name}>
+                <Avatar src={video.channel.avatar} name={video.channel.name} size={24} />
+              </Link>
+              <ChannelName channel={video.channel} />
+            </div>
+          )}
+          {description && <p className={`line-clamp-2 text-xs leading-[18px] text-muted ${showChannel ? "" : "mt-2"}`}>{description}</p>}
+          {badges.length > 0 && (
+            <div className="mt-2 flex gap-1">
+              {badges.map((b) => (
+                <span key={b} className="rounded bg-chip px-1 text-xs leading-[18px] font-medium text-muted">
+                  {b}
+                </span>
+              ))}
+            </div>
+          )}
+          {signedIn && (
+            <VideoMenu
+              videoId={video.id}
+              channelId={video.channel.id}
+              className="absolute -top-2 right-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100"
+            />
+          )}
+        </div>
+      </div>
+    </Removable>
+  );
+}
