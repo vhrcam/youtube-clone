@@ -13,7 +13,7 @@ import { saveImage, UPLOADS } from "../lib/media";
 import { hashPassword } from "../lib/password";
 import { grabFrame, probe, processVideo, videoDir } from "../lib/transcode";
 import { indexVideo } from "../lib/videos";
-import { CHANNELS, PASSWORD, PEOPLE, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
+import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
 
 const exec = promisify(execFile);
 const SOURCES = path.join(UPLOADS, "seed");
@@ -309,6 +309,20 @@ async function main() {
     }
   }
   console.log(`upload notifications: ${sent}`);
+
+  for (const [i, pl] of PLAYLISTS.entries()) {
+    const owner = (await run("select user_id from channels where id = ?", [channelIds.get(pl.channel)!])).rows[0].user_id as string;
+    const at = Date.parse("2025-01-15") + i * 41 * 86_400_000;
+    await run(
+      `insert into playlists (id, user_id, title, description, visibility, kind, created_at, updated_at) values (?, ?, ?, ?, 'public', 'custom', ?, ?)
+       on conflict (id) do update set title = excluded.title, description = excluded.description`,
+      [pl.id, owner, pl.title, pl.description, at, at],
+    );
+    for (const [position, videoId] of pl.videos.entries()) {
+      await run("insert or ignore into playlist_items (playlist_id, video_id, position, added_at) values (?, ?, ?, ?)", [pl.id, videoId, position + 1, at + position * 60_000]);
+    }
+  }
+  console.log(`playlists: ${PLAYLISTS.length}`);
   await seedAnalytics();
 }
 

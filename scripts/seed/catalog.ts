@@ -665,3 +665,41 @@ Released under the Creative Commons Attribution 4.0 license.
     dislikes: 0,
   },
 ];
+
+export const PLAYLISTS: { id: string; channel: string; title: string; description: string; videos: string[] }[] = [
+  {
+    id: "PLcFNCViW8rzUTeNY5hzkyiih1M4xZ4gYo",
+    channel: "orbitdaily",
+    title: "Artemis Program",
+    description: "Every Artemis launch, rollout and recap on the channel, in order.",
+    videos: ["ZSXkXAGHHEs", "sOqwTc0K1K4", "PkzECtjYeng", "93Zbzh1KQUc", "Dbgn53hDrZU"],
+  },
+  {
+    id: "PLt4mfHTpfW5L093t3SLKMLmK37iQ__y7L",
+    channel: "orbitdaily",
+    title: "Launch Day",
+    description: "Liftoffs only.",
+    videos: ["93Zbzh1KQUc", "ZSXkXAGHHEs"],
+  },
+  {
+    id: "PLuQmpHMpLngtexYL4cErMcNo0Gj5Q8Pv_",
+    channel: "openmovienight",
+    title: "Blender Open Movies",
+    description: "The full open movies from the Blender Foundation, free to watch and share.",
+    videos: ["N2RXDGmFj2g", "KyUKProDgJ0", "5RhGQJBL_DY", "cgkG14Wmqzk", "Aw7lXET9Pmk"],
+  },
+  {
+    id: "PLZCDkMLbZessgjzGRK0dt2QLmcVNH4pv3",
+    channel: "deepfield",
+    title: "Webb, Explained",
+    description: "Short explainers about the James Webb Space Telescope.",
+    videos: ["nYsVeeK7GzI", "3O2FoyNgAtc"],
+  },
+  {
+    id: "PLf3li2nTnP0_8EA9MAFPyhGHvwrGEw5_4",
+    channel: "redplanetfiles",
+    title: "Mars 2020 Mission",
+    description: "Perseverance and Ingenuity, from landing to the last flight.",
+    videos: ["fulHtnaYYTo", "KxIQg3YKCKw"],
+  },
+];
