@@ -12,6 +12,7 @@ import ProgressBar from "./ProgressBar";
 import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu";
 import Slider from "./Slider";
 import { closeMini, openMini, playerStore, setMedia, setTheater, type PlayerVideo } from "./store";
+import { useViewTracking } from "./tracking";
 
 const CAPTION_SIZES = [0.5, 0.75, 1, 1.5, 2, 3, 4];
 
@@ -92,6 +93,8 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
 
   const show = !mini && (active || !playing || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
+
+  useViewTracking(media, video.id, video.duration);
   const lines = caption ? cues.filter((c) => c.start <= time && time < c.end) : [];
 
   useEffect(() => {
