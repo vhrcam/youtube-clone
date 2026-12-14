@@ -17,6 +17,8 @@ export type Viewer = {
   theme: "device" | "dark" | "light";
   historyPaused: boolean;
   autoplay: boolean;
+  captionsAlways: boolean;
+  inlinePlayback: boolean;
   channel: ChannelRef | null;
 };
 
@@ -24,7 +26,7 @@ export const viewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const { rows } = await run(
-    `select u.id, u.email, u.first_name, u.last_name, u.theme, u.history_paused, u.autoplay,
+    `select u.id, u.email, u.first_name, u.last_name, u.theme, u.history_paused, u.autoplay, u.captions_always, u.inline_playback,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified
      from sessions s join users u on u.id = s.user_id left join channels c on c.user_id = u.id
      where s.id = ? and s.expires_at > strftime('%s', 'now') * 1000`,
@@ -43,6 +45,8 @@ export const viewer = cache(async (): Promise<Viewer | null> => {
     theme: r.theme as Viewer["theme"],
     historyPaused: Boolean(r.history_paused),
     autoplay: Boolean(r.autoplay),
+    captionsAlways: Boolean(r.captions_always),
+    inlinePlayback: Boolean(r.inline_playback),
     channel: r.channel_id
       ? {
           id: r.channel_id as string,
