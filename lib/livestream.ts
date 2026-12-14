@@ -18,7 +18,7 @@ export async function startStream(channelId: string, title: string, description:
   );
   if (snapshot) await writeThumbnail(snapshot, videoDir(id), "auto1", false).catch(() => {});
   await indexVideo(id);
-  const subs = await run("select user_id from subscriptions where channel_id = ? and notify = 'all'", [channelId]);
+  const subs = await run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [channelId]);
   for (const s of subs.rows) await notify({ userId: s.user_id as string, type: "live", actorChannelId: channelId, videoId: id });
   return id;
 }
