@@ -6,6 +6,7 @@ import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu"
 import { toast } from "@/components/Toast";
 import { addToQueue, openSave, openShare, saveToWatchLater } from "@/components/watch/events";
 import { hideChannel, notInterested, undoHideChannel, undoNotInterested } from "@/lib/actions/feedback";
+import { openReport } from "@/components/shell/ReportDialog";
 import { useRemovable } from "./Removable";
 
 export default function VideoMenu({
@@ -79,7 +80,7 @@ export default function VideoMenu({
           >
             Don&apos;t recommend channel
           </MenuItem>
-          <MenuItem icon={<Icon name="flag" />} href="/unavailable">
+          <MenuItem icon={<Icon name="flag" />} onClick={run(() => openReport({ videoId }))}>
             Report
           </MenuItem>
         </MenuPanel>
