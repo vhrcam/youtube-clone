@@ -27,6 +27,8 @@ function message(n: NotificationItem) {
       return `${who} hearted your comment: ${quote}`;
     case "comment_mention":
       return `${handle} mentioned you: ${quote}`;
+    case "video_comment":
+      return n.post ? `${handle} commented on your post: ${quote}` : `${handle} commented: ${quote}`;
     default:
       return `${handle} commented: ${quote}`;
   }
