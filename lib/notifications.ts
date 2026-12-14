@@ -25,6 +25,9 @@ export async function notify({
     const { rows } = await run("select user_id from channels where id = ?", [actorChannelId]);
     if (rows[0]?.user_id === userId) return;
   }
+  const setting = { upload: "notify_subscriptions", comment_reply: "notify_replies", comment_heart: "notify_comment_activity", comment_mention: "notify_mentions", video_comment: "notify_channel_activity" }[type];
+  const { rows: prefs } = await run(`select ${setting} on_ from users where id = ?`, [userId]);
+  if (prefs[0] && !prefs[0].on_) return;
   await run(
     "insert into notifications (id, user_id, type, actor_channel_id, video_id, comment_id, created_at) values (?, ?, ?, ?, ?, ?, ?)",
     [newId(), userId, type, actorChannelId, videoId, commentId, at],
