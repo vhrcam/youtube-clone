@@ -1,6 +1,8 @@
 import "server-only";
 import { run } from "./db";
 import { newId } from "./ids";
+import { mediaUrl } from "./media";
+import { thumbnailUrl } from "./videos";
 
 export type NotificationType = "upload" | "comment_reply" | "comment_heart" | "comment_mention" | "video_comment";
 
@@ -10,12 +12,14 @@ export async function notify({
   actorChannelId,
   videoId = null,
   commentId = null,
+  at = Date.now(),
 }: {
   userId: string;
   type: NotificationType;
   actorChannelId: string | null;
   videoId?: string | null;
   commentId?: string | null;
+  at?: number;
 }) {
   if (actorChannelId) {
     const { rows } = await run("select user_id from channels where id = ?", [actorChannelId]);
@@ -23,7 +27,7 @@ export async function notify({
   }
   await run(
     "insert into notifications (id, user_id, type, actor_channel_id, video_id, comment_id, created_at) values (?, ?, ?, ?, ?, ?, ?)",
-    [newId(), userId, type, actorChannelId, videoId, commentId, Date.now()],
+    [newId(), userId, type, actorChannelId, videoId, commentId, at],
   );
 }
 
@@ -33,4 +37,39 @@ export async function notifySubscribers(videoId: string) {
   if (!channelId) return;
   const subs = await run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [channelId]);
   for (const s of subs.rows) await notify({ userId: s.user_id as string, type: "upload", actorChannelId: channelId, videoId });
+}
+
+export type NotificationItem = {
+  id: string;
+  type: NotificationType;
+  createdAt: number;
+  read: boolean;
+  actor: { name: string; handle: string; avatar: string | null } | null;
+  video: { id: string; title: string; thumbnail: string; isShort: boolean } | null;
+  comment: { id: string; text: string } | null;
+};
+
+export async function unseenCount(userId: string) {
+  const { rows } = await run("select count(*) n from notifications where user_id = ? and seen_at is null", [userId]);
+  return Number(rows[0]?.n ?? 0);
+}
+
+export async function listNotifications(userId: string, limit = 30): Promise<NotificationItem[]> {
+  const { rows } = await run(
+    `select n.id, n.type, n.created_at, n.read_at, c.name actor_name, c.handle actor_handle, c.avatar_id actor_avatar,
+       v.id video_id, v.title video_title, v.updated_at video_updated, v.is_short video_short, m.id comment_id, m.text comment_text
+     from notifications n left join channels c on c.id = n.actor_channel_id left join videos v on v.id = n.video_id
+     left join comments m on m.id = n.comment_id
+     where n.user_id = ? order by n.created_at desc limit ?`,
+    [userId, limit],
+  );
+  return rows.map((r) => ({
+    id: r.id as string,
+    type: r.type as NotificationType,
+    createdAt: Number(r.created_at),
+    read: r.read_at != null,
+    actor: r.actor_handle ? { name: r.actor_name as string, handle: r.actor_handle as string, avatar: mediaUrl(r.actor_avatar as string | null) } : null,
+    video: r.video_id ? { id: r.video_id as string, title: r.video_title as string, thumbnail: thumbnailUrl(r.video_id as string, r.video_updated, "mqdefault"), isShort: Boolean(r.video_short) } : null,
+    comment: r.comment_id ? { id: r.comment_id as string, text: r.comment_text as string } : null,
+  }));
 }
