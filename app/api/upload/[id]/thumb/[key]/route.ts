@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { viewer } from "@/lib/session";
 import { ownedVideo } from "@/lib/studio";
-import { videoDir } from "@/lib/transcode";
+import { videoDir } from "@/lib/media";
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/upload/[id]/thumb/[key]">) {
   const { id, key } = await ctx.params;

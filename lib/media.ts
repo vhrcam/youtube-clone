@@ -5,6 +5,8 @@ import path from "node:path";
 import { run } from "./db";
 
 export const UPLOADS = path.join(process.cwd(), "uploads");
+export const VIDEOS = path.join(UPLOADS, "videos");
+export const videoDir = (id: string) => path.join(VIDEOS, id);
 export const MAX_IMAGE = 10 * 1024 * 1024;
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "image/avif"]);
 

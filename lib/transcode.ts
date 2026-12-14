@@ -3,14 +3,13 @@ import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { run } from "./db";
-import { UPLOADS } from "./media";
+import { videoDir, VIDEOS } from "./media";
 
 const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH ?? "ffprobe";
 const exec = promisify(execFile);
 
-export const VIDEOS = path.join(UPLOADS, "videos");
-export const videoDir = (id: string) => path.join(VIDEOS, id);
+export { VIDEOS, videoDir };
 
 const LADDER = [
   { p: 1080, kbps: 4500 },

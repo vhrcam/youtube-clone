@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import EditVideo from "@/components/studio/EditVideo";
 import { viewer } from "@/lib/session";
 import { ownedVideo } from "@/lib/studio";
-import { videoDir } from "@/lib/transcode";
+import { videoDir } from "@/lib/media";
 import { thumbnailUrl } from "@/lib/videos";
 
 export const metadata: Metadata = { title: "Video details" };

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { videoDir } from "@/lib/transcode";
+import { videoDir } from "@/lib/media";
 import { streamAccess } from "@/lib/stream";
 
 const SMALL = new Set(["mqdefault.jpg", "default.jpg"]);
