@@ -274,7 +274,10 @@ async function main() {
   const subs: [string, string, string][] = [
     [riley, channelIds.get("orbitdaily")!, "all"],
     [riley, channelIds.get("openmovienight")!, "personalized"],
+    [riley, channelIds.get("deepfield")!, "all"],
+    [riley, channelIds.get("aboveearth")!, "personalized"],
     ...people.map((u, i): [string, string, string] => [u, [...channelIds.values()][1 + (i % 2)], i % 3 ? "personalized" : "all"]),
+    ...people.map((u, i): [string, string, string] => [u, [...channelIds.values()][3 + (i % 4)], "personalized"]),
     ...people.slice(0, 6).map((u): [string, string, string] => [u, channelIds.get("rileycarter")!, "personalized"]),
   ];
   for (const [userId, channel, notify] of subs) {
