@@ -144,7 +144,19 @@ const TABLES = [
     reason text not null, created_at integer not null)`,
 ];
 
-const COLUMNS: [table: string, column: string, type: string][] = [];
+const COLUMNS: [table: string, column: string, type: string][] = [
+  ["users", "notify_subscriptions", "integer not null default 1"],
+  ["users", "notify_recommended", "integer not null default 1"],
+  ["users", "notify_channel_activity", "integer not null default 1"],
+  ["users", "notify_comment_activity", "integer not null default 1"],
+  ["users", "notify_replies", "integer not null default 1"],
+  ["users", "notify_mentions", "integer not null default 1"],
+  ["users", "captions_always", "integer not null default 0"],
+  ["users", "captions_auto", "integer not null default 1"],
+  ["users", "inline_playback", "integer not null default 1"],
+  ["users", "private_subscriptions", "integer not null default 0"],
+  ["users", "private_playlists", "integer not null default 1"],
+];
 
 async function addMissingColumns() {
   for (const table of new Set(COLUMNS.map((c) => c[0]))) {
