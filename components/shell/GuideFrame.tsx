@@ -87,7 +87,9 @@ function Section({ children, title }: { children: React.ReactNode; title?: React
   );
 }
 
-function Panel({ signedIn, subs }: { signedIn: boolean; subs: Sub[] }) {
+const CLIPS: Entry = { label: "Your clips", href: "/feed/clips", icon: "clip" };
+
+function Panel({ signedIn, subs, hasClips }: { signedIn: boolean; subs: Sub[]; hasClips: boolean }) {
   const isActive = useActive();
   const [more, setMore] = useState(false);
   const shown = more ? subs : subs.slice(0, 7);
@@ -105,7 +107,7 @@ function Panel({ signedIn, subs }: { signedIn: boolean; subs: Sub[] }) {
         >
           You <Icon name="chevronRight" size={16} />
         </Link>
-        {(signedIn ? YOU : YOU.slice(0, 1)).map((e) => (
+        {(signedIn ? (hasClips ? [...YOU, CLIPS] : YOU) : YOU.slice(0, 1)).map((e) => (
           <Row key={e.label} entry={e} active={isActive(e.href)} />
         ))}
       </Section>
@@ -190,7 +192,7 @@ function MiniGuide() {
   );
 }
 
-export default function GuideFrame({ signedIn, subs }: { signedIn: boolean; subs: Sub[] }) {
+export default function GuideFrame({ signedIn, subs, hasClips = false }: { signedIn: boolean; subs: Sub[]; hasClips?: boolean }) {
   const { drawerAt, setDrawer } = useShell();
   const pathname = usePathname();
   const noGuide = noGuidePage(pathname);
@@ -200,7 +202,7 @@ export default function GuideFrame({ signedIn, subs }: { signedIn: boolean; subs
       {!noGuide && (
         <>
           <aside className="guide-full fixed top-14 bottom-0 left-0 z-[1900] w-60 overflow-y-hidden bg-bg hover:overflow-y-auto [scrollbar-gutter:stable]">
-            <Panel signedIn={signedIn} subs={subs} />
+            <Panel signedIn={signedIn} subs={subs} hasClips={hasClips} />
           </aside>
           <MiniGuide />
         </>
@@ -213,7 +215,7 @@ export default function GuideFrame({ signedIn, subs }: { signedIn: boolean; subs
               <MastheadStartClient />
             </div>
             <div className="flex-1 overflow-y-auto">
-              <Panel signedIn={signedIn} subs={subs} />
+              <Panel signedIn={signedIn} subs={subs} hasClips={hasClips} />
             </div>
           </aside>
         </>
