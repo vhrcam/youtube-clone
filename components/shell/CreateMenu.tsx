@@ -1,10 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 
-export default function CreateMenu() {
+export default function CreateMenu({ handle }: { handle: string | null }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
@@ -26,7 +29,14 @@ export default function CreateMenu() {
           <MenuItem href="/unavailable" icon={<Icon name="goLive" />}>
             Go live
           </MenuItem>
-          <MenuItem href="/unavailable" icon={<Icon name="createPost" />}>
+          <MenuItem
+            icon={<Icon name="createPost" />}
+            onClick={() => {
+              close();
+              if (handle) router.push(`/@${handle}/posts`);
+              else openCreateChannel();
+            }}
+          >
             Create post
           </MenuItem>
         </MenuPanel>

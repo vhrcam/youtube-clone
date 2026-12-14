@@ -31,7 +31,7 @@ async function End() {
   return (
     <div className="flex items-center gap-2">
       <MobileSearch />
-      <CreateMenu />
+      <CreateMenu handle={me.channel?.handle ?? null} />
       <Notifications initial={await unseenCount(me.id)} />
       <AccountMenu
         me={{ name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null, handle: me.channel?.handle ?? null, theme: me.theme }}
