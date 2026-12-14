@@ -20,12 +20,15 @@ export default function SubscribeButton({
   initial,
   signedIn = true,
   onChange,
+  size = "md",
 }: {
   channel: { id: string; name: string };
   initial: Notify | null;
   signedIn?: boolean;
   onChange?: (notify: Notify | null) => void;
+  size?: "md" | "lg";
 }) {
+  const height = size === "lg" ? "h-10" : "h-9";
   const [notify, setLocal] = useState<Notify | null>(initial);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -64,24 +67,24 @@ export default function SubscribeButton({
         <button
           onClick={() => setOpen(!open)}
           aria-label={`Subscribed to ${channel.name}. Change notification settings`}
-          className="flex h-9 items-center gap-1.5 rounded-full bg-chip pr-2.5 pl-3 text-sm font-medium hover:bg-chip-hover"
+          className={`flex ${height} items-center gap-1.5 rounded-full bg-chip pr-2.5 pl-3 text-sm font-medium hover:bg-chip-hover`}
         >
           <Icon name={BELL[notify]} />
           Subscribed
           <Icon name="chevronDown" />
         </button>
       ) : (
-        <button onClick={doSubscribe} className="h-9 rounded-full bg-cta px-4 text-sm font-medium text-cta-text hover:opacity-90">
+        <button onClick={doSubscribe} className={`${height} rounded-full bg-cta px-4 text-sm font-medium text-cta-text hover:opacity-90`}>
           Subscribe
         </button>
       )}
       {open && !signedIn && (
-        <div className="absolute top-11 left-0">
+        <div className={`absolute left-0 ${size === "lg" ? "top-12" : "top-11"}`}>
           <SignInCard title="Want to subscribe to this channel?" text="Sign in to subscribe to this channel." />
         </div>
       )}
       {open && signedIn && notify && (
-        <MenuPanel className="top-11 left-0 w-max min-w-[200px]">
+        <MenuPanel className={`left-0 w-max min-w-[200px] ${size === "lg" ? "top-12" : "top-11"}`}>
           {(["all", "personalized", "none"] as const).map((value) => (
             <MenuItem key={value} icon={<Icon name={BELL[value]} />} onClick={() => choose(value)}>
               <span className={notify === value ? "font-medium" : ""}>{value === "all" ? "All" : value === "personalized" ? "Personalized" : "None"}</span>
