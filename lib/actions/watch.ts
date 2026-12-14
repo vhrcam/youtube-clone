@@ -16,3 +16,9 @@ export async function reactToVideo(videoId: string, value: Reaction) {
   if (!(await getVideo(videoId, userId))) return;
   await setVideoReaction(userId, videoId, value);
 }
+
+export async function shareInfo(videoId: string) {
+  const video = await getVideo(videoId, (await viewer())?.id);
+  if (!video || video.status !== "ready") return null;
+  return { title: video.title, description: video.description.slice(0, 256) };
+}
