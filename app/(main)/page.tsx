@@ -4,8 +4,11 @@ import { Suspense } from "react";
 import Chips from "@/components/home/Chips";
 import HomeGrid from "@/components/home/HomeGrid";
 import ShortsShelf from "@/components/home/ShortsShelf";
+import PostTile from "@/components/posts/PostTile";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
 import { hasHistory, HOME_CHIPS, homeFeed, shortsShelf } from "@/lib/feed";
+import { formatAgo } from "@/lib/format";
+import { subscriptionPosts } from "@/lib/posts";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 
@@ -56,7 +59,11 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   if (me?.historyPaused) return <EmptyHome paused />;
   if (!(await hasHistory(me?.id ?? null, jar.get("vk")?.value ?? null))) return <EmptyHome paused={false} />;
   const chip = typeof params.chip === "string" && HOME_CHIPS.includes(params.chip) ? params.chip : "All";
-  const [videos, shorts] = await Promise.all([homeFeed(me?.id ?? null, chip, now), chip === "All" ? shortsShelf(me?.id ?? null, now) : []]);
+  const [videos, shorts, posts] = await Promise.all([
+    homeFeed(me?.id ?? null, chip, now),
+    chip === "All" ? shortsShelf(me?.id ?? null, now) : [],
+    chip === "All" && me ? subscriptionPosts(me.id, 3) : [],
+  ]);
   const signedIn = Boolean(me);
   return (
     <div className="px-6">
@@ -69,6 +76,23 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
             <VideoCard key={v.id} video={v} now={now} signedIn={signedIn} />
           ))}
           shelf={shorts.length ? <ShortsShelf items={shorts.map((v) => <ShortsCard key={v.id} video={v} signedIn={signedIn} />)} /> : undefined}
+          extra={
+            posts.length
+              ? {
+                  afterRows: 4,
+                  node: (
+                    <section className="border-t border-divider pt-6">
+                      <h2 className="mb-4 text-xl leading-7 font-bold">Latest YouTube posts</h2>
+                      <div className="grid grid-cols-[repeat(auto-fill,minmax(330px,1fr))] gap-4">
+                        {posts.map((p) => (
+                          <PostTile key={p.id} post={p} ago={formatAgo(p.createdAt, now)} />
+                        ))}
+                      </div>
+                    </section>
+                  ),
+                }
+              : undefined
+          }
         />
       </div>
     </div>
