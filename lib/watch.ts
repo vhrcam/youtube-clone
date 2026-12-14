@@ -1,8 +1,64 @@
 import "server-only";
+import type { InStatement } from "@libsql/client";
+import { batch, run } from "./db";
+import { newId } from "./ids";
 
 export function parseStart(t: unknown) {
   if (typeof t !== "string") return 0;
   if (/^\d+s?$/.test(t)) return parseInt(t, 10);
   const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
+}
+
+export const SOURCES = ["browse", "search", "suggested", "channel", "playlist", "shorts", "direct"];
+
+export type Watcher = { userId: string | null; viewer: string | null; record: boolean };
+
+const countsAfter = (duration: number, isShort: boolean) => (isShort ? 0 : Math.min(30, duration * 0.9));
+
+const history = (userId: string, videoId: string, position: number, at?: number): InStatement => ({
+  sql: `insert into watch_history (user_id, video_id, position, watched_at) values (?, ?, ?, ?)
+        on conflict (user_id, video_id) do update set position = excluded.position${at ? ", watched_at = excluded.watched_at" : ""}`,
+  args: [userId, videoId, position, at ?? Date.now()],
+});
+
+export async function startView(videoId: string, who: Watcher, source: string, position: number) {
+  const { rows } = await run("select is_short from videos where id = ? and status = 'ready'", [videoId]);
+  if (!rows[0]) return null;
+  const id = newId();
+  const now = Date.now();
+  const statements: InStatement[] = [
+    {
+      sql: "insert into video_views (id, video_id, user_id, viewer, source, watch_seconds, created_at) values (?, ?, ?, ?, ?, 0, ?)",
+      args: [id, videoId, who.userId, who.userId ? null : who.viewer, SOURCES.includes(source) ? source : "direct", now],
+    },
+  ];
+  if (rows[0].is_short) statements.push({ sql: "update videos set views = views + 1 where id = ?", args: [videoId] });
+  if (who.userId && who.record) statements.push(history(who.userId, videoId, position, now));
+  await batch(statements);
+  return id;
+}
+
+export async function trackView(viewId: string, videoId: string, who: Watcher, beat: { position: number; watched: number; buckets: number[] }) {
+  const { rows } = await run(
+    `select w.watch_seconds, v.duration, v.is_short from video_views w join videos v on v.id = w.video_id
+     where w.id = ? and w.video_id = ? and (w.user_id = ? or w.viewer = ?)`,
+    [viewId, videoId, who.userId, who.viewer],
+  );
+  const row = rows[0];
+  if (!row) return;
+  const before = Number(row.watch_seconds);
+  const after = before + Math.min(30, Math.max(0, beat.watched));
+  const threshold = countsAfter(Number(row.duration), Boolean(row.is_short));
+  const statements: InStatement[] = [{ sql: "update video_views set watch_seconds = ? where id = ?", args: [after, viewId] }];
+  if (before < threshold && after >= threshold) statements.push({ sql: "update videos set views = views + 1 where id = ?", args: [videoId] });
+  for (const bucket of new Set(beat.buckets)) {
+    if (!Number.isInteger(bucket) || bucket < 0 || bucket > 99) continue;
+    statements.push({
+      sql: "insert into retention (video_id, bucket, count) values (?, ?, 1) on conflict (video_id, bucket) do update set count = count + 1",
+      args: [videoId, bucket],
+    });
+  }
+  if (who.userId && who.record) statements.push(history(who.userId, videoId, Math.max(0, beat.position)));
+  await batch(statements);
 }
