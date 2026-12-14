@@ -1,7 +1,7 @@
 import "server-only";
 import { run } from "./db";
 import { mediaUrl } from "./media";
-import { PUBLIC } from "./videos";
+import { CARD_COLUMNS, progressColumn, PUBLIC, toCard } from "./videos";
 
 export type Notify = "all" | "personalized" | "none";
 
@@ -28,5 +28,41 @@ export async function guideSubscriptions(userId: string) {
     name: r.name as string,
     avatar: mediaUrl(r.avatar_id as string | null),
     fresh: Boolean(r.fresh),
+  }));
+}
+
+export async function subscriptionFeed(userId: string, { shorts = false, limit = 60 } = {}) {
+  const { rows } = await run(
+    `select ${CARD_COLUMNS}, ${progressColumn(userId)} position
+     from subscriptions s join videos v on v.channel_id = s.channel_id join channels c on c.id = v.channel_id
+     where s.user_id = ? and ${PUBLIC} and v.is_short = ? order by v.published_at desc limit ?`,
+    [userId, shorts ? 1 : 0, limit],
+  );
+  return rows.map(toCard);
+}
+
+export type SubscribedChannel = { id: string; handle: string; name: string; avatar: string | null; description: string; subscriberCount: number; verified: boolean; notify: Notify };
+
+export async function subscribedChannels(userId: string, sort: "relevant" | "activity" | "az" = "relevant"): Promise<SubscribedChannel[]> {
+  const order = {
+    relevant: "(select count(*) from watch_history h join videos w on w.id = h.video_id where h.user_id = s.user_id and w.channel_id = c.id) desc, latest desc",
+    activity: "latest desc",
+    az: "c.name collate nocase",
+  }[sort];
+  const { rows } = await run(
+    `select c.id, c.handle, c.name, c.avatar_id, c.description, c.subscriber_count, c.verified, s.notify,
+       (select max(v.published_at) from videos v where v.channel_id = c.id and ${PUBLIC}) latest
+     from subscriptions s join channels c on c.id = s.channel_id where s.user_id = ? order by ${order}`,
+    [userId],
+  );
+  return rows.map((r) => ({
+    id: r.id as string,
+    handle: r.handle as string,
+    name: r.name as string,
+    avatar: mediaUrl(r.avatar_id as string | null),
+    description: r.description as string,
+    subscriberCount: Number(r.subscriber_count),
+    verified: Boolean(r.verified),
+    notify: r.notify as Notify,
   }));
 }
