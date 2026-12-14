@@ -12,10 +12,11 @@ export default function CreateMenu() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className={`flex h-9 items-center gap-1.5 rounded-full pr-4 pl-2.5 text-sm font-medium ${open ? "bg-chip-hover" : "bg-chip hover:bg-chip-hover"}`}
+        aria-label="Create"
+        className={`flex h-9 items-center gap-1.5 rounded-full px-1.5 text-sm font-medium min-[657px]:pr-4 min-[657px]:pl-2.5 ${open ? "bg-chip-hover" : "bg-chip hover:bg-chip-hover"}`}
       >
         <Icon name="add" />
-        Create
+        <span className="hidden min-[657px]:inline">Create</span>
       </button>
       {open && (
         <MenuPanel className="top-11 right-0 w-max min-w-[180px]">
