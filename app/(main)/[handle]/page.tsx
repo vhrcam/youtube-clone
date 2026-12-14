@@ -4,9 +4,11 @@ import { Suspense } from "react";
 import Shelf from "@/components/channel/Shelf";
 import { Icon } from "@/components/icons";
 import Unavailable from "@/components/Unavailable";
+import PlaylistCard from "@/components/video/PlaylistCard";
 import Thumbnail from "@/components/video/Thumbnail";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
 import { channelVideos } from "@/lib/channels";
+import { channelPlaylists } from "@/lib/playlists";
 import { formatAgo, formatViews } from "@/lib/format";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -23,10 +25,11 @@ async function Home({ params }: { params: PageProps<"/[handle]">["params"] }) {
   if (!channel) return <Unavailable />;
   const [me, now] = await Promise.all([viewer(), requestTime()]);
   const viewerId = me?.id ?? null;
-  const [latest, popular, shorts] = await Promise.all([
+  const [latest, popular, shorts, playlists] = await Promise.all([
     channelVideos(channel.id, { viewerId, limit: 12 }),
     channelVideos(channel.id, { viewerId, sort: "popular", limit: 12 }),
     channelVideos(channel.id, { viewerId, shorts: true, limit: 12 }),
+    channelPlaylists(channel.id, viewerId),
   ]);
   if (!latest.length && !shorts.length) return <EmptyChannel own={me?.id === channel.userId} />;
   const signedIn = Boolean(me);
@@ -64,6 +67,14 @@ async function Home({ params }: { params: PageProps<"/[handle]">["params"] }) {
           itemClass="w-[203px]"
           items={shorts.map((v) => (
             <ShortsCard key={v.id} video={v} signedIn={signedIn} />
+          ))}
+        />
+      )}
+      {playlists.length > 0 && (
+        <Shelf
+          title="Created playlists"
+          items={playlists.map((p) => (
+            <PlaylistCard key={p.id} playlist={p} />
           ))}
         />
       )}
