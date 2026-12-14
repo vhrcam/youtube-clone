@@ -7,7 +7,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebStream } from "node:stream/web";
 import { promisify } from "node:util";
-import { channelId } from "../lib/ids";
+import { channelId, newId } from "../lib/ids";
 import { run } from "../lib/db";
 import { saveImage, UPLOADS } from "../lib/media";
 import { hashPassword } from "../lib/password";
@@ -217,6 +217,24 @@ async function main() {
     await run("insert or ignore into subscriptions (user_id, channel_id, notify, created_at) values (?, ?, ?, ?)", [userId, channel, notify, Date.now()]);
   }
   console.log(`videos: ${VIDEOS.length}, subscriptions: ${subs.length}`);
+
+  let sent = 0;
+  for (const v of VIDEOS.filter((v) => Date.now() - Date.parse(v.published) < 60 * 86_400_000)) {
+    const channel = channelIds.get(v.channel)!;
+    const { rows: subscribers } = await run(
+      `select s.user_id from subscriptions s join channels c on c.id = s.channel_id
+       where s.channel_id = ? and s.notify != 'none' and s.user_id != c.user_id
+         and not exists (select 1 from notifications n where n.user_id = s.user_id and n.type = 'upload' and n.video_id = ?)`,
+      [channel, v.id],
+    );
+    for (const s of subscribers) {
+      await run("insert into notifications (id, user_id, type, actor_channel_id, video_id, created_at) values (?, ?, 'upload', ?, ?, ?)", [
+        newId(), s.user_id, channel, v.id, Date.parse(v.published),
+      ]);
+      sent++;
+    }
+  }
+  console.log(`upload notifications: ${sent}`);
 }
 
 main().then(
