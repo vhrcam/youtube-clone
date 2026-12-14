@@ -10,7 +10,7 @@ const ITEMS: { label: string; href: string; icon: IconName }[] = [
   { label: "Content", href: "/studio/content", icon: "content" },
   { label: "Analytics", href: "/studio/analytics", icon: "analytics" },
   { label: "Community", href: "/studio/comments", icon: "community" },
-  { label: "Subtitles", href: "/studio/unavailable", icon: "subtitles" },
+  { label: "Subtitles", href: "/studio/subtitles", icon: "subtitles" },
   { label: "Copyright", href: "/studio/unavailable", icon: "copyright" },
   { label: "Earn", href: "/studio/unavailable", icon: "purchases" },
   { label: "Customization", href: "/studio/customization", icon: "customize" },
