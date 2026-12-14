@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import SignInCard from "@/components/SignInCard";
 
@@ -17,6 +17,41 @@ export default function Modal({ label, onClose, className = "", children }: { la
         {children}
       </div>
     </div>
+  );
+}
+
+export function Confirm({
+  title,
+  action,
+  onConfirm,
+  onClose,
+  children,
+}: {
+  title: string;
+  action: string;
+  onConfirm: () => void | Promise<void>;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const [busy, setBusy] = useState(false);
+  const confirm = async () => {
+    setBusy(true);
+    await onConfirm();
+    onClose();
+  };
+  return (
+    <Modal label={title} onClose={onClose} className="w-[460px]">
+      <h2 className="px-6 pt-6 pb-4 text-xl font-bold">{title}</h2>
+      <div className="space-y-4 px-6 text-sm leading-5 text-muted">{children}</div>
+      <div className="flex justify-end gap-2 px-6 pt-6 pb-4">
+        <button onClick={onClose} className="h-9 rounded-full px-4 text-sm font-medium hover:bg-hover">
+          Cancel
+        </button>
+        <button disabled={busy} onClick={confirm} className="h-9 rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover disabled:text-muted">
+          {action}
+        </button>
+      </div>
+    </Modal>
   );
 }
 
