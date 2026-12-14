@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Comments from "@/components/comments/Comments";
 import PostCard from "@/components/posts/PostCard";
 import Unavailable from "@/components/Unavailable";
 import { formatAgo } from "@/lib/format";
@@ -20,9 +21,7 @@ async function PostPage({ params }: { params: PageProps<"/post/[id]">["params"] 
     <div className="mx-auto max-w-[852px] px-6 pt-6 pb-16">
       <PostCard post={post} ago={formatAgo(post.createdAt, now)} signedIn={Boolean(me)} own={me?.id === post.ownerId} standalone />
       <section id="comments" className="mt-6">
-        <h2 className="text-xl font-bold">
-          {post.commentCount.toLocaleString("en-US")} Comment{post.commentCount === 1 ? "" : "s"}
-        </h2>
+        <Comments postId={post.id} count={post.commentCount} owner={post.channel} me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }} />
       </section>
     </div>
   );
