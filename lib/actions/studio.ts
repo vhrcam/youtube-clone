@@ -109,3 +109,10 @@ export async function deleteVideo(id: string) {
   await rm(videoDir(id), { recursive: true, force: true });
   return { ok: true as const };
 }
+
+export async function deleteCaptions(id: string, lang: string) {
+  await mine(id);
+  await run("delete from captions where video_id = ? and lang = ?", [id, lang]);
+  await rm(path.join(videoDir(id), "captions", `${lang.replace(/[^a-z-]/g, "")}.vtt`), { force: true });
+  return { ok: true as const };
+}
