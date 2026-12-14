@@ -4,7 +4,7 @@ import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { thumbnailUrl } from "./videos";
 
-export type NotificationType = "upload" | "comment_reply" | "comment_heart" | "comment_mention" | "video_comment";
+export type NotificationType = "upload" | "post" | "comment_reply" | "comment_heart" | "comment_mention" | "video_comment";
 
 export async function notify({
   userId,
@@ -12,6 +12,7 @@ export async function notify({
   actorChannelId,
   videoId = null,
   commentId = null,
+  postId = null,
   at = Date.now(),
 }: {
   userId: string;
@@ -19,18 +20,19 @@ export async function notify({
   actorChannelId: string | null;
   videoId?: string | null;
   commentId?: string | null;
+  postId?: string | null;
   at?: number;
 }) {
   if (actorChannelId) {
     const { rows } = await run("select user_id from channels where id = ?", [actorChannelId]);
     if (rows[0]?.user_id === userId) return;
   }
-  const setting = { upload: "notify_subscriptions", comment_reply: "notify_replies", comment_heart: "notify_comment_activity", comment_mention: "notify_mentions", video_comment: "notify_channel_activity" }[type];
+  const setting = { upload: "notify_subscriptions", post: "notify_subscriptions", comment_reply: "notify_replies", comment_heart: "notify_comment_activity", comment_mention: "notify_mentions", video_comment: "notify_channel_activity" }[type];
   const { rows: prefs } = await run(`select ${setting} on_ from users where id = ?`, [userId]);
   if (prefs[0] && !prefs[0].on_) return;
   await run(
-    "insert into notifications (id, user_id, type, actor_channel_id, video_id, comment_id, created_at) values (?, ?, ?, ?, ?, ?, ?)",
-    [newId(), userId, type, actorChannelId, videoId, commentId, at],
+    "insert into notifications (id, user_id, type, actor_channel_id, video_id, comment_id, post_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)",
+    [newId(), userId, type, actorChannelId, videoId, commentId, postId, at],
   );
 }
 
@@ -50,6 +52,7 @@ export type NotificationItem = {
   actor: { name: string; handle: string; avatar: string | null } | null;
   video: { id: string; title: string; thumbnail: string; isShort: boolean } | null;
   comment: { id: string; text: string } | null;
+  post: { id: string; text: string; image: string | null } | null;
 };
 
 export async function unseenCount(userId: string) {
@@ -60,9 +63,10 @@ export async function unseenCount(userId: string) {
 export async function listNotifications(userId: string, limit = 30): Promise<NotificationItem[]> {
   const { rows } = await run(
     `select n.id, n.type, n.created_at, n.read_at, c.name actor_name, c.handle actor_handle, c.avatar_id actor_avatar,
-       v.id video_id, v.title video_title, v.updated_at video_updated, v.is_short video_short, m.id comment_id, m.text comment_text
+       v.id video_id, v.title video_title, v.updated_at video_updated, v.is_short video_short, m.id comment_id, m.text comment_text,
+       p.id post_id, p.text post_text, p.image_id post_image
      from notifications n left join channels c on c.id = n.actor_channel_id left join videos v on v.id = n.video_id
-     left join comments m on m.id = n.comment_id
+     left join comments m on m.id = n.comment_id left join posts p on p.id = n.post_id
      where n.user_id = ? order by n.created_at desc limit ?`,
     [userId, limit],
   );
@@ -74,5 +78,6 @@ export async function listNotifications(userId: string, limit = 30): Promise<Not
     actor: r.actor_handle ? { name: r.actor_name as string, handle: r.actor_handle as string, avatar: mediaUrl(r.actor_avatar as string | null) } : null,
     video: r.video_id ? { id: r.video_id as string, title: r.video_title as string, thumbnail: thumbnailUrl(r.video_id as string, r.video_updated, "mqdefault"), isShort: Boolean(r.video_short) } : null,
     comment: r.comment_id ? { id: r.comment_id as string, text: r.comment_text as string } : null,
+    post: r.post_id ? { id: r.post_id as string, text: r.post_text as string, image: mediaUrl(r.post_image as string | null) } : null,
   }));
 }

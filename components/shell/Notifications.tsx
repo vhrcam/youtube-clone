@@ -17,6 +17,8 @@ function message(n: NotificationItem) {
   switch (n.type) {
     case "upload":
       return `${who} uploaded: ${n.video?.title ?? ""}`;
+    case "post":
+      return `${who} posted: ${n.post?.text ?? ""}`;
     case "comment_reply":
       return `${handle} replied: ${quote}`;
     case "comment_heart":
@@ -40,9 +42,9 @@ function Row({ n, now, onOpen, onHide }: { n: NotificationItem; now: number; onO
         <p className="line-clamp-3 text-sm leading-5">{message(n)}</p>
         <p className="mt-1 text-xs leading-[18px] text-muted">{formatAgo(n.createdAt, now)}</p>
       </div>
-      {n.video && (
+      {(n.video?.thumbnail ?? n.post?.image) && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={n.video.thumbnail} alt="" className="h-12 w-[86px] shrink-0 rounded-lg object-cover" />
+        <img src={n.video?.thumbnail ?? n.post?.image ?? ""} alt="" className="h-12 w-[86px] shrink-0 rounded-lg object-cover" />
       )}
       <div ref={ref} className="relative">
         <button
@@ -130,7 +132,8 @@ export default function Notifications({ initial }: { initial: number }) {
                   onOpen={() => {
                     close();
                     markRead(n.id);
-                    if (n.video) router.push(n.video.isShort && !n.comment ? `/shorts/${n.video.id}` : `/watch?v=${n.video.id}${n.comment ? `&lc=${n.comment.id}` : ""}`);
+                    if (n.post) router.push(`/post/${n.post.id}${n.comment ? `?lc=${n.comment.id}` : ""}`);
+                    else if (n.video) router.push(n.video.isShort && !n.comment ? `/shorts/${n.video.id}` : `/watch?v=${n.video.id}${n.comment ? `&lc=${n.comment.id}` : ""}`);
                   }}
                   onHide={() => {
                     hideNotification(n.id);
