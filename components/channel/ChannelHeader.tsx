@@ -50,8 +50,8 @@ export default function ChannelHeader({ channel, own, notify, signedIn }: { chan
             <span className="font-medium text-text">@{channel.handle}</span> • {formatSubscribers(channel.subscriberCount)} • {videoCountLabel(channel.videoCount)}
           </p>
           {firstLine ? (
-            <AboutDialog about={about} className="mt-2 flex max-w-[680px] text-left text-sm leading-5 text-muted">
-              <span className="overflow-hidden whitespace-nowrap">{firstLine}</span>
+            <AboutDialog about={about} className="mt-2 flex w-full max-w-[680px] text-left text-sm leading-5 text-muted">
+              <span className="min-w-0 overflow-hidden whitespace-nowrap">{firstLine}</span>
               <span className="shrink-0 font-medium text-text">...more</span>
             </AboutDialog>
           ) : (
