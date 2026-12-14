@@ -7,6 +7,7 @@ import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { setTheme, signOut } from "@/lib/actions/account";
+import { openShortcuts } from "./ShortcutsDialog";
 
 type Me = { name: string; avatar: string | null; handle: string | null; theme: "device" | "dark" | "light" };
 
@@ -131,7 +132,13 @@ export default function AccountMenu({ me }: { me: Me | null }) {
           <MenuItem href={later} icon={<Icon name="globe" />} end={<Icon name="chevronRight" />}>
             Location: United States
           </MenuItem>
-          <MenuItem href={later} icon={<Icon name="keyboard" />}>
+          <MenuItem
+            icon={<Icon name="keyboard" />}
+            onClick={() => {
+              close();
+              openShortcuts();
+            }}
+          >
             Keyboard shortcuts
           </MenuItem>
           <MenuDivider />

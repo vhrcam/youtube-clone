@@ -3,6 +3,7 @@ import CreateChannelHost from "@/components/channel/CreateChannel";
 import PlayerHost from "@/components/player/PlayerHost";
 import Guide from "@/components/shell/Guide";
 import Masthead from "@/components/shell/Masthead";
+import ShortcutsDialog from "@/components/shell/ShortcutsDialog";
 import { Content, ShellProvider } from "@/components/shell/ShellProvider";
 import { Toaster } from "@/components/Toast";
 import WatchDialogs from "@/components/watch/WatchDialogs";
@@ -18,6 +19,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
       <PlayerHost />
       <WatchDialogs />
       <CreateChannelHost />
+      <ShortcutsDialog />
       <Toaster />
     </ShellProvider>
   );
