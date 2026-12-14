@@ -77,3 +77,42 @@ export async function ownedVideo(id: string, userId: string) {
   const { rows } = await run("select v.* from videos v join channels c on c.id = v.channel_id where v.id = ? and c.user_id = ?", [id, userId]);
   return rows[0] ?? null;
 }
+
+export async function channelSummary(channelId: string, now: number) {
+  const day = 86_400_000;
+  const [subs, totals, top, latest, comments] = await Promise.all([
+    run("select subscriber_count from channels where id = ?", [channelId]),
+    run(
+      `select count(*) views, coalesce(sum(vv.watch_seconds), 0) seconds from video_views vv join videos v on v.id = vv.video_id
+       where v.channel_id = ? and vv.created_at >= ?`,
+      [channelId, now - 28 * day],
+    ),
+    run(
+      `select v.id, v.title, count(*) views from video_views vv join videos v on v.id = vv.video_id
+       where v.channel_id = ? and vv.created_at >= ? group by v.id order by views desc limit 3`,
+      [channelId, now - 2 * day],
+    ),
+    run(
+      `select id, title, updated_at, views, likes, comment_count, published_at from videos
+       where channel_id = ? and published_at is not null order by published_at desc limit 1`,
+      [channelId],
+    ),
+    run(
+      `select m.id, m.text, m.created_at, a.name, a.avatar_id, v.id video_id, v.title from comments m
+       join videos v on v.id = m.video_id join channels a on a.id = m.channel_id
+       where v.channel_id = ? and m.channel_id != ? and m.status = 'published' order by m.created_at desc limit 3`,
+      [channelId, channelId],
+    ),
+  ]);
+  const l = latest.rows[0];
+  return {
+    subscribers: Number(subs.rows[0]?.subscriber_count ?? 0),
+    views28: Number(totals.rows[0]?.views ?? 0),
+    watchHours28: Number(totals.rows[0]?.seconds ?? 0) / 3600,
+    top48: top.rows.map((r) => ({ id: r.id as string, title: r.title as string, views: Number(r.views) })),
+    latest: l
+      ? { id: l.id as string, title: l.title as string, thumbnail: thumbnailUrl(l.id as string, l.updated_at), views: Number(l.views), likes: Number(l.likes), comments: Number(l.comment_count), publishedAt: Number(l.published_at) }
+      : null,
+    comments: comments.rows.map((r) => ({ id: r.id as string, text: r.text as string, at: Number(r.created_at), author: r.name as string, avatar: r.avatar_id as string | null, videoId: r.video_id as string, videoTitle: r.title as string })),
+  };
+}
