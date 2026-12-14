@@ -114,7 +114,7 @@ export default function Notifications({ initial }: { initial: number }) {
         <MenuPanel className="top-11 right-0 max-h-[calc(100vh-88px)] w-[480px] max-w-[calc(100vw-24px)] py-0">
           <div className="sticky top-0 z-10 flex h-12 items-center justify-between border-b border-divider bg-menu pr-2 pl-4">
             <span className="text-base">Notifications</span>
-            <Link href="/unavailable" aria-label="Settings" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+            <Link href="/account_notifications" aria-label="Settings" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
               <Icon name="settings" />
             </Link>
           </div>

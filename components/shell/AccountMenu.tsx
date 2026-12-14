@@ -142,7 +142,7 @@ export default function AccountMenu({ me }: { me: Me | null }) {
             Keyboard shortcuts
           </MenuItem>
           <MenuDivider />
-          <MenuItem href={later} icon={<Icon name="settings" />}>
+          <MenuItem href="/account" icon={<Icon name="settings" />}>
             Settings
           </MenuItem>
           <MenuDivider />

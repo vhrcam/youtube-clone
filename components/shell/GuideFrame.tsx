@@ -48,7 +48,7 @@ const MORE = [
 ];
 
 const HELP: Entry[] = [
-  { label: "Settings", href: "/unavailable", icon: "settings" },
+  { label: "Settings", href: "/account", icon: "settings" },
   { label: "Report history", href: "/unavailable", icon: "flag" },
   { label: "Help", href: "/unavailable", icon: "help" },
   { label: "Send feedback", href: "/unavailable", icon: "feedback" },
