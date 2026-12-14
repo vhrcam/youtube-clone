@@ -16,7 +16,7 @@ export function ChannelName({ channel, className = "" }: { channel: Card["channe
   );
 }
 
-export default function VideoCard({ video, now, signedIn }: { video: Card; now: number; signedIn: boolean }) {
+export default function VideoCard({ video, now, signedIn, showChannel = true }: { video: Card; now: number; signedIn: boolean; showChannel?: boolean }) {
   const href = `/watch?v=${video.id}`;
   return (
     <Removable videoId={video.id} channelId={video.channel.id}>
@@ -25,15 +25,17 @@ export default function VideoCard({ video, now, signedIn }: { video: Card; now: 
           <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} />
         </Link>
         <div className="mt-3 flex">
-          <Link href={`/@${video.channel.handle}`} className="mr-3 shrink-0" aria-label={video.channel.name}>
-            <Avatar src={video.channel.avatar} name={video.channel.name} size={36} />
-          </Link>
+          {showChannel && (
+            <Link href={`/@${video.channel.handle}`} className="mr-3 shrink-0" aria-label={video.channel.name}>
+              <Avatar src={video.channel.avatar} name={video.channel.name} size={36} />
+            </Link>
+          )}
           <div className="min-w-0 flex-1 pr-6">
             <Link href={href} title={video.title}>
               <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{video.title}</h3>
             </Link>
             <div className="mt-1 text-sm leading-5 text-muted">
-              <ChannelName channel={video.channel} />
+              {showChannel && <ChannelName channel={video.channel} />}
               <p>
                 {formatViews(video.views)} • {formatAgo(video.publishedAt, now)}
               </p>
