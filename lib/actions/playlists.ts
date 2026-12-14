@@ -1,6 +1,22 @@
 "use server";
 
-import { addToPlaylist, createPlaylist, isSaved, removeFromPlaylist, saveOptions, VISIBILITIES, watchLaterId, type Visibility } from "../playlists";
+import {
+  addToPlaylist,
+  createPlaylist,
+  deletePlaylist,
+  isSaved,
+  moveEntry,
+  removeEntry,
+  removeFromPlaylist,
+  removeWatched,
+  savePlaylist,
+  saveOptions,
+  updatePlaylist,
+  VISIBILITIES,
+  watchLaterId,
+  type Visibility,
+} from "../playlists";
+import { setVideoReaction } from "../reactions";
 import { viewer } from "../session";
 import { getVideo } from "../videos";
 
@@ -44,4 +60,48 @@ export async function createPlaylistWith(videoId: string, title: string, visibil
   const id = await createPlaylist(user.id, name, visibility);
   if (await playable(videoId, user.id)) await addToPlaylist(user.id, id, videoId);
   return { id, title: name, saved: await isSaved(user.id, videoId) };
+}
+
+export async function removePlaylistEntry(list: string, videoId: string) {
+  const { id } = await me();
+  if (list === "LL") {
+    await setVideoReaction(id, videoId, 0);
+    return { title: "Liked videos" };
+  }
+  const title = await removeEntry(id, list, videoId);
+  return title === null ? null : { title };
+}
+
+export async function movePlaylistEntry(list: string, videoId: string, before: string | null) {
+  return moveEntry((await me()).id, list, videoId, before);
+}
+
+export async function removeWatchedVideos() {
+  return removeWatched((await me()).id);
+}
+
+export async function editPlaylist(id: string, patch: { title?: string; description?: string; visibility?: Visibility }) {
+  const user = await me();
+  const clean: { title?: string; description?: string; visibility?: Visibility } = {};
+  if (typeof patch.title === "string") {
+    clean.title = patch.title.trim().slice(0, 150);
+    if (!clean.title) return null;
+  }
+  if (typeof patch.description === "string") clean.description = patch.description.trim().slice(0, 5000);
+  if (patch.visibility !== undefined) {
+    if (!VISIBILITIES.includes(patch.visibility)) return null;
+    if (patch.visibility === "public" && !user.channel) return { needsChannel: true as const };
+    clean.visibility = patch.visibility;
+  }
+  return (await updatePlaylist(user.id, id, clean)) ? { ok: true as const } : null;
+}
+
+export async function removePlaylist(id: string) {
+  return deletePlaylist((await me()).id, id);
+}
+
+export async function setPlaylistSaved(id: string, on: boolean) {
+  const user = await viewer();
+  if (!user) return null;
+  return (await savePlaylist(user.id, id, on === true)) ? { saved: on === true } : null;
 }

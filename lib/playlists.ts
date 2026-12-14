@@ -1,7 +1,9 @@
 import "server-only";
+import path from "node:path";
 import { batch, run } from "./db";
 import { playlistId } from "./ids";
-import { thumbnailUrl } from "./videos";
+import { mediaUrl, videoDir } from "./media";
+import { CARD_COLUMNS, progressColumn, thumbnailUrl, toCard, type VideoCard } from "./videos";
 
 export type Visibility = "public" | "unlisted" | "private";
 
@@ -33,7 +35,9 @@ const CARD_SQL = (where: string, order: string, join = "") => `
     (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${VISIBLE}) count,
     (select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
       where i.playlist_id = p.id and ${VISIBLE} order by i.position limit 1) first,
-    u.first_name, u.last_name, c.name channel_name, c.handle
+    u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id, p.user_id, p.description, p.created_at,
+    (select count(*) from playlist_items i where i.playlist_id = p.id) total,
+    exists (select 1 from saved_playlists sp where sp.user_id = (select id from me) and sp.playlist_id = p.id) saved_by_me
   from playlists p join users u on u.id = p.user_id left join channels c on c.user_id = p.user_id ${join}
   where ${where} order by ${order}`;
 
@@ -200,4 +204,160 @@ export async function createPlaylist(userId: string, title: string, visibility: 
     [id, userId, title, description, visibility, now, now],
   );
   return id;
+}
+
+export type PlaylistDetail = Omit<PlaylistCard, "owner"> & {
+  dbId: string;
+  description: string;
+  owner: { userId: string; name: string; handle: string | null; avatar: string | null };
+  own: boolean;
+  saved: boolean;
+  hidden: number;
+  color: string;
+};
+
+export type PlaylistEntry = VideoCard & { addedAt: number; position: number };
+
+const listId = (list: string, userId: string | null) => (list === "WL" ? (userId ? `WL${userId}` : null) : list);
+
+const colors = new Map<string, string>();
+
+export async function thumbColor(videoId: string | null) {
+  const fallback = "rgb(72, 72, 72)";
+  if (!videoId) return fallback;
+  const { rows } = await run("select thumb, updated_at from videos where id = ?", [videoId]);
+  if (!rows[0]) return fallback;
+  const key = `${videoId}:${rows[0].updated_at}`;
+  if (colors.has(key)) return colors.get(key)!;
+  try {
+    const sharp = (await import("sharp")).default;
+    const { channels } = await sharp(path.join(videoDir(videoId), "thumbs", `${rows[0].thumb}_mq.jpg`)).stats();
+    const [r, g, b] = channels.map((c) => c.mean / 255);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const s = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+    const h = max === min ? 0 : max === r ? ((g - b) / (max - min) + 6) % 6 : max === g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4;
+    const color = `hsl(${Math.round(h * 60)} ${Math.round(Math.min(s, 0.45) * 100)}% 29%)`;
+    colors.set(key, color);
+    return color;
+  } catch {
+    return fallback;
+  }
+}
+
+async function ownerOf(userId: string) {
+  const { rows } = await run("select u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id from users u left join channels c on c.user_id = u.id where u.id = ?", [userId]);
+  const r = rows[0] ?? {};
+  return { userId, name: ownerName(r), handle: (r.handle as string | null) ?? null, avatar: mediaUrl(r.avatar_id as string | null) };
+}
+
+export async function getPlaylist(list: string, viewerId: string | null): Promise<PlaylistDetail | null> {
+  if (list === "LL") {
+    if (!viewerId) return null;
+    const [card, owner, total] = await Promise.all([
+      likedCard(viewerId),
+      ownerOf(viewerId),
+      run("select count(*) n from video_reactions where user_id = ? and value = 1", [viewerId]),
+    ]);
+    return { ...card, dbId: "LL", description: "", owner, own: true, saved: false, hidden: Number(total.rows[0].n) - card.count, color: await thumbColor(card.firstVideo) };
+  }
+  const id = listId(list, viewerId);
+  if (!id) return null;
+  const { rows } = await run(CARD_SQL("p.id = ?", "p.id"), [viewerId, id]);
+  const r = rows[0];
+  if (!r || (r.visibility === "private" && r.user_id !== viewerId)) return null;
+  const card = toPlaylistCard(r);
+  return {
+    ...card,
+    dbId: id,
+    description: r.description as string,
+    owner: { userId: r.user_id as string, name: card.owner.name, handle: card.owner.handle, avatar: mediaUrl(r.avatar_id as string | null) },
+    own: r.user_id === viewerId,
+    saved: Boolean(r.saved_by_me),
+    hidden: Number(r.total) - card.count,
+    color: await thumbColor(card.firstVideo),
+  };
+}
+
+export async function playlistEntries(detail: PlaylistDetail, viewerId: string | null): Promise<PlaylistEntry[]> {
+  const liked = detail.kind === "liked";
+  const { rows } = await run(
+    liked
+      ? `with me (id) as (select ?)
+         select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, r.created_at added_at, 0 pos
+         from video_reactions r join videos v on v.id = r.video_id join channels c on c.id = v.channel_id
+         where r.user_id = (select id from me) and r.value = 1 and ${VISIBLE} order by r.created_at desc limit 500`
+      : `with me (id) as (select ?)
+         select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, i.added_at, i.position pos
+         from playlist_items i join videos v on v.id = i.video_id join channels c on c.id = v.channel_id
+         where i.playlist_id = ? and ${VISIBLE} order by i.position limit 500`,
+    liked ? [viewerId] : [viewerId, detail.dbId],
+  );
+  return rows.map((r) => ({ ...toCard(r), addedAt: Number(r.added_at), position: Number(r.pos) }));
+}
+
+async function ownList(userId: string, list: string) {
+  const { rows } = await run("select id, title, kind from playlists where id = ? and user_id = ?", [listId(list, userId), userId]);
+  return rows[0] ? { id: rows[0].id as string, title: rows[0].title as string, kind: rows[0].kind as PlaylistKind } : null;
+}
+
+export async function removeEntry(userId: string, list: string, videoId: string) {
+  const own = await ownList(userId, list);
+  return own ? removeFromPlaylist(userId, own.id, videoId) : null;
+}
+
+export async function moveEntry(userId: string, list: string, videoId: string, before: string | null) {
+  const own = await ownList(userId, list);
+  if (!own) return false;
+  const { rows } = await run("select video_id, position from playlist_items where playlist_id = ? order by position", [own.id]);
+  const rest = rows.filter((r) => r.video_id !== videoId).map((r) => ({ id: r.video_id as string, pos: Number(r.position) }));
+  if (rest.length === rows.length) return false;
+  const at = before === null ? rest.length : rest.findIndex((r) => r.id === before);
+  if (at < 0) return false;
+  const pos = !rest.length ? 1 : at === 0 ? rest[0].pos - 1 : at === rest.length ? rest[at - 1].pos + 1 : (rest[at - 1].pos + rest[at].pos) / 2;
+  await batch([
+    { sql: "update playlist_items set position = ? where playlist_id = ? and video_id = ?", args: [pos, own.id, videoId] },
+    { sql: "update playlists set updated_at = ? where id = ?", args: [Date.now(), own.id] },
+  ]);
+  return true;
+}
+
+export async function removeWatched(userId: string) {
+  const id = await watchLaterId(userId);
+  const { rowsAffected } = await run(
+    `delete from playlist_items where playlist_id = ? and video_id in (
+       select h.video_id from watch_history h join videos v on v.id = h.video_id where h.user_id = ? and h.position >= v.duration * 0.9)`,
+    [id, userId],
+  );
+  if (rowsAffected) await run("update playlists set updated_at = ? where id = ?", [Date.now(), id]);
+  return rowsAffected;
+}
+
+export async function updatePlaylist(userId: string, id: string, patch: { title?: string; description?: string; visibility?: Visibility }) {
+  const fields = (["title", "description", "visibility"] as const).filter((k) => patch[k] !== undefined);
+  if (!fields.length) return false;
+  const { rowsAffected } = await run(
+    `update playlists set ${fields.map((k) => `${k} = ?`).join(", ")}, updated_at = ? where id = ? and user_id = ? and kind = 'custom'`,
+    [...fields.map((k) => patch[k]!), Date.now(), id, userId],
+  );
+  return rowsAffected > 0;
+}
+
+export async function deletePlaylist(userId: string, id: string) {
+  const { rowsAffected } = await run("delete from playlists where id = ? and user_id = ? and kind = 'custom'", [id, userId]);
+  return rowsAffected > 0;
+}
+
+export async function savePlaylist(userId: string, id: string, on: boolean) {
+  if (!on) {
+    await run("delete from saved_playlists where user_id = ? and playlist_id = ?", [userId, id]);
+    return true;
+  }
+  const { rowsAffected } = await run(
+    `insert or ignore into saved_playlists (user_id, playlist_id, saved_at)
+     select ?, p.id, ? from playlists p where p.id = ? and p.kind = 'custom' and p.visibility != 'private' and p.user_id != ?`,
+    [userId, Date.now(), id, userId],
+  );
+  return rowsAffected > 0;
 }
