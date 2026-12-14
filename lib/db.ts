@@ -136,6 +136,22 @@ const TABLES = [
     created_at integer not null, seen_at integer, read_at integer)`,
   `create index if not exists notifications_user on notifications (user_id, created_at)`,
 
+  `create table if not exists posts (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    text text not null default '', image_id text references media(id) on delete set null,
+    video_id text references videos(id) on delete set null, poll text,
+    likes integer not null default 0, dislikes integer not null default 0, comment_count integer not null default 0,
+    created_at integer not null, edited_at integer)`,
+  `create index if not exists posts_channel on posts (channel_id, created_at)`,
+  `create table if not exists post_reactions (
+    post_id text not null references posts(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    value integer not null, created_at integer not null, primary key (post_id, user_id))`,
+  `create table if not exists poll_votes (
+    post_id text not null references posts(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    option integer not null, created_at integer not null, primary key (post_id, user_id))`,
+
   `create table if not exists reports (
     id text primary key, user_id text references users(id) on delete set null,
     video_id text references videos(id) on delete cascade,
@@ -156,6 +172,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["users", "inline_playback", "integer not null default 1"],
   ["users", "private_subscriptions", "integer not null default 0"],
   ["users", "private_playlists", "integer not null default 1"],
+  ["notifications", "post_id", "text references posts(id) on delete cascade"],
+  ["reports", "post_id", "text references posts(id) on delete cascade"],
 ];
 
 async function addMissingColumns() {
@@ -168,6 +186,34 @@ async function addMissingColumns() {
   }
 }
 
+async function commentsOnPosts() {
+  const { rows } = await db.execute("pragma table_info(comments)");
+  if (rows.some((r) => r.name === "post_id")) return;
+  await db.execute("pragma foreign_keys = off");
+  await db.batch(
+    [
+      `create table comments_new (
+        id text primary key, video_id text references videos(id) on delete cascade,
+        post_id text references posts(id) on delete cascade,
+        parent_id text references comments(id) on delete cascade,
+        channel_id text not null references channels(id) on delete cascade,
+        text text not null, likes integer not null default 0, reply_count integer not null default 0,
+        status text not null default 'published', pinned_at integer, hearted_at integer,
+        created_at integer not null, edited_at integer)`,
+      `insert into comments_new (id, video_id, parent_id, channel_id, text, likes, reply_count, status, pinned_at, hearted_at, created_at, edited_at)
+       select id, video_id, parent_id, channel_id, text, likes, reply_count, status, pinned_at, hearted_at, created_at, edited_at from comments`,
+      "drop table comments",
+      "alter table comments_new rename to comments",
+      "create index if not exists comments_video on comments (video_id, parent_id, created_at)",
+      "create index if not exists comments_parent on comments (parent_id, created_at)",
+      "create index if not exists comments_channel on comments (channel_id, created_at)",
+      "create index if not exists comments_post on comments (post_id, parent_id, created_at)",
+    ],
+    "write",
+  );
+  await db.execute("pragma foreign_keys = on");
+}
+
 let ready: Promise<unknown> | undefined;
 
 function setup() {
@@ -176,6 +222,7 @@ function setup() {
     await db.execute("pragma busy_timeout = 5000");
     await db.execute("pragma foreign_keys = on");
     await db.batch(TABLES, "write");
+    await commentsOnPosts();
     await addMissingColumns();
   })();
   return ready;
