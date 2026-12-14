@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Panel, Realtime, Sources, TopContent } from "@/components/studio/AnalyticsParts";
+import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
+import AudienceReport from "@/components/studio/AudienceReport";
+import ContentReport from "@/components/studio/ContentReport";
 import MetricTabs from "@/components/studio/MetricTabs";
 import NoChannel from "@/components/studio/NoChannel";
-import { daily, realtime, topContent, totals, trafficSources } from "@/lib/analytics";
+import { audience, contentTable, daily, realtime, topContent, totals, trafficSources, viewerHours } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -14,34 +17,19 @@ const DAY = 86_400_000;
 const change = (now: number, before: number) => (before ? (now - before) / before : null);
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-async function Analytics() {
-  const [me, now] = await Promise.all([viewer(), requestTime()]);
-  if (!me?.channel) return <NoChannel />;
-  const scope = { channelId: me.channel.id };
+async function Overview({ channelId, now }: { channelId: string; now: number }) {
+  const scope = { channelId };
   const [series, current, previous, hours, top, sources, channel] = await Promise.all([
     daily(scope, 28, now),
     totals(scope, now - 28 * DAY, now),
     totals(scope, now - 56 * DAY, now - 28 * DAY),
     realtime(scope, now),
-    topContent(me.channel.id, now - 28 * DAY),
+    topContent(channelId, now - 28 * DAY),
     trafficSources(scope, now - 28 * DAY),
-    getChannel(me.channel.id),
+    getChannel(channelId),
   ]);
   return (
-    <div className="px-8 pt-6 pb-10">
-      <div className="flex items-center justify-between">
-        <h1 className="text-[25px] font-medium">Channel analytics</h1>
-        <span className="rounded border border-studio-border px-3 py-1.5 text-[13px]">
-          {shortDate(now - 27 * DAY)} – {shortDate(now)} · Last 28 days
-        </span>
-      </div>
-      <div className="mt-4 flex border-b border-studio-border">
-        {["Overview", "Content", "Audience", "Research"].map((t, i) => (
-          <span key={t} className={`flex h-12 items-center border-b-[3px] px-6 text-[15px] ${i === 0 ? "border-[#cc0000] font-medium" : "border-transparent text-muted/60"}`}>
-            {t}
-          </span>
-        ))}
-      </div>
+    <>
       <h2 className="mt-8 text-center text-[28px]">
         Your channel got {current.views.toLocaleString("en-US")} view{current.views === 1 ? "" : "s"} in the last 28 days
       </h2>
@@ -64,14 +52,43 @@ async function Analytics() {
           <Sources rows={sources} />
         </div>
       </div>
+    </>
+  );
+}
+
+async function Analytics({ searchParams }: { searchParams: PageProps<"/studio/analytics">["searchParams"] }) {
+  const [me, now, params] = await Promise.all([viewer(), requestTime(), searchParams]);
+  if (!me?.channel) return <NoChannel />;
+  const tab = params.tab === "content" || params.tab === "audience" ? params.tab : "overview";
+  const from = now - 28 * DAY;
+  return (
+    <div className="px-8 pt-6 pb-10">
+      <div className="flex items-center justify-between">
+        <h1 className="text-[25px] font-medium">Channel analytics</h1>
+        <span className="rounded border border-studio-border px-3 py-1.5 text-[13px]">
+          {shortDate(now - 27 * DAY)} – {shortDate(now)} · Last 28 days
+        </span>
+      </div>
+      <AnalyticsTabs active={tab} />
+      {tab === "overview" && <Overview channelId={me.channel.id} now={now} />}
+      {tab === "content" && (
+        <div className="mt-6">
+          <ContentReport rows={await contentTable(me.channel.id, from)} />
+        </div>
+      )}
+      {tab === "audience" && (
+        <div className="mt-6">
+          <AudienceReport stats={await audience(me.channel.id, from)} hours={await viewerHours(me.channel.id, from)} />
+        </div>
+      )}
     </div>
   );
 }
 
-export default function ChannelAnalytics() {
+export default function ChannelAnalytics({ searchParams }: PageProps<"/studio/analytics">) {
   return (
     <Suspense>
-      <Analytics />
+      <Analytics searchParams={searchParams} />
     </Suspense>
   );
 }
