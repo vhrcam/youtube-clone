@@ -44,7 +44,7 @@ export default function EditVideo({
 
   return (
     <div className="px-8 pt-6 pb-16">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[25px] font-medium">Video details</h1>
         <div className="flex gap-2">
           <button disabled={!dirty} onClick={() => setDetails(initial)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover disabled:text-muted disabled:hover:bg-transparent">
@@ -55,7 +55,7 @@ export default function EditVideo({
           </button>
         </div>
       </div>
-      <div className="mt-6 flex gap-8">
+      <div className="mt-6 flex flex-col gap-8 xl:flex-row">
         <div className="min-w-0 flex-1">
           <DetailsForm
             value={details}
@@ -73,7 +73,7 @@ export default function EditVideo({
             }}
           />
         </div>
-        <aside className="w-[352px] shrink-0 space-y-4">
+        <aside className="w-full shrink-0 space-y-4 xl:w-[352px]">
           <div className="overflow-hidden rounded bg-studio-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={preview} alt="" className="aspect-video w-full bg-black object-contain" />

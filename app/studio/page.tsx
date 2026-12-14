@@ -28,7 +28,7 @@ async function Dashboard() {
   const s = await channelSummary(me.channel.id, now);
   return (
     <div className="px-8 pt-6 pb-10">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[25px] font-medium">Channel dashboard</h1>
         <UploadButton icon />
       </div>

@@ -25,11 +25,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[25px] font-medium">Channel content</h1>
-      <div className="mt-4 flex border-b border-studio-border">
+      <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
         {TABS.map(([key, label]) => {
           const usable = key === "videos" || key === "shorts";
           return usable ? (
-            <Link key={key} href={key === "videos" ? "/studio/content" : `/studio/content?tab=${key}`} className={`flex h-12 items-center border-b-[3px] px-6 text-[15px] ${tab === key ? "border-[#cc0000] font-medium" : "border-transparent text-muted hover:text-text"}`}>
+            <Link key={key} href={key === "videos" ? "/studio/content" : `/studio/content?tab=${key}`} className={`flex h-12 shrink-0 items-center border-b-[3px] px-6 text-[15px] ${tab === key ? "border-[#cc0000] font-medium" : "border-transparent text-muted hover:text-text"}`}>
               {label}
             </Link>
           ) : (

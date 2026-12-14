@@ -17,7 +17,7 @@ function ImageRow({ title, help, spec, preview, round, onPick, onRemove }: { tit
     <section className="border-b border-studio-border py-6">
       <h3 className="text-[15px] font-medium">{title}</h3>
       <p className="mt-1 text-[13px] text-muted">{help}</p>
-      <div className="mt-4 flex items-center gap-6">
+      <div className="mt-4 flex flex-wrap items-center gap-6">
         <div className={`flex h-[112px] w-[200px] shrink-0 items-center justify-center overflow-hidden bg-studio-bg ${round ? "rounded-sm" : "rounded-sm"}`}>{preview}</div>
         <div>
           <p className="max-w-[400px] text-[13px] text-muted">{spec}</p>
@@ -83,7 +83,7 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
 
   return (
     <div className="px-8 pt-6 pb-16">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[25px] font-medium">Channel customization</h1>
         <div className="flex gap-2">
           <Link href={`/@${initial.handle}`} className="flex h-9 items-center rounded-sm px-4 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
@@ -105,9 +105,9 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
           </button>
         </div>
       </div>
-      <div className="mt-4 flex border-b border-studio-border">
+      <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
         <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-[15px] font-medium">Profile</span>
-        <span className="flex h-12 items-center px-6 text-[15px] text-muted/60">Home tab</span>
+        <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Home tab</span>
       </div>
       <div className="max-w-[900px]">
         <ImageRow
@@ -174,7 +174,7 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
             <h3 className="text-[15px] font-medium">Links</h3>
             <p className="mt-1 mb-3 text-[13px] text-muted">Share external links with your viewers. They&apos;ll be visible on your channel profile and about page.</p>
             {p.links.map((l, i) => (
-              <div key={i} className="mb-3 flex items-center gap-3">
+              <div key={i} className="mb-3 flex flex-wrap items-center gap-3">
                 <div className="flex-1">
                   <Box label="Link title (required)">
                     <input value={l.title} onChange={(e) => setP({ ...p, links: p.links.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} className="mt-1 w-full bg-transparent text-[15px] outline-none" />

@@ -15,27 +15,29 @@ async function Subtitles() {
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[25px] font-medium">Channel subtitles</h1>
-      <div className="mt-4 flex border-b border-studio-border">
+      <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
         <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-[15px] font-medium">All</span>
-        <span className="flex h-12 items-center px-6 text-[15px] text-muted/60">Drafts</span>
-        <span className="flex h-12 items-center px-6 text-[15px] text-muted/60">Published</span>
+        <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Drafts</span>
+        <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Published</span>
       </div>
       {videos.length ? (
-        <table className="w-full min-w-[900px] border-collapse text-left">
-          <thead>
-            <tr className="h-12 border-b border-studio-border text-xs text-muted">
-              <th className="pl-4 font-medium">Video</th>
-              <th className="w-72 font-medium">Languages</th>
-              <th className="w-32 font-medium">Modified on</th>
-              <th className="w-72" />
-            </tr>
-          </thead>
-          <tbody>
-            {videos.map((v) => (
-              <SubtitleRow key={v.id} video={{ ...v, tracks: v.tracks.map((t) => ({ ...t, modified: formatDate(t.createdAt) })) }} />
-            ))}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse text-left">
+            <thead>
+              <tr className="h-12 border-b border-studio-border text-xs text-muted">
+                <th className="pl-4 font-medium">Video</th>
+                <th className="w-72 font-medium">Languages</th>
+                <th className="w-32 font-medium">Modified on</th>
+                <th className="w-72" />
+              </tr>
+            </thead>
+            <tbody>
+              {videos.map((v) => (
+                <SubtitleRow key={v.id} video={{ ...v, tracks: v.tracks.map((t) => ({ ...t, modified: formatDate(t.createdAt) })) }} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="py-20 text-center text-[15px] text-muted">Upload a video to add subtitles</p>
       )}

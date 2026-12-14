@@ -63,7 +63,7 @@ async function Analytics({ searchParams }: { searchParams: PageProps<"/studio/an
   const from = now - 28 * DAY;
   return (
     <div className="px-8 pt-6 pb-10">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[25px] font-medium">Channel analytics</h1>
         <span className="rounded border border-studio-border px-3 py-1.5 text-[13px]">
           {shortDate(now - 27 * DAY)} – {shortDate(now)} · Last 28 days

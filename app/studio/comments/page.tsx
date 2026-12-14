@@ -22,10 +22,10 @@ async function Comments({ searchParams }: { searchParams: PageProps<"/studio/com
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[25px] font-medium">Channel community</h1>
-      <div className="mt-4 flex border-b border-studio-border">
+      <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
         <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-[15px] font-medium">Comments</span>
-        <span className="flex h-12 items-center px-6 text-[15px] text-muted/60">Mentions</span>
-        <span className="flex h-12 items-center px-6 text-[15px] text-muted/60">Posts</span>
+        <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Mentions</span>
+        <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Posts</span>
       </div>
       <div className="flex items-center gap-2 border-b border-studio-border py-3">
         {(
