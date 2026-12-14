@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import PostCard from "@/components/posts/PostCard";
+import PostComposer from "@/components/posts/PostComposer";
+import Unavailable from "@/components/Unavailable";
+import { formatAgo } from "@/lib/format";
+import { channelPosts } from "@/lib/posts";
+import { viewer } from "@/lib/session";
+import { requestTime } from "@/lib/time";
+import { channelFromParam } from "../data";
+
+export async function generateMetadata({ params }: PageProps<"/[handle]/posts">): Promise<Metadata> {
+  const channel = await channelFromParam((await params).handle);
+  return { title: channel?.name ?? "This page isn't available" };
+}
+
+async function Posts({ params, searchParams }: PageProps<"/[handle]/posts">) {
+  const [{ handle }, { cursor }, me, now] = await Promise.all([params, searchParams, viewer(), requestTime()]);
+  const channel = await channelFromParam(handle);
+  if (!channel) return <Unavailable />;
+  const own = me?.id === channel.userId;
+  const { items, next } = await channelPosts(channel.id, me?.id ?? null, { cursor: typeof cursor === "string" ? cursor : null });
+  return (
+    <div className="max-w-[852px] space-y-4 pt-6">
+      {own && me?.channel && <PostComposer channel={me.channel} />}
+      {items.length ? (
+        items.map((p) => <PostCard key={p.id} post={p} ago={formatAgo(p.createdAt, now)} signedIn={Boolean(me)} own={own} />)
+      ) : (
+        <p className="py-16 text-center text-base text-muted">{own ? "Posts appear here after you publish them." : "This channel hasn't posted yet"}</p>
+      )}
+      {next && (
+        <Link href={`/@${channel.handle}/posts?cursor=${next}`} className="inline-flex h-9 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
+          Show more
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export default function ChannelPosts(props: PageProps<"/[handle]/posts">) {
+  return (
+    <Suspense>
+      <Posts {...props} />
+    </Suspense>
+  );
+}
