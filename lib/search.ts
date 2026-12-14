@@ -1,0 +1,143 @@
+import "server-only";
+import { run } from "./db";
+import { mediaUrl } from "./media";
+import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
+
+export type SearchFilters = {
+  type?: "video" | "short" | "channel";
+  date?: "today" | "week" | "month" | "year";
+  duration?: "short" | "medium" | "long";
+  features?: ("hd" | "4k" | "cc" | "creativecommons")[];
+  sort?: "relevance" | "popularity";
+};
+
+export type ChannelResult = { id: string; handle: string; name: string; avatar: string | null; description: string; subscriberCount: number; verified: boolean };
+
+const DAY = 86_400_000;
+const SINCE = { today: DAY, week: 7 * DAY, month: 30 * DAY, year: 365 * DAY };
+
+export function ftsQuery(q: string, join: " " | " OR " = " ") {
+  const terms = q.toLowerCase().match(/[\p{L}\p{N}]+/gu);
+  return terms?.length ? terms.map((t) => `"${t}"*`).join(join) : null;
+}
+
+export async function searchVideos(q: string, viewerId: string | null, filters: SearchFilters = {}, now: number) {
+  const match = ftsQuery(q);
+  if (!match) return { videos: [] as (VideoCard & { description: string; badges: string[] })[], shorts: [] as VideoCard[] };
+  const where = [`videos_fts match ?`, PUBLIC];
+  const args: (string | number)[] = [match];
+  if (filters.date) {
+    where.push("v.published_at >= ?");
+    args.push(now - SINCE[filters.date]);
+  }
+  if (filters.duration === "short") where.push("v.duration < 180");
+  if (filters.duration === "medium") where.push("v.duration between 180 and 1200");
+  if (filters.duration === "long") where.push("v.duration > 1200");
+  for (const f of filters.features ?? []) {
+    if (f === "hd") where.push("min(v.width, v.height) >= 720");
+    if (f === "4k") where.push("min(v.width, v.height) >= 2160");
+    if (f === "cc") where.push("exists (select 1 from captions cap where cap.video_id = v.id)");
+    if (f === "creativecommons") where.push("v.license = 'cc'");
+  }
+  const order = filters.sort === "popularity" ? "v.views desc" : "bm25(videos_fts, 0, 10, 2, 4, 3) - log(v.views + 10) * 0.15";
+  const select = (terms: string) =>
+    run(
+      `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description, v.width, v.height, v.license,
+         exists (select 1 from captions cap where cap.video_id = v.id) has_captions
+       from videos_fts f join videos v on v.id = f.id join channels c on c.id = v.channel_id
+       where ${where.join(" and ")} order by ${order} limit 60`,
+      [terms, ...args.slice(1)],
+    );
+  const rows = (await select(match)).rows;
+  const loose = ftsQuery(q, " OR ");
+  if (rows.length < 20 && loose && loose !== match) {
+    const seen = new Set(rows.map((r) => r.id));
+    rows.push(...(await select(loose)).rows.filter((r) => !seen.has(r.id)));
+  }
+  const all = rows.map((r) => {
+    const card = toCard(r);
+    const badges = [
+      ...(now - card.publishedAt < 7 * DAY ? ["New"] : []),
+      ...(Math.min(Number(r.width), Number(r.height)) >= 2160 ? ["4K"] : []),
+      ...(r.has_captions ? ["CC"] : []),
+    ];
+    return { ...card, description: r.description as string, badges };
+  });
+  const shorts = all.filter((v) => v.isShort);
+  const videos = all.filter((v) => !v.isShort);
+  if (filters.type === "short") return { videos: [], shorts };
+  if (filters.type === "video") return { videos, shorts: [] };
+  return { videos, shorts };
+}
+
+export async function searchChannels(q: string): Promise<ChannelResult[]> {
+  const words = q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (!words.length) return [];
+  const conditions = words.map(() => "(lower(c.name) like ? or lower(c.handle) like ?)").join(" and ");
+  const args = words.flatMap((w) => [`%${w}%`, `%${w}%`]);
+  const { rows } = await run(
+    `select c.id, c.handle, c.name, c.avatar_id, c.description, c.subscriber_count, c.verified,
+       (select count(*) from videos v where v.channel_id = c.id and ${PUBLIC}) videos
+     from channels c where ${conditions} order by c.subscriber_count desc limit 3`,
+    args,
+  );
+  return rows
+    .filter((r) => Number(r.videos) > 0 || Number(r.subscriber_count) > 0)
+    .map((r) => ({
+      id: r.id as string,
+      handle: r.handle as string,
+      name: r.name as string,
+      avatar: mediaUrl(r.avatar_id as string | null),
+      description: r.description as string,
+      subscriberCount: Number(r.subscriber_count),
+      verified: Boolean(r.verified),
+    }));
+}
+
+export async function suggestions(q: string, userId: string | null) {
+  const query = q.trim().toLowerCase().replace(/\s+/g, " ");
+  const history = userId
+    ? (
+        await run(
+          `select query from search_history where user_id = ? and (? = '' or query like ? escape '\\') order by searched_at desc limit ?`,
+          [userId, query, `${query.replace(/[%_\\]/g, (m) => `\\${m}`)}%`, query ? 3 : 10],
+        )
+      ).rows.map((r) => r.query as string)
+    : [];
+  if (!query) return history.map((text) => ({ text, history: true }));
+  const { rows } = await run(`select v.title, v.tags, v.views from videos v where ${PUBLIC} order by v.views desc limit 400`);
+  const scores = new Map<string, number>();
+  const add = (phrase: string, views: number) => {
+    const clean = phrase.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
+    const words = clean.split(" ");
+    for (let start = 0; start < words.length; start++) {
+      const candidate = words.slice(start, start + 5).join(" ");
+      if (candidate.startsWith(query) && candidate !== query) scores.set(candidate, Math.max(scores.get(candidate) ?? 0, views));
+    }
+  };
+  for (const r of rows) {
+    add(r.title as string, Number(r.views));
+    for (const tag of JSON.parse(r.tags as string) as string[]) add(tag, Number(r.views) * 1.2);
+  }
+  const fresh = [...scores.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)
+    .map(([text]) => text)
+    .filter((t) => !history.includes(t))
+    .slice(0, 10 - history.length);
+  return [...history.map((text) => ({ text, history: true })), ...fresh.map((text) => ({ text, history: false }))];
+}
+
+export async function recordSearch(userId: string, q: string) {
+  const query = q.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (!query) return;
+  const { rows } = await run("select search_history_paused from users where id = ?", [userId]);
+  if (rows[0]?.search_history_paused) return;
+  await run(
+    "insert into search_history (user_id, query, searched_at) values (?, ?, ?) on conflict (user_id, query) do update set searched_at = excluded.searched_at",
+    [userId, query.toLowerCase(), Date.now()],
+  );
+}
+
+export async function removeSearch(userId: string, q: string) {
+  await run("delete from search_history where user_id = ? and query = ?", [userId, q]);
+}
