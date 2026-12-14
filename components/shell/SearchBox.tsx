@@ -7,7 +7,7 @@ import { recordSearch, removeSearch } from "@/lib/actions/search";
 
 type Suggestion = { text: string; history: boolean };
 
-export default function SearchBox() {
+export default function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("search_query") ?? "");
@@ -77,6 +77,7 @@ export default function SearchBox() {
             setQuery(e.target.value);
             setTyped(e.target.value);
           }}
+          autoFocus={autoFocus}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onKeyDown={(e) => {
