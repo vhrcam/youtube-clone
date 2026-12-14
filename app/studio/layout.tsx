@@ -27,7 +27,7 @@ export default function StudioLayout({ children }: LayoutProps<"/studio">) {
       <Suspense fallback={<div className="fixed inset-x-0 top-0 h-16 border-b border-studio-border bg-studio-card" />}>
         <Chrome />
       </Suspense>
-      <main className="min-h-screen pt-16 pl-[255px]">{children}</main>
+      <main className="min-h-screen pt-16 lg:pl-[255px]">{children}</main>
       <Suspense>
         <UploadDialog />
       </Suspense>
