@@ -140,10 +140,10 @@ export default function Comment({ item: initial, size, onRemoved, onPosted }: Pr
   };
 
   const sendReply = async (text: string) => {
-    let result = await postComment(env.videoId, text, item.id);
+    let result = await postComment(env.target, text, item.id);
     if (result && "needsChannel" in result) {
       if (!(await env.ensureChannel())) return false;
-      result = await postComment(env.videoId, text, item.id);
+      result = await postComment(env.target, text, item.id);
     }
     if (!result || "needsChannel" in result) return false;
     setReplying(false);
@@ -200,7 +200,7 @@ export default function Comment({ item: initial, size, onRemoved, onPosted }: Pr
               @{author.handle}
             </Link>
             {author.verified && <VerifiedIcon className="size-3 shrink-0 text-muted" />}
-            <Link href={`/watch?v=${env.videoId}&lc=${item.id}`} className="shrink-0 text-muted hover:text-text">
+            <Link href={env.link(item.id)} className="shrink-0 text-muted hover:text-text">
               {formatAgo(item.createdAt, env.now)}
               {item.edited && " (edited)"}
             </Link>

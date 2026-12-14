@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext } from "react";
+import type { Target } from "@/lib/comments";
 import type { ChannelRef } from "@/lib/session";
 
 export type CommentsEnv = {
-  videoId: string;
+  target: Target;
+  link: (commentId: string) => string;
   now: number;
   signedIn: boolean;
   viewerName: string | null;

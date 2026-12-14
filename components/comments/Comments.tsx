@@ -6,16 +6,17 @@ import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { MenuPanel, useDismiss } from "@/components/Menu";
 import { SortIcon } from "@/components/watch/icons";
 import { loadComments, postComment } from "@/lib/actions/comments";
-import type { CommentItem, CommentSort } from "@/lib/comments";
+import type { CommentItem, CommentSort, Target } from "@/lib/comments";
 import type { ChannelRef } from "@/lib/session";
 import Comment from "./Comment";
 import Composer from "./Composer";
 import { CommentsContext, type CommentsEnv } from "./context";
 
 type Props = {
-  videoId: string;
+  videoId?: string;
+  postId?: string;
   count: number;
-  mode: "on" | "hold_some" | "hold_all" | "off";
+  mode?: "on" | "hold_some" | "hold_all" | "off";
   owner: ChannelRef;
   me: { signedIn: boolean; name: string | null; channel: ChannelRef | null };
 };
@@ -35,7 +36,7 @@ function Spinner() {
   );
 }
 
-export default function Comments({ videoId, count: initialCount, mode, owner, me }: Props) {
+export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me }: Props) {
   const [sort, setSort] = useState<CommentSort>("top");
   const [items, setItems] = useState<CommentItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -52,10 +53,12 @@ export default function Comments({ videoId, count: initialCount, mode, owner, me
   const closeMenu = useCallback(() => setMenu(false), []);
   const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu);
   const channel = me.channel ?? created;
+  const target = useMemo<Target>(() => (postId ? { kind: "post", id: postId } : { kind: "video", id: videoId! }), [postId, videoId]);
 
   const env = useMemo<CommentsEnv>(
     () => ({
-      videoId,
+      target,
+      link: (id: string) => (target.kind === "post" ? `/post/${target.id}?lc=${id}` : `/watch?v=${target.id}&lc=${id}`),
       now,
       signedIn: me.signedIn,
       viewerName: me.name,
@@ -71,7 +74,7 @@ export default function Comments({ videoId, count: initialCount, mode, owner, me
       changeCount: (delta) => setCount((c) => Math.max(0, c + delta)),
       reload: () => setVersion((v) => v + 1),
     }),
-    [videoId, now, me.signedIn, me.name, channel, owner],
+    [target, now, me.signedIn, me.name, channel, owner],
   );
 
   useEffect(() => {
@@ -83,7 +86,7 @@ export default function Comments({ videoId, count: initialCount, mode, owner, me
   useEffect(() => {
     if (!visible || mode === "off") return;
     let live = true;
-    loadComments(videoId, sort, null).then((page) => {
+    loadComments(target, sort, null).then((page) => {
       if (!live) return;
       setItems(page.items);
       setStamp(version);
@@ -92,7 +95,7 @@ export default function Comments({ videoId, count: initialCount, mode, owner, me
     return () => {
       live = false;
     };
-  }, [visible, mode, videoId, sort, version]);
+  }, [visible, mode, target, sort, version]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -101,7 +104,7 @@ export default function Comments({ videoId, count: initialCount, mode, owner, me
       ([entry]) => {
         if (!entry.isIntersecting || loading.current) return;
         loading.current = true;
-        loadComments(videoId, sort, next)
+        loadComments(target, sort, next)
           .then((page) => {
             setItems((list) => [...(list ?? []), ...page.items.filter((c) => !list?.some((d) => d.id === c.id))]);
             setNext(page.next);
@@ -112,13 +115,13 @@ export default function Comments({ videoId, count: initialCount, mode, owner, me
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [next, videoId, sort]);
+  }, [next, target, sort]);
 
   const post = async (text: string) => {
-    let result = await postComment(videoId, text, null);
+    let result = await postComment(target, text, null);
     if (result && "needsChannel" in result) {
       if (!(await env.ensureChannel())) return false;
-      result = await postComment(videoId, text, null);
+      result = await postComment(target, text, null);
     }
     if (!result || "needsChannel" in result) return false;
     const item = result.item;
