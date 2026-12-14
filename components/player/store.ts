@@ -16,6 +16,7 @@ export type PlayerVideo = {
   captions: Caption[];
   chapters: Chapter[];
   start: number;
+  captionsAlways?: boolean;
   next?: NextVideo | null;
 };
 

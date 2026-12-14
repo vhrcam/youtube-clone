@@ -73,7 +73,8 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const [autoHeight, setAutoHeight] = useState(0);
   const [caption, setCaption] = useState<string | null>(() => {
     const lang = stored<string | null>("player-captions", null);
-    return video.captions.some((c) => c.lang === lang) ? lang : null;
+    if (video.captions.some((c) => c.lang === lang)) return lang;
+    return video.captionsAlways ? ((video.captions.find((c) => !c.auto) ?? video.captions[0])?.lang ?? null) : null;
   });
   const [cues, setCues] = useState<Cue[]>([]);
   const [captionSize, setCaptionSize] = useState(2);

@@ -122,6 +122,7 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
             captions: video.captions,
             chapters,
             start,
+            captionsAlways: Boolean(me?.captionsAlways),
             next: upNext && {
               id: upNext.id,
               title: upNext.title,
