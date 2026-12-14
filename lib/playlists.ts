@@ -280,19 +280,19 @@ export async function getPlaylist(list: string, viewerId: string | null): Promis
   };
 }
 
-export async function playlistEntries(detail: PlaylistDetail, viewerId: string | null): Promise<PlaylistEntry[]> {
+export async function playlistEntries(detail: Pick<PlaylistDetail, "kind" | "dbId">, viewerId: string | null, limit = 500): Promise<PlaylistEntry[]> {
   const liked = detail.kind === "liked";
   const { rows } = await run(
     liked
       ? `with me (id) as (select ?)
          select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, r.created_at added_at, 0 pos
          from video_reactions r join videos v on v.id = r.video_id join channels c on c.id = v.channel_id
-         where r.user_id = (select id from me) and r.value = 1 and ${VISIBLE} order by r.created_at desc limit 500`
+         where r.user_id = (select id from me) and r.value = 1 and ${VISIBLE} order by r.created_at desc limit ?`
       : `with me (id) as (select ?)
          select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, i.added_at, i.position pos
          from playlist_items i join videos v on v.id = i.video_id join channels c on c.id = v.channel_id
-         where i.playlist_id = ? and ${VISIBLE} order by i.position limit 500`,
-    liked ? [viewerId] : [viewerId, detail.dbId],
+         where i.playlist_id = ? and ${VISIBLE} order by i.position limit ?`,
+    liked ? [viewerId, limit] : [viewerId, detail.dbId, limit],
   );
   return rows.map((r) => ({ ...toCard(r), addedAt: Number(r.added_at), position: Number(r.pos) }));
 }
