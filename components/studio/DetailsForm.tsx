@@ -1,0 +1,144 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Icon } from "@/components/icons";
+import type { Details } from "@/lib/actions/studio";
+
+export const CATEGORIES = ["Autos & Vehicles", "Comedy", "Education", "Entertainment", "Film & Animation", "Gaming", "Howto & Style", "Music", "News & Politics", "Nonprofits & Activism", "People & Blogs", "Pets & Animals", "Science & Technology", "Sports", "Travel & Events"];
+
+export function Box({ label, count, max, error, children }: { label: string; count?: number; max?: number; error?: string | null; children: React.ReactNode }) {
+  return (
+    <label className={`block rounded border px-3 pt-2 pb-2 focus-within:border-2 focus-within:px-[11px] ${error ? "border-[#cc0000]" : "border-studio-border focus-within:border-blue"}`}>
+      <span className={`block text-xs ${error ? "text-[#cc0000]" : "text-muted"}`}>{label}</span>
+      {children}
+      {max != null && <span className="mt-1 block text-right text-xs text-muted">{`${count ?? 0}/${max}`}</span>}
+    </label>
+  );
+}
+
+export function Radio({ checked, onChange, label, help }: { checked: boolean; onChange: () => void; label: string; help?: string }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-4 py-2">
+      <input type="radio" checked={checked} onChange={onChange} className="mt-0.5 size-5 accent-blue" />
+      <span>
+        <span className="block text-[15px]">{label}</span>
+        {help && <span className="block text-[13px] text-muted">{help}</span>}
+      </span>
+    </label>
+  );
+}
+
+export default function DetailsForm({
+  value,
+  onChange,
+  thumbnails,
+  customThumb,
+  onUploadThumb,
+  vertical,
+}: {
+  value: Details;
+  onChange: (d: Details) => void;
+  thumbnails: { key: string; url: string }[];
+  customThumb: string | null;
+  onUploadThumb: (file: File) => void;
+  vertical: boolean;
+}) {
+  const [more, setMore] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const set = <K extends keyof Details>(key: K, v: Details[K]) => onChange({ ...value, [key]: v });
+  const tile = `relative shrink-0 overflow-hidden rounded ${vertical ? "h-[120px] w-[68px]" : "h-[68px] w-[120px]"}`;
+  return (
+    <div className="space-y-6">
+      <Box label="Title (required)" count={value.title.length} max={100} error={value.title.trim() ? null : "Your video needs a title"}>
+        <textarea value={value.title} onChange={(e) => set("title", e.target.value.replace(/\n/g, "").slice(0, 100))} rows={2} placeholder="Add a title that describes your video" className="mt-1 w-full resize-none bg-transparent text-[15px] outline-none" />
+      </Box>
+      <Box label="Description" count={value.description.length} max={5000}>
+        <textarea value={value.description} onChange={(e) => set("description", e.target.value.slice(0, 5000))} rows={6} placeholder="Tell viewers about your video" className="mt-1 w-full resize-y bg-transparent text-[15px] outline-none" />
+      </Box>
+      <section>
+        <h3 className="text-[15px] font-medium">Thumbnail</h3>
+        <p className="mt-1 text-[13px] text-muted">Set a thumbnail that stands out and draws viewers&apos; attention.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => file.current?.click()} className={`${tile} flex flex-col items-center justify-center gap-1 border border-dashed border-studio-border text-[11px] text-muted hover:bg-hover`}>
+            <Icon name="cloudUpload" size={20} />
+            Upload file
+          </button>
+          <input
+            ref={file}
+            type="file"
+            accept="image/jpeg,image/png,image/gif,image/webp"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) onUploadThumb(f);
+              e.target.value = "";
+            }}
+          />
+          {[...(customThumb ? [{ key: "custom", url: customThumb }] : []), ...thumbnails].map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => set("thumb", t.key)}
+              aria-label={`Thumbnail ${t.key}`}
+              className={`${tile} ${value.thumb === t.key ? "outline-2 outline-offset-1 outline-text" : "opacity-80 hover:opacity-100"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={t.url} alt="" className="size-full object-cover" />
+            </button>
+          ))}
+          {!thumbnails.length &&
+            [0, 1, 2].map((i) => (
+              <div key={i} className={`${tile} bg-skeleton`} />
+            ))}
+        </div>
+      </section>
+      <section>
+        <h3 className="text-[15px] font-medium">Audience</h3>
+        <p className="mt-1 text-[13px] font-medium">Is this video made for kids? (required)</p>
+        <p className="mt-1 text-[13px] text-muted">Regardless of your location, you&apos;re legally required to comply with the Children&apos;s Online Privacy Protection Act (COPPA) and other laws.</p>
+        <Radio checked={value.madeForKids} onChange={() => set("madeForKids", true)} label="Yes, it's made for kids" />
+        <Radio checked={!value.madeForKids} onChange={() => set("madeForKids", false)} label="No, it's not made for kids" />
+        <label className="mt-2 flex cursor-pointer items-center gap-3 text-[15px]">
+          <input type="checkbox" checked={value.ageRestricted} onChange={(e) => set("ageRestricted", e.target.checked)} className="size-[18px] accent-blue" />
+          Restrict my video to viewers over 18
+        </label>
+      </section>
+      <button type="button" onClick={() => setMore(!more)} className="h-9 rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
+        {more ? "Show less" : "Show more"}
+      </button>
+      {more && (
+        <div className="space-y-6">
+          <Box label="Tags">
+            <input
+              value={value.tags.join(", ")}
+              onChange={(e) => set("tags", e.target.value.split(",").map((t) => t.trimStart()))}
+              placeholder="Add tag, separated by commas"
+              className="mt-1 w-full bg-transparent text-[15px] outline-none"
+            />
+          </Box>
+          <Box label="Category">
+            <select value={value.category} onChange={(e) => set("category", e.target.value)} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c} className="bg-studio-card">
+                  {c}
+                </option>
+              ))}
+            </select>
+          </Box>
+          <section>
+            <h3 className="text-[15px] font-medium">License</h3>
+            <Radio checked={value.license === "youtube"} onChange={() => set("license", "youtube")} label="Standard YouTube License" />
+            <Radio checked={value.license === "cc"} onChange={() => set("license", "cc")} label="Creative Commons - Attribution" />
+          </section>
+          <section>
+            <h3 className="text-[15px] font-medium">Comments</h3>
+            <Radio checked={value.comments === "on"} onChange={() => set("comments", "on")} label="On" />
+            <Radio checked={value.comments === "hold_some"} onChange={() => set("comments", "hold_some")} label="Hold potentially inappropriate comments for review" />
+            <Radio checked={value.comments === "hold_all"} onChange={() => set("comments", "hold_all")} label="Hold all comments for review" />
+            <Radio checked={value.comments === "off"} onChange={() => set("comments", "off")} label="Off" />
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
