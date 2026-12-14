@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
+import { useOrigin } from "@/components/useOrigin";
 import { saveDetails, uploadCaptions, uploadThumbnail, type Details } from "@/lib/actions/studio";
 import DetailsForm, { Radio } from "./DetailsForm";
 
@@ -59,6 +60,7 @@ export default function UploadDialog() {
   const [saving, setSaving] = useState(false);
   const [published, setPublished] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const origin = useOrigin();
   const picker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -357,7 +359,7 @@ export default function UploadDialog() {
                   <div>
                     <p className="text-xs text-muted">Video link</p>
                     <a href={`/watch?v=${id}`} target="_blank" rel="noreferrer" className="block truncate text-[15px] text-blue">
-                      {typeof location === "undefined" ? "" : location.origin}/watch?v={id}
+                      {origin}/watch?v={id}
                     </a>
                   </div>
                   <div>
