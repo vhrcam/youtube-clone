@@ -1,0 +1,28 @@
+import Link from "next/link";
+import Avatar from "@/components/Avatar";
+import SubscribeButton from "@/components/channel/SubscribeButton";
+import { Icon } from "@/components/icons";
+import { formatSubscribers } from "@/lib/format";
+import type { ChannelResult as Result } from "@/lib/search";
+import type { Notify } from "@/lib/subscriptions";
+
+export default function ChannelResult({ channel, notify, signedIn, own }: { channel: Result; notify: Notify | null; signedIn: boolean; own: boolean }) {
+  return (
+    <div className="flex items-center gap-4">
+      <Link href={`/@${channel.handle}`} className="flex w-[360px] max-w-[45%] shrink-0 justify-center">
+        <Avatar src={channel.avatar} name={channel.name} size={136} />
+      </Link>
+      <Link href={`/@${channel.handle}`} className="min-w-0 flex-1">
+        <h3 className="flex items-center gap-1 text-lg leading-[26px]">
+          <span className="truncate">{channel.name}</span>
+          {channel.verified && <Icon name="verified" size={14} className="shrink-0 text-muted" />}
+        </h3>
+        <p className="text-xs leading-[18px] text-muted">
+          @{channel.handle} • {formatSubscribers(channel.subscriberCount)}
+        </p>
+        {channel.description && <p className="mt-1 line-clamp-2 text-xs leading-[18px] text-muted">{channel.description}</p>}
+      </Link>
+      {!own && <SubscribeButton channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={signedIn} />}
+    </div>
+  );
+}
