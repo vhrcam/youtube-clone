@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import Avatar from "@/components/Avatar";
+import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { setTheme, signOut } from "@/lib/actions/account";
@@ -73,9 +74,21 @@ export default function AccountMenu({ me }: { me: Me | null }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-base leading-[22px]">{me.name}</p>
                   {me.handle && <p className="truncate text-base leading-[22px]">@{me.handle}</p>}
-                  <Link href={me.handle ? `/@${me.handle}` : "/create-channel"} onClick={close} className="mt-2 block text-sm leading-5 text-blue">
-                    {me.handle ? "View your channel" : "Create a channel"}
-                  </Link>
+                  {me.handle ? (
+                    <Link href={`/@${me.handle}`} onClick={close} className="mt-2 block text-sm leading-5 text-blue">
+                      View your channel
+                    </Link>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        close();
+                        openCreateChannel();
+                      }}
+                      className="mt-2 block text-sm leading-5 text-blue"
+                    >
+                      Create a channel
+                    </button>
+                  )}
                 </div>
               </div>
               <MenuDivider />
