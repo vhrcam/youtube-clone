@@ -86,6 +86,65 @@ export const CHANNELS: SeedChannel[] = [
     avatar: { video: "N2RXDGmFj2g", at: 200 },
     banner: { video: "KyUKProDgJ0", at: 75 },
   },
+  {
+    id: "UC0Gj1oFXpLKq5AGMj0hVhXw",
+    handle: "aboveearth",
+    name: "Above Earth",
+    email: "aboveearth@example.com",
+    first: "Nora",
+    last: "Lindqvist",
+    description: "Our planet from 400 km up. Timelapses, storms and city lights filmed from the International Space Station, from NASA's public archive.",
+    verified: true,
+    subscribers: 286_000,
+    created: "2017-06-02",
+    country: "Sweden",
+    links: [{ title: "NASA Image and Video Library", url: "https://images.nasa.gov" }],
+    avatar: { video: "eMUSL_bzDr8", at: 60 },
+    banner: { video: "eDLZ9048quc", at: 200 },
+  },
+  {
+    id: "UCnr_Cm0hNHK-7vCAMo-tYJQ",
+    handle: "deepfield",
+    name: "Deep Field",
+    email: "deepfield@example.com",
+    first: "Felix",
+    last: "Okafor",
+    description: "Telescopes, galaxies and the instruments that see them. Short explainers built from NASA's public footage.",
+    verified: true,
+    subscribers: 731_000,
+    created: "2016-02-14",
+    country: "United Kingdom",
+    avatar: { video: "nYsVeeK7GzI", at: 40 },
+    banner: { video: "3O2FoyNgAtc", at: 90 },
+  },
+  {
+    id: "UC6QDB7eOMQ2wOWWT7dVxQSw",
+    handle: "redplanetfiles",
+    name: "Red Planet Files",
+    email: "redplanetfiles@example.com",
+    first: "Inés",
+    last: "Moreau",
+    description: "Everything Mars: rovers, helicopters and the science of the red planet.",
+    subscribers: 158_000,
+    created: "2019-08-20",
+    country: "France",
+    avatar: { video: "KxIQg3YKCKw", at: 30 },
+    banner: { video: "KxIQg3YKCKw", at: 75 },
+  },
+  {
+    id: "UCQXK2MGUnQC7uxN0thchMxw",
+    handle: "flightline",
+    name: "Flight Line",
+    email: "flightline@example.com",
+    first: "Cal",
+    last: "Brennan",
+    description: "Experimental aircraft, flight tests and the people who fly them.",
+    subscribers: 94_300,
+    created: "2018-11-05",
+    country: "United States",
+    avatar: { video: "LwGL1-5IjAA", at: 50 },
+    banner: { video: "LwGL1-5IjAA", at: 120 },
+  },
 ];
 
 export const PEOPLE: { first: string; last: string; handle: string }[] = [
@@ -113,7 +172,21 @@ const ARTEMIS_2_LAUNCH = { nasa: "KSC ART II Cause Way Launch low angle", size: 
 const ARTEMIS_2_PAD = { nasa: "KSC-02032026-Artemis II_B Roll_and_Timelapes", size: "medium" } as const;
 const ARTEMIS_2_ROLLOUT = { nasa: "KSC-20260117-MH-DNS01-0001-Artemis_II_Rollout_Timelapse_LC_39_Press_Site-M18870", size: "large" } as const;
 const SINTEL = { archive: "Sintel", file: "sintel-2048-stereo.mp4" } as const;
-const BUNNY = { archive: "BigBuckBunny_124", file: "Content/big_buck_bunny_720p_surround.mp4" } as const;
+const BUNNY = { archive: "BBB-1080Pp", file: "1080.mp4" } as const;
+const EARTH_VIEWS = { nasa: "Earth Views from the International Space Station", size: "large" } as const;
+const FRANKLIN = { nasa: "Expedition_69_Space_Station_Flies_Over_Hurricane_Franklin_Replay", size: "large" } as const;
+const HURRICANES = { nasa: "GSFC_20171004_m12738_RapidIntensification", size: "large" } as const;
+const WEBB = { nasa: "James_Webb_Space_Telescope__An_Overview_1080", size: "large" } as const;
+const WEBB_FACTS = { nasa: "12395-Top_Ten_JWST_Facts_H264", size: "large" } as const;
+const WEBB_WAIT = { nasa: "12987-Worth_the_Wait", size: "large" } as const;
+const INGENUITY = { nasa: "JPL-20240201-TECHf-0001-Mars Report Ingenuity", size: "large" } as const;
+const INGENUITY_4 = { nasa: "JPL-20210430-TECHs-0002-Ingenuity 4th Flight Recap", size: "large" } as const;
+const PERSEVERANCE = { nasa: "JPL-20210218-M2020f-0003-Perseverance Landing Wrap v2", size: "large" } as const;
+const X59 = { nasa: "AFRC-2026-14579-X-59_Flight2_B-Roll_V2_3-20-26", size: "large" } as const;
+const ARTEMIS_3_CORE = { nasa: "KSC-20260428-RV-FMX01_Artemis_III_Core_Stage_Arrival_at_VAB_Timelapse-WON_M20626_1", size: "large" } as const;
+const COSMOS = { archive: "CosmosLaundromatFirstCycle", file: "Cosmos Laundromat - First Cycle (1080p).mp4" } as const;
+const CAMINANDES = { archive: "Caminandes2GranDillama", file: "02_gran_dillama_1080p.mp4" } as const;
+const SPRING = { archive: "spring_blenderopenmovie", file: "Spring - Blender Open Movie - YouTube.mkv" } as const;
 
 export const VIDEOS: SeedVideo[] = [
   {
@@ -304,6 +377,291 @@ Licensed under the Creative Commons Attribution 3.0 license.
     published: "2026-01-18T11:00:00Z",
     views: 214,
     likes: 19,
+    dislikes: 0,
+  },
+  {
+    id: "eMUSL_bzDr8",
+    channel: "aboveearth",
+    source: EARTH_VIEWS,
+    captions: true,
+    title: "Earth From the Space Station: 3 Minutes of Calm",
+    description: `Clouds, coastlines and city lights rolling past the cupola window of the International Space Station. No narration, just the view.
+
+${NASA_CREDIT}
+
+#Earth #ISS #Timelapse`,
+    tags: ["earth", "iss", "international space station", "timelapse", "space", "relaxing"],
+    category: "Science & Technology",
+    published: "2025-08-14T15:00:00Z",
+    views: 1_903_448,
+    likes: 64_210,
+    dislikes: 512,
+    thumb: 2,
+  },
+  {
+    id: "eDLZ9048quc",
+    channel: "aboveearth",
+    source: FRANKLIN,
+    captions: true,
+    title: "Flying Over Hurricane Franklin: Live View From the ISS",
+    description: `The space station passes right over the eye of Hurricane Franklin in the Atlantic. This is the full pass as it was streamed live.
+
+${NASA_CREDIT}
+
+#Hurricane #ISS #Weather`,
+    tags: ["hurricane", "hurricane franklin", "iss", "storm", "earth", "weather"],
+    category: "Science & Technology",
+    published: "2023-08-30T12:00:00Z",
+    views: 640_517,
+    likes: 18_330,
+    dislikes: 240,
+    thumb: 2,
+  },
+  {
+    id: "x-9Vl0Yg4BU",
+    channel: "aboveearth",
+    source: HURRICANES,
+    title: "Watch Three Hurricanes Explode in Strength From Space",
+    description: `Satellite views of a run of storms that went from weak to major hurricanes in about a day, and why rapid intensification is so hard to forecast.
+
+${NASA_CREDIT}
+
+#Hurricane #Satellite #Weather`,
+    tags: ["hurricane", "rapid intensification", "satellite", "storm", "weather", "earth"],
+    category: "Science & Technology",
+    published: "2024-09-10T18:00:00Z",
+    views: 410_022,
+    likes: 9_874,
+    dislikes: 133,
+    thumb: 2,
+  },
+  {
+    id: "nYsVeeK7GzI",
+    channel: "deepfield",
+    source: WEBB,
+    captions: true,
+    title: "The James Webb Space Telescope, Explained in 3 Minutes",
+    description: `What Webb is, why its mirror is gold, and how it sees the first galaxies in infrared, all in under three minutes.
+
+${NASA_CREDIT}
+
+#JWST #Webb #Astronomy`,
+    tags: ["james webb space telescope", "jwst", "webb", "telescope", "astronomy", "space"],
+    category: "Science & Technology",
+    published: "2024-03-02T16:00:00Z",
+    views: 2_704_381,
+    likes: 97_105,
+    dislikes: 1_020,
+    thumb: 2,
+  },
+  {
+    id: "3O2FoyNgAtc",
+    channel: "deepfield",
+    source: WEBB_FACTS,
+    captions: true,
+    title: "10 Facts About the Webb Telescope You Didn't Know",
+    description: `From the size of the sunshield to how cold the instruments run: ten things about Webb that surprised us.
+
+${NASA_CREDIT}
+
+#JWST #Webb #Space`,
+    tags: ["webb", "jwst", "telescope facts", "astronomy", "space"],
+    category: "Science & Technology",
+    published: "2024-11-19T17:30:00Z",
+    views: 1_102_664,
+    likes: 41_870,
+    dislikes: 390,
+    thumb: 2,
+  },
+  {
+    id: "KxIQg3YKCKw",
+    channel: "redplanetfiles",
+    source: INGENUITY,
+    captions: true,
+    title: "Ingenuity's Most Extreme Flights on Mars",
+    description: `The little helicopter that was supposed to fly five times ended up flying 72. These are its boldest flights.
+
+${NASA_CREDIT}
+
+#Mars #Ingenuity #NASA`,
+    tags: ["mars", "ingenuity", "helicopter", "perseverance", "nasa", "space"],
+    category: "Science & Technology",
+    published: "2024-02-03T15:00:00Z",
+    views: 870_219,
+    likes: 30_455,
+    dislikes: 288,
+    thumb: 2,
+  },
+  {
+    id: "fulHtnaYYTo",
+    channel: "redplanetfiles",
+    source: PERSEVERANCE,
+    captions: true,
+    title: "Touchdown on Mars: Perseverance Landing in 60 Seconds",
+    description: `Mission control the moment Perseverance confirmed touchdown in Jezero Crater on February 18, 2021.
+
+${NASA_CREDIT}
+
+#Mars #Perseverance #NASA`,
+    tags: ["mars", "perseverance", "landing", "jezero crater", "nasa", "rover"],
+    category: "Science & Technology",
+    published: "2021-02-19T14:00:00Z",
+    views: 4_208_733,
+    likes: 151_220,
+    dislikes: 1_870,
+    thumb: 2,
+  },
+  {
+    id: "LwGL1-5IjAA",
+    channel: "flightline",
+    source: X59,
+    captions: true,
+    title: "X-59 Second Flight: NASA's Quiet Supersonic Jet Takes Off (4K)",
+    description: `B-roll from the X-59's second test flight: taxi, takeoff, chase plane views and landing.
+
+${NASA_CREDIT}
+
+#X59 #Aviation #FlightTest`,
+    tags: ["x-59", "quesst", "supersonic", "aviation", "flight test", "nasa"],
+    category: "Autos & Vehicles",
+    published: "2026-03-27T16:00:00Z",
+    views: 1_315_904,
+    likes: 48_002,
+    dislikes: 410,
+    thumb: 2,
+  },
+  {
+    id: "Dbgn53hDrZU",
+    channel: "orbitdaily",
+    source: ARTEMIS_3_CORE,
+    title: "Artemis III Core Stage Arrives at the VAB (Timelapse)",
+    description: `The core stage for Artemis III rolls from the barge into the Vehicle Assembly Building, sped up.
+
+${NASA_CREDIT}
+
+#ArtemisIII #Timelapse #KennedySpaceCenter`,
+    tags: ["artemis iii", "core stage", "vab", "timelapse", "sls", "nasa"],
+    category: "Science & Technology",
+    published: "2026-04-29T13:00:00Z",
+    views: 520_377,
+    likes: 21_004,
+    dislikes: 150,
+    thumb: 2,
+  },
+  {
+    id: "5RhGQJBL_DY",
+    channel: "openmovienight",
+    source: COSMOS,
+    license: "cc",
+    title: "Cosmos Laundromat: First Cycle (Full Short Film)",
+    description: `On a desolate island, a suicidal sheep named Franck meets a quirky salesman who offers him the gift of a lifetime.
+
+Cosmos Laundromat © Blender Foundation | gooseberry.blender.org
+Released under the Creative Commons Attribution 4.0 license.
+
+#CosmosLaundromat #ShortFilm #Animation`,
+    tags: ["cosmos laundromat", "blender", "short film", "animation", "open movie"],
+    category: "Film & Animation",
+    published: "2025-05-20T19:00:00Z",
+    views: 3_311_090,
+    likes: 120_455,
+    dislikes: 2_010,
+    thumb: 2,
+  },
+  {
+    id: "cgkG14Wmqzk",
+    channel: "openmovienight",
+    source: CAMINANDES,
+    license: "cc",
+    title: "Caminandes 2: Gran Dillama",
+    description: `Koro the llama wants the grass on the other side of the fence, and nothing in Patagonia is going to stop him.
+
+Caminandes © Blender Foundation | caminandes.com
+Released under the Creative Commons Attribution 3.0 license.
+
+#Caminandes #Animation #Llama`,
+    tags: ["caminandes", "llama", "blender", "animation", "cartoon", "short film"],
+    category: "Film & Animation",
+    published: "2025-09-12T17:00:00Z",
+    views: 1_804_330,
+    likes: 77_215,
+    dislikes: 640,
+    thumb: 2,
+  },
+  {
+    id: "Aw7lXET9Pmk",
+    channel: "openmovienight",
+    source: SPRING,
+    license: "cc",
+    title: "Spring: Blender Open Movie (Full Film)",
+    description: `A shepherd girl and her dog face ancient spirits to keep the cycle of life going.
+
+Spring © Blender Animation Studio | cloud.blender.org/spring
+Released under the Creative Commons Attribution 4.0 license.
+
+#Spring #Blender #ShortFilm`,
+    tags: ["spring", "blender", "short film", "animation", "open movie"],
+    category: "Film & Animation",
+    published: "2025-12-01T18:00:00Z",
+    views: 2_204_718,
+    likes: 95_330,
+    dislikes: 880,
+    thumb: 2,
+  },
+  {
+    id: "ZSnEHpJ7-ZA",
+    channel: "aboveearth",
+    source: EARTH_VIEWS,
+    short: { start: 60, length: 40 },
+    title: "One orbit, 40 seconds 🌍 #iss #shorts",
+    description: `${NASA_CREDIT}`,
+    tags: ["shorts", "earth", "iss"],
+    category: "Science & Technology",
+    published: "2026-12-03T16:00:00Z",
+    views: 402_118,
+    likes: 22_970,
+    dislikes: 0,
+  },
+  {
+    id: "Lhmk1TE6Kjc",
+    channel: "deepfield",
+    source: WEBB_WAIT,
+    short: { start: 0, length: 31 },
+    title: "Was it worth the wait? 🔭 #webb #shorts",
+    description: `${NASA_CREDIT}`,
+    tags: ["shorts", "webb", "jwst"],
+    category: "Science & Technology",
+    published: "2026-11-30T17:00:00Z",
+    views: 1_208_445,
+    likes: 70_118,
+    dislikes: 0,
+  },
+  {
+    id: "n-zQv9Dfaqg",
+    channel: "redplanetfiles",
+    source: INGENUITY_4,
+    short: { start: 0, length: 34 },
+    title: "A helicopter. On Mars. 🚁 #shorts",
+    description: `${NASA_CREDIT}`,
+    tags: ["shorts", "mars", "ingenuity"],
+    category: "Science & Technology",
+    published: "2026-12-02T15:00:00Z",
+    views: 2_590_006,
+    likes: 140_552,
+    dislikes: 0,
+  },
+  {
+    id: "3X0puplv_Ss",
+    channel: "flightline",
+    source: X59,
+    short: { start: 20, length: 40 },
+    title: "NASA's quiet supersonic jet 👀 #x59 #shorts",
+    description: `${NASA_CREDIT}`,
+    tags: ["shorts", "x-59", "aviation"],
+    category: "Autos & Vehicles",
+    published: "2026-12-07T19:00:00Z",
+    views: 318_744,
+    likes: 15_207,
     dislikes: 0,
   },
 ];
