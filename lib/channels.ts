@@ -85,6 +85,14 @@ export async function channelSearch(channelId: string, query: string, viewerId: 
 }
 
 export async function channelCounts(channelId: string) {
-  const { rows } = await run(`select sum(v.is_short = 0) videos, sum(v.is_short = 1) shorts from videos v where v.channel_id = ? and ${PUBLIC}`, [channelId]);
-  return { videos: Number(rows[0]?.videos ?? 0), shorts: Number(rows[0]?.shorts ?? 0) };
+  const [videos, playlists] = await Promise.all([
+    run(`select sum(v.is_short = 0) videos, sum(v.is_short = 1) shorts from videos v where v.channel_id = ? and ${PUBLIC}`, [channelId]),
+    run(
+      `select count(*) n from playlists p join channels c on c.user_id = p.user_id
+       where c.id = ? and p.kind = 'custom' and p.visibility = 'public'
+         and exists (select 1 from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC})`,
+      [channelId],
+    ),
+  ]);
+  return { videos: Number(videos.rows[0]?.videos ?? 0), shorts: Number(videos.rows[0]?.shorts ?? 0), playlists: Number(playlists.rows[0]?.n ?? 0) };
 }
