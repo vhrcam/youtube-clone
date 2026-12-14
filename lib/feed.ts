@@ -89,3 +89,46 @@ export async function shortsShelf(viewerId: string | null, now: number) {
 function strip(v: Ranked): VideoCard {
   return { id: v.id, title: v.title, duration: v.duration, isShort: v.isShort, thumbnail: v.thumbnail, views: v.views, publishedAt: v.publishedAt, channel: v.channel, progress: v.progress };
 }
+
+export type RelatedFilter = "all" | "channel" | "related" | "recent" | "watched";
+
+export async function relatedVideos(
+  videoId: string,
+  viewerId: string | null,
+  { filter = "all", cursor = null, limit = 20 }: { filter?: RelatedFilter; cursor?: string | null; limit?: number } = {},
+) {
+  const { rows } = await run("select channel_id, category, tags from videos where id = ?", [videoId]);
+  const base = rows[0];
+  if (!base) return { items: [] as VideoCard[], next: null };
+  const tags = new Set(JSON.parse(base.tags as string) as string[]);
+  const overlap = (v: Ranked) => v.tags.filter((t) => tags.has(t)).length;
+  const sameChannel = (v: Ranked) => v.channel.id === base.channel_id;
+  let list = (await candidates(viewerId, false)).filter((v) => v.id !== videoId);
+  if (filter === "channel") list = list.filter(sameChannel).sort((a, b) => b.publishedAt - a.publishedAt);
+  else if (filter === "related") list = list.filter((v) => !sameChannel(v) && (overlap(v) > 0 || v.category === base.category)).sort((a, b) => overlap(b) - overlap(a) || b.views - a.views);
+  else if (filter === "recent") list = list.sort((a, b) => b.publishedAt - a.publishedAt);
+  else if (filter === "watched") list = list.filter((v) => v.watched);
+  else {
+    const random = seeded(`${videoId}:${viewerId ?? "anon"}`);
+    list = list
+      .map((v) => ({
+        v,
+        score:
+          overlap(v) * 1.2 +
+          (sameChannel(v) ? 1.5 : 0) +
+          (v.category === base.category ? 0.5 : 0) +
+          Math.log10(v.views + 10) * 0.5 -
+          (v.progress != null && v.progress > 0.9 ? 2 : 0) +
+          random() * 1.5,
+      }))
+      .sort((a, b) => b.score - a.score)
+      .map(({ v }) => v);
+  }
+  const start = Math.max(0, Number(cursor) || 0);
+  return { items: list.slice(start, start + limit).map(strip), next: start + limit < list.length ? String(start + limit) : null };
+}
+
+export async function nextUp(videoId: string, viewerId: string | null) {
+  const { items } = await relatedVideos(videoId, viewerId, { limit: 10 });
+  return items.find((v) => (v.progress ?? 0) < 0.9) ?? items[0] ?? null;
+}
