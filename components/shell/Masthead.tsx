@@ -8,6 +8,7 @@ import CreateMenu from "./CreateMenu";
 import MobileSearch from "./MobileSearch";
 import Notifications from "./Notifications";
 import SearchBox from "./SearchBox";
+import VoiceSearch from "./VoiceSearch";
 import { MastheadStartClient } from "./MastheadStartClient";
 
 async function End() {
@@ -47,13 +48,7 @@ export default function Masthead() {
         <Suspense fallback={<div className="ml-8 h-10 flex-1 rounded-full border border-input-border" />}>
           <SearchBox />
         </Suspense>
-        <Link
-          href="/unavailable"
-          aria-label="Search with your voice"
-          className="ml-3 flex size-10 shrink-0 items-center justify-center rounded-full bg-chip hover:bg-chip-hover"
-        >
-          <Icon name="mic" />
-        </Link>
+        <VoiceSearch />
       </div>
       <Suspense fallback={<div className="h-10 w-[120px]" />}>
         <End />
