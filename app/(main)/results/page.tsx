@@ -1,0 +1,116 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Chips from "@/components/home/Chips";
+import { Icon } from "@/components/icons";
+import ChannelResult from "@/components/search/ChannelResult";
+import SearchFilters from "@/components/search/SearchFilters";
+import { ShortsCard } from "@/components/video/VideoCard";
+import VideoListItem from "@/components/video/VideoListItem";
+import { searchChannels, searchVideos, type SearchFilters as Filters } from "@/lib/search";
+import { viewer } from "@/lib/session";
+import { subscription } from "@/lib/subscriptions";
+import { requestTime } from "@/lib/time";
+
+const CHIPS = ["All", "Shorts", "Videos", "Unwatched", "Watched", "Recently uploaded"];
+
+type Params = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+
+export async function generateMetadata({ searchParams }: PageProps<"/results">): Promise<Metadata> {
+  const q = one((await searchParams).search_query);
+  return { title: q || "YouTube" };
+}
+
+function filtersFrom(params: Params): Filters & { unsupported: boolean } {
+  const type = one(params.type);
+  const features = one(params.features).split(",").filter(Boolean);
+  const known = ["hd", "4k", "cc", "creativecommons"];
+  return {
+    type: (["video", "short", "channel"].includes(type) ? type : undefined) as Filters["type"],
+    date: (["today", "week", "month", "year"].includes(one(params.date)) ? one(params.date) : undefined) as Filters["date"],
+    duration: (["short", "medium", "long"].includes(one(params.duration)) ? one(params.duration) : undefined) as Filters["duration"],
+    features: features.filter((f) => known.includes(f)) as Filters["features"],
+    sort: one(params.sort) === "popularity" ? "popularity" : "relevance",
+    unsupported: ["playlist", "movie"].includes(type) || features.some((f) => !known.includes(f)),
+  };
+}
+
+function NoResults() {
+  return (
+    <div className="flex flex-col items-center py-16 text-center">
+      <div className="flex size-[120px] items-center justify-center rounded-full bg-chip text-muted">
+        <Icon name="search" size={56} />
+      </div>
+      <h2 className="mt-6 text-xl font-bold">No results found</h2>
+      <p className="mt-2 text-sm text-muted">Try different keywords or remove search filters</p>
+    </div>
+  );
+}
+
+async function Results({ searchParams }: { searchParams: PageProps<"/results">["searchParams"] }) {
+  const [params, me, now] = await Promise.all([searchParams, viewer(), requestTime()]);
+  const q = one(params.search_query).trim();
+  const chip = CHIPS.includes(one(params.chip)) ? one(params.chip) : "All";
+  const filters = filtersFrom(params);
+  if (chip === "Shorts") filters.type = "short";
+  if (chip === "Videos") filters.type = "video";
+  if (chip === "Recently uploaded") filters.date = filters.date ?? "month";
+  const signedIn = Boolean(me);
+  const [found, channels] = filters.unsupported || !q
+    ? [{ videos: [], shorts: [] }, []]
+    : await Promise.all([filters.type === "channel" ? { videos: [], shorts: [] } : searchVideos(q, me?.id ?? null, filters, now), chip === "All" ? searchChannels(q) : []]);
+  let videos = found.videos;
+  if (chip === "Watched") videos = videos.filter((v) => v.progress != null);
+  if (chip === "Unwatched") videos = videos.filter((v) => v.progress == null);
+  const shownChannels = filters.type === "channel" || chip === "All" ? (filters.type === "channel" ? await searchChannels(q) : channels) : [];
+  const notifies = await Promise.all(shownChannels.map((c) => subscription(me?.id, c.id)));
+  const shorts = chip === "All" || chip === "Shorts" ? found.shorts : [];
+  const empty = !videos.length && !shorts.length && !shownChannels.length;
+
+  const shelf = shorts.length > 0 && (
+    <section key="shorts" className="py-2">
+      <div className="mb-4 flex items-center gap-2">
+        <Icon name="shorts" className="text-[#ff0033]" />
+        <h2 className="text-xl font-bold">Shorts</h2>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-4 gap-y-6">
+        {shorts.slice(0, 10).map((v) => (
+          <ShortsCard key={v.id} video={v} signedIn={signedIn} />
+        ))}
+      </div>
+    </section>
+  );
+
+  const rows = videos.map((v) => <VideoListItem key={v.id} video={v} now={now} signedIn={signedIn} description={v.description} badges={v.badges} />);
+  if (shelf) rows.splice(Math.min(3, rows.length), 0, shelf);
+
+  return (
+    <div className="mx-auto max-w-[1096px] px-6 pb-10">
+      <div className="flex items-center gap-3 py-3">
+        <div className="min-w-0 flex-1">
+          <Chips chips={CHIPS} active={chip} />
+        </div>
+        <SearchFilters />
+      </div>
+      {empty ? (
+        <NoResults />
+      ) : (
+        <div className="space-y-4 pt-2">
+          {shownChannels.map((c, i) => (
+            <ChannelResult key={c.id} channel={c} notify={notifies[i]} signedIn={signedIn} own={me?.channel?.id === c.id} />
+          ))}
+          {shownChannels.length > 0 && rows.length > 0 && <div className="h-px bg-divider" />}
+          {rows}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ResultsPage({ searchParams }: PageProps<"/results">) {
+  return (
+    <Suspense>
+      <Results searchParams={searchParams} />
+    </Suspense>
+  );
+}
