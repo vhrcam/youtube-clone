@@ -158,6 +158,14 @@ const TABLES = [
     text text not null, created_at integer not null)`,
   `create index if not exists live_chat_video on live_chat (video_id, created_at)`,
 
+  `create table if not exists clips (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    title text not null, start_ms integer not null, end_ms integer not null,
+    views integer not null default 0, created_at integer not null)`,
+  `create index if not exists clips_channel on clips (channel_id, created_at)`,
+  `create index if not exists clips_video on clips (video_id)`,
+
   `create table if not exists reports (
     id text primary key, user_id text references users(id) on delete set null,
     video_id text references videos(id) on delete cascade,
