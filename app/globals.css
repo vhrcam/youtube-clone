@@ -28,6 +28,9 @@
   --shadow: rgba(0, 0, 0, 0.1);
   --skeleton: rgba(0, 0, 0, 0.05);
   --tooltip: rgba(97, 97, 97, 0.92);
+  --studio-bg: #f9f9f9;
+  --studio-card: #ffffff;
+  --studio-border: #e5e5e5;
   color-scheme: light;
 }
 
@@ -57,6 +60,9 @@
   --shadow: rgba(0, 0, 0, 0.5);
   --skeleton: rgba(255, 255, 255, 0.1);
   --tooltip: rgba(97, 97, 97, 0.92);
+  --studio-bg: #1f1f1f;
+  --studio-card: #282828;
+  --studio-border: #3f3f3f;
   color-scheme: dark;
 }
 
@@ -85,6 +91,9 @@
   --color-scrim: var(--scrim);
   --color-skeleton: var(--skeleton);
   --color-tooltip: var(--tooltip);
+  --color-studio-bg: var(--studio-bg);
+  --color-studio-card: var(--studio-card);
+  --color-studio-border: var(--studio-border);
   --font-sans: var(--font-roboto), Arial, sans-serif;
 }
 
