@@ -1,0 +1,111 @@
+"use server";
+
+import { execFile } from "node:child_process";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
+import { run } from "../db";
+import { viewer } from "../session";
+import { ownedVideo, publishIfReady, startScheduler } from "../studio";
+import { videoDir, writeThumbnail } from "../transcode";
+import { indexVideo } from "../videos";
+
+const exec = promisify(execFile);
+const CATEGORIES = ["Autos & Vehicles", "Comedy", "Education", "Entertainment", "Film & Animation", "Gaming", "Howto & Style", "Music", "News & Politics", "Nonprofits & Activism", "People & Blogs", "Pets & Animals", "Science & Technology", "Sports", "Travel & Events"];
+
+async function mine(id: string) {
+  const me = await viewer();
+  const video = me && (await ownedVideo(id, me.id));
+  if (!video) throw new Error("Video not found");
+  return video;
+}
+
+export type Details = {
+  title: string;
+  description: string;
+  tags: string[];
+  category: string;
+  madeForKids: boolean;
+  ageRestricted: boolean;
+  comments: "on" | "hold_some" | "hold_all" | "off";
+  license: "youtube" | "cc";
+  thumb: string;
+  visibility?: "public" | "unlisted" | "private";
+  scheduledAt?: number | null;
+};
+
+export async function saveDetails(id: string, d: Details) {
+  const video = await mine(id);
+  const title = d.title.trim().slice(0, 100);
+  if (!title) return { error: "Your video needs a title" };
+  if (/[<>]/.test(title)) return { error: "Titles can't contain < or >" };
+  const thumb = ["auto1", "auto2", "auto3", "custom"].includes(d.thumb) ? d.thumb : (video.thumb as string);
+  const visibility = d.visibility ?? (video.visibility as string);
+  const scheduled = visibility === "private" && d.scheduledAt && d.scheduledAt > Date.now() ? d.scheduledAt : null;
+  await run(
+    `update videos set title = ?, description = ?, tags = ?, category = ?, made_for_kids = ?, age_restricted = ?, comments = ?,
+       license = ?, thumb = ?, visibility = ?, scheduled_at = ?, updated_at = ? where id = ?`,
+    [
+      title,
+      d.description.slice(0, 5000),
+      JSON.stringify(d.tags.map((t) => t.trim()).filter(Boolean).slice(0, 30)),
+      CATEGORIES.includes(d.category) ? d.category : "People & Blogs",
+      d.madeForKids ? 1 : 0,
+      d.ageRestricted ? 1 : 0,
+      ["on", "hold_some", "hold_all", "off"].includes(d.comments) ? d.comments : "on",
+      d.license === "cc" ? "cc" : "youtube",
+      thumb,
+      ["public", "unlisted", "private"].includes(visibility) ? visibility : "private",
+      scheduled,
+      Date.now(),
+      id,
+    ],
+  );
+  await indexVideo(id);
+  if (visibility === "public") await publishIfReady(id);
+  if (scheduled) startScheduler();
+  return { ok: true as const };
+}
+
+export async function uploadThumbnail(id: string, form: FormData) {
+  const video = await mine(id);
+  const file = form.get("file");
+  if (!(file instanceof File) || !/^image\/(jpeg|png|gif|webp)$/.test(file.type)) return { error: "Choose a JPG, PNG or GIF image" };
+  if (file.size > 2 * 1024 * 1024) return { error: "Thumbnails can be up to 2 MB" };
+  await writeThumbnail(Buffer.from(await file.arrayBuffer()), videoDir(id), "custom", Number(video.height) > Number(video.width));
+  await run("update videos set thumb = 'custom', updated_at = ? where id = ?", [Date.now(), id]);
+  return { ok: true as const };
+}
+
+export async function uploadCaptions(id: string, form: FormData) {
+  await mine(id);
+  const file = form.get("file");
+  const lang = String(form.get("lang") ?? "en").toLowerCase().replace(/[^a-z-]/g, "").slice(0, 10) || "en";
+  const label = String(form.get("label") ?? "English").slice(0, 40) || "English";
+  if (!(file instanceof File) || !/\.(srt|vtt)$/i.test(file.name)) return { error: "Choose an .srt or .vtt file" };
+  const dir = path.join(videoDir(id), "captions");
+  await mkdir(dir, { recursive: true });
+  const source = path.join(dir, `${lang}.source${path.extname(file.name).toLowerCase()}`);
+  await writeFile(source, Buffer.from(await file.arrayBuffer()));
+  try {
+    await exec("ffmpeg", ["-v", "error", "-y", "-i", source, path.join(dir, `${lang}.vtt`)]);
+  } catch {
+    return { error: "We couldn't read that caption file" };
+  } finally {
+    await rm(source, { force: true });
+  }
+  await run(
+    `insert into captions (id, video_id, lang, label, path, auto, created_at) values (?, ?, ?, ?, ?, 0, ?)
+     on conflict (id) do update set label = excluded.label, created_at = excluded.created_at`,
+    [`${id}-${lang}`, id, lang, label, `videos/${id}/captions/${lang}.vtt`, Date.now()],
+  );
+  return { ok: true as const };
+}
+
+export async function deleteVideo(id: string) {
+  await mine(id);
+  await run("delete from videos_fts where id = ?", [id]);
+  await run("delete from videos where id = ?", [id]);
+  await rm(videoDir(id), { recursive: true, force: true });
+  return { ok: true as const };
+}
