@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import SubscribeButton from "@/components/channel/SubscribeButton";
+import Comments from "@/components/comments/Comments";
 import PlayerSlot from "@/components/player/PlayerSlot";
 import Actions from "@/components/watch/Actions";
 import Description from "@/components/watch/Description";
@@ -158,7 +159,16 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
         </div>
       }
       side={null}
-      comments={null}
+      comments={
+        <Comments
+          key={video.id}
+          videoId={video.id}
+          count={video.commentCount}
+          mode={video.commentsMode}
+          owner={channel}
+          me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
+        />
+      }
     />
   );
 }

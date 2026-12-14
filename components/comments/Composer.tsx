@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Avatar from "@/components/Avatar";
+import { useComments, useSignIn } from "./context";
+
+type Props = {
+  size: 36 | 24;
+  placeholder?: string;
+  submit: string;
+  initial?: string;
+  autoFocus?: boolean;
+  avatar?: boolean;
+  onCancel?: () => void;
+  onSubmit: (text: string) => Promise<boolean>;
+};
+
+function Anonymous() {
+  return (
+    <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-[#a8c7fa]">
+      <svg viewBox="0 0 24 24" className="mt-1.5 size-6 fill-[#4a7fe0]" aria-hidden>
+        <circle cx="12" cy="7" r="4.5" />
+        <path d="M3 22c0-5 4-8.5 9-8.5s9 3.5 9 8.5Z" />
+      </svg>
+    </span>
+  );
+}
+
+export default function Composer({ size, placeholder, submit, initial = "", autoFocus = false, avatar = true, onCancel, onSubmit }: Props) {
+  const env = useComments();
+  const signIn = useSignIn();
+  const [text, setText] = useState(initial);
+  const [open, setOpen] = useState(autoFocus);
+  const [pending, setPending] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const el = area.current!;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+
+  useEffect(() => {
+    if (!autoFocus) return;
+    const el = area.current!;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [autoFocus]);
+
+  const gate = async () => {
+    if (open) return;
+    if (!env.signedIn) {
+      area.current?.blur();
+      return signIn();
+    }
+    if (!env.channel) {
+      area.current?.blur();
+      if (!(await env.ensureChannel())) return;
+      requestAnimationFrame(() => area.current?.focus());
+    }
+    setOpen(true);
+  };
+
+  const cancel = () => {
+    setText(initial);
+    setOpen(false);
+    onCancel?.();
+  };
+
+  const send = async () => {
+    if (!text.trim() || pending) return;
+    setPending(true);
+    const ok = await onSubmit(text).catch(() => false);
+    setPending(false);
+    if (!ok) return;
+    setText("");
+    setOpen(false);
+  };
+
+  const big = size === 36 && env.signedIn;
+
+  return (
+    <div className="flex items-start">
+      {avatar &&
+        (!env.signedIn ? (
+          <Anonymous />
+        ) : env.channel ? (
+          <Avatar src={env.channel.avatar} name={env.channel.name} size={big ? 36 : 24} />
+        ) : (
+          <Avatar src={null} name={env.viewerName ?? "?"} size={big ? 36 : 24} />
+        ))}
+      <div className={`min-w-0 flex-1 ${avatar ? (big ? "ml-4 pt-2" : "ml-3") : ""}`}>
+        <div className="relative">
+          <textarea
+            ref={area}
+            rows={1}
+            value={text}
+            placeholder={placeholder}
+            aria-label={placeholder ?? "Edit comment"}
+            maxLength={10000}
+            onFocus={gate}
+            onChange={(e) => setText(e.target.value)}
+            className="block w-full resize-none overflow-hidden border-b border-divider bg-transparent pb-1 text-sm leading-5 outline-none placeholder:text-muted"
+          />
+          <span className={`absolute inset-x-0 bottom-0 h-0.5 origin-center bg-text transition-transform duration-200 ${open ? "scale-x-100" : "scale-x-0"}`} />
+        </div>
+        {open && (
+          <div className="mt-2 flex justify-end gap-2">
+            <button className="h-9 rounded-full px-4 text-sm font-medium hover:bg-chip-hover active:bg-press" onClick={cancel}>
+              Cancel
+            </button>
+            <button
+              disabled={!text.trim() || pending}
+              className="h-9 rounded-full bg-blue px-4 text-sm font-medium text-white disabled:bg-chip disabled:text-muted dark:text-[#0f0f0f] dark:disabled:text-muted"
+              onClick={send}
+            >
+              {submit}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
