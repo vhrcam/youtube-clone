@@ -26,7 +26,7 @@ export default function CreateMenu({ handle }: { handle: string | null }) {
           <MenuItem href="/studio/content?upload=1" icon={<Icon name="upload" />}>
             Upload video
           </MenuItem>
-          <MenuItem href="/unavailable" icon={<Icon name="goLive" />}>
+          <MenuItem href="/studio/live" icon={<Icon name="goLive" />}>
             Go live
           </MenuItem>
           <MenuItem

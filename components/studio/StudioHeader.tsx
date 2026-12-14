@@ -53,7 +53,7 @@ export default function StudioHeader({ me }: { me: { name: string; avatar: strin
             >
               Upload videos
             </MenuItem>
-            <MenuItem href="/studio/unavailable" icon={<Icon name="goLive" />}>
+            <MenuItem href="/studio/live" icon={<Icon name="goLive" />}>
               Go live
             </MenuItem>
             <MenuItem href="/studio/unavailable" icon={<Icon name="playlists" />}>
