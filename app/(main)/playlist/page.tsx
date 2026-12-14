@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import PlaylistView from "@/components/playlist/PlaylistView";
+import { getPlaylist, playlistEntries } from "@/lib/playlists";
+import { viewer } from "@/lib/session";
+import { requestTime } from "@/lib/time";
+
+export async function generateMetadata({ searchParams }: PageProps<"/playlist">): Promise<Metadata> {
+  const { list } = await searchParams;
+  const playlist = typeof list === "string" ? await getPlaylist(list, (await viewer())?.id ?? null) : null;
+  return { title: playlist?.title ?? "YouTube" };
+}
+
+function Skeleton() {
+  return (
+    <div className="flex gap-9 pt-6 pr-8 pl-6 max-[1000px]:flex-col">
+      <div className="h-[calc(100vh-104px)] w-[360px] shrink-0 rounded-2xl bg-skeleton max-[1000px]:h-60 max-[1000px]:w-full" />
+      <div className="flex-1 space-y-4">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="flex gap-3">
+            <div className="aspect-video w-[200px] rounded-lg bg-skeleton" />
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-3/4 rounded bg-skeleton" />
+              <div className="h-3 w-1/3 rounded bg-skeleton" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">["searchParams"] }) {
+  const [{ list }, me] = await Promise.all([searchParams, viewer()]);
+  const playlist = typeof list === "string" ? await getPlaylist(list, me?.id ?? null) : null;
+  if (!playlist) {
+    return (
+      <div className="px-6 pt-4">
+        <div role="alert" className="bg-[#b91f1f] p-3 text-[13px] font-bold text-white">
+          The playlist does not exist.
+        </div>
+      </div>
+    );
+  }
+  const [entries, now] = await Promise.all([playlistEntries(playlist, me?.id ?? null), requestTime()]);
+  return <PlaylistView key={`${playlist.id}:${now}`} playlist={playlist} entries={entries} now={now} signedIn={Boolean(me)} />;
+}
+
+export default function PlaylistPage({ searchParams }: PageProps<"/playlist">) {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Playlist searchParams={searchParams} />
+    </Suspense>
+  );
+}
