@@ -1,5 +1,6 @@
 "use server";
 
+import { relatedVideos, type RelatedFilter } from "../feed";
 import { setVideoReaction, type Reaction } from "../reactions";
 import { viewer } from "../session";
 import { getVideo } from "../videos";
@@ -21,4 +22,8 @@ export async function shareInfo(videoId: string) {
   const video = await getVideo(videoId, (await viewer())?.id);
   if (!video || video.status !== "ready") return null;
   return { title: video.title, description: video.description.slice(0, 256) };
+}
+
+export async function loadRelated(videoId: string, filter: RelatedFilter, cursor: string | null) {
+  return relatedVideos(videoId, (await viewer())?.id ?? null, { filter, cursor });
 }

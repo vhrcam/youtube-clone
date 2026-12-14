@@ -10,9 +10,11 @@ import Actions from "@/components/watch/Actions";
 import Description from "@/components/watch/Description";
 import { VerifiedIcon } from "@/components/watch/icons";
 import LikeButtons from "@/components/watch/LikeButtons";
+import Related from "@/components/watch/Related";
 import WatchLayout from "@/components/watch/WatchLayout";
 import { getChannel } from "@/lib/channels";
 import { parseChapters } from "@/lib/chapters";
+import { relatedVideos } from "@/lib/feed";
 import { isSaved } from "@/lib/playlists";
 import { formatSubscribers } from "@/lib/format";
 import { videoReaction } from "@/lib/reactions";
@@ -89,11 +91,12 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
   if (video.status !== "ready") return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
 
   const now = await requestTime();
-  const [info, reaction, notify, saved] = await Promise.all([
+  const [info, reaction, notify, saved, related] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
     me ? isSaved(me.id, video.id) : false,
+    relatedVideos(video.id, me?.id ?? null),
   ]);
   const subscribers = info?.subscriberCount ?? 0;
   const chapters = parseChapters(video.description, video.duration);
@@ -158,7 +161,7 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
           />
         </div>
       }
-      side={null}
+      side={<Related key={video.id} videoId={video.id} channelName={channel.name} initial={related} now={now} signedIn={Boolean(me)} />}
       comments={
         <Comments
           key={video.id}
