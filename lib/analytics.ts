@@ -112,3 +112,51 @@ export async function retentionCurve(videoId: string) {
   const base = Math.max(1, counts[0] || Math.max(...counts));
   return counts.map((c) => Math.min(1.2, c / base));
 }
+
+export async function contentTable(channelId: string, from: number) {
+  const { rows } = await run(
+    `select v.id, v.title, v.updated_at, v.duration, v.is_short, v.published_at,
+       count(vv.id) views, coalesce(sum(vv.watch_seconds), 0) seconds
+     from videos v left join video_views vv on vv.video_id = v.id and vv.created_at >= ?
+     where v.channel_id = ? and v.status = 'ready' group by v.id order by views desc`,
+    [from, channelId],
+  );
+  return rows.map((r) => ({
+    id: r.id as string,
+    title: r.title as string,
+    thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"),
+    duration: Number(r.duration),
+    isShort: Boolean(r.is_short),
+    publishedAt: r.published_at == null ? null : Number(r.published_at),
+    views: Number(r.views),
+    hours: Number(r.seconds) / 3600,
+    avgDuration: Number(r.seconds) / Math.max(1, Number(r.views)),
+  }));
+}
+
+export async function audience(channelId: string, from: number) {
+  const { rows } = await run(
+    `select case when vv.viewer = 'seed' then 'seed' || substr(vv.id, 1, 2) else coalesce(vv.user_id, vv.viewer, vv.id) end who, count(*) n, min(vv.created_at) first_seen,
+       max(case when vv.user_id is not null and exists (select 1 from subscriptions s where s.user_id = vv.user_id and s.channel_id = v.channel_id) then 1 else 0 end) subscribed
+     from video_views vv join videos v on v.id = vv.video_id
+     where v.channel_id = ? and vv.created_at >= ? group by who`,
+    [channelId, from],
+  );
+  const unique = rows.length;
+  const returning = rows.filter((r) => Number(r.n) > 1).length;
+  const subscribed = rows.filter((r) => Number(r.subscribed)).length;
+  const views = rows.reduce((sum, r) => sum + Number(r.n), 0);
+  return { unique, returning, newViewers: unique - returning, subscribed, views };
+}
+
+export async function viewerHours(channelId: string, from: number) {
+  const { rows } = await run(
+    `select cast(strftime('%w', vv.created_at / 1000, 'unixepoch', 'localtime') as integer) dow,
+       cast(strftime('%H', vv.created_at / 1000, 'unixepoch', 'localtime') as integer) hour, count(*) n
+     from video_views vv join videos v on v.id = vv.video_id where v.channel_id = ? and vv.created_at >= ? group by dow, hour`,
+    [channelId, from],
+  );
+  const grid = Array.from({ length: 7 }, () => Array<number>(24).fill(0));
+  for (const r of rows) grid[Number(r.dow)][Number(r.hour)] = Number(r.n);
+  return grid;
+}
