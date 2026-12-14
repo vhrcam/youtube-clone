@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
+import { unseenCount } from "@/lib/notifications";
 import { viewer } from "@/lib/session";
 import AccountMenu from "./AccountMenu";
 import CreateMenu from "./CreateMenu";
+import Notifications from "./Notifications";
 import SearchBox from "./SearchBox";
 import { MastheadStartClient } from "./MastheadStartClient";
 
@@ -26,9 +28,7 @@ async function End() {
   return (
     <div className="flex items-center gap-2">
       <CreateMenu />
-      <Link href="/unavailable" aria-label="Notifications" className="flex size-10 items-center justify-center rounded-full hover:bg-hover active:bg-press">
-        <Icon name="bell" />
-      </Link>
+      <Notifications initial={await unseenCount(me.id)} />
       <AccountMenu
         me={{ name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null, handle: me.channel?.handle ?? null, theme: me.theme }}
       />
