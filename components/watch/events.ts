@@ -2,6 +2,7 @@ const fire = (name: string, detail: object) => window.dispatchEvent(new CustomEv
 
 export const openSave = (videoId: string) => fire("yt:save", { videoId });
 export const openShare = (videoId: string, start?: number) => fire("yt:share", { videoId, start });
+export const sharePlaylist = (id: string, title: string, thumbnail: string | null) => fire("yt:share", { playlist: { id, title, thumbnail } });
 export const saveToWatchLater = (videoId: string) => fire("yt:watch-later", { videoId });
 export const addToQueue = (videoId: string) => fire("yt:queue", { videoId });
 export const announceSaved = (videoId: string, saved: boolean) => fire("yt:saved", { videoId, saved });

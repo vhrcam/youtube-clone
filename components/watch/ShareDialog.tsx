@@ -29,18 +29,29 @@ function parseTime(text: string) {
   return parts.reduce((total, p) => total * 60 + Number(p), 0);
 }
 
-export default function ShareDialog({ videoId, start, onClose }: { videoId: string; start?: number; onClose: () => void }) {
-  const [info, setInfo] = useState<Info>({ title: "", description: "" });
+export default function ShareDialog({
+  videoId,
+  playlist,
+  start,
+  onClose,
+}: {
+  videoId?: string;
+  playlist?: { id: string; title: string; thumbnail: string | null };
+  start?: number;
+  onClose: () => void;
+}) {
+  const [info, setInfo] = useState<Info>({ title: playlist?.title ?? "", description: "" });
   const [startAt, setStartAt] = useState(false);
   const [time, setTime] = useState(Math.floor(start ?? 0));
   const [text, setText] = useState(formatDuration(start ?? 0));
   const [edges, setEdges] = useState({ left: false, right: false });
   const row = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const url = `${location.origin}/watch?v=${videoId}${startAt && time > 0 ? `&t=${time}` : ""}`;
+  const url = playlist ? `${location.origin}/playlist?list=${playlist.id}` : `${location.origin}/watch?v=${videoId}${startAt && time > 0 ? `&t=${time}` : ""}`;
+  const thumb = playlist ? (playlist.thumbnail ? `${location.origin}${playlist.thumbnail}` : "") : `${location.origin}/vi/${videoId}/hq720.jpg`;
 
   useEffect(() => {
-    shareInfo(videoId).then((i) => i && setInfo(i));
+    if (videoId) shareInfo(videoId).then((i) => i && setInfo(i));
   }, [videoId]);
 
   useEffect(() => {
@@ -86,7 +97,7 @@ export default function ShareDialog({ videoId, start, onClose }: { videoId: stri
             <button
               key={t.name}
               className="flex h-[93px] w-[70px] shrink-0 flex-col items-center rounded-[3px] pt-[5px]"
-              onClick={() => open(t.href(url, info, `${location.origin}/vi/${videoId}/hq720.jpg`))}
+              onClick={() => open(t.href(url, info, thumb))}
             >
               <span className="block size-[60px] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: SHARE_ICONS[t.name] }} />
               <span className="mt-2 w-[68px] truncate text-center text-xs leading-[18px]">{t.name}</span>
