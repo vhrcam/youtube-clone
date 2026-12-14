@@ -703,3 +703,72 @@ export const PLAYLISTS: { id: string; channel: string; title: string; descriptio
     videos: ["fulHtnaYYTo", "KxIQg3YKCKw"],
   },
 ];
+
+export type SeedPost = { id: string; channel: string; text: string; daysAgo: number; likes: number; image?: { video: string; at: number }; poll?: string[]; video?: string };
+
+export const POSTS: SeedPost[] = [
+  {
+    id: "_MzFk9WG8geureXef1VUTmAo",
+    channel: "orbitdaily",
+    text: "Which launch angle do you want next?",
+    daysAgo: 2,
+    likes: 4_210,
+    poll: ["Pad camera", "Causeway, slowed down", "Onboard views", "Press site wide shot"],
+  },
+  {
+    id: "SgEgUJ5XHuWWJEVKmLKASjkd",
+    channel: "orbitdaily",
+    text: "Artemis III core stage just rolled into the VAB. Full timelapse is up now 👇",
+    daysAgo: 9,
+    likes: 2_874,
+    video: "Dbgn53hDrZU",
+  },
+  {
+    id: "Ys4pPGDHELnjs_c0_ZYiJNgB",
+    channel: "openmovienight",
+    text: "Spring is up in full. Watch the opening two minutes with the sound on, trust us.",
+    daysAgo: 12,
+    likes: 1_506,
+    image: { video: "Aw7lXET9Pmk", at: 95 },
+  },
+  {
+    id: "kAxvkehqWHeSQwNn_GYcTzcA",
+    channel: "openmovienight",
+    text: "Next movie night pick?",
+    daysAgo: 4,
+    likes: 980,
+    poll: ["Sintel again", "Cosmos Laundromat", "Caminandes", "Big Buck Bunny"],
+  },
+  {
+    id: "1M2GvCLK4nfhy7inrfpBm7-1",
+    channel: "deepfield",
+    text: "Webb sees in infrared, which is why its mirror is coated in a thin layer of gold. About 48 grams of it, spread across 18 segments.",
+    daysAgo: 6,
+    likes: 7_302,
+    image: { video: "nYsVeeK7GzI", at: 60 },
+  },
+  {
+    id: "JRCvQ462kLYsKS3Vs5dm91CU",
+    channel: "aboveearth",
+    text: "Sunrise from the cupola. The station sees 16 of these every day.",
+    daysAgo: 3,
+    likes: 3_655,
+    image: { video: "eMUSL_bzDr8", at: 120 },
+  },
+  {
+    id: "jjv5OJuEJc0e3YZBBLLIbxbY",
+    channel: "redplanetfiles",
+    text: "Ingenuity was built to fly 5 times. It flew 72. What should the next Mars helicopter carry?",
+    daysAgo: 7,
+    likes: 2_041,
+    poll: ["A better camera", "A weather station", "Sample containers"],
+  },
+  {
+    id: "LAV06Jw-lJfKXKaNLytTaNgI",
+    channel: "flightline",
+    text: "The X-59 is designed to turn a sonic boom into a quiet thump. Second flight footage is on the channel now.",
+    daysAgo: 10,
+    likes: 1_198,
+    video: "LwGL1-5IjAA",
+  },
+];

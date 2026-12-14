@@ -13,7 +13,7 @@ import { saveImage, UPLOADS } from "../lib/media";
 import { hashPassword } from "../lib/password";
 import { grabFrame, probe, processVideo, videoDir } from "../lib/transcode";
 import { indexVideo } from "../lib/videos";
-import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
+import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, POSTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
 
 const exec = promisify(execFile);
 const SOURCES = path.join(UPLOADS, "seed");
@@ -323,6 +323,33 @@ async function main() {
     }
   }
   console.log(`playlists: ${PLAYLISTS.length}`);
+
+  const voters = (await run("select u.id from users u where u.email != 'tot@example.com'")).rows.map((r) => r.id as string);
+  for (const p of POSTS) {
+    const { rows } = await run("select 1 from posts where id = ?", [p.id]);
+    if (rows.length) continue;
+    const channel = channelIds.get(p.channel)!;
+    const owner = (await run("select user_id from channels where id = ?", [channel])).rows[0].user_id as string;
+    let imageId: string | null = null;
+    if (p.image) {
+      const source = VIDEOS.find((v) => v.id === p.image!.video)!;
+      const { video: file } = await fetchSource(source.source);
+      imageId = (await saveImage(await grabFrame(file, p.image.at), owner, { width: 1280, height: 1280 }, "seed/posts")).id;
+    }
+    const at = Date.now() - p.daysAgo * 86_400_000 - Math.floor(Math.random() * 6 * 3_600_000);
+    await run("insert into posts (id, channel_id, text, image_id, video_id, poll, likes, comment_count, created_at) values (?, ?, ?, ?, ?, ?, ?, 0, ?)", [
+      p.id, channel, p.text, imageId, p.video ?? null, p.poll ? JSON.stringify({ options: p.poll, base: p.poll.map((_, i) => Math.round((p.likes * 2.4) / (i + 1.3))) }) : null, p.likes, at,
+    ]);
+    if (p.poll) {
+      const random = rng(p.id);
+      for (const voter of voters) {
+        if (random() < 0.3) continue;
+        const option = Math.min(p.poll.length - 1, Math.floor(random() ** 1.6 * p.poll.length));
+        await run("insert or ignore into poll_votes (post_id, user_id, option, created_at) values (?, ?, ?, ?)", [p.id, voter, option, at + 3_600_000]);
+      }
+    }
+  }
+  console.log(`posts: ${POSTS.length}`);
   await seedAnalytics();
 }
 
