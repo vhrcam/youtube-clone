@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
+import { openReport } from "@/components/shell/ReportDialog";
 import { toast } from "@/components/Toast";
 
 export type About = {
+  id: string;
   name: string;
   handle: string;
   description: string;
@@ -89,10 +90,16 @@ export default function AboutDialog({ about, children, className = "" }: { about
                   <Icon name="share" />
                   Share channel
                 </button>
-                <Link href="/unavailable" className="flex h-9 items-center gap-1.5 rounded-full bg-chip pr-4 pl-3 text-sm font-medium hover:bg-chip-hover">
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    openReport({ channelId: about.id });
+                  }}
+                  className="flex h-9 items-center gap-1.5 rounded-full bg-chip pr-4 pl-3 text-sm font-medium hover:bg-chip-hover"
+                >
                   <Icon name="flag" />
                   Report user
-                </Link>
+                </button>
               </div>
             </div>
           </div>

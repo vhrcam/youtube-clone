@@ -19,6 +19,7 @@ export const videoCountLabel = (n: number) => (n === 1 ? "1 video" : `${formatCo
 
 export default function ChannelHeader({ channel, own, notify, signedIn }: { channel: Channel; own: boolean; notify: Notify | null; signedIn: boolean }) {
   const about: About = {
+    id: channel.id,
     name: channel.name,
     handle: channel.handle,
     description: channel.description,
