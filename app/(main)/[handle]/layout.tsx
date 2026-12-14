@@ -15,6 +15,7 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
     { label: "Home", path: "" },
     ...(counts.videos ? [{ label: "Videos", path: "/videos" }] : []),
     ...(counts.shorts ? [{ label: "Shorts", path: "/shorts" }] : []),
+    ...(counts.playlists ? [{ label: "Playlists", path: "/playlists" }] : []),
   ];
   return (
     <>
