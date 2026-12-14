@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "@/components/Toast";
 import { submitReport } from "@/lib/actions/report";
 
-type Target = { videoId?: string; channelId?: string; commentId?: string };
+type Target = { videoId?: string; channelId?: string; commentId?: string; postId?: string };
 
 export const openReport = (target: Target) => window.dispatchEvent(new CustomEvent<Target>("yt:report", { detail: target }));
 
@@ -45,7 +45,7 @@ export default function ReportDialog() {
 
   if (!target) return null;
   const reasons = target.videoId ? VIDEO_REASONS : OTHER_REASONS;
-  const title = target.videoId ? "Report video" : target.commentId ? "Report comment" : "Report user";
+  const title = target.videoId ? "Report video" : target.commentId ? "Report comment" : target.postId ? "Report post" : "Report user";
   const close = () => setTarget(null);
 
   const send = async () => {
