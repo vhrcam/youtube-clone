@@ -2,6 +2,7 @@ import Link from "next/link";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import { Icon } from "@/components/icons";
 import PostTile from "@/components/posts/PostTile";
+import PlaylistCard from "@/components/video/PlaylistCard";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
 import { getChannel } from "@/lib/channels";
 import type { Destination } from "@/lib/destinations";
@@ -110,6 +111,12 @@ export default async function ExploreView({ d, tab }: { d: Destination; tab: str
               kind="shorts"
               icon={<Icon name="shorts" size={24} className="text-[#ff0033]" />}
               items={s.items.map((v) => <ShortsCard key={v.id} video={v} signedIn={signedIn} />)}
+            />
+          ) : s.kind === "playlists" ? (
+            <RichShelf
+              key={s.title}
+              title={s.title}
+              items={s.items.map((p) => <PlaylistCard key={p.id} playlist={p} showOwner unit={s.format === "podcast" ? "episode" : "lesson"} />)}
             />
           ) : (
             <RichShelf key={s.title} title={s.title} kind="posts" items={s.items.map((p) => <PostTile key={p.id} post={p} ago={formatAgo(p.createdAt, now)} />)} />

@@ -1,14 +1,18 @@
 import "server-only";
 import { run } from "./db";
 import type { Destination, Tab } from "./destinations";
+import type { PlaylistCard } from "./playlists";
 import { categoryPosts, type Post } from "./posts";
-import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
+import { CARD_COLUMNS, progressColumn, PUBLIC, thumbnailUrl, toCard, type VideoCard } from "./videos";
+
+type Format = "podcast" | "course";
 
 type Query = {
   categories?: string[];
   tags?: string[];
   live?: "live" | "ended";
   shorts?: boolean;
+  format?: Format;
   sort: "trending" | "recent" | "popular";
   limit: number;
 };
@@ -32,6 +36,10 @@ async function videos(viewerId: string | null, q: Query, now: number): Promise<V
     where.push("v.live = ?");
     args.push(q.live);
   }
+  if (q.format) {
+    where.push("exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where i.video_id = v.id and p.format = ? and p.visibility = 'public')");
+    args.push(q.format);
+  }
   const order =
     q.sort === "recent"
       ? "v.published_at desc"
@@ -50,14 +58,46 @@ async function videos(viewerId: string | null, q: Query, now: number): Promise<V
   return rows.map(toCard);
 }
 
+async function playlists(format: Format, sort: "popular" | "recent", now: number): Promise<PlaylistCard[]> {
+  const items = `from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC}`;
+  const { rows } = await run(
+    `select p.id, p.title, p.visibility, p.kind, p.updated_at, c.name channel_name, c.handle,
+       (select count(*) ${items}) count,
+       (select v.id || ':' || v.updated_at ${items} order by i.position limit 1) first
+     from playlists p join channels c on c.user_id = p.user_id
+     where p.format = ? and p.visibility = 'public' and p.kind = 'custom'
+     order by ${sort === "recent" ? "p.created_at desc" : "(select count(*) from video_views vv join playlist_items pi on pi.video_id = vv.video_id where pi.playlist_id = p.id and vv.created_at > ?) desc"}
+     limit 24`,
+    sort === "recent" ? [format] : [format, now - 30 * 86_400_000],
+  );
+  return rows.flatMap((r) => {
+    if (!Number(r.count)) return [];
+    const [first, version] = String(r.first).split(":");
+    return {
+      id: r.id as string,
+      title: r.title as string,
+      visibility: "public" as const,
+      kind: "custom" as const,
+      count: Number(r.count),
+      thumbnail: thumbnailUrl(first, version),
+      firstVideo: first,
+      updatedAt: Number(r.updated_at),
+      owner: { name: r.channel_name as string, handle: r.handle as string },
+    };
+  });
+}
+
 export type ExploreShelf =
   | { kind: "videos"; title: string; items: VideoCard[]; live?: boolean }
   | { kind: "shorts"; title: string; items: VideoCard[] }
-  | { kind: "posts"; title: string; items: Post[] };
+  | { kind: "posts"; title: string; items: Post[] }
+  | { kind: "playlists"; title: string; items: PlaylistCard[]; format: Format };
 
 export type ExplorePage = { hero: VideoCard[]; shelves: ExploreShelf[] };
 
-type Plan = { title: string; query: Omit<Query, "limit">; kind?: "videos" | "shorts"; dedupe?: boolean };
+type Plan =
+  | { title: string; query: Omit<Query, "limit">; kind?: "videos" | "shorts"; dedupe?: boolean }
+  | { title: string; playlists: Format; sort: "popular" | "recent" };
 
 function plan(d: Destination, tab: Tab | null): { hero: Omit<Query, "limit"> | null; shelves: Plan[]; posts?: string } {
   const where = tab ? { categories: tab.categories, tags: tab.tags } : { categories: d.categories };
@@ -115,6 +155,23 @@ function plan(d: Destination, tab: Tab | null): { hero: Omit<Query, "limit"> | n
         ],
         posts: tab?.slug === "top" ? "Latest news posts" : undefined,
       };
+    case "podcasts":
+      return {
+        hero: null,
+        shelves: [
+          { title: "Popular podcasts", playlists: "podcast", sort: "popular" },
+          { title: "Popular episodes", query: { format: "podcast", sort: "trending" }, dedupe: true },
+          { title: "New episodes", query: { format: "podcast", sort: "recent" }, dedupe: true },
+        ],
+      };
+    case "courses":
+      return {
+        hero: null,
+        shelves: [
+          { title: "Popular courses", playlists: "course", sort: "popular" },
+          { title: "New courses", playlists: "course", sort: "recent" },
+        ],
+      };
     case "movies":
       return {
         hero: null,
@@ -142,17 +199,19 @@ export async function explorePage(d: Destination, tabSlug: string | null, viewer
   const p = plan(d, tab);
   const [hero, lists, posts] = await Promise.all([
     p.hero ? videos(viewerId, { ...p.hero, limit: 5 }, now) : ([] as VideoCard[]),
-    Promise.all(p.shelves.map((s) => videos(viewerId, { ...s.query, limit: s.dedupe ? 24 : 12 }, now))),
+    Promise.all(p.shelves.map((s) => ("playlists" in s ? playlists(s.playlists, s.sort, now) : videos(viewerId, { ...s.query, limit: s.dedupe ? 24 : 12 }, now)))),
     p.posts ? categoryPosts(tab?.categories ?? d.categories, viewerId, 6) : [],
   ]);
   if (!hero.length && d.key === "live") hero.push(...(await videos(viewerId, { live: "ended", sort: "recent", limit: 5 }, now)));
   const used = new Set<string>();
   const shelves: ExploreShelf[] = [];
   p.shelves.forEach((s, i) => {
-    const items = (s.dedupe ? lists[i].filter((v) => !used.has(v.id)) : lists[i]).slice(0, 12);
-    if (s.dedupe) items.forEach((v) => used.add(v.id));
+    const dedupe = "playlists" in s || s.dedupe;
+    const items = (dedupe ? lists[i].filter((v) => !used.has(v.id)) : lists[i]).slice(0, 12);
+    if (dedupe) items.forEach((v) => used.add(v.id));
     if (!items.length) return;
-    shelves.push(s.kind === "shorts" ? { kind: "shorts", title: s.title, items } : { kind: "videos", title: s.title, items, live: s.query.live === "live" });
+    if ("playlists" in s) shelves.push({ kind: "playlists", title: s.title, items: items as PlaylistCard[], format: s.playlists });
+    else shelves.push(s.kind === "shorts" ? { kind: "shorts", title: s.title, items: items as VideoCard[] } : { kind: "videos", title: s.title, items: items as VideoCard[], live: s.query.live === "live" });
     if (i === 0 && p.posts && posts.length) shelves.push({ kind: "posts", title: p.posts, items: posts });
   });
   if (p.posts && posts.length && !shelves.some((s) => s.kind === "posts")) shelves.unshift({ kind: "posts", title: p.posts, items: posts });
