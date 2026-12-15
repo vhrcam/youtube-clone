@@ -211,6 +211,23 @@ export const CHANNELS: SeedChannel[] = [
     avatar: { video: "EkQJem5m-PQ", at: 20 },
     banner: { video: "JIBaz2P5u08", at: 20 },
   },
+  {
+    id: "UCLRVxyQuoBp2GxcXQgVF71d",
+    handle: "spacedesk",
+    name: "Space Desk",
+    email: "spacedesk@example.com",
+    first: "Ruth",
+    last: "Okafor",
+    description:
+      "Space news without the hype. Station updates, mission news and what to look for in the night sky, built from NASA's public footage.",
+    verified: true,
+    subscribers: 905_000,
+    created: "2013-05-06",
+    country: "United States",
+    links: [{ title: "NASA Image and Video Library", url: "https://images.nasa.gov" }],
+    avatar: { video: "A513ft69PIF", at: 20 },
+    banner: { video: "nZ1Ka9QhWRu", at: 30 },
+  },
 ];
 
 export const PEOPLE: { first: string; last: string; handle: string }[] = [
@@ -1151,6 +1168,81 @@ ${POLYGOON}`,
     views: 27_803,
     likes: 1_390,
     dislikes: 7,
+  },
+  {
+    id: "A513ft69PIF",
+    channel: "spacedesk",
+    source: { nasa: "jcs2022m000044_Space to Ground_444_221021", size: "large" },
+    title: "Splashdown! A Crew Comes Home | Station News",
+    description: `A crew returns from the International Space Station, plus the rest of the week in orbit. Footage from October 2022.
+
+${NASA_CREDIT}`,
+    tags: ["space station", "iss", "splashdown", "space news", "nasa"],
+    category: "News & Politics",
+    published: "2026-12-12T21:00:00Z",
+    views: 88_412,
+    likes: 3_820,
+    dislikes: 31,
+  },
+  {
+    id: "gtIYO4dwVSq",
+    channel: "spacedesk",
+    source: { nasa: "jcs2023m000007_Space to Ground_457_230127", size: "large" },
+    title: "Meet Crew-6, the Next Crew Bound for the Station | Station News",
+    description: `Crew-6 gets ready to launch to the International Space Station, and the rest of the week in orbit. Footage from January 2023.
+
+${NASA_CREDIT}`,
+    tags: ["space station", "iss", "crew-6", "space news", "nasa", "spacex"],
+    category: "News & Politics",
+    published: "2026-12-05T21:00:00Z",
+    views: 64_190,
+    likes: 2_755,
+    dislikes: 19,
+  },
+  {
+    id: "w2GCudaAkZ9",
+    channel: "spacedesk",
+    source: { nasa: "jcs2022m000046_Space to Ground_446_221104", size: "large" },
+    title: "Science Hitches a Ride to Orbit | Station News",
+    description: `New experiments head to the International Space Station, and the rest of the week in orbit. Footage from November 2022.
+
+${NASA_CREDIT}`,
+    tags: ["space station", "iss", "science", "space news", "nasa"],
+    category: "News & Politics",
+    published: "2026-11-28T21:00:00Z",
+    views: 41_377,
+    likes: 1_640,
+    dislikes: 12,
+  },
+  {
+    id: "bAVlrVof61H",
+    channel: "spacedesk",
+    source: { nasa: "jcs2022m000026_Space to Ground_426_220617", size: "large" },
+    title: "One Million Hours in Orbit | Station News",
+    description: `A big milestone for the International Space Station, and the rest of the week in orbit. Footage from June 2022.
+
+${NASA_CREDIT}`,
+    tags: ["space station", "iss", "milestone", "space news", "nasa"],
+    category: "News & Politics",
+    published: "2026-11-21T21:00:00Z",
+    views: 52_096,
+    likes: 2_104,
+    dislikes: 16,
+  },
+  {
+    id: "nZ1Ka9QhWRu",
+    channel: "spacedesk",
+    source: { nasa: "JPL-20261130-WHATSUf-0001-Whats_Up_December_2026", size: "large" },
+    title: "What's Up in the Night Sky: December 2026",
+    description: `Planets, meteors and the best things to look for after dark this month.
+
+${NASA_CREDIT}`,
+    tags: ["skywatching", "night sky", "astronomy", "december", "meteor shower", "planets"],
+    category: "Science & Technology",
+    published: "2026-12-01T15:00:00Z",
+    views: 133_480,
+    likes: 7_031,
+    dislikes: 40,
   },
 ];
 
