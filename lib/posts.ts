@@ -90,6 +90,17 @@ export async function subscriptionPosts(userId: string, limit = 6) {
   return hydrate(rows, userId);
 }
 
+export async function categoryPosts(categories: string[], viewerId: string | null, limit = 6) {
+  if (!categories.length) return [];
+  const { rows } = await run(
+    `select ${COLUMNS} from posts p join channels c on c.id = p.channel_id
+     where p.channel_id in (select channel_id from videos where category in (${categories.map(() => "?").join(", ")}) and visibility = 'public' and status = 'ready')
+     order by p.created_at desc limit ?`,
+    [...categories, limit],
+  );
+  return hydrate(rows, viewerId);
+}
+
 export async function postCount(channelId: string) {
   const { rows } = await run("select count(*) n from posts where channel_id = ?", [channelId]);
   return Number(rows[0]?.n ?? 0);
