@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/icons";
 import { PlayMark } from "@/components/Logo";
 import { COPYRIGHT } from "@/lib/brand";
+import { DESTINATIONS } from "@/lib/destinations";
 import { MastheadStartClient } from "./MastheadStartClient";
 import { noGuidePage, useShell } from "./ShellProvider";
 
@@ -27,18 +28,7 @@ const YOU: Entry[] = [
   { label: "Liked videos", href: "/playlist?list=LL", icon: "liked" },
 ];
 
-const EXPLORE: Entry[] = [
-  { label: "Shopping", href: "/unavailable", icon: "shopping" },
-  { label: "Music", href: "/unavailable", icon: "music" },
-  { label: "Movies & TV", href: "/unavailable", icon: "movies" },
-  { label: "Live", href: "/unavailable", icon: "live" },
-  { label: "Gaming", href: "/unavailable", icon: "gaming" },
-  { label: "News", href: "/unavailable", icon: "news" },
-  { label: "Sports", href: "/unavailable", icon: "sports" },
-  { label: "Courses", href: "/unavailable", icon: "courses" },
-  { label: "Fashion & Beauty", href: "/unavailable", icon: "fashion" },
-  { label: "Podcasts", href: "/unavailable", icon: "podcasts" },
-];
+const EXPLORE: Entry[] = DESTINATIONS.map((d) => ({ label: d.name, href: d.path, icon: d.icon }));
 
 const MORE = [
   { label: "YouTube Premium", href: "/unavailable" },
@@ -144,7 +134,7 @@ function Panel({ signedIn, subs, hasClips }: { signedIn: boolean; subs: Sub[]; h
       )}
       <Section title="Explore">
         {EXPLORE.map((e) => (
-          <Row key={e.label} entry={e} active={false} />
+          <Row key={e.label} entry={e} active={isActive(e.href)} />
         ))}
       </Section>
       <Section title="More from YouTube">
