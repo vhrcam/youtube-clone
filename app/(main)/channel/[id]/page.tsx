@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import ExploreView, { ExploreSkeleton } from "@/components/explore/ExploreView";
 import Unavailable from "@/components/Unavailable";
 import { getChannel } from "@/lib/channels";
-import { destinationByChannel } from "@/lib/explore";
+import { destinationByChannel } from "@/lib/destinations";
 
 async function ChannelRedirect({ params, searchParams }: { params: PageProps<"/channel/[id]">["params"]; searchParams: PageProps<"/channel/[id]">["searchParams"] }) {
   const { id } = await params;

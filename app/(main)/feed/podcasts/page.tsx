@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import ExploreView, { ExploreSkeleton } from "@/components/explore/ExploreView";
-import { destination } from "@/lib/explore";
+import { destination } from "@/lib/destinations";
 
 export default function Podcasts() {
   return (
