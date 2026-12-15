@@ -12,13 +12,15 @@ const VISIBILITY: Record<string, [IconName, string]> = {
 
 const TYPES = { podcast: "Podcast", course: "Course" };
 
-export default function PlaylistTable({ playlists }: { playlists: StudioPlaylist[] }) {
+export default function PlaylistTable({ playlists, podcasts = false }: { playlists: StudioPlaylist[]; podcasts?: boolean }) {
   if (!playlists.length) {
     return (
       <div className="flex flex-col items-center py-24 text-center">
-        <Icon name="playlists" size={96} className="text-muted" />
-        <p className="mt-6 text-[15px]">No playlists yet</p>
-        <p className="mt-1 text-[13px] text-muted">Save a video to a new playlist from its watch page to create one.</p>
+        <Icon name={podcasts ? "podcasts" : "playlists"} size={96} className="text-muted" />
+        <p className="mt-6 text-[15px]">{podcasts ? "No podcasts yet" : "No playlists yet"}</p>
+        <p className="mt-1 text-[13px] text-muted">
+          {podcasts ? "Set a playlist as a podcast from the Playlists tab." : "Save a video to a new playlist from its watch page to create one."}
+        </p>
       </div>
     );
   }
