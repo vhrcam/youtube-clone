@@ -164,6 +164,21 @@ export const CHANNELS: SeedChannel[] = [
     avatar: { video: "vUrgV9W-Or1", at: 40 },
     banner: { video: "WtpBIig6TDN", at: 60 },
   },
+  {
+    id: "UCRjuxYKU8qMlmsIHEuu5ktf",
+    handle: "freeplay",
+    name: "Free Play",
+    email: "freeplay@example.com",
+    first: "Nico",
+    last: "Vogt",
+    description: "Open-source games, played start to finish. Mazes, mods and new releases from Minetest, now called Luanti.",
+    subscribers: 128_000,
+    created: "2019-06-21",
+    country: "Germany",
+    links: [{ title: "Luanti", url: "https://www.luanti.org" }],
+    avatar: { video: "U6uvUBuzz1m", at: 120 },
+    banner: { video: "SVry9l-EHxk", at: 40 },
+  },
 ];
 
 export const PEOPLE: { first: string; last: string; handle: string }[] = [
@@ -215,6 +230,11 @@ const VIM_BAND = { commons: "Ghanaian musicians performing at the Vim Concert (2
 const BEETHOVEN = { commons: "Chicago Chamber Music Workshop Final Concert - Beethoven Trio No 1 in G.webm" } as const;
 const CSARDAS = { commons: "Erkel Ferenc- Bánk bán – Csárdás.webm" } as const;
 const PADADA = { commons: "Captain Darling - Padada (Live @ Roxxity).ogv" } as const;
+const GLITCH = { commons: "Glitch by Wuzzy (Minetest), Beginning 2023.01.29 - 12.00.21.02.webm" } as const;
+const CAVE_MAZE = { commons: "Labyrinth Minetest 5.6.1 Labyrinth cave hard 2023.01.06 - 12.34.16.05.webm" } as const;
+const FIRST_MINUTES = { commons: "Minetest 5.6.1 2022.12.27 - 18.35.07.05, erste 8 Minuten, Teil 1 von 2.webm" } as const;
+const LUANTI = { commons: "Luanti 5.10 Cambios y Novedades-Luanti.webm" } as const;
+const CLUB_MAZE = { commons: "Labyrinth Minetest 5.6.1 Labyrinth club medium 2023.01.06 - 12.46.09.07.webm" } as const;
 
 export const VIDEOS: SeedVideo[] = [
   {
@@ -806,6 +826,105 @@ ${commons("Pieter1983", "CC BY-SA 3.0")}`,
     published: "2026-12-12T16:00:00Z",
     views: 402_116,
     likes: 31_250,
+    dislikes: 0,
+    license: "cc",
+  },
+  {
+    id: "U6uvUBuzz1m",
+    channel: "freeplay",
+    source: GLITCH,
+    title: "Glitch: The Strangest Puzzle Game in Minetest | Full Opening",
+    description: `Glitch drops you into a tube of broken data and lets you figure out the rest. Here's the opening, from the first fall to the first characters.
+
+Glitch is a game by Wuzzy for Minetest (now Luanti), with music by Visager.
+${commons("PantheraLeo1359531", "CC BY 4.0")}
+
+#Minetest #Luanti #Glitch`,
+    tags: ["minetest", "luanti", "glitch", "wuzzy", "puzzle game", "open source games", "gameplay"],
+    category: "Gaming",
+    published: "2026-12-09T15:00:00Z",
+    views: 96_043,
+    likes: 4_870,
+    dislikes: 38,
+    license: "cc",
+  },
+  {
+    id: "C5ylRImKSpK",
+    channel: "freeplay",
+    source: CAVE_MAZE,
+    title: "Can I Escape the Hardest Cave Maze? (Minetest Labyrinth)",
+    description: `The cave maze on hard, in one run. No map, no torches beyond what the mod gives you.
+
+Labyrinth is a game by ExeVirus, played in Minetest (now Luanti).
+${commons("PantheraLeo1359531", "CC BY-SA 4.0")}`,
+    tags: ["minetest", "luanti", "labyrinth", "maze", "cave", "gameplay", "open source games"],
+    category: "Gaming",
+    published: "2026-11-21T15:00:00Z",
+    views: 141_502,
+    likes: 6_190,
+    dislikes: 77,
+    license: "cc",
+  },
+  {
+    id: "0cuxLTR7DnP",
+    channel: "freeplay",
+    source: FIRST_MINUTES,
+    title: "Minetest: The First Five Minutes in a Brand-New World",
+    description: `A fresh world with no mods: punching trees, the first tools and the first night. Recorded in 8K at 60 fps.
+
+${commons("PantheraLeo1359531", "CC BY-SA 3.0")}`,
+    tags: ["minetest", "luanti", "survival", "first night", "gameplay", "open source games", "8k"],
+    category: "Gaming",
+    published: "2026-08-14T15:00:00Z",
+    views: 402_788,
+    likes: 15_340,
+    dislikes: 211,
+    license: "cc",
+  },
+  {
+    id: "c7GPfX5m3Iy",
+    channel: "freeplay",
+    source: LUANTI,
+    title: "Luanti 5.10: What's New (Minetest Has a New Name)",
+    description: `Minetest is now Luanti. A quick tour of what changed in version 5.10. Narration in Spanish.
+
+${commons("Tux Animados", "CC BY 3.0")}`,
+    tags: ["luanti", "minetest", "update", "patch notes", "open source games", "linux"],
+    category: "Gaming",
+    published: "2026-11-30T15:00:00Z",
+    views: 77_310,
+    likes: 3_902,
+    dislikes: 25,
+    license: "cc",
+  },
+  {
+    id: "SVry9l-EHxk",
+    channel: "freeplay",
+    source: CLUB_MAZE,
+    title: "Speedrunning the Club Maze | Minetest Labyrinth (Medium)",
+    description: `Medium difficulty, club theme, no wrong turns (almost).
+
+${commons("PantheraLeo1359531", "CC BY-SA 4.0")}`,
+    tags: ["minetest", "luanti", "labyrinth", "speedrun", "maze", "gameplay"],
+    category: "Gaming",
+    published: "2026-12-13T15:00:00Z",
+    views: 12_644,
+    likes: 811,
+    dislikes: 4,
+    license: "cc",
+  },
+  {
+    id: "ETzUnn0v8hp",
+    channel: "freeplay",
+    source: CAVE_MAZE,
+    short: { start: 75, length: 30 },
+    title: "Lost in a pitch-black maze",
+    description: `${commons("PantheraLeo1359531", "CC BY-SA 4.0")}`,
+    tags: ["shorts", "minetest", "maze"],
+    category: "Gaming",
+    published: "2026-12-10T15:00:00Z",
+    views: 288_019,
+    likes: 19_870,
     dislikes: 0,
     license: "cc",
   },
