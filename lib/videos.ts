@@ -1,6 +1,7 @@
 import "server-only";
 import { run } from "./db";
 import { videoId } from "./ids";
+import { viewerCount } from "./live";
 import { mediaUrl } from "./media";
 import type { ChannelRef } from "./session";
 
@@ -16,6 +17,8 @@ export type VideoCard = {
   publishedAt: number;
   channel: ChannelRef;
   progress: number | null;
+  live?: "live" | "ended" | null;
+  watching?: number;
 };
 
 export type VideoDetail = VideoCard & {
@@ -42,7 +45,7 @@ export type VideoDetail = VideoCard & {
 
 type Row = Record<string, unknown>;
 
-export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at,
+export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live,
   c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified`;
 
 export const progressColumn = (viewerId: string | null | undefined) =>
@@ -73,6 +76,8 @@ export function toCard(r: Row): VideoCard {
       verified: Boolean(r.verified),
     },
     progress: position == null || !duration ? null : Math.min(1, position / duration),
+    live: r.live === "live" || r.live === "ended" ? r.live : null,
+    watching: r.live === "live" ? viewerCount(r.id as string) : 0,
   };
 }
 
