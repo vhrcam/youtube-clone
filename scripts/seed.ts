@@ -22,6 +22,7 @@ const exists = (file: string) => access(file).then(() => true, () => false);
 const slug = (s: string) => s.replace(/[^\w-]+/g, "_").slice(0, 90);
 
 const active = new Map<string, number>();
+const resting = new Map<string, number>();
 const waiting = new Map<string, (() => void)[]>();
 
 async function limited<T>(host: string, job: () => Promise<T>) {
@@ -40,11 +41,17 @@ async function download(url: string, file: string) {
   if (await exists(file)) return file;
   await mkdir(path.dirname(file), { recursive: true });
   const part = `${file}.part`;
-  return limited(new URL(url).host, async () => {
+  const host = new URL(url).host;
+  return limited(host, async () => {
     for (let attempt = 1; ; attempt++) {
+      if ((resting.get(host) ?? 0) > Date.now()) throw new Error(`${host} is rate limiting downloads, run the seed again later`);
       try {
         const have = await stat(part).then((s) => s.size, () => 0);
         const res = await fetch(url, { headers: { ...UA, ...(have ? { Range: `bytes=${have}-` } : {}) } });
+        if (res.status === 429) {
+          resting.set(host, Date.now() + 30 * 60_000);
+          continue;
+        }
         if (res.status === 416) break;
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         await pipeline(Readable.fromWeb(res.body as WebStream), createWriteStream(part, { flags: res.status === 206 ? "a" : "w" }));
@@ -219,7 +226,8 @@ async function channelArt() {
     ] as const) {
       if (!spec || r[`${kind}_id`]) continue;
       const video = VIDEOS.find((v) => v.id === spec.video)!;
-      const { video: file } = await fetchSource(video.source);
+      const file = await fetchSource(video.source).then((f) => f.video, () => null);
+      if (!file) continue;
       const image = await saveImage(await grabFrame(file, spec.at), r.user_id as string, size, "seed/art");
       await run(`update channels set ${kind}_id = ? where id = ?`, [image.id, c.id]);
     }
@@ -239,11 +247,12 @@ function rng(seed: string) {
 const SOURCES_LONG: [string, number][] = [["browse", 0.38], ["suggested", 0.3], ["search", 0.16], ["channel", 0.08], ["playlist", 0.05], ["direct", 0.03]];
 const SOURCES_SHORT: [string, number][] = [["shorts", 0.82], ["browse", 0.08], ["channel", 0.05], ["search", 0.03], ["direct", 0.02]];
 
-async function seedAnalytics() {
+async function seedAnalytics(seeded: Set<string>) {
   const DAY = 86_400_000;
   const now = Date.now();
   let made = 0;
   for (const v of VIDEOS) {
+    if (!seeded.has(v.id)) continue;
     const { rows } = await run("select count(*) n, (select duration from videos where id = ?) duration from video_views where video_id = ? and viewer = 'seed'", [v.id, v.id]);
     if (Number(rows[0].n) > 0) continue;
     const duration = Number(rows[0].duration) || 60;
@@ -318,7 +327,14 @@ async function main() {
 
   for (const v of VIDEOS) fetchSource(v.source).catch(() => {});
   const order = [...VIDEOS].sort((a, b) => Number("archive" in a.source) - Number("archive" in b.source));
-  for (const v of order) await seedVideo(v, channelIds);
+  const skipped: string[] = [];
+  for (const v of order) {
+    await seedVideo(v, channelIds).catch((e: Error) => {
+      skipped.push(v.id);
+      console.log(`  skipped ${v.id} "${v.title}": ${e.message}`);
+    });
+  }
+  const seeded = new Set((await run("select id from videos where status = 'ready'")).rows.map((r) => r.id as string));
   await channelArt();
 
   const riley = (await run("select id from users where email = 'tot@example.com'")).rows[0].id as string;
@@ -337,7 +353,7 @@ async function main() {
   console.log(`videos: ${VIDEOS.length}, subscriptions: ${subs.length}`);
 
   let sent = 0;
-  for (const v of VIDEOS.filter((v) => Date.now() - Date.parse(v.published) < 60 * 86_400_000)) {
+  for (const v of VIDEOS.filter((v) => seeded.has(v.id) && Date.now() - Date.parse(v.published) < 60 * 86_400_000)) {
     const channel = channelIds.get(v.channel)!;
     const { rows: subscribers } = await run(
       `select s.user_id from subscriptions s join channels c on c.id = s.channel_id
@@ -363,6 +379,7 @@ async function main() {
       [pl.id, owner, pl.title, pl.description, pl.format ?? null, at, at],
     );
     for (const [position, videoId] of pl.videos.entries()) {
+      if (!seeded.has(videoId)) continue;
       await run("insert or ignore into playlist_items (playlist_id, video_id, position, added_at) values (?, ?, ?, ?)", [pl.id, videoId, position + 1, at + position * 60_000]);
     }
   }
@@ -394,7 +411,8 @@ async function main() {
     }
   }
   console.log(`posts: ${POSTS.length}`);
-  await seedAnalytics();
+  await seedAnalytics(seeded);
+  if (skipped.length) console.log(`skipped ${skipped.length} videos, run the seed again later to add them`);
 }
 
 main().then(
