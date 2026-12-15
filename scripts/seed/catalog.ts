@@ -1387,6 +1387,22 @@ export const PLAYLISTS: { id: string; channel: string; title: string; descriptio
     format: "podcast",
   },
   {
+    id: "PLnrez3nDF9zaF8AnA0HYtLI5JOaoFH5Vn",
+    channel: "deepfield",
+    title: "Webb Telescope Basics",
+    description: "A short course on the James Webb Space Telescope: what it is, how it unfolded in space and what it sees.",
+    videos: ["nYsVeeK7GzI", "3O2FoyNgAtc"],
+    format: "course",
+  },
+  {
+    id: "PLhczKlo4i3x9F_WJN11sJz-strOwEtT87",
+    channel: "aboveearth",
+    title: "Earth Science From Orbit",
+    description: "How the view from the space station helps us understand our planet, from calm oceans to the strongest storms.",
+    videos: ["eMUSL_bzDr8", "x-9Vl0Yg4BU", "eDLZ9048quc"],
+    format: "course",
+  },
+  {
     id: "PLnpVyA6LEIbdQZYIk2fUYD1WcLZQX_pbQ",
     channel: "openstage",
     title: "Live at the Vim Concert",
