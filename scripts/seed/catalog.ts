@@ -147,6 +147,23 @@ export const CHANNELS: SeedChannel[] = [
     avatar: { video: "LwGL1-5IjAA", at: 50 },
     banner: { video: "LwGL1-5IjAA", at: 120 },
   },
+  {
+    id: "UCmhVOdr8f6nrecLBicSJn3t",
+    handle: "openstage",
+    name: "Open Stage",
+    email: "openstage@example.com",
+    first: "Kofi",
+    last: "Mensah",
+    description:
+      "Live sets, recitals and gala nights, filmed from the front row. Every performance here was shared under a Creative Commons license by the people who filmed it.\n\nNew uploads every week.",
+    verified: true,
+    subscribers: 486_000,
+    created: "2016-11-02",
+    country: "Ghana",
+    links: [{ title: "Wikimedia Commons", url: "https://commons.wikimedia.org" }],
+    avatar: { video: "vUrgV9W-Or1", at: 40 },
+    banner: { video: "WtpBIig6TDN", at: 60 },
+  },
 ];
 
 export const PEOPLE: { first: string; last: string; handle: string }[] = [
@@ -189,6 +206,15 @@ const ARTEMIS_3_CORE = { nasa: "KSC-20260428-RV-FMX01_Artemis_III_Core_Stage_Arr
 const COSMOS = { archive: "CosmosLaundromatFirstCycle", file: "Cosmos Laundromat - First Cycle (1080p).mp4" } as const;
 const CAMINANDES = { archive: "Caminandes2GranDillama", file: "02_gran_dillama_1080p.mp4" } as const;
 const SPRING = { archive: "spring_blenderopenmovie", file: "Spring - Blender Open Movie - YouTube.mkv" } as const;
+
+const commons = (who: string, license: string) => `Video by ${who}, via Wikimedia Commons, ${license}.`;
+
+const AKOTOWAA_SET = { commons: "Akotowaa at the Vim Concert.ogv" } as const;
+const AKOTOWAA = { commons: "Akotowaa performing at the Vim Concert.ogv" } as const;
+const VIM_BAND = { commons: "Ghanaian musicians performing at the Vim Concert (2).ogv" } as const;
+const BEETHOVEN = { commons: "Chicago Chamber Music Workshop Final Concert - Beethoven Trio No 1 in G.webm" } as const;
+const CSARDAS = { commons: "Erkel Ferenc- Bánk bán – Csárdás.webm" } as const;
+const PADADA = { commons: "Captain Darling - Padada (Live @ Roxxity).ogv" } as const;
 
 export const VIDEOS: SeedVideo[] = [
   {
@@ -666,6 +692,123 @@ Released under the Creative Commons Attribution 4.0 license.
     likes: 15_207,
     dislikes: 0,
   },
+  {
+    id: "vUrgV9W-Or1",
+    channel: "openstage",
+    source: AKOTOWAA_SET,
+    title: "Akotowaa: Full Spoken Word Set at the Vim Concert, Accra",
+    description: `Ghanaian spoken word artist Akotowaa takes the stage at the Vim Concert at the Alliance Française in Accra, December 23, 2016. The full set, straight from the front row.
+
+${commons("Celestinesucess", "CC BY-SA 4.0")}
+
+#SpokenWord #Akotowaa #LiveMusic`,
+    tags: ["akotowaa", "spoken word", "poetry", "live performance", "ghana", "accra"],
+    category: "Music",
+    published: "2026-11-28T18:00:00Z",
+    views: 184_220,
+    likes: 9_104,
+    dislikes: 96,
+    license: "cc",
+  },
+  {
+    id: "t9WbSVEbAcv",
+    channel: "openstage",
+    source: AKOTOWAA,
+    title: "Akotowaa Opens the Vim Concert | Spoken Word, Live",
+    description: `The opening poem of the night. Akotowaa at the Vim Concert in Accra, December 2016.
+
+${commons("Celestinesucess", "CC BY-SA 4.0")}`,
+    tags: ["akotowaa", "spoken word", "poetry", "live performance", "ghana"],
+    category: "Music",
+    published: "2026-12-06T18:00:00Z",
+    views: 62_417,
+    likes: 3_380,
+    dislikes: 21,
+    license: "cc",
+  },
+  {
+    id: "yOR-RiukC3Y",
+    channel: "openstage",
+    source: VIM_BAND,
+    live: true,
+    title: "Live From the Vim Concert: Ghanaian Musicians Jam Session",
+    description: `We streamed the late set from the Vim Concert at the Alliance Française in Accra: drums, guitar and keys, no setlist.
+
+${commons("Celestinesucess", "CC BY-SA 4.0")}`,
+    tags: ["live music", "jam session", "ghana", "accra", "highlife", "concert"],
+    category: "Music",
+    published: "2026-12-11T20:00:00Z",
+    views: 21_390,
+    likes: 1_204,
+    dislikes: 9,
+    license: "cc",
+  },
+  {
+    id: "atdeUkUFRCQ",
+    channel: "openstage",
+    source: BEETHOVEN,
+    live: true,
+    title: "Beethoven: String Trio in G Major, Op. 9 No. 1 (Live Recital)",
+    description: `Adagio, then Allegro con brio. Young players from the Chicago Chamber Music Workshop close their final concert with Beethoven's first string trio.
+
+${commons("MidwestYoungArtists", "CC BY 3.0")}
+
+#Beethoven #ChamberMusic #ClassicalMusic`,
+    tags: ["beethoven", "string trio", "chamber music", "classical music", "live recital", "violin", "cello"],
+    category: "Music",
+    published: "2026-12-03T01:00:00Z",
+    views: 48_771,
+    likes: 2_011,
+    dislikes: 14,
+    license: "cc",
+  },
+  {
+    id: "WtpBIig6TDN",
+    channel: "openstage",
+    source: CSARDAS,
+    title: "Erkel: Csárdás From Bánk bán | Gala Night at the Pesti Vigadó",
+    description: `The csárdás from Ferenc Erkel's opera Bánk bán, performed at a charity gala organized by the Hungarian Academy of Arts at the Pesti Vigadó in Budapest, June 7, 2015.
+
+${commons("Magyar Művészeti Akadémia (MMA)", "CC BY 3.0")}`,
+    tags: ["erkel", "bánk bán", "csárdás", "opera", "hungary", "classical music", "dance"],
+    category: "Music",
+    published: "2026-10-19T17:00:00Z",
+    views: 233_508,
+    likes: 7_906,
+    dislikes: 62,
+    license: "cc",
+  },
+  {
+    id: "XqyxR95qa8j",
+    channel: "openstage",
+    source: PADADA,
+    title: "Captain Darling: Padada (Live at Roxxity)",
+    description: `Captain Darling playing "Padada" live at Roxxity, September 2007. Small room, loud amps.
+
+${commons("Pieter1983", "CC BY-SA 3.0")}`,
+    tags: ["captain darling", "padada", "live", "indie rock", "concert"],
+    category: "Music",
+    published: "2025-07-02T19:00:00Z",
+    views: 18_934,
+    likes: 702,
+    dislikes: 11,
+    license: "cc",
+  },
+  {
+    id: "us-S_rx7jm8",
+    channel: "openstage",
+    source: AKOTOWAA,
+    short: { start: 12, length: 28 },
+    title: "The line that stopped the room",
+    description: `${commons("Celestinesucess", "CC BY-SA 4.0")}`,
+    tags: ["shorts", "spoken word", "akotowaa"],
+    category: "Music",
+    published: "2026-12-12T16:00:00Z",
+    views: 402_116,
+    likes: 31_250,
+    dislikes: 0,
+    license: "cc",
+  },
 ];
 
 export const PLAYLISTS: { id: string; channel: string; title: string; description: string; videos: string[]; format?: "podcast" | "course" }[] = [
@@ -703,6 +846,13 @@ export const PLAYLISTS: { id: string; channel: string; title: string; descriptio
     title: "Mars 2020 Mission",
     description: "Perseverance and Ingenuity, from landing to the last flight.",
     videos: ["fulHtnaYYTo", "KxIQg3YKCKw"],
+  },
+  {
+    id: "PLnpVyA6LEIbdQZYIk2fUYD1WcLZQX_pbQ",
+    channel: "openstage",
+    title: "Live at the Vim Concert",
+    description: "Every set we filmed at the Vim Concert in Accra.",
+    videos: ["vUrgV9W-Or1", "t9WbSVEbAcv", "yOR-RiukC3Y"],
   },
 ];
 
