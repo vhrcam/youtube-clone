@@ -8,13 +8,13 @@ import { writeThumbnail } from "./transcode";
 import { indexVideo } from "./videos";
 import { mediaUrl } from "./media";
 
-export async function startStream(channelId: string, title: string, description: string, snapshot: Buffer | null) {
+export async function startStream(channelId: string, title: string, description: string, snapshot: Buffer | null, category = "People & Blogs") {
   const id = videoId();
   const now = Date.now();
   await run(
     `insert into videos (id, channel_id, title, description, visibility, status, live, live_started_at, published_at, created_at, updated_at, category)
-     values (?, ?, ?, ?, 'public', 'ready', 'live', ?, ?, ?, ?, 'People & Blogs')`,
-    [id, channelId, title, description, now, now, now, now],
+     values (?, ?, ?, ?, 'public', 'ready', 'live', ?, ?, ?, ?, ?)`,
+    [id, channelId, title, description, now, now, now, now, category],
   );
   if (snapshot) await writeThumbnail(snapshot, videoDir(id), "auto1", false).catch(() => {});
   await indexVideo(id);

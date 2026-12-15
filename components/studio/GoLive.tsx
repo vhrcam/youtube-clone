@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { useLiveEvents, waitForIce } from "@/components/live/useLiveEvents";
 import { endLive, goLive } from "@/lib/actions/live";
+import { CATEGORIES } from "@/lib/categories";
 import { formatDuration } from "@/lib/format";
 import { Box } from "./DetailsForm";
 
@@ -17,6 +18,7 @@ export default function GoLive({ channel }: { channel: { name: string; avatar: s
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("People & Blogs");
   const [id, setId] = useState<string | null>(null);
   const [phase, setPhase] = useState<"setup" | "live" | "saving" | "done">("setup");
   const [startedAt, setStartedAt] = useState(0);
@@ -91,6 +93,7 @@ export default function GoLive({ channel }: { channel: { name: string; avatar: s
     const form = new FormData();
     form.set("title", title);
     form.set("description", description);
+    form.set("category", category);
     if (snapshot) form.set("snapshot", snapshot, "snapshot.jpg");
     const result = await goLive(form);
     if ("error" in result) return setError(result.error);
@@ -186,6 +189,15 @@ export default function GoLive({ channel }: { channel: { name: string; avatar: s
               </Box>
               <Box label="Description" count={description.length} max={5000}>
                 <textarea value={description} onChange={(e) => setDescription(e.target.value.slice(0, 5000))} rows={3} placeholder="Tell viewers about your stream" className="mt-1 w-full resize-y bg-transparent text-[15px] outline-none" />
+              </Box>
+              <Box label="Category">
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c} className="bg-studio-card">
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </Box>
               <button disabled={!stream || !title.trim()} onClick={start} className="h-9 rounded-sm bg-[#cc0000] px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
                 Go live

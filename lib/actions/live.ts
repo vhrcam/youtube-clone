@@ -1,5 +1,6 @@
 "use server";
 
+import { CATEGORIES } from "../categories";
 import { endStream, liveVideo, startStream } from "../livestream";
 import { viewer } from "../session";
 
@@ -11,7 +12,8 @@ export async function goLive(form: FormData): Promise<{ error: string } | { id: 
   const description = String(form.get("description") ?? "").slice(0, 5000);
   const file = form.get("snapshot");
   const snapshot = file instanceof File && file.size ? Buffer.from(await file.arrayBuffer()) : null;
-  return { id: await startStream(me.channel.id, title, description, snapshot) };
+  const category = String(form.get("category") ?? "");
+  return { id: await startStream(me.channel.id, title, description, snapshot, CATEGORIES.includes(category) ? category : "People & Blogs") };
 }
 
 export async function endLive(id: string) {
