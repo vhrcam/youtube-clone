@@ -116,3 +116,10 @@ export async function deleteCaptions(id: string, lang: string) {
   await rm(path.join(videoDir(id), "captions", `${lang.replace(/[^a-z-]/g, "")}.vtt`), { force: true });
   return { ok: true as const };
 }
+
+export async function setPlaylistFormat(id: string, format: "podcast" | "course" | null) {
+  const me = await viewer();
+  if (!me) throw new Error("Sign in to change this playlist");
+  await run("update playlists set format = ?, updated_at = ? where id = ? and user_id = ? and kind = 'custom'", [format, Date.now(), id, me.id]);
+  return { ok: true as const };
+}
