@@ -228,6 +228,21 @@ export const CHANNELS: SeedChannel[] = [
     avatar: { video: "A513ft69PIF", at: 20 },
     banner: { video: "nZ1Ka9QhWRu", at: 30 },
   },
+  {
+    id: "UCMv90JtCFj0qCsoXqWfQl-P",
+    handle: "planettalk",
+    name: "Planet Talk",
+    email: "planettalk@example.com",
+    first: "Ines",
+    last: "Duarte",
+    description: "Long conversations about space science with the people who do it. New episodes every other week.",
+    subscribers: 58_200,
+    created: "2020-04-01",
+    country: "United States",
+    links: [{ title: "NASA Image and Video Library", url: "https://images.nasa.gov" }],
+    avatar: { video: "l5EZbb-XhaZ", at: 30 },
+    banner: { video: "ROFMgl8ycCp", at: 60 },
+  },
 ];
 
 export const PEOPLE: { first: string; last: string; handle: string }[] = [
@@ -1244,6 +1259,51 @@ ${NASA_CREDIT}`,
     likes: 7_031,
     dislikes: 40,
   },
+  {
+    id: "l5EZbb-XhaZ",
+    channel: "planettalk",
+    source: { nasa: "NHQ_2020_1030_Gravity Assist_Steven Dick", size: "medium" },
+    title: "The History of the Future, With Steven Dick | Planet Talk",
+    description: `Historian Steven Dick on how we imagine the future of exploration, and what history says about where we go next.
+
+Conversation from NASA's Gravity Assist podcast. ${NASA_CREDIT}`,
+    tags: ["podcast", "space history", "astrobiology", "interview", "nasa"],
+    category: "Science & Technology",
+    published: "2026-11-24T13:00:00Z",
+    views: 21_904,
+    likes: 1_088,
+    dislikes: 9,
+  },
+  {
+    id: "ROFMgl8ycCp",
+    channel: "planettalk",
+    source: { nasa: "Gravity Assist Listening to the Universe", size: "large" },
+    title: "Listening to the Universe: Turning Space Data Into Sound | Planet Talk",
+    description: `What does a galaxy sound like? How scientists turn telescope data into sound, and what they hear.
+
+Conversation from NASA's Gravity Assist podcast. ${NASA_CREDIT}`,
+    tags: ["podcast", "sonification", "astronomy", "interview", "nasa"],
+    category: "Science & Technology",
+    published: "2026-12-08T13:00:00Z",
+    views: 34_617,
+    likes: 1_942,
+    dislikes: 11,
+  },
+  {
+    id: "O6xGB_z9A_g",
+    channel: "planettalk",
+    source: { nasa: "NHQ_2020_0814_Gravity Assist_Kennda Lynch", size: "medium" },
+    title: "Looking for Life in Ancient Lakes, With Kennda Lynch | Planet Talk",
+    description: `Astrobiologist Kennda Lynch on dried-up lakes on Earth and Mars, and what they could tell us about life beyond Earth.
+
+Conversation from NASA's Gravity Assist podcast. ${NASA_CREDIT}`,
+    tags: ["podcast", "astrobiology", "mars", "interview", "nasa"],
+    category: "Science & Technology",
+    published: "2026-11-10T13:00:00Z",
+    views: 18_355,
+    likes: 902,
+    dislikes: 6,
+  },
 ];
 
 export const PLAYLISTS: { id: string; channel: string; title: string; description: string; videos: string[]; format?: "podcast" | "course" }[] = [
@@ -1281,6 +1341,14 @@ export const PLAYLISTS: { id: string; channel: string; title: string; descriptio
     title: "Mars 2020 Mission",
     description: "Perseverance and Ingenuity, from landing to the last flight.",
     videos: ["fulHtnaYYTo", "KxIQg3YKCKw"],
+  },
+  {
+    id: "PLY6Qu_cHS0t8oxwdeTpGAg4OPvPB3lNhM",
+    channel: "planettalk",
+    title: "Planet Talk",
+    description: "Long conversations about space science with the people who do it.",
+    videos: ["O6xGB_z9A_g", "l5EZbb-XhaZ", "ROFMgl8ycCp"],
+    format: "podcast",
   },
   {
     id: "PLnpVyA6LEIbdQZYIk2fUYD1WcLZQX_pbQ",
