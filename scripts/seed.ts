@@ -65,10 +65,26 @@ async function nasaAssets(id: string) {
   return json.collection.items.map((i) => new URL(i.href.replace(/^http:/, "https:")).href);
 }
 
+let commonsTurn = Promise.resolve();
+
+async function commonsUrl(file: string, height: number) {
+  const turn = commonsTurn.then(() => new Promise<void>((r) => setTimeout(r, 1500)));
+  commonsTurn = turn;
+  await turn;
+  const params = new URLSearchParams({ action: "query", format: "json", prop: "videoinfo", viprop: "url|size|derivatives", titles: `File:${file}` });
+  const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { headers: { "User-Agent": "youtube-clone-seed/1.0 (local development)" } });
+  if (!res.ok) throw new Error(`Commons lookup failed for ${file}: HTTP ${res.status}`);
+  const pages = ((await res.json()) as { query: { pages: Record<string, { videoinfo?: { url: string; height: number; derivatives: { src: string; height: number; transcodekey?: string }[] }[] }> } }).query.pages;
+  const info = Object.values(pages)[0]?.videoinfo?.[0];
+  if (!info) throw new Error(`No Commons file ${file}`);
+  const pick = info.derivatives.filter((d) => d.transcodekey?.endsWith(".webm") && d.height <= height).sort((a, b) => b.height - a.height)[0];
+  return info.height <= height || !pick ? info.url : pick.src;
+}
+
 const sources = new Map<string, Promise<{ video: string; srt: string | null }>>();
 
 function fetchSource(source: Source) {
-  const key = "nasa" in source ? `${source.nasa}~${source.size}` : `${source.archive}/${source.file}`;
+  const key = "nasa" in source ? `${source.nasa}~${source.size}` : "commons" in source ? `commons/${source.commons}` : `${source.archive}/${source.file}`;
   if (!sources.has(key)) {
     sources.set(
       key,
@@ -81,6 +97,11 @@ function fetchSource(source: Source) {
           const base = path.join(SOURCES, slug(source.nasa));
           const [video, captions] = await Promise.all([download(mp4, `${base}~${source.size}.mp4`), srt ? download(srt, `${base}.srt`) : null]);
           return { video, srt: captions };
+        }
+        if ("commons" in source) {
+          const url = await commonsUrl(source.commons, source.height ?? 1080);
+          const ext = path.extname(new URL(url).pathname) || ".webm";
+          return { video: await download(url, path.join(SOURCES, `commons-${slug(source.commons.replace(/\.\w+$/, ""))}${ext}`)), srt: null };
         }
         const url = `https://archive.org/download/${source.archive}/${source.file.split("/").map(encodeURIComponent).join("/")}`;
         return { video: await download(url, path.join(SOURCES, `${source.archive}-${path.basename(source.file)}`)), srt: null };

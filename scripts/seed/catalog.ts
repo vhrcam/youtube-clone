@@ -1,4 +1,4 @@
-export type Source = { nasa: string; size: "large" | "medium" } | { archive: string; file: string };
+export type Source = { nasa: string; size: "large" | "medium" } | { archive: string; file: string } | { commons: string; height?: number };
 
 export type SeedChannel = {
   id: string;
