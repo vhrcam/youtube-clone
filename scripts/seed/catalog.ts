@@ -564,6 +564,7 @@ ${NASA_CREDIT}
     channel: "aboveearth",
     source: FRANKLIN,
     captions: true,
+    live: true,
     title: "Flying Over Hurricane Franklin: Live View From the ISS",
     description: `The space station passes right over the eye of Hurricane Franklin in the Atlantic. This is the full pass as it was streamed live.
 
