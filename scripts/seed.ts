@@ -341,9 +341,9 @@ async function main() {
     const owner = (await run("select user_id from channels where id = ?", [channelIds.get(pl.channel)!])).rows[0].user_id as string;
     const at = Date.parse("2025-01-15") + i * 41 * 86_400_000;
     await run(
-      `insert into playlists (id, user_id, title, description, visibility, kind, created_at, updated_at) values (?, ?, ?, ?, 'public', 'custom', ?, ?)
-       on conflict (id) do update set title = excluded.title, description = excluded.description`,
-      [pl.id, owner, pl.title, pl.description, at, at],
+      `insert into playlists (id, user_id, title, description, visibility, kind, format, created_at, updated_at) values (?, ?, ?, ?, 'public', 'custom', ?, ?, ?)
+       on conflict (id) do update set title = excluded.title, description = excluded.description, format = excluded.format`,
+      [pl.id, owner, pl.title, pl.description, pl.format ?? null, at, at],
     );
     for (const [position, videoId] of pl.videos.entries()) {
       await run("insert or ignore into playlist_items (playlist_id, video_id, position, added_at) values (?, ?, ?, ?)", [pl.id, videoId, position + 1, at + position * 60_000]);

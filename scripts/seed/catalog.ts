@@ -667,7 +667,7 @@ Released under the Creative Commons Attribution 4.0 license.
   },
 ];
 
-export const PLAYLISTS: { id: string; channel: string; title: string; description: string; videos: string[] }[] = [
+export const PLAYLISTS: { id: string; channel: string; title: string; description: string; videos: string[]; format?: "podcast" | "course" }[] = [
   {
     id: "PLcFNCViW8rzUTeNY5hzkyiih1M4xZ4gYo",
     channel: "orbitdaily",
