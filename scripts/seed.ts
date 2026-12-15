@@ -26,7 +26,7 @@ const resting = new Map<string, number>();
 const waiting = new Map<string, (() => void)[]>();
 
 async function limited<T>(host: string, job: () => Promise<T>) {
-  const limit = host.endsWith("archive.org") ? 3 : host.endsWith("wikimedia.org") ? 2 : 4;
+  const limit = host.endsWith("archive.org") ? 3 : host.endsWith("wikimedia.org") ? 1 : 4;
   while ((active.get(host) ?? 0) >= limit) await new Promise<void>((resolve) => waiting.set(host, [...(waiting.get(host) ?? []), resolve]));
   active.set(host, (active.get(host) ?? 0) + 1);
   try {
