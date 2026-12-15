@@ -5,8 +5,7 @@ import ContentTable from "@/components/studio/ContentTable";
 import NoChannel from "@/components/studio/NoChannel";
 import PlaylistTable from "@/components/studio/PlaylistTable";
 import { viewer } from "@/lib/session";
-import { userPlaylists } from "@/lib/playlists";
-import { studioVideos } from "@/lib/studio";
+import { studioPlaylists, studioVideos } from "@/lib/studio";
 
 export const metadata: Metadata = { title: "Channel content" };
 
@@ -22,9 +21,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
   const [me, params] = await Promise.all([viewer(), searchParams]);
   if (!me?.channel) return <NoChannel />;
   const tab = params.tab === "shorts" || params.tab === "playlists" ? params.tab : "videos";
+  const lists = tab === "playlists";
   const q = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
-  const videos = tab === "playlists" ? [] : (await studioVideos(me.channel.id, tab === "shorts")).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
-  const playlists = tab === "playlists" ? await userPlaylists(me.id) : [];
+  const videos = lists ? [] : (await studioVideos(me.channel.id, tab === "shorts")).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
+  const playlists = lists ? await studioPlaylists(me.id) : [];
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[25px] font-medium">Channel content</h1>
@@ -44,7 +44,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
       </div>
       {q && <p className="py-3 text-[13px] text-muted">Showing results for &quot;{q}&quot;</p>}
       <div className="overflow-x-auto">
-        {tab === "playlists" ? <PlaylistTable playlists={playlists} /> : <ContentTable videos={videos} />}
+        {lists ? <PlaylistTable playlists={playlists} /> : <ContentTable videos={videos} />}
       </div>
     </div>
   );

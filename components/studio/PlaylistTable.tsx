@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { formatDate } from "@/lib/format";
-import type { PlaylistCard } from "@/lib/playlists";
+import type { StudioPlaylist } from "@/lib/studio";
+import PlaylistOptions from "./PlaylistOptions";
 
 const VISIBILITY: Record<string, [IconName, string]> = {
   public: ["public", "Public"],
@@ -9,7 +10,9 @@ const VISIBILITY: Record<string, [IconName, string]> = {
   private: ["lock", "Private"],
 };
 
-export default function PlaylistTable({ playlists }: { playlists: PlaylistCard[] }) {
+const TYPES = { podcast: "Podcast", course: "Course" };
+
+export default function PlaylistTable({ playlists }: { playlists: StudioPlaylist[] }) {
   if (!playlists.length) {
     return (
       <div className="flex flex-col items-center py-24 text-center">
@@ -27,7 +30,8 @@ export default function PlaylistTable({ playlists }: { playlists: PlaylistCard[]
           <th className="w-32 font-medium">Type</th>
           <th className="w-32 font-medium">Visibility</th>
           <th className="w-36 font-medium">Last updated</th>
-          <th className="w-28 pr-6 text-right font-medium">Video count</th>
+          <th className="w-28 text-right font-medium">Video count</th>
+          <th className="w-16 pr-4" />
         </tr>
       </thead>
       <tbody>
@@ -50,7 +54,7 @@ export default function PlaylistTable({ playlists }: { playlists: PlaylistCard[]
                   <span className="line-clamp-2 hover:underline">{p.title}</span>
                 </Link>
               </td>
-              <td>Playlist</td>
+              <td>{p.format ? TYPES[p.format] : "Playlist"}</td>
               <td>
                 <span className="flex items-center gap-2">
                   <Icon name={vis[0]} size={18} className="text-muted" />
@@ -58,7 +62,12 @@ export default function PlaylistTable({ playlists }: { playlists: PlaylistCard[]
                 </span>
               </td>
               <td>{formatDate(p.updatedAt)}</td>
-              <td className="pr-6 text-right">{p.count}</td>
+              <td className="text-right">{p.count}</td>
+              <td className="pr-4">
+                <div className="flex justify-end">
+                  <PlaylistOptions id={p.id} format={p.format} />
+                </div>
+              </td>
             </tr>
           );
         })}
