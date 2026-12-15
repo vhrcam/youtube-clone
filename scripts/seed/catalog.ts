@@ -196,6 +196,21 @@ export const CHANNELS: SeedChannel[] = [
     avatar: { video: "YBd3ZBE-KMs", at: 60 },
     banner: { video: "hCAsUPu27r2", at: 30 },
   },
+  {
+    id: "UC1_WIeGEeN5BBgkfcG7um_C",
+    handle: "runwayarchive",
+    name: "Runway Archive",
+    email: "runwayarchive@example.com",
+    first: "Celine",
+    last: "Moreau",
+    description: "Fashion shows from the 1930s and 40s: Paris houses, menswear and jewelry, as the newsreels saw them.",
+    subscribers: 74_300,
+    created: "2018-02-14",
+    country: "France",
+    links: [{ title: "Netherlands Institute for Sound & Vision", url: "https://www.beeldengeluid.nl" }],
+    avatar: { video: "EkQJem5m-PQ", at: 20 },
+    banner: { video: "JIBaz2P5u08", at: 20 },
+  },
 ];
 
 export const PEOPLE: { first: string; last: string; handle: string }[] = [
@@ -260,6 +275,11 @@ const OLYMPIC_STADIUM = { commons: "INTERNATIONAAL VOETBAL-PGM4011542.webm" } as
 const SCHOOL_FOOTBALL = { commons: "SCHOOLVOETBAL-PGM4011516.webm" } as const;
 const GLOBETROTTERS = { commons: "The Harlem Globetrotters in Scheveningen.ogv" } as const;
 const GERMANY_1923 = { commons: "Voetbalwedstrijd duitsland - holland-30257.ogv" } as const;
+const CARLTON_GOWNS = { commons: "PARIJSE MODESHOW IN HET CARLTON HOTEL-PGM4011561.webm" } as const;
+const MENSWEAR = { commons: "HERENMODESHOW-PGM4011554.webm" } as const;
+const LANVIN = { commons: "MODESHOW-PGM4011598.webm" } as const;
+const CARVAN = { commons: "Modeshow van het Franse huis Carvan in het Victoria Hotel-PGM4012029.webm" } as const;
+const JEWELRY = { commons: "SHOW VAN ANTIEKE- EN MODERNE SIERADEN-PGM4011952.webm" } as const;
 
 export const VIDEOS: SeedVideo[] = [
   {
@@ -1056,6 +1076,81 @@ ${POLYGOON_CC}`,
     views: 351_440,
     likes: 22_015,
     dislikes: 0,
+  },
+  {
+    id: "JIBaz2P5u08",
+    channel: "runwayarchive",
+    source: CARLTON_GOWNS,
+    title: "Paris Evening Gowns at the Carlton Hotel, 1939",
+    description: `Models show evening gowns and coats from a Paris collection at the Carlton Hotel in Amsterdam, February 1939.
+
+${POLYGOON}`,
+    tags: ["fashion show", "evening gowns", "paris fashion", "1930s fashion", "vintage fashion", "runway"],
+    category: "Howto & Style",
+    published: "2026-12-10T14:00:00Z",
+    views: 33_608,
+    likes: 2_190,
+    dislikes: 8,
+  },
+  {
+    id: "rO-6BFf-n-g",
+    channel: "runwayarchive",
+    source: MENSWEAR,
+    title: "A 1939 Menswear Show: Bellboys, Judges and Tailcoats",
+    description: `A men's fashion show in January 1939, from a bellboy's uniform to a judge's robes.
+
+${POLYGOON}`,
+    tags: ["menswear", "fashion show", "1930s fashion", "vintage fashion", "tailoring"],
+    category: "Howto & Style",
+    published: "2026-11-16T14:00:00Z",
+    views: 52_911,
+    likes: 3_044,
+    dislikes: 12,
+  },
+  {
+    id: "EkQJem5m-PQ",
+    channel: "runwayarchive",
+    source: LANVIN,
+    title: "Jeanne Lanvin's Paris Collection in Amsterdam, 1939",
+    description: `The Paris house of Jeanne Lanvin shows its collection at the Carlton Hotel in Amsterdam, November 1939.
+
+${POLYGOON}`,
+    tags: ["lanvin", "jeanne lanvin", "fashion show", "paris fashion", "1930s fashion", "haute couture"],
+    category: "Howto & Style",
+    published: "2026-12-01T14:00:00Z",
+    views: 71_205,
+    likes: 4_410,
+    dislikes: 15,
+  },
+  {
+    id: "rYK-l9hopOq",
+    channel: "runwayarchive",
+    source: CARVAN,
+    title: "Paris Couture Lands at Schiphol, Spring 1949",
+    description: `Models from the French house of Carven (spelled Carvan in the newsreel) land at Schiphol and show the new collection at the Victoria Hotel, March 1949.
+
+${POLYGOON}`,
+    tags: ["fashion show", "carven", "1940s fashion", "vintage fashion", "spring collection"],
+    category: "Howto & Style",
+    published: "2026-10-27T14:00:00Z",
+    views: 19_427,
+    likes: 1_006,
+    dislikes: 5,
+  },
+  {
+    id: "HXBITGGwKFY",
+    channel: "runwayarchive",
+    source: JEWELRY,
+    title: "Antique and Modern Jewelry on the Runway, 1947",
+    description: `A fashion show in Scheveningen pairs antique pieces with modern jewelry, September 1947.
+
+${POLYGOON}`,
+    tags: ["jewelry", "fashion show", "1940s fashion", "vintage fashion", "accessories"],
+    category: "Howto & Style",
+    published: "2026-09-05T14:00:00Z",
+    views: 27_803,
+    likes: 1_390,
+    dislikes: 7,
   },
 ];
 
