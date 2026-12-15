@@ -183,10 +183,11 @@ export async function explorePage(d: Destination, tabSlug: string | null, viewer
   const tab = d.tabs ? (d.tabs.find((t) => t.slug === tabSlug) ?? d.tabs[0]) : null;
   const p = plan(d, tab);
   const [hero, lists, posts] = await Promise.all([
-    p.hero ? videos(viewerId, { ...p.hero, limit: 5 }, now) : [],
+    p.hero ? videos(viewerId, { ...p.hero, limit: 5 }, now) : ([] as VideoCard[]),
     Promise.all(p.shelves.map((s) => videos(viewerId, { ...s.query, limit: s.dedupe ? 24 : 12 }, now))),
     p.posts ? categoryPosts(tab?.categories ?? d.categories, viewerId, 6) : [],
   ]);
+  if (!hero.length && d.key === "live") hero.push(...(await videos(viewerId, { live: "ended", sort: "recent", limit: 5 }, now)));
   const used = new Set<string>();
   const shelves: ExploreShelf[] = [];
   p.shelves.forEach((s, i) => {
