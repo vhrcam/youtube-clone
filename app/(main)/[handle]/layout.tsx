@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import ChannelHeader from "@/components/channel/ChannelHeader";
 import ChannelTabs from "@/components/channel/ChannelTabs";
 import { channelCounts } from "@/lib/channels";
+import { destinationByChannel } from "@/lib/destinations";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
 import { channelFromParam } from "./data";
@@ -10,6 +12,8 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
   const { handle } = await params;
   const channel = await channelFromParam(handle);
   if (!channel) return null;
+  const topic = destinationByChannel(channel.id);
+  if (topic) redirect(topic.path);
   const [me, counts] = await Promise.all([viewer(), channelCounts(channel.id)]);
   const tabs = [
     { label: "Home", path: "" },
