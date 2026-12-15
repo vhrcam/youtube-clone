@@ -17,6 +17,7 @@ import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, POSTS, VIDEOS, type SeedVideo, t
 
 const exec = promisify(execFile);
 const SOURCES = path.join(UPLOADS, "seed");
+const UA = { "User-Agent": "youtube-clone-seed/1.0 (local development)" };
 const exists = (file: string) => access(file).then(() => true, () => false);
 const slug = (s: string) => s.replace(/[^\w-]+/g, "_").slice(0, 90);
 
@@ -24,7 +25,7 @@ const active = new Map<string, number>();
 const waiting = new Map<string, (() => void)[]>();
 
 async function limited<T>(host: string, job: () => Promise<T>) {
-  const limit = host.endsWith("archive.org") ? 3 : 4;
+  const limit = host.endsWith("archive.org") ? 3 : host.endsWith("wikimedia.org") ? 2 : 4;
   while ((active.get(host) ?? 0) >= limit) await new Promise<void>((resolve) => waiting.set(host, [...(waiting.get(host) ?? []), resolve]));
   active.set(host, (active.get(host) ?? 0) + 1);
   try {
@@ -43,13 +44,14 @@ async function download(url: string, file: string) {
     for (let attempt = 1; ; attempt++) {
       try {
         const have = await stat(part).then((s) => s.size, () => 0);
-        const res = await fetch(url, { headers: have ? { Range: `bytes=${have}-` } : {} });
+        const res = await fetch(url, { headers: { ...UA, ...(have ? { Range: `bytes=${have}-` } : {}) } });
         if (res.status === 416) break;
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         await pipeline(Readable.fromWeb(res.body as WebStream), createWriteStream(part, { flags: res.status === 206 ? "a" : "w" }));
         break;
       } catch (e) {
-        if (attempt >= 4) throw new Error(`Download failed: ${url} (${(e as Error).message})`);
+        if (attempt >= 6) throw new Error(`Download failed: ${url} (${(e as Error).message})`);
+        await new Promise((r) => setTimeout(r, attempt * 10_000));
       }
     }
     await rename(part, file);
@@ -72,7 +74,7 @@ async function commonsUrl(file: string, height: number) {
   commonsTurn = turn;
   await turn;
   const params = new URLSearchParams({ action: "query", format: "json", prop: "videoinfo", viprop: "url|size|derivatives", titles: `File:${file}` });
-  const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { headers: { "User-Agent": "youtube-clone-seed/1.0 (local development)" } });
+  const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { headers: UA });
   if (!res.ok) throw new Error(`Commons lookup failed for ${file}: HTTP ${res.status}`);
   const pages = ((await res.json()) as { query: { pages: Record<string, { videoinfo?: { url: string; height: number; derivatives: { src: string; height: number; transcodekey?: string }[] }[] }> } }).query.pages;
   const info = Object.values(pages)[0]?.videoinfo?.[0];
