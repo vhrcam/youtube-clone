@@ -33,6 +33,7 @@ export type SeedVideo = {
   short?: { start: number; length: number };
   thumb?: 1 | 2 | 3;
   license?: "cc";
+  live?: boolean;
 };
 
 export const PASSWORD = "test1234";

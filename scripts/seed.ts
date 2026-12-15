@@ -173,6 +173,12 @@ async function seedVideo(v: SeedVideo, channelIds: Map<string, string>) {
     console.log(`  processed ${v.id} "${v.title}" in ${Math.round((Date.now() - started) / 1000)} s`);
   }
   await run("update videos set thumb = ? where id = ?", [`auto${v.thumb ?? 2}`, v.id]);
+  if (v.live) {
+    await run(
+      "update videos set live = 'ended', live_started_at = published_at, live_ended_at = published_at + cast(duration * 1000 as integer) where id = ?",
+      [v.id],
+    );
+  }
   if (v.captions && srt && (await stat(srt)).size > 200) {
     const dir = path.join(videoDir(v.id), "captions");
     await mkdir(dir, { recursive: true });
