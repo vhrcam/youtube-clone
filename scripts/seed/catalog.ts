@@ -179,6 +179,23 @@ export const CHANNELS: SeedChannel[] = [
     avatar: { video: "U6uvUBuzz1m", at: 120 },
     banner: { video: "SVry9l-EHxk", at: 40 },
   },
+  {
+    id: "UCVq7ZYV3hVQuxYWlohsd9GV",
+    handle: "matchdayarchive",
+    name: "Matchday Archive",
+    email: "matchdayarchive@example.com",
+    first: "Pieter",
+    last: "de Graaf",
+    description:
+      "Football and basketball from the newsreel era. Match footage from the Netherlands, 1923 to 1958, from the weekly Polygoon newsreels.",
+    verified: true,
+    subscribers: 312_000,
+    created: "2014-08-30",
+    country: "Netherlands",
+    links: [{ title: "Netherlands Institute for Sound & Vision", url: "https://www.beeldengeluid.nl" }],
+    avatar: { video: "YBd3ZBE-KMs", at: 60 },
+    banner: { video: "hCAsUPu27r2", at: 30 },
+  },
 ];
 
 export const PEOPLE: { first: string; last: string; handle: string }[] = [
@@ -222,6 +239,8 @@ const COSMOS = { archive: "CosmosLaundromatFirstCycle", file: "Cosmos Laundromat
 const CAMINANDES = { archive: "Caminandes2GranDillama", file: "02_gran_dillama_1080p.mp4" } as const;
 const SPRING = { archive: "spring_blenderopenmovie", file: "Spring - Blender Open Movie - YouTube.mkv" } as const;
 
+const POLYGOON = "Footage: Polygoon Hollands Nieuws newsreel, Netherlands Institute for Sound & Vision, via Wikimedia Commons (public domain).";
+const POLYGOON_CC = "Footage: Polygoon Hollands Nieuws newsreel, Netherlands Institute for Sound & Vision (Open Beelden), via Wikimedia Commons, CC BY-SA 3.0 NL.";
 const commons = (who: string, license: string) => `Video by ${who}, via Wikimedia Commons, ${license}.`;
 
 const AKOTOWAA_SET = { commons: "Akotowaa at the Vim Concert.ogv" } as const;
@@ -235,6 +254,12 @@ const CAVE_MAZE = { commons: "Labyrinth Minetest 5.6.1 Labyrinth cave hard 2023.
 const FIRST_MINUTES = { commons: "Minetest 5.6.1 2022.12.27 - 18.35.07.05, erste 8 Minuten, Teil 1 von 2.webm" } as const;
 const LUANTI = { commons: "Luanti 5.10 Cambios y Novedades-Luanti.webm" } as const;
 const CLUB_MAZE = { commons: "Labyrinth Minetest 5.6.1 Labyrinth club medium 2023.01.06 - 12.46.09.07.webm" } as const;
+const NL_SCOTLAND = { commons: "INTERNATIONALE VOETBALWEDSTRIJD NEDERLAND - SCHOTLAND-PGM4011519.webm" } as const;
+const NL_BELGIUM = { commons: "VOETBALWEDSTRIJD NEDERLAND-BELGIE-PGM4011601.webm" } as const;
+const OLYMPIC_STADIUM = { commons: "INTERNATIONAAL VOETBAL-PGM4011542.webm" } as const;
+const SCHOOL_FOOTBALL = { commons: "SCHOOLVOETBAL-PGM4011516.webm" } as const;
+const GLOBETROTTERS = { commons: "The Harlem Globetrotters in Scheveningen.ogv" } as const;
+const GERMANY_1923 = { commons: "Voetbalwedstrijd duitsland - holland-30257.ogv" } as const;
 
 export const VIDEOS: SeedVideo[] = [
   {
@@ -927,6 +952,110 @@ ${commons("PantheraLeo1359531", "CC BY-SA 4.0")}`,
     likes: 19_870,
     dislikes: 0,
     license: "cc",
+  },
+  {
+    id: "YBd3ZBE-KMs",
+    channel: "matchdayarchive",
+    source: NL_SCOTLAND,
+    title: "Netherlands vs Scotland, 1938 | Newsreel Highlights",
+    description: `The Netherlands host Scotland in May 1938, filmed for the Polygoon weekly newsreel. Packed stands, heavy boots and a leather ball.
+
+${POLYGOON}`,
+    tags: ["football", "soccer", "netherlands", "scotland", "1938", "newsreel", "history"],
+    category: "Sports",
+    published: "2026-12-12T12:00:00Z",
+    views: 58_120,
+    likes: 2_410,
+    dislikes: 18,
+  },
+  {
+    id: "hCAsUPu27r2",
+    channel: "matchdayarchive",
+    source: NL_BELGIUM,
+    title: "Netherlands vs Belgium Jubilee Match, 1939",
+    description: `A jubilee match between the Netherlands and Belgium in December 1939, months into the war in Europe.
+
+${POLYGOON}`,
+    tags: ["football", "soccer", "netherlands", "belgium", "1939", "newsreel", "history"],
+    category: "Sports",
+    published: "2026-11-25T12:00:00Z",
+    views: 91_407,
+    likes: 3_366,
+    dislikes: 21,
+  },
+  {
+    id: "2Si5rHh7iyL",
+    channel: "matchdayarchive",
+    source: OLYMPIC_STADIUM,
+    title: "International Friendly at the Olympic Stadium, Amsterdam (1938)",
+    description: `An international practice match at Amsterdam's Olympic Stadium, October 1938.
+
+${POLYGOON}`,
+    tags: ["football", "soccer", "amsterdam", "olympic stadium", "1938", "newsreel"],
+    category: "Sports",
+    published: "2026-10-02T12:00:00Z",
+    views: 36_819,
+    likes: 1_120,
+    dislikes: 6,
+  },
+  {
+    id: "ycVgrDAMVWV",
+    channel: "matchdayarchive",
+    source: SCHOOL_FOOTBALL,
+    title: "School Football in Haarlem, 1938",
+    description: `Schoolkids take the pitch in Haarlem, April 1938. Same game, much shorter players.
+
+${POLYGOON}`,
+    tags: ["football", "soccer", "haarlem", "kids", "1938", "newsreel"],
+    category: "Sports",
+    published: "2026-12-14T12:00:00Z",
+    views: 8_902,
+    likes: 640,
+    dislikes: 2,
+  },
+  {
+    id: "ZuTqM8DHU0z",
+    channel: "matchdayarchive",
+    source: GLOBETROTTERS,
+    title: "The Harlem Globetrotters Come to Scheveningen (1958)",
+    description: `The Harlem Globetrotters play an exhibition in Scheveningen in July 1958, tricks included.
+
+${POLYGOON_CC}`,
+    tags: ["basketball", "harlem globetrotters", "scheveningen", "1958", "newsreel"],
+    category: "Sports",
+    published: "2026-09-18T12:00:00Z",
+    views: 214_066,
+    likes: 9_870,
+    dislikes: 44,
+  },
+  {
+    id: "wsKLurKow5J",
+    channel: "matchdayarchive",
+    source: GERMANY_1923,
+    title: "Germany vs Netherlands, 1923: One of the Oldest Match Films",
+    description: `A friendly international between Germany and the Netherlands in May 1923, one of the oldest surviving films of the fixture.
+
+${POLYGOON_CC}`,
+    tags: ["football", "soccer", "germany", "netherlands", "1923", "newsreel", "silent film"],
+    category: "Sports",
+    published: "2026-06-07T12:00:00Z",
+    views: 127_310,
+    likes: 4_960,
+    dislikes: 33,
+  },
+  {
+    id: "uoC0UUdhgAo",
+    channel: "matchdayarchive",
+    source: NL_SCOTLAND,
+    short: { start: 40, length: 25 },
+    title: "This 1938 crowd was unreal",
+    description: `${POLYGOON}`,
+    tags: ["shorts", "football", "1938"],
+    category: "Sports",
+    published: "2026-12-08T12:00:00Z",
+    views: 351_440,
+    likes: 22_015,
+    dislikes: 0,
   },
 ];
 
