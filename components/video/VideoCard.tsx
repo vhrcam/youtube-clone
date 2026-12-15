@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
-import { formatAgo, formatViews } from "@/lib/format";
+import { formatAgo, formatCount, formatViews } from "@/lib/format";
 import type { VideoCard as Card } from "@/lib/videos";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
@@ -16,13 +16,18 @@ export function ChannelName({ channel, className = "" }: { channel: Card["channe
   );
 }
 
+export const videoMeta = (video: Card, now: number) =>
+  video.live === "live"
+    ? `${formatCount(video.watching ?? 0)} watching`
+    : `${formatViews(video.views)} • ${video.live === "ended" ? "Streamed " : ""}${formatAgo(video.publishedAt, now)}`;
+
 export default function VideoCard({ video, now, signedIn, showChannel = true }: { video: Card; now: number; signedIn: boolean; showChannel?: boolean }) {
   const href = `/watch?v=${video.id}`;
   return (
     <Removable videoId={video.id} channelId={video.channel.id}>
       <div className="group relative min-w-0">
         <Link href={href} className="block">
-          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} />
+          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} />
         </Link>
         <div className="mt-3 flex">
           {showChannel && (
@@ -36,9 +41,7 @@ export default function VideoCard({ video, now, signedIn, showChannel = true }: 
             </Link>
             <div className="mt-1 text-sm leading-5 text-muted">
               {showChannel && <ChannelName channel={video.channel} />}
-              <p>
-                {formatViews(video.views)} • {formatAgo(video.publishedAt, now)}
-              </p>
+              <p>{videoMeta(video, now)}</p>
             </div>
           </div>
           {signedIn && (

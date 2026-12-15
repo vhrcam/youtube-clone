@@ -25,7 +25,7 @@ export default function CompactVideo({
     <Removable videoId={video.id} channelId={video.channel.id}>
       <div className="group flex gap-2">
         <Link href={link} className={`shrink-0 ${thumbClass}`}>
-          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} rounded="rounded-lg" />
+          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} rounded="rounded-lg" live={video.live === "live"} />
         </Link>
         <div className="relative min-w-0 flex-1 pr-6">
           <Link href={link} title={video.title}>
@@ -33,10 +33,15 @@ export default function CompactVideo({
           </Link>
           <div className="mt-1 text-xs leading-[18px] text-muted">
             <ChannelName channel={video.channel} />
-            <p className="flex items-center">
-              <Icon name="playSmall" size={12} className="mr-0.5 shrink-0" />
-              {formatCount(video.views)} • {formatAgoShort(video.publishedAt, now)}
-            </p>
+            {video.live === "live" ? (
+              <p>{formatCount(video.watching ?? 0)} watching</p>
+            ) : (
+              <p className="flex items-center">
+                <Icon name="playSmall" size={12} className="mr-0.5 shrink-0" />
+                {formatCount(video.views)} • {video.live === "ended" ? "Streamed " : ""}
+                {formatAgoShort(video.publishedAt, now)}
+              </p>
+            )}
           </div>
           {signedIn && (
             <VideoMenu

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
-import { formatAgo, formatViews } from "@/lib/format";
 import type { VideoCard } from "@/lib/videos";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
-import { ChannelName } from "./VideoCard";
+import { ChannelName, videoMeta } from "./VideoCard";
 import VideoMenu from "./VideoMenu";
 
 export default function VideoListItem({
@@ -29,15 +28,13 @@ export default function VideoListItem({
     <Removable videoId={video.id} channelId={video.channel.id}>
       <div className="group flex gap-4">
         <Link href={href} className={`shrink-0 grow-0 basis-auto ${thumbClass}`}>
-          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} />
+          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} />
         </Link>
         <div className="relative min-w-0 flex-1 pr-8">
           <Link href={href} title={video.title}>
             <h3 className="line-clamp-2 text-lg leading-[26px] font-normal">{video.title}</h3>
           </Link>
-          <p className="text-xs leading-[18px] text-muted">
-            {formatViews(video.views)} • {formatAgo(video.publishedAt, now)}
-          </p>
+          <p className="text-xs leading-[18px] text-muted">{videoMeta(video, now)}</p>
           {showChannel && (
             <div className="flex items-center gap-2 py-3 text-xs leading-[18px] text-muted">
               <Link href={`/@${video.channel.handle}`} aria-label={video.channel.name}>

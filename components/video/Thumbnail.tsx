@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icons";
 import { formatDuration } from "@/lib/format";
 
 export function ProgressBar({ progress }: { progress: number | null }) {
@@ -16,6 +17,7 @@ export default function Thumbnail({
   vertical = false,
   rounded = "rounded-xl",
   badge = true,
+  live = false,
 }: {
   src: string;
   duration: number;
@@ -23,12 +25,19 @@ export default function Thumbnail({
   vertical?: boolean;
   rounded?: string;
   badge?: boolean;
+  live?: boolean;
 }) {
   return (
     <div className={`relative overflow-hidden bg-skeleton ${vertical ? "aspect-[9/16]" : "aspect-video"} ${rounded}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-      {badge && duration > 0 && (
+      {badge && live && (
+        <span className="absolute right-2 bottom-2 flex items-center gap-0.5 rounded px-1 text-xs leading-[18px] font-medium text-white [background:rgba(225,0,45,0.9)]">
+          <Icon name="live" size={12} />
+          LIVE
+        </span>
+      )}
+      {badge && !live && duration > 0 && (
         <span className="absolute right-2 bottom-2 rounded px-1 text-xs leading-[18px] font-medium text-white [background:rgba(0,0,0,0.6)]">
           {formatDuration(duration)}
         </span>
