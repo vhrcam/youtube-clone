@@ -1479,4 +1479,20 @@ export const POSTS: SeedPost[] = [
     likes: 1_198,
     video: "LwGL1-5IjAA",
   },
+  {
+    id: "IJzuOogL36waw_8_iYsYlUMC",
+    channel: "spacedesk",
+    text: "A crew is home, new science is on board and the station keeps adding milestones. This week's station recap is up now.",
+    daysAgo: 3,
+    likes: 1_842,
+    video: "A513ft69PIF",
+  },
+  {
+    id: "FuUKVjmHJVs-C3m8Oc6vyEH-",
+    channel: "spacedesk",
+    text: "What should we cover more of next year?",
+    daysAgo: 6,
+    likes: 926,
+    poll: ["Space station news", "Launches", "Skywatching", "Mars missions"],
+  },
 ];
