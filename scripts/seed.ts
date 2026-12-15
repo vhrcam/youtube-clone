@@ -192,10 +192,25 @@ async function seedVideo(v: SeedVideo, channelIds: Map<string, string>) {
   await indexVideo(v.id);
 }
 
+const TOPIC_ICONS = {
+  music: ["0 0 24 24", "M11 2.766v10.99a4.5 4.5 0 101.994 3.976L13 17.5V9.2l5.485 3.292A1 1 0 0020 11.634V6.966a1 1 0 00-.485-.857l-7-4.2A1 1 0 0011 2.766Zm2 4.102V4.533l5 3v2.335l-5-3ZM8.5 15a2.5 2.5 0 110 5.001A2.5 2.5 0 018.5 15Z"],
+  sports: ["0 -960 960 960", "M280-120v-80h160v-124q-49-11-87.5-41.5T296-442q-75-9-125.5-65.5T120-640v-40q0-33 23.5-56.5T200-760h80v-80h400v80h80q33 0 56.5 23.5T840-680v40q0 76-50.5 132.5T664-442q-18 46-56.5 76.5T520-324v124h160v80H280Zm0-408v-152h-80v40q0 38 22 68.5t58 43.5Zm285 93q35-35 35-85v-240H360v240q0 50 35 85t85 35q50 0 85-35Zm115-93q36-13 58-43.5t22-68.5v-40h-80v152Zm-200-52Z"],
+  shopping: ["0 -960 960 960", "M240-80q-33 0-56.5-23.5T160-160v-480q0-33 23.5-56.5T240-720h80q0-66 47-113t113-47q66 0 113 47t47 113h80q33 0 56.5 23.5T800-640v480q0 33-23.5 56.5T720-80H240Zm0-80h480v-480h-80v80q0 17-11.5 28.5T600-520q-17 0-28.5-11.5T560-560v-80H400v80q0 17-11.5 28.5T360-520q-17 0-28.5-11.5T320-560v-80h-80v480Zm160-560h160q0-33-23.5-56.5T480-800q-33 0-56.5 23.5T400-720ZM240-160v-480 480Z"],
+};
+
+const topicAvatar = ([viewBox, d]: string[]) =>
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#ff0033"/><svg x="220" y="220" width="360" height="360" viewBox="${viewBox}"><path fill="#ffffff" d="${d}"/></svg></svg>`,
+  );
+
 async function channelArt() {
   for (const c of CHANNELS) {
     const { rows } = await run("select user_id, avatar_id, banner_id from channels where id = ?", [c.id]);
     const r = rows[0];
+    if (c.icon && !r.avatar_id) {
+      const image = await saveImage(topicAvatar(TOPIC_ICONS[c.icon]), r.user_id as string, { width: 800, height: 800, cover: true }, "seed/art");
+      await run("update channels set avatar_id = ? where id = ?", [image.id, c.id]);
+    }
     for (const [kind, spec, size] of [
       ["avatar", c.avatar, { width: 800, height: 800, cover: true }],
       ["banner", c.banner, { width: 2560, height: 1440, cover: true }],

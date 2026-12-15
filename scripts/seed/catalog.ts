@@ -15,6 +15,7 @@ export type SeedChannel = {
   links?: { title: string; url: string }[];
   avatar?: { video: string; at: number };
   banner?: { video: string; at: number };
+  icon?: "music" | "sports" | "shopping";
 };
 
 export type SeedVideo = {
