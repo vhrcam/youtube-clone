@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import type { PlaylistCard as Card } from "@/lib/playlists";
 
-export default function PlaylistCard({ playlist, showOwner = false }: { playlist: Card; showOwner?: boolean }) {
+export default function PlaylistCard({ playlist, showOwner = false, unit = "video" }: { playlist: Card; showOwner?: boolean; unit?: "video" | "episode" | "lesson" }) {
   const href = `/playlist?list=${playlist.id}`;
   const play = playlist.firstVideo ? `/watch?v=${playlist.firstVideo}&list=${playlist.id}` : href;
   return (
@@ -17,7 +17,8 @@ export default function PlaylistCard({ playlist, showOwner = false }: { playlist
           )}
           <span className="absolute right-2 bottom-2 flex items-center gap-1 rounded px-1 text-xs leading-[18px] font-medium text-white [background:rgba(0,0,0,0.6)]">
             <Icon name="playlists" size={16} />
-            {playlist.count} video{playlist.count === 1 ? "" : "s"}
+            {playlist.count} {unit}
+            {playlist.count === 1 ? "" : "s"}
           </span>
           <span className="absolute inset-0 hidden items-center justify-center gap-2 bg-black/60 text-sm font-medium text-white group-hover:flex">
             <Icon name="playSmall" size={20} />
