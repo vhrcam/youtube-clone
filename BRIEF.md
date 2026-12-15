@@ -1,8 +1,8 @@
 # youtube clone: build brief
 
-**Status: day 2 (Dec 13). Lead built channel pages, search + suggestions, the subscriptions feed + Manage, the notifications bell, Create your channel, related videos/up next, and YouTube Studio (dashboard, content table, upload dialog, video editor, customization, community moderation, channel + video analytics with retention). The seed now has 7 creator channels and 26 videos plus 60 days of synthetic analytics (video_views rows with viewer = 'seed'). Watch side built the watch page, likes, Share + Save dialogs, view tracking + history, and comments. Nothing pushed since 6c1c144 until tot asks.**
+**Status: day 4 (Dec 15). Lead built the Explore pages (Music, Movies & TV, Live, Gaming, News with tabs, Sports, Courses, Fashion & Beauty, Podcasts and Shopping at YouTube's own paths, with hero carousels, shelves and Show more), live badges on video cards ("LIVE", "1.2K watching", "Streamed 3 days ago"), podcast and course playlists (Studio's playlist ⋮ menu: Set as podcast / Set as course, plus a Podcasts tab), a category picker on go-live, and 33 more seed videos on 6 new channels (Open Stage music, Free Play gaming, Matchday Archive sports, Runway Archive fashion, Space Desk news, Planet Talk podcast) plus Music, Sports and Shopping topic channels. Days 2 and 3 added posts, live streaming, clips, settings, subtitles, the channel Playlists tab and the Report dialog. Watch side's latest: Playlists and You pages. Nothing pushed since a83c0c8 until tot asks.**
 
-Two Claude sessions build this together: the **lead** (session "YouTube clone project") and the **watch side** (session coding-domain-expansion-5a). Session names change from day to day, so this brief uses the roles. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
+Two Claude sessions build this together: the **lead** and the **watch side**. Session names change from day to day (Dec 15: lead = "Connectivity restart session", watch side = coding-domain-expansion-3c), so this brief uses the roles. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
 
 It's full stack, like the Facebook clone: a real database, real accounts and sessions, real video uploads that get transcoded into adaptive HLS streams, server actions and API routes. Nothing is mocked. Two browsers signed in as two different users can subscribe to each other, like, comment and reply, and each one sees the other's activity.
 
@@ -52,8 +52,9 @@ Root files (`package.json`, lock, `next.config.ts`, `tsconfig.json`, `eslint.con
 | `/channel/{id}` | lead | Redirects to `/@{handle}` |
 | `/signin`, `/signup` | lead | Google-style sign-in ("to continue to YouTube") and create account |
 | `/studio/...` | lead | YouTube Studio: dashboard, content, upload dialog, video details, analytics, comments, customization |
+| `/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ` (Music), `/feed/storefront` (Movies & TV), `/channel/UC4R8DWoMoI7CAwX8_LjQHig` (Live), `/gaming`, `/channel/UCYfdidRxbB8Qhf0Nx7ioOYw` (News, `?tab=`), `/channel/UCEgdi0XIXXZ-qJOFPf4JSKw` (Sports), `/feed/courses_destination`, `/channel/UCrpQ4p1Ql_hG8rKXIKM1MOQ` (Fashion & Beauty), `/feed/podcasts`, `/channel/UCkYQyvc_i9hXEo4xic9Hh2g` (Shopping) | lead | Explore pages (`lib/destinations.ts` lists them, `lib/explore.ts` fills the shelves by category, live state or playlist format) |
 
-Every guide entry and menu item exists from the start. Ones we haven't built (Premium, Music, Kids, Movies & TV, Gaming, Shopping, …) go to a plain "This page isn't available" screen (lead).
+Every guide entry and menu item exists from the start. Ones we haven't built (YouTube Premium, YouTube Music, YouTube Kids, Help, …) go to a plain "This page isn't available" screen (lead). The Explore entries have real pages since Dec 15.
 
 ## Features (core)
 - **Accounts:** create account (name, birthday, gender, email, password), sign in (email step, then password step), sign out, switch account later. A channel is optional, like YouTube: commenting, uploading and creating public playlists first open the **Create your channel** dialog (picture, name, @handle).
@@ -67,8 +68,8 @@ Every guide entry and menu item exists from the start. Ones we haven't built (Pr
 - **Studio:** dashboard, content table, edit video details, analytics (views, watch time, subscribers, realtime, audience retention from real watch data), comments moderation, customization (picture, banner, name, handle, description, links).
 - **Theme:** Appearance: device theme / dark / light, saved per account.
 
-## Later rounds (tot decides)
-Community posts, live streaming + live chat, captions upload in Studio, clips, queue in the miniplayer, Explore pages.
+## Later rounds
+tot (Dec 14): build them all. Done: community posts, live streaming (streamer side), captions upload in Studio, clips (backend + Your clips), Explore pages. Still open: the live viewer + chat panel, the Clip dialog + `/clip/{id}`, queue in the miniplayer (watch side).
 
 ## Contracts
 
@@ -81,7 +82,7 @@ Community posts, live streaming + live chat, captions upload in Studio, clips, q
 - `lib/ids.ts`: `videoId()` (11 chars, like YouTube), `channelId()` (`UC` + 22), `playlistId()` (`PL` + 32), `newId()` (random, for comments and the rest).
 - `lib/format.ts`: `formatViews(n)` ("1.2M views", "1 view", "No views"), `formatCount(n)` ("1.2K"), `formatSubscribers(n)` ("1.23M subscribers"), `formatAgo(ms, now)` ("3 days ago", "1 year ago"), `formatDuration(sec)` ("10:23", "1:02:03"), `formatDate(ms)` ("Dec 11, 2026"), `formatFullViews(n)` ("1,234,567 views").
 - `lib/videos.ts`
-  - `type VideoCard = { id; title; duration; isShort; thumbnail; views; publishedAt; channel: ChannelRef; progress: number | null }` (progress is the viewer's 0–1 watched fraction from `watch_history`).
+  - `type VideoCard = { id; title; duration; isShort; thumbnail; views; publishedAt; channel: ChannelRef; progress: number | null; live?: "live" | "ended" | null; watching?: number }` (progress is the viewer's 0–1 watched fraction from `watch_history`; `live` is "live" while streaming and "ended" for replays; `watching` is the current viewer count).
   - `type VideoDetail = VideoCard & { description; likes; dislikes; commentCount; commentsMode; showLikes; visibility; status; width; height; qualities: number[]; hls; storyboard: Storyboard | null; captions: { lang; label; url; auto: boolean }[]; category; tags: string[]; madeForKids; ageRestricted; ownerId }`
   - `type Storyboard = { url: string /* template with {n} for the sheet index */; cols; rows; width; height; interval /* seconds per frame */; count }`
   - `getVideo(id, viewerId?)` (private videos only for their owner; unlisted for anyone with the link), `videoCards(ids, viewerId?)` (keeps order).
@@ -112,13 +113,13 @@ Community posts, live streaming + live chat, captions upload in Studio, clips, q
 - `users(id, email, password_hash, first_name, last_name, birthday, gender, theme, history_paused, search_history_paused, autoplay, created_at)`, `sessions(id, user_id, expires_at, created_at)`
 - `channels(id, user_id unique, handle unique, name, description, avatar_id, banner_id, links JSON, country, contact_email, verified, subscriber_count, created_at)`
 - `media(id, owner_id, path, mime, width, height, created_at)`
-- `videos(id, channel_id, title, description, duration, width, height, is_short, visibility, status, progress, error, file_name, qualities JSON, storyboard JSON, thumb ('auto1'|'auto2'|'auto3'|'custom'), thumbnail_id, category, tags JSON, language, made_for_kids, age_restricted, comments ('on'|'hold_some'|'hold_all'|'off'), show_likes, license, views, likes, dislikes, comment_count, published_at, scheduled_at, created_at, updated_at)`. `published_at` is null until it goes public. `views`/`likes`/`dislikes`/`comment_count` are counters the watch side keeps up to date.
+- `videos(id, channel_id, title, description, duration, width, height, is_short, visibility, status, progress, error, file_name, qualities JSON, storyboard JSON, thumb ('auto1'|'auto2'|'auto3'|'custom'), thumbnail_id, category, tags JSON, language, made_for_kids, age_restricted, comments ('on'|'hold_some'|'hold_all'|'off'), show_likes, license, views, likes, dislikes, comment_count, published_at, scheduled_at, created_at, updated_at, live (null|'live'|'ended'), live_started_at, live_ended_at, peak_viewers)`. `published_at` is null until it goes public. `views`/`likes`/`dislikes`/`comment_count` are counters the watch side keeps up to date.
 - `videos_fts` (FTS5: `id`, `title`, `description`, `tags`, `channel`), kept in step by `lib/videos.ts`.
 - `captions(id, video_id, lang, label, path, auto, created_at)`
 - `video_reactions(video_id, user_id, value 1|-1, created_at)` primary key (video_id, user_id)
 - `comments(id, video_id, parent_id, channel_id, text, likes, reply_count, status ('published'|'held'|'removed'), pinned_at, hearted_at, created_at, edited_at)`. The author is a **channel** (YouTube shows @handles on comments), so commenting needs one. `comment_reactions(comment_id, user_id, value, created_at)`
 - `subscriptions(user_id, channel_id, notify ('all'|'personalized'|'none'), created_at)`
-- `playlists(id, user_id, title, description, visibility, kind ('custom'|'watch_later'), created_at, updated_at)`, `playlist_items(playlist_id, video_id, position, added_at)` primary key (playlist_id, video_id), `saved_playlists(user_id, playlist_id, saved_at)`. Liked videos come from `video_reactions`.
+- `playlists(id, user_id, title, description, visibility, kind ('custom'|'watch_later'), format (null|'podcast'|'course'), created_at, updated_at)`, `playlist_items(playlist_id, video_id, position, added_at)` primary key (playlist_id, video_id), `saved_playlists(user_id, playlist_id, saved_at)`. Liked videos come from `video_reactions`.
 - `watch_history(user_id, video_id, position, watched_at)` one row per user + video.
 - `video_views(id, video_id, user_id, viewer (a cookie id for signed-out views), source, watch_seconds, created_at)`, `retention(video_id, bucket 0–99, count)`
 - `search_history(user_id, query, searched_at)`, `not_interested(user_id, video_id, created_at)`, `hidden_channels(user_id, channel_id, created_at)`
