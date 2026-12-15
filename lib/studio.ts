@@ -1,6 +1,7 @@
 import "server-only";
 import { run } from "./db";
 import { notifySubscribers } from "./notifications";
+import type { PlaylistCard } from "./playlists";
 import { thumbnailUrl } from "./videos";
 
 export async function publishIfReady(id: string) {
@@ -132,4 +133,33 @@ export async function subtitleVideos(channelId: string) {
       .filter((t) => t.video_id === v.id)
       .map((t) => ({ lang: t.lang as string, label: t.label as string, auto: Boolean(t.auto), createdAt: Number(t.created_at) })),
   }));
+}
+
+export type StudioPlaylist = PlaylistCard & { format: "podcast" | "course" | null };
+
+export async function studioPlaylists(userId: string): Promise<StudioPlaylist[]> {
+  const items = "from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and v.status = 'ready'";
+  const { rows } = await run(
+    `select p.id, p.title, p.visibility, p.updated_at, p.format, c.name, c.handle,
+       (select count(*) ${items}) count,
+       (select v.id || ':' || v.updated_at ${items} order by i.position limit 1) first
+     from playlists p left join channels c on c.user_id = p.user_id
+     where p.user_id = ? and p.kind = 'custom' order by p.updated_at desc`,
+    [userId],
+  );
+  return rows.map((r) => {
+    const [first, version] = typeof r.first === "string" ? r.first.split(":") : [null, null];
+    return {
+      id: r.id as string,
+      title: r.title as string,
+      visibility: r.visibility as PlaylistCard["visibility"],
+      kind: "custom",
+      count: Number(r.count),
+      thumbnail: first ? thumbnailUrl(first, version) : null,
+      firstVideo: first,
+      updatedAt: Number(r.updated_at),
+      owner: { name: (r.name as string | null) ?? "", handle: (r.handle as string | null) ?? null },
+      format: r.format === "podcast" || r.format === "course" ? r.format : null,
+    };
+  });
 }
