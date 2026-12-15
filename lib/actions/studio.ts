@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { CATEGORIES } from "../categories";
 import { run } from "../db";
 import { viewer } from "../session";
 import { ownedVideo, publishIfReady, startScheduler } from "../studio";
@@ -11,7 +12,6 @@ import { videoDir, writeThumbnail } from "../transcode";
 import { indexVideo } from "../videos";
 
 const exec = promisify(execFile);
-const CATEGORIES = ["Autos & Vehicles", "Comedy", "Education", "Entertainment", "Film & Animation", "Gaming", "Howto & Style", "Music", "News & Politics", "Nonprofits & Activism", "People & Blogs", "Pets & Animals", "Science & Technology", "Sports", "Travel & Events"];
 
 async function mine(id: string) {
   const me = await viewer();

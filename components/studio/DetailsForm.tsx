@@ -3,8 +3,7 @@
 import { useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import type { Details } from "@/lib/actions/studio";
-
-export const CATEGORIES = ["Autos & Vehicles", "Comedy", "Education", "Entertainment", "Film & Animation", "Gaming", "Howto & Style", "Music", "News & Politics", "Nonprofits & Activism", "People & Blogs", "Pets & Animals", "Science & Technology", "Sports", "Travel & Events"];
+import { CATEGORIES } from "@/lib/categories";
 
 export function Box({ label, count, max, error, children }: { label: string; count?: number; max?: number; error?: string | null; children: React.ReactNode }) {
   return (
