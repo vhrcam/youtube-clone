@@ -20,6 +20,7 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
     ...(counts.videos ? [{ label: "Videos", path: "/videos" }] : []),
     ...(counts.shorts ? [{ label: "Shorts", path: "/shorts" }] : []),
     ...(counts.live ? [{ label: "Live", path: "/streams" }] : []),
+    ...(counts.podcasts ? [{ label: "Podcasts", path: "/podcasts" }] : []),
     ...(counts.playlists ? [{ label: "Playlists", path: "/playlists" }] : []),
     ...(counts.posts || me?.id === channel.userId ? [{ label: "Posts", path: "/posts" }] : []),
   ];
