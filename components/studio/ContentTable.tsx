@@ -58,7 +58,7 @@ function Options({ video, onDelete }: { video: StudioVideo; onDelete: () => void
   );
 }
 
-export default function ContentTable({ videos }: { videos: StudioVideo[] }) {
+export default function ContentTable({ videos, live = false }: { videos: StudioVideo[]; live?: boolean }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState<StudioVideo[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -85,9 +85,15 @@ export default function ContentTable({ videos }: { videos: StudioVideo[] }) {
       <div className="flex flex-col items-center py-24 text-center">
         <Icon name="content" size={96} className="text-muted" />
         <p className="mt-6 text-[15px]">No content available</p>
-        <button onClick={openUpload} className="mt-6 h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
-          Upload videos
-        </button>
+        {live ? (
+          <Link href="/studio/live" className="mt-6 flex h-9 items-center rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+            Go live
+          </Link>
+        ) : (
+          <button onClick={openUpload} className="mt-6 h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+            Upload videos
+          </button>
+        )}
       </div>
     );
   }
@@ -168,7 +174,11 @@ export default function ContentTable({ videos }: { videos: StudioVideo[] }) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={v.thumbnail} alt="" className={`size-full ${v.isShort ? "object-contain" : "object-cover"}`} />
                       )}
-                      {v.duration > 0 && <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs text-white">{formatDuration(v.duration)}</span>}
+                      {v.live === "live" ? (
+                        <span className="absolute right-1 bottom-1 rounded-sm px-1 text-xs font-medium text-white [background:rgba(225,0,45,0.9)]">LIVE</span>
+                      ) : (
+                        v.duration > 0 && <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs text-white">{formatDuration(v.duration)}</span>
+                      )}
                     </Link>
                     <div className="min-w-0 flex-1">
                       <Link href={`/studio/video/${v.id}/edit`} className="line-clamp-1 text-[13px] hover:underline">

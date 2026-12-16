@@ -44,16 +44,18 @@ export type StudioVideo = {
   publishedAt: number | null;
   scheduledAt: number | null;
   createdAt: number;
+  live: "live" | "ended" | null;
 };
 
-export async function studioVideos(channelId: string, shorts: boolean): Promise<StudioVideo[]> {
-  const { rows } = await run(
-    `select * from videos where channel_id = ? and (is_short = ? or status != 'ready') order by created_at desc`,
-    [channelId, shorts ? 1 : 0],
-  );
-  return rows
-    .filter((r) => (shorts ? Number(r.is_short) === 1 : Number(r.is_short) === 0 || r.status !== "ready"))
-    .map((r) => ({
+const TAB_FILTER = {
+  videos: "live is null and (is_short = 0 or status != 'ready')",
+  shorts: "live is null and is_short = 1 and status = 'ready'",
+  live: "live is not null",
+};
+
+export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILTER): Promise<StudioVideo[]> {
+  const { rows } = await run(`select * from videos where channel_id = ? and ${TAB_FILTER[tab]} order by created_at desc`, [channelId]);
+  return rows.map((r) => ({
       id: r.id as string,
       title: r.title as string,
       description: r.description as string,
@@ -71,6 +73,7 @@ export async function studioVideos(channelId: string, shorts: boolean): Promise<
       publishedAt: r.published_at == null ? null : Number(r.published_at),
       scheduledAt: r.scheduled_at == null ? null : Number(r.scheduled_at),
       createdAt: Number(r.created_at),
+      live: r.live === "live" || r.live === "ended" ? r.live : null,
     }));
 }
 
