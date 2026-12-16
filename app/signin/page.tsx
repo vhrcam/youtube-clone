@@ -6,8 +6,8 @@ import SignInFlow from "@/components/auth/SignInFlow";
 export const metadata: Metadata = { title: { absolute: "YouTube" } };
 
 async function Flow({ searchParams }: { searchParams: PageProps<"/signin">["searchParams"] }) {
-  const { next } = await searchParams;
-  return <SignInFlow next={typeof next === "string" ? next : "/"} />;
+  const { next, add } = await searchParams;
+  return <SignInFlow next={typeof next === "string" ? next : "/"} add={add === "1"} />;
 }
 
 export default function SignIn({ searchParams }: PageProps<"/signin">) {

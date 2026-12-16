@@ -33,7 +33,7 @@ function Select({ label, value, onChange, options, error }: { label: string; val
   );
 }
 
-export default function SignUpFlow({ next }: { next: string }) {
+export default function SignUpFlow({ next, add = false }: { next: string; add?: boolean }) {
   const [step, setStep] = useState(0);
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
@@ -125,7 +125,7 @@ export default function SignUpFlow({ next }: { next: string }) {
     if (password !== confirm) return setError("Those passwords didn't match. Try again.");
     start(async () => {
       const birthday = `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
-      const result = await signUp({ firstName: first, lastName: last, birthday, gender, email, password }, next);
+      const result = await signUp({ firstName: first, lastName: last, birthday, gender, email, password }, next, add);
       if (result?.error) setError(result.error);
     });
   };

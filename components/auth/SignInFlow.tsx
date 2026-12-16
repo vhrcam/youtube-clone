@@ -5,7 +5,7 @@ import { lookupEmail, signIn } from "@/app/signin/actions";
 import Avatar from "@/components/Avatar";
 import { Actions, AuthCard, Field, NextButton, TextButton } from "./AuthCard";
 
-export default function SignInFlow({ next }: { next: string }) {
+export default function SignInFlow({ next, add = false }: { next: string; add?: boolean }) {
   const [step, setStep] = useState<"email" | "password">("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,7 +28,7 @@ export default function SignInFlow({ next }: { next: string }) {
     e.preventDefault();
     if (!password) return setError("Enter a password");
     start(async () => {
-      const result = await signIn(email, password, next);
+      const result = await signIn(email, password, next, add);
       if (result?.error) setError(result.error);
     });
   };
@@ -48,7 +48,7 @@ export default function SignInFlow({ next }: { next: string }) {
             </a>
           </p>
           <Actions>
-            <TextButton href={`/signup${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`}>Create account</TextButton>
+            <TextButton href={`/signup?${new URLSearchParams({ ...(next !== "/" ? { next } : {}), ...(add ? { add: "1" } : {}) })}`}>Create account</TextButton>
             <NextButton pending={pending} />
           </Actions>
         </form>
