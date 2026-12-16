@@ -28,7 +28,7 @@ import { formatAgo, formatCount } from "@/lib/format";
 import Composer from "./Composer";
 import { LINE, useComments, useSignIn } from "./context";
 
-type Props = { item: CommentItem; size: 36 | 24; onRemoved: (item: CommentItem) => void; onPosted: (item: CommentItem) => void };
+type Props = { item: CommentItem; size: 36 | 24; top?: boolean; onRemoved: (item: CommentItem) => void; onPosted: (item: CommentItem) => void };
 
 function Text({ text }: { text: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ function Confirm({ title, text, action, onCancel, onConfirm }: { title: string; 
 
 const unique = (list: CommentItem[]) => list.filter((c, i) => list.findIndex((d) => d.id === c.id) === i);
 
-export default function Comment({ item: initial, size, onRemoved, onPosted }: Props) {
+export default function Comment({ item: initial, size, top, onRemoved, onPosted }: Props) {
   const env = useComments();
   const signIn = useSignIn();
   const [item, setItem] = useState(initial);
@@ -91,7 +91,7 @@ export default function Comment({ item: initial, size, onRemoved, onPosted }: Pr
   const author = item.author;
   const isAuthor = env.channel?.id === author.id;
   const byOwner = author.id === env.owner.id;
-  const topLevel = size === 36;
+  const topLevel = top ?? size === 36;
   const shown = expanded ? unique([...loaded, ...mine]) : mine;
   const toggle = !expanded ? item.replies > mine.length : Boolean(next);
   const thread = shown.length > 0 || toggle;

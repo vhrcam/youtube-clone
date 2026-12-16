@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
+import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
 import { SortIcon } from "@/components/watch/icons";
 import { loadComments, postComment } from "@/lib/actions/comments";
 import type { CommentItem, CommentSort, Target } from "@/lib/comments";
+import { formatCount } from "@/lib/format";
 import type { ChannelRef } from "@/lib/session";
 import Comment from "./Comment";
 import Composer from "./Composer";
-import { CommentsContext, type CommentsEnv } from "./context";
+import { CommentsContext, type CommentsEnv, LINE } from "./context";
 
 type Props = {
   videoId?: string;
@@ -19,6 +21,8 @@ type Props = {
   mode?: "on" | "hold_some" | "hold_all" | "off";
   owner: ChannelRef;
   me: { signedIn: boolean; name: string | null; channel: ChannelRef | null };
+  panel?: { onClose: () => void };
+  onCount?: (count: number) => void;
 };
 
 const SORTS: [CommentSort, string, string][] = [
@@ -36,7 +40,7 @@ function Spinner() {
   );
 }
 
-export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me }: Props) {
+export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me, panel, onCount }: Props) {
   const [sort, setSort] = useState<CommentSort>("top");
   const [items, setItems] = useState<CommentItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -49,6 +53,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const [now] = useState(() => Date.now());
   const root = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu);
@@ -111,11 +116,15 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
           })
           .finally(() => (loading.current = false));
       },
-      { rootMargin: "600px" },
+      { root: list.current, rootMargin: "600px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, [next, target, sort]);
+
+  useEffect(() => {
+    onCount?.(count);
+  }, [count, onCount]);
 
   const post = async (text: string) => {
     let result = await postComment(target, text, null);
@@ -134,6 +143,81 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
     setItems((list) => list?.filter((c) => c.id !== item.id) ?? null);
     if (!item.held) setCount((c) => Math.max(0, c - 1 - item.replies));
   };
+
+  const sorts = SORTS.map(([value, title, text]) => (
+    <button
+      key={value}
+      role="menuitemradio"
+      aria-checked={sort === value}
+      className={`block w-full px-4 py-3 text-left hover:bg-hover ${sort === value ? "bg-hover" : ""}`}
+      onClick={() => {
+        setMenu(false);
+        if (sort === value) return;
+        setItems(null);
+        setNext(null);
+        setSort(value);
+      }}
+    >
+      <span className="block text-[15px] leading-[22px]">{title}</span>
+      <span className="block text-xs leading-[18px] text-muted">{text}</span>
+    </button>
+  ));
+
+  const thread = (item: CommentItem, size: 36 | 24) => (
+    <div key={`${item.id}:${stamp}`} className="mb-4">
+      <Comment item={item} size={size} top onRemoved={removed} onPosted={(c) => setItems((list) => [c, ...(list ?? [])])} />
+    </div>
+  );
+
+  if (panel)
+    return (
+      <CommentsContext value={env}>
+        <div ref={root} className="flex h-full flex-col">
+          <div className={`flex h-[57px] shrink-0 items-center border-b pr-2 pl-4 ${LINE}`}>
+            <h2 className="text-xl leading-7 font-bold">Comments</h2>
+            {mode !== "off" && <span className="ml-2 text-base leading-[22px] text-muted">{formatCount(count)}</span>}
+            <div className="ml-auto flex items-center">
+              {mode !== "off" && (
+                <div ref={menuRef} className="relative">
+                  <button
+                    aria-label="Sort comments"
+                    aria-haspopup="menu"
+                    aria-expanded={menu}
+                    className="grid size-10 place-items-center rounded-full hover:bg-hover active:bg-press"
+                    onClick={() => setMenu(!menu)}
+                  >
+                    <SortIcon className="size-6" />
+                  </button>
+                  {menu && <MenuPanel className="top-10 right-0 w-[296px]">{sorts}</MenuPanel>}
+                </div>
+              )}
+              <button aria-label="Close" className="ml-1 grid size-10 place-items-center rounded-full hover:bg-hover active:bg-press" onClick={panel.onClose}>
+                <Icon name="close" />
+              </button>
+            </div>
+          </div>
+          {mode === "off" ? (
+            <p className="px-4 py-6 text-sm leading-5">
+              Comments are turned off.{" "}
+              <Link href="/unavailable" className="text-blue">
+                Learn more
+              </Link>
+            </p>
+          ) : (
+            <>
+              <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-4 pt-4">
+                {items === null ? <Spinner /> : items.map((item) => thread(item, 24))}
+                <div ref={sentinel} />
+                {next && <Spinner />}
+              </div>
+              <div className={`shrink-0 border-t px-4 py-3 ${LINE}`}>
+                <Composer size={24} placeholder="Add a comment..." submit="Comment" onSubmit={post} />
+              </div>
+            </>
+          )}
+        </div>
+      </CommentsContext>
+    );
 
   if (mode === "off")
     return (
@@ -157,42 +241,13 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
               <SortIcon className="size-6" />
               Sort by
             </button>
-            {menu && (
-              <MenuPanel className="top-10 left-0 w-[296px]">
-                {SORTS.map(([value, title, text]) => (
-                  <button
-                    key={value}
-                    role="menuitemradio"
-                    aria-checked={sort === value}
-                    className={`block w-full px-4 py-3 text-left hover:bg-hover ${sort === value ? "bg-hover" : ""}`}
-                    onClick={() => {
-                      setMenu(false);
-                      if (sort === value) return;
-                      setItems(null);
-                      setNext(null);
-                      setSort(value);
-                    }}
-                  >
-                    <span className="block text-[15px] leading-[22px]">{title}</span>
-                    <span className="block text-xs leading-[18px] text-muted">{text}</span>
-                  </button>
-                ))}
-              </MenuPanel>
-            )}
+            {menu && <MenuPanel className="top-10 left-0 w-[296px]">{sorts}</MenuPanel>}
           </div>
         </div>
         <div className="mt-6 mb-8">
           <Composer size={36} placeholder="Add a comment..." submit="Comment" onSubmit={post} />
         </div>
-        {items === null ? (
-          visible && <Spinner />
-        ) : (
-          items.map((item) => (
-            <div key={`${item.id}:${stamp}`} className="mb-4">
-              <Comment item={item} size={36} onRemoved={removed} onPosted={(c) => setItems((list) => [c, ...(list ?? [])])} />
-            </div>
-          ))
-        )}
+        {items === null ? visible && <Spinner /> : items.map((item) => thread(item, 36))}
         <div ref={sentinel} />
         {next && <Spinner />}
       </div>
