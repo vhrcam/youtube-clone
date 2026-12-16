@@ -80,8 +80,11 @@ async function commonsUrl(file: string, height: number) {
   const turn = commonsTurn.then(() => new Promise<void>((r) => setTimeout(r, 1500)));
   commonsTurn = turn;
   await turn;
+  const api = "commons.wikimedia.org";
+  if ((resting.get(api) ?? 0) > Date.now()) throw new Error(`${api} is rate limiting lookups, run the seed again later`);
   const params = new URLSearchParams({ action: "query", format: "json", prop: "videoinfo", viprop: "url|size|derivatives", titles: `File:${file}` });
-  const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { headers: UA });
+  const res = await fetch(`https://${api}/w/api.php?${params}`, { headers: UA });
+  if (res.status === 429) resting.set(api, Date.now() + 30 * 60_000);
   if (!res.ok) throw new Error(`Commons lookup failed for ${file}: HTTP ${res.status}`);
   const pages = ((await res.json()) as { query: { pages: Record<string, { videoinfo?: { url: string; height: number; derivatives: { src: string; height: number; transcodekey?: string }[] }[] }> } }).query.pages;
   const info = Object.values(pages)[0]?.videoinfo?.[0];
