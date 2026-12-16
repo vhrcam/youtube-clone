@@ -166,3 +166,28 @@ export async function studioPlaylists(userId: string): Promise<StudioPlaylist[]>
     };
   });
 }
+
+export type UploadDefaults = {
+  title: string;
+  description: string;
+  tags: string[];
+  visibility: "public" | "unlisted" | "private";
+  category: string;
+  license: "youtube" | "cc";
+  comments: "on" | "hold_some" | "hold_all" | "off";
+};
+
+export const NO_DEFAULTS: UploadDefaults = { title: "", description: "", tags: [], visibility: "private", category: "People & Blogs", license: "youtube", comments: "on" };
+
+export type ChannelSettings = { country: string | null; keywords: string; currency: string; uploadDefaults: UploadDefaults };
+
+export async function channelSettings(channelId: string): Promise<ChannelSettings> {
+  const { rows } = await run("select country, keywords, currency, upload_defaults from channels where id = ?", [channelId]);
+  const r = rows[0];
+  return {
+    country: (r?.country as string | null) ?? null,
+    keywords: (r?.keywords as string | undefined) ?? "",
+    currency: (r?.currency as string | undefined) ?? "USD",
+    uploadDefaults: { ...NO_DEFAULTS, ...(r?.upload_defaults ? (JSON.parse(r.upload_defaults as string) as Partial<UploadDefaults>) : {}) },
+  };
+}
