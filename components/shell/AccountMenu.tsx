@@ -7,7 +7,7 @@ import Avatar from "@/components/Avatar";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
-import { setTheme, signOut, switchAccount } from "@/lib/actions/account";
+import { setRestrictedMode, setTheme, signOut, switchAccount } from "@/lib/actions/account";
 import { formatSubscribers } from "@/lib/format";
 import type { SignedInAccount } from "@/lib/session";
 import { openShortcuts } from "./ShortcutsDialog";
@@ -27,6 +27,8 @@ function applyTheme(theme: Me["theme"]) {
   document.documentElement.classList.toggle("dark", dark);
 }
 
+const restrictedOn = () => /(?:^|; )restricted=1(?:;|$)/.test(document.cookie);
+
 function currentTheme(): Me["theme"] {
   const m = document.cookie.match(/(?:^|; )theme=([^;]*)/);
   return (m?.[1] as Me["theme"]) ?? "device";
@@ -35,7 +37,8 @@ function currentTheme(): Me["theme"] {
 export default function AccountMenu({ me, accounts = [] }: { me: Me | null; accounts?: SignedInAccount[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [page, setPage] = useState<"main" | "appearance" | "accounts">("main");
+  const [page, setPage] = useState<"main" | "appearance" | "accounts" | "restricted">("main");
+  const [restricted, setRestricted] = useState(false);
   const [theme, setLocalTheme] = useState<Me["theme"]>(me?.theme ?? "device");
   const close = useCallback(() => {
     setOpen(false);
@@ -54,7 +57,15 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
   return (
     <div ref={ref} className="relative">
       {me ? (
-        <button aria-label="Account menu" onClick={() => (open ? close() : setOpen(true))} className="flex size-10 items-center justify-center rounded-full">
+        <button
+          aria-label="Account menu"
+          onClick={() => {
+            if (open) return close();
+            setRestricted(restrictedOn());
+            setOpen(true);
+          }}
+          className="flex size-10 items-center justify-center rounded-full"
+        >
           <Avatar src={me.avatar} name={me.name} size={32} />
         </button>
       ) : (
@@ -63,6 +74,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
           onClick={() => {
             if (open) return close();
             setLocalTheme(currentTheme());
+            setRestricted(restrictedOn());
             setOpen(true);
           }}
           className="flex size-10 items-center justify-center rounded-full hover:bg-hover active:bg-press"
@@ -130,8 +142,8 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
           <MenuItem href={later} icon={<Icon name="language" />} end={<Icon name="chevronRight" />}>
             Language: English
           </MenuItem>
-          <MenuItem href={later} icon={<Icon name="restricted" />} end={<Icon name="chevronRight" />}>
-            Restricted Mode: Off
+          <MenuItem onClick={() => setPage("restricted")} icon={<Icon name="restricted" />} end={<Icon name="chevronRight" />}>
+            Restricted Mode: {restricted ? "On" : "Off"}
           </MenuItem>
           <MenuItem href={later} icon={<Icon name="globe" />} end={<Icon name="chevronRight" />}>
             Location: United States
@@ -172,6 +184,33 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
               {label}
             </MenuItem>
           ))}
+        </MenuPanel>
+      )}
+      {open && page === "restricted" && (
+        <MenuPanel className="top-11 right-0 w-[300px] pt-0">
+          <div className="flex h-12 items-center gap-3 border-b border-divider px-2">
+            <button aria-label="Back" onClick={() => setPage("main")} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+              <Icon name="back" />
+            </button>
+            <span className="text-base">Restricted Mode</span>
+          </div>
+          <p className="px-4 pt-4 text-sm leading-5 text-muted">This helps hide potentially mature videos. No filter is 100% accurate.</p>
+          <p className="px-4 pt-3 text-sm leading-5 text-muted">This setting only applies to this browser.</p>
+          <label className="flex cursor-pointer items-center justify-between gap-4 px-4 pt-4 pb-3">
+            <span className="text-sm font-medium uppercase">Activate Restricted Mode</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={restricted}
+              onChange={async (e) => {
+                setRestricted(e.target.checked);
+                await setRestrictedMode(e.target.checked);
+                location.reload();
+              }}
+              className="peer sr-only"
+            />
+            <span className="relative h-3.5 w-9 shrink-0 rounded-full bg-[#909090] transition-colors peer-checked:bg-[#065fd4]/50 after:absolute after:top-1/2 after:left-0 after:size-5 after:-translate-y-1/2 after:rounded-full after:bg-[#f1f1f1] after:shadow after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-[#065fd4]" />
+          </label>
         </MenuPanel>
       )}
       {open && page === "accounts" && (
