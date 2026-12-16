@@ -7,9 +7,11 @@ import Avatar from "@/components/Avatar";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
-import { setRestrictedMode, setTheme, signOut, switchAccount } from "@/lib/actions/account";
+import { setLocation, setRestrictedMode, setTheme, signOut, switchAccount } from "@/lib/actions/account";
 import { formatSubscribers } from "@/lib/format";
+import { regionName, regionsByName } from "@/lib/regions";
 import type { SignedInAccount } from "@/lib/session";
+import { useLocationCode } from "./CountryCode";
 import { openFeedback } from "./FeedbackPanel";
 import { openShortcuts } from "./ShortcutsDialog";
 
@@ -38,7 +40,8 @@ function currentTheme(): Me["theme"] {
 export default function AccountMenu({ me, accounts = [] }: { me: Me | null; accounts?: SignedInAccount[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [page, setPage] = useState<"main" | "appearance" | "accounts" | "restricted">("main");
+  const [page, setPage] = useState<"main" | "appearance" | "accounts" | "restricted" | "location">("main");
+  const region = useLocationCode();
   const [restricted, setRestricted] = useState(false);
   const [theme, setLocalTheme] = useState<Me["theme"]>(me?.theme ?? "device");
   const close = useCallback(() => {
@@ -146,8 +149,8 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
           <MenuItem onClick={() => setPage("restricted")} icon={<Icon name="restricted" />} end={<Icon name="chevronRight" />}>
             Restricted Mode: {restricted ? "On" : "Off"}
           </MenuItem>
-          <MenuItem href={later} icon={<Icon name="globe" />} end={<Icon name="chevronRight" />}>
-            Location: United States
+          <MenuItem onClick={() => setPage("location")} icon={<Icon name="globe" />} end={<Icon name="chevronRight" />}>
+            Location: {regionName(region)}
           </MenuItem>
           <MenuItem
             icon={<Icon name="keyboard" />}
@@ -189,6 +192,28 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
           {THEMES.map(([value, label]) => (
             <MenuItem key={value} onClick={() => choose(value)} icon={theme === value ? <Icon name="check" /> : <span />}>
               {label}
+            </MenuItem>
+          ))}
+        </MenuPanel>
+      )}
+      {open && page === "location" && (
+        <MenuPanel className="top-11 right-0 max-h-[calc(100vh-72px)] w-[300px] pt-0">
+          <div className="sticky top-0 flex h-12 items-center gap-3 border-b border-divider bg-menu px-2">
+            <button aria-label="Back" onClick={() => setPage("main")} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+              <Icon name="back" />
+            </button>
+            <span className="text-base">Choose your location</span>
+          </div>
+          {regionsByName().map((r) => (
+            <MenuItem
+              key={r.code}
+              onClick={async () => {
+                await setLocation(r.code);
+                location.reload();
+              }}
+              icon={r.code === region ? <Icon name="check" /> : <span />}
+            >
+              {r.name}
             </MenuItem>
           ))}
         </MenuPanel>
