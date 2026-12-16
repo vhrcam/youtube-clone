@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { access, mkdir, rename, stat } from "node:fs/promises";
+import { access, mkdir, readdir, rename, stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -108,9 +108,12 @@ function fetchSource(source: Source) {
           return { video, srt: captions };
         }
         if ("commons" in source) {
+          const base = `commons-${slug(source.commons.replace(/\.\w+$/, ""))}`;
+          const have = (await readdir(SOURCES).catch(() => [] as string[])).find((f) => f.startsWith(`${base}.`) && !f.endsWith(".part"));
+          if (have) return { video: path.join(SOURCES, have), srt: null };
           const url = await commonsUrl(source.commons, source.height ?? 1080);
           const ext = path.extname(new URL(url).pathname) || ".webm";
-          return { video: await download(url, path.join(SOURCES, `commons-${slug(source.commons.replace(/\.\w+$/, ""))}${ext}`)), srt: null };
+          return { video: await download(url, path.join(SOURCES, `${base}${ext}`)), srt: null };
         }
         const url = `https://archive.org/download/${source.archive}/${source.file.split("/").map(encodeURIComponent).join("/")}`;
         return { video: await download(url, path.join(SOURCES, `${source.archive}-${path.basename(source.file)}`)), srt: null };
