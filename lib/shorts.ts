@@ -1,0 +1,99 @@
+import "server-only";
+import { run } from "./db";
+import { shortsShelf } from "./feed";
+import { mediaUrl } from "./media";
+import type { Reaction } from "./reactions";
+import { restrictedMode } from "./restricted";
+import type { Notify } from "./subscriptions";
+import { thumbnailUrl } from "./videos";
+
+export type Short = {
+  id: string;
+  title: string;
+  description: string;
+  hls: string;
+  duration: number;
+  width: number;
+  height: number;
+  thumbnail: string;
+  views: number;
+  likes: number;
+  showLikes: boolean;
+  commentCount: number;
+  commentsMode: "on" | "hold_some" | "hold_all" | "off";
+  publishedAt: number;
+  channel: { id: string; handle: string; name: string; avatar: string | null; verified: boolean; subscribers: number };
+  reaction: Reaction;
+  notify: Notify | null;
+  saved: boolean;
+};
+
+export type ShortsStart = { short: Short } | { unavailable: string } | { watch: string };
+
+const BATCH = 5;
+
+async function details(ids: string[], viewerId: string | null) {
+  if (!ids.length) return [];
+  const me = viewerId ?? "";
+  const { rows } = await run(
+    `select v.id, v.title, v.description, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments,
+       v.published_at, v.created_at, v.updated_at, v.visibility, v.status, v.is_short, v.age_restricted,
+       c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, c.user_id owner_id,
+       (select r.value from video_reactions r where r.video_id = v.id and r.user_id = ?) reaction,
+       (select s.notify from subscriptions s where s.channel_id = v.channel_id and s.user_id = ?) notify,
+       exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where p.user_id = ? and i.video_id = v.id) saved
+     from videos v join channels c on c.id = v.channel_id
+     where v.id in (${ids.map(() => "?").join(", ")})`,
+    [me, me, me, ...ids],
+  );
+  const byId = new Map(rows.map((r) => [r.id as string, r]));
+  return ids.flatMap((id) => {
+    const r = byId.get(id);
+    return r ? [r] : [];
+  });
+}
+
+function toShort(r: Record<string, unknown>): Short {
+  return {
+    id: r.id as string,
+    title: r.title as string,
+    description: r.description as string,
+    hls: `/stream/${r.id}/master.m3u8`,
+    duration: Number(r.duration),
+    width: Number(r.width) || 720,
+    height: Number(r.height) || 1280,
+    thumbnail: thumbnailUrl(r.id as string, r.updated_at),
+    views: Number(r.views),
+    likes: Number(r.likes),
+    showLikes: Boolean(r.show_likes),
+    commentCount: Number(r.comment_count),
+    commentsMode: r.comments as Short["commentsMode"],
+    publishedAt: Number(r.published_at ?? r.created_at),
+    channel: {
+      id: r.channel_id as string,
+      handle: r.handle as string,
+      name: r.channel_name as string,
+      avatar: mediaUrl(r.avatar_id as string | null),
+      verified: Boolean(r.verified),
+      subscribers: Number(r.subscriber_count),
+    },
+    reaction: Number(r.reaction ?? 0) as Reaction,
+    notify: (r.notify as Notify | null) ?? null,
+    saved: Boolean(r.saved),
+  };
+}
+
+export async function shortsStart(id: string, viewerId: string | null): Promise<ShortsStart> {
+  const [r] = await details([id], viewerId);
+  if (!r || r.status !== "ready" || (r.visibility === "private" && r.owner_id !== viewerId)) return { unavailable: "This video isn't available anymore" };
+  if (!r.is_short) return { watch: id };
+  if (r.age_restricted && (await restrictedMode())) return { unavailable: "This video is unavailable with Restricted Mode enabled." };
+  return { short: toShort(r) };
+}
+
+export async function nextShorts(viewerId: string | null, seen: string[], now: number) {
+  const skip = new Set(seen);
+  const ids = (await shortsShelf(viewerId, now)).map((v) => v.id).filter((id) => !skip.has(id));
+  const rows = await details(ids.slice(0, BATCH), viewerId);
+  return { items: rows.map(toShort), more: ids.length > BATCH };
+}

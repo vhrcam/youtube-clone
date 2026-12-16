@@ -3,6 +3,7 @@
 import { relatedVideos, type RelatedFilter } from "../feed";
 import { setVideoReaction, type Reaction } from "../reactions";
 import { viewer } from "../session";
+import { nextShorts } from "../shorts";
 import { getVideo } from "../videos";
 
 async function me() {
@@ -26,4 +27,8 @@ export async function shareInfo(videoId: string) {
 
 export async function loadRelated(videoId: string, filter: RelatedFilter, cursor: string | null) {
   return relatedVideos(videoId, (await viewer())?.id ?? null, { filter, cursor });
+}
+
+export async function loadShorts(seen: string[]) {
+  return nextShorts((await viewer())?.id ?? null, seen.filter((id) => typeof id === "string").slice(0, 500), Date.now());
 }
