@@ -3,6 +3,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { formatAgo, formatCount, formatViews } from "@/lib/format";
 import type { VideoCard as Card } from "@/lib/videos";
+import HoverPreview from "./HoverPreview";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
 import VideoMenu from "./VideoMenu";
@@ -27,7 +28,9 @@ export default function VideoCard({ video, now, signedIn, showChannel = true }: 
     <Removable videoId={video.id} channelId={video.channel.id}>
       <div className="group relative min-w-0">
         <Link href={href} className="block">
-          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} />
+          <HoverPreview video={video} className="overflow-hidden rounded-xl">
+            <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} />
+          </HoverPreview>
         </Link>
         <div className="mt-3 flex">
           {showChannel && (

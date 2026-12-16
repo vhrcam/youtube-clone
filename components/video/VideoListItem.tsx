@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import type { VideoCard } from "@/lib/videos";
+import HoverPreview from "./HoverPreview";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
 import { ChannelName, videoMeta } from "./VideoCard";
@@ -28,7 +29,9 @@ export default function VideoListItem({
     <Removable videoId={video.id} channelId={video.channel.id}>
       <div className="group flex gap-4">
         <Link href={href} className={`shrink-0 grow-0 basis-auto ${thumbClass}`}>
-          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} />
+          <HoverPreview video={video} className="overflow-hidden rounded-xl">
+            <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} />
+          </HoverPreview>
         </Link>
         <div className="relative min-w-0 flex-1 pr-8">
           <Link href={href} title={video.title}>
