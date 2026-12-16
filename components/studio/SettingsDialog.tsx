@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { loadSettings, saveSettings } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
+import { regionsByName } from "@/lib/regions";
 import type { ChannelSettings } from "@/lib/studio";
 import { Box } from "./DetailsForm";
 
@@ -14,16 +15,6 @@ const TABS = ["General", "Channel", "Upload defaults", "Permissions", "Community
 type Tab = (typeof TABS)[number];
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "INR", "BRL", "MXN", "KRW", "GHS", "CHF", "SEK"];
-
-const REGIONS =
-  "AF AX AL DZ AS AD AO AI AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BA BW BR BN BG BF BI KH CM CA CV KY CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GU GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VE VN YE ZM ZW";
-
-function regions() {
-  const names = new Intl.DisplayNames(["en"], { type: "region" });
-  return REGIONS.split(" ")
-    .map((code) => names.of(code) ?? code)
-    .sort((a, b) => a.localeCompare(b));
-}
 
 const select = "mt-1 w-full bg-transparent text-[15px] outline-none";
 const option = "bg-studio-card";
@@ -112,9 +103,9 @@ export default function SettingsDialog() {
                       <option value="" className={option}>
                         None
                       </option>
-                      {regions().map((r) => (
-                        <option key={r} value={r} className={option}>
-                          {r}
+                      {regionsByName().map((r) => (
+                        <option key={r.code} value={r.name} className={option}>
+                          {r.name}
                         </option>
                       ))}
                     </select>
