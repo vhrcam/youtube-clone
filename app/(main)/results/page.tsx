@@ -24,7 +24,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/results">):
 function filtersFrom(params: Params): Filters & { unsupported: boolean } {
   const type = one(params.type);
   const features = one(params.features).split(",").filter(Boolean);
-  const known = ["hd", "4k", "cc", "creativecommons"];
+  const known = ["live", "hd", "4k", "cc", "creativecommons"];
   return {
     type: (["video", "short", "channel"].includes(type) ? type : undefined) as Filters["type"],
     date: (["today", "week", "month", "year"].includes(one(params.date)) ? one(params.date) : undefined) as Filters["date"],
