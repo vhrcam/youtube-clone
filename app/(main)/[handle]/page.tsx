@@ -25,13 +25,14 @@ async function Home({ params }: { params: PageProps<"/[handle]">["params"] }) {
   if (!channel) return <Unavailable />;
   const [me, now] = await Promise.all([viewer(), requestTime()]);
   const viewerId = me?.id ?? null;
-  const [latest, popular, shorts, playlists] = await Promise.all([
-    channelVideos(channel.id, { viewerId, limit: 12 }),
-    channelVideos(channel.id, { viewerId, sort: "popular", limit: 12 }),
+  const [latest, popular, shorts, streams, playlists] = await Promise.all([
+    channelVideos(channel.id, { viewerId, live: false, limit: 12 }),
+    channelVideos(channel.id, { viewerId, live: false, sort: "popular", limit: 12 }),
     channelVideos(channel.id, { viewerId, shorts: true, limit: 12 }),
+    channelVideos(channel.id, { viewerId, live: true, limit: 12 }),
     channelPlaylists(channel.id, viewerId),
   ]);
-  if (!latest.length && !shorts.length) return <EmptyChannel own={me?.id === channel.userId} />;
+  if (!latest.length && !shorts.length && !streams.length) return <EmptyChannel own={me?.id === channel.userId} />;
   const signedIn = Boolean(me);
   const featured = popular[0];
   return (
@@ -67,6 +68,14 @@ async function Home({ params }: { params: PageProps<"/[handle]">["params"] }) {
           itemClass="w-[203px]"
           items={shorts.map((v) => (
             <ShortsCard key={v.id} video={v} signedIn={signedIn} />
+          ))}
+        />
+      )}
+      {streams.length > 0 && (
+        <Shelf
+          title={streams.some((v) => v.live === "live") ? "Live now" : "Past live streams"}
+          items={streams.map((v) => (
+            <VideoCard key={v.id} video={v} now={now} signedIn={signedIn} showChannel={false} />
           ))}
         />
       )}
