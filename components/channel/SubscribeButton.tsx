@@ -21,14 +21,17 @@ export default function SubscribeButton({
   signedIn = true,
   onChange,
   size = "md",
+  up = false,
 }: {
   channel: { id: string; name: string };
   initial: Notify | null;
   signedIn?: boolean;
   onChange?: (notify: Notify | null) => void;
   size?: "md" | "lg";
+  up?: boolean;
 }) {
   const height = size === "lg" ? "h-10" : "h-9";
+  const place = up ? "bottom-full mb-2" : size === "lg" ? "top-12" : "top-11";
   const [notify, setLocal] = useState<Notify | null>(initial);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -79,12 +82,12 @@ export default function SubscribeButton({
         </button>
       )}
       {open && !signedIn && (
-        <div className={`absolute left-0 ${size === "lg" ? "top-12" : "top-11"}`}>
+        <div className={`absolute left-0 ${place}`}>
           <SignInCard title="Want to subscribe to this channel?" text="Sign in to subscribe to this channel." />
         </div>
       )}
       {open && signedIn && notify && (
-        <MenuPanel className={`left-0 w-max min-w-[200px] ${size === "lg" ? "top-12" : "top-11"}`}>
+        <MenuPanel className={`left-0 w-max min-w-[200px] ${place}`}>
           {(["all", "personalized", "none"] as const).map((value) => (
             <MenuItem key={value} icon={<Icon name={BELL[value]} />} onClick={() => choose(value)}>
               <span className={notify === value ? "font-medium" : ""}>{value === "all" ? "All" : value === "personalized" ? "Personalized" : "None"}</span>
