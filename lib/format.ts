@@ -10,7 +10,7 @@ function short(n: number, digits: number) {
     const value = n / size;
     const decimals = Math.max(0, digits - String(Math.floor(value)).length);
     const cut = Math.floor(value * 10 ** decimals) / 10 ** decimals;
-    return `${cut.toFixed(decimals).replace(/\.?0+$/, "")}${unit}`;
+    return `${decimals ? cut.toFixed(decimals).replace(/\.?0+$/, "") : cut}${unit}`;
   }
   return String(n);
 }
