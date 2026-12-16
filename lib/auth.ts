@@ -7,6 +7,7 @@ import { hashPassword } from "./password";
 export { checkPassword, hashPassword } from "./password";
 
 export const SESSION_COOKIE = "session";
+export const ACCOUNTS_COOKIE = "accounts";
 export const THEME_COOKIE = "theme";
 const DAY = 86_400_000;
 
@@ -31,20 +32,39 @@ export async function createUser(u: NewUser) {
   return id;
 }
 
-export async function startSession(userId: string, theme = "device") {
-  await endSession();
-  const token = randomBytes(32).toString("base64url");
-  const expires = Date.now() + 180 * DAY;
-  await run("insert into sessions (id, user_id, expires_at, created_at) values (?, ?, ?, ?)", [tokenHash(token), userId, expires, Date.now()]);
+const sessionCookie = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 180 * 86_400 } as const;
+
+export async function accountTokens() {
   const jar = await cookies();
-  jar.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    expires: new Date(expires),
-  });
+  const current = jar.get(SESSION_COOKIE)?.value;
+  const list = (jar.get(ACCOUNTS_COOKIE)?.value ?? "").split(".").filter(Boolean);
+  return [...new Set(current ? [current, ...list] : list)];
+}
+
+export async function activateToken(token: string, tokens: string[], theme: string) {
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, sessionCookie);
+  jar.set(ACCOUNTS_COOKIE, [...new Set([token, ...tokens])].join("."), sessionCookie);
   await setThemeCookie(theme);
+}
+
+export async function tokenFor(userId: string, tokens: string[]) {
+  if (!tokens.length) return null;
+  const { rows } = await run(
+    `select id from sessions where user_id = ? and expires_at > strftime('%s', 'now') * 1000 and id in (${tokens.map(() => "?").join(", ")})`,
+    [userId, ...tokens.map(tokenHash)],
+  );
+  return tokens.find((t) => rows.some((r) => r.id === tokenHash(t))) ?? null;
+}
+
+export async function startSession(userId: string, theme = "device", add = false) {
+  const kept = add ? await accountTokens() : [];
+  if (!add) await endSession();
+  const existing = await tokenFor(userId, kept);
+  if (existing) return activateToken(existing, kept, theme);
+  const token = randomBytes(32).toString("base64url");
+  await run("insert into sessions (id, user_id, expires_at, created_at) values (?, ?, ?, ?)", [tokenHash(token), userId, Date.now() + 180 * DAY, Date.now()]);
+  await activateToken(token, kept, theme);
 }
 
 export async function setThemeCookie(theme: string) {
@@ -52,8 +72,9 @@ export async function setThemeCookie(theme: string) {
 }
 
 export async function endSession() {
+  const tokens = await accountTokens();
+  if (tokens.length) await run(`delete from sessions where id in (${tokens.map(() => "?").join(", ")})`, tokens.map(tokenHash));
   const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
-  if (token) await run("delete from sessions where id = ?", [tokenHash(token)]);
   jar.delete(SESSION_COOKIE);
+  jar.delete(ACCOUNTS_COOKIE);
 }
