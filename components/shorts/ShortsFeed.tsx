@@ -5,11 +5,13 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useS
 import Comments from "@/components/comments/Comments";
 import { LINE } from "@/components/comments/context";
 import { closeMini } from "@/components/player/store";
-import { loadShorts } from "@/lib/actions/watch";
+import { loadShorts, reactToVideo } from "@/lib/actions/watch";
 import { BRAND } from "@/lib/brand";
+import type { Reaction } from "@/lib/reactions";
 import type { ChannelRef } from "@/lib/session";
 import type { Short } from "@/lib/shorts";
 import ActionBar from "./ActionBar";
+import DescriptionPanel from "./DescriptionPanel";
 import { ArrowDownIcon, ArrowUpIcon } from "./icons";
 import ShortPlayer from "./ShortPlayer";
 
@@ -73,6 +75,8 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   const [active, setActive] = useState(0);
   const [panel, setPanel] = useState<Panel>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [reactions, setReactions] = useState<Record<string, Reaction>>({});
+  const [rate, setRate] = useState(1);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const wrap = useRef<HTMLDivElement>(null);
   const saved = useSyncExternalStore(soundStore.subscribe, soundStore.get, soundStore.server);
@@ -96,6 +100,16 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
     observer.observe(wrap.current!);
     return () => observer.disconnect();
   }, []);
+
+  const reactionOf = (s: Short) => reactions[s.id] ?? s.reaction;
+  const likesOf = (s: Short) => s.likes - (s.reaction === 1 ? 1 : 0) + (reactionOf(s) === 1 ? 1 : 0);
+
+  const react = (s: Short, value: 1 | -1) => {
+    const before = reactionOf(s);
+    const next = before === value ? 0 : value;
+    setReactions((r) => ({ ...r, [s.id]: next }));
+    reactToVideo(s.id, next).catch(() => setReactions((r) => ({ ...r, [s.id]: before })));
+  };
 
   const closePanel = useCallback(() => setPanel(null), []);
   const countChanged = useCallback((n: number) => {
@@ -186,10 +200,18 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
                 me={me}
                 sound={sound}
                 onSound={changeSound}
+                rate={rate}
+                onRate={setRate}
+                disliked={reactionOf(short) === -1}
+                onDislike={() => react(short, -1)}
+                onDescription={() => setPanel("description")}
                 actions={
                   <ActionBar
                     short={short}
                     signedIn={me.signedIn}
+                    reaction={reactionOf(short)}
+                    likes={likesOf(short)}
+                    onLike={() => react(short, 1)}
                     comments={counts[short.id] ?? short.commentCount}
                     onComments={() => setPanel(panel === "comments" ? null : "comments")}
                   />
@@ -204,16 +226,20 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
       </div>
       {open && current && (
         <div className={`absolute top-2 z-10 h-[calc(100dvh-96px)] overflow-hidden rounded-xl border bg-bg ${LINE}`} style={{ left: panelLeft, width: panelWidth }}>
-          <Comments
-            key={current.id}
-            videoId={current.id}
-            count={counts[current.id] ?? current.commentCount}
-            mode={current.commentsMode}
-            owner={current.channel}
-            me={me}
-            panel={{ onClose: closePanel }}
-            onCount={countChanged}
-          />
+          {panel === "description" ? (
+            <DescriptionPanel key={current.id} short={current} likes={likesOf(current)} onClose={closePanel} />
+          ) : (
+            <Comments
+              key={current.id}
+              videoId={current.id}
+              count={counts[current.id] ?? current.commentCount}
+              mode={current.commentsMode}
+              owner={current.channel}
+              me={me}
+              panel={{ onClose: closePanel }}
+              onCount={countChanged}
+            />
+          )}
         </div>
       )}
       <button aria-label="Previous video" className={`${nav} top-[calc(50%-56px)] ${active > 0 && (!open || beside) ? "" : "invisible"}`} onClick={() => go(active - 1)}>

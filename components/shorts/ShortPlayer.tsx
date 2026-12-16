@@ -8,7 +8,9 @@ import { FullscreenExitIcon, VolumeMutedIcon } from "@/components/player/icons";
 import Slider from "@/components/player/Slider";
 import { useViewTracking } from "@/components/player/tracking";
 import type { Short } from "@/lib/shorts";
+import { openReport } from "@/components/shell/ReportDialog";
 import { FullscreenIcon, PauseIcon, PlayIcon, VolumeIcon } from "./icons";
+import ShortMenu from "./ShortMenu";
 import type { Me, Sound } from "./ShortsFeed";
 
 const KEYFRAMES = `@keyframes bezel{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(2)}}`;
@@ -17,13 +19,14 @@ type MediaProps = {
   short: Short;
   active: boolean;
   sound: Sound;
+  rate: number;
   onElement: (el: HTMLVideoElement | null) => void;
   onBlocked: () => void;
   onPlaying: (playing: boolean) => void;
   onStarted: () => void;
 };
 
-function Media({ short, active, sound, onElement, onBlocked, onPlaying, onStarted }: MediaProps) {
+function Media({ short, active, sound, rate, onElement, onBlocked, onPlaying, onStarted }: MediaProps) {
   const media = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
   const blocked = useEffectEvent(onBlocked);
@@ -54,6 +57,10 @@ function Media({ short, active, sound, onElement, onBlocked, onPlaying, onStarte
     el.muted = sound.muted;
     el.volume = sound.volume;
   }, [sound]);
+
+  useEffect(() => {
+    media.current!.playbackRate = rate;
+  }, [rate]);
 
   useEffect(() => {
     const el = media.current!;
@@ -112,10 +119,15 @@ type Props = {
   me: Me;
   sound: Sound;
   onSound: (sound: Sound, keep?: boolean) => void;
+  rate: number;
+  onRate: (rate: number) => void;
+  disliked: boolean;
+  onDislike: () => void;
+  onDescription: () => void;
   actions: ReactNode;
 };
 
-export default function ShortPlayer({ short, active, near, panelOpen, me, sound, onSound, actions }: Props) {
+export default function ShortPlayer({ short, active, near, panelOpen, me, sound, onSound, rate, onRate, disliked, onDislike, onDescription, actions }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLVideoElement | null>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -196,7 +208,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
     return () => window.removeEventListener("keydown", onKey);
   }, [active]);
 
-  const controls = active && (hover || !playing || volumeOpen);
+  const controls = hover || !playing || volumeOpen;
 
   return (
     <div className="flex h-full">
@@ -221,6 +233,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
               short={short}
               active={active}
               sound={sound}
+              rate={rate}
               onElement={(el) => void (media.current = el)}
               onBlocked={() => onSound({ ...sound, muted: true })}
               onPlaying={setPlaying}
@@ -251,26 +264,40 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
           </div>
         )}
 
-        <div className={`absolute inset-x-4 top-4 flex items-start justify-between transition-opacity duration-200 ${controls ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-          <div className="flex items-center gap-2">
-            <button aria-label={playing ? "Pause (k)" : "Play (k)"} className="grid size-12 place-items-center rounded-full bg-black/30" onClick={toggle}>
-              {playing ? <PauseIcon className="size-6" /> : <PlayIcon className="size-6" />}
-            </button>
-            <div className="flex h-12 items-center rounded-full bg-black/30" onPointerEnter={() => setVolumeOpen(true)} onPointerLeave={() => setVolumeOpen(false)}>
-              <button aria-label={muted ? "Unmute (m)" : "Mute (m)"} className="grid size-12 place-items-center" onClick={toggleMute}>
-                {muted ? <VolumeMutedIcon className="size-6" /> : <VolumeIcon className="size-6" />}
+        {active && (
+          <div
+            className={`absolute inset-x-4 top-4 flex items-start justify-between transition-opacity duration-200 has-[[role=menu]]:pointer-events-auto has-[[role=menu]]:opacity-100 ${controls ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          >
+            <div className="flex items-center gap-2">
+              <button aria-label={playing ? "Pause (k)" : "Play (k)"} className="grid size-12 place-items-center rounded-full bg-black/30" onClick={toggle}>
+                {playing ? <PauseIcon className="size-6" /> : <PlayIcon className="size-6" />}
               </button>
-              <div className={`h-12 overflow-hidden transition-[width] duration-200 ${volumeOpen ? "w-[76px]" : "w-0"}`}>
-                <Slider label="Volume" className="w-[64px]" value={muted ? 0 : sound.volume} onChange={(v) => onSound({ muted: v === 0, volume: v }, true)} />
+              <div className="flex h-12 items-center rounded-full bg-black/30" onPointerEnter={() => setVolumeOpen(true)} onPointerLeave={() => setVolumeOpen(false)}>
+                <button aria-label={muted ? "Unmute (m)" : "Mute (m)"} className="grid size-12 place-items-center" onClick={toggleMute}>
+                  {muted ? <VolumeMutedIcon className="size-6" /> : <VolumeIcon className="size-6" />}
+                </button>
+                <div className={`h-12 overflow-hidden transition-[width] duration-200 ${volumeOpen ? "w-[76px]" : "w-0"}`}>
+                  <Slider label="Volume" className="w-[64px]" value={muted ? 0 : sound.volume} onChange={(v) => onSound({ muted: v === 0, volume: v }, true)} />
+                </div>
               </div>
             </div>
+            <div className="flex items-center rounded-full bg-black/30">
+              <ShortMenu
+                signedIn={me.signedIn}
+                disliked={disliked}
+                rate={rate}
+                onDescription={onDescription}
+                onDislike={onDislike}
+                onFullscreen={toggleFullscreen}
+                onRate={onRate}
+                onReport={() => openReport({ videoId: short.id })}
+              />
+              <button aria-label={fullscreen ? "Exit full screen (f)" : "Enter Full Screen (f)"} className="grid size-12 place-items-center" onClick={toggleFullscreen}>
+                {fullscreen ? <FullscreenExitIcon className="size-6" /> : <FullscreenIcon className="size-6" />}
+              </button>
+            </div>
           </div>
-          <div className="flex items-center rounded-full bg-black/30">
-            <button aria-label={fullscreen ? "Exit full screen (f)" : "Enter Full Screen (f)"} className="grid size-12 place-items-center" onClick={toggleFullscreen}>
-              {fullscreen ? <FullscreenExitIcon className="size-6" /> : <FullscreenIcon className="size-6" />}
-            </button>
-          </div>
-        </div>
+        )}
 
         <div className="absolute inset-x-4 bottom-4">
           <div className="flex h-10 min-w-0 items-center">

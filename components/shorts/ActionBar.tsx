@@ -7,7 +7,6 @@ import { useDismiss } from "@/components/Menu";
 import SignInCard from "@/components/SignInCard";
 import { openSave, shareShort } from "@/components/watch/events";
 import { SaveFilledIcon, SaveIcon, ShareIcon } from "@/components/watch/icons";
-import { reactToVideo } from "@/lib/actions/watch";
 import { formatCount } from "@/lib/format";
 import type { Reaction } from "@/lib/reactions";
 import type { Short } from "@/lib/shorts";
@@ -32,15 +31,13 @@ function Action({ label, text, pressed, disabled, onClick, children }: ActionPro
   );
 }
 
-type Props = { short: Short; signedIn: boolean; comments: number; onComments: () => void };
+type Props = { short: Short; signedIn: boolean; reaction: Reaction; likes: number; onLike: () => void; comments: number; onComments: () => void };
 
-export default function ActionBar({ short, signedIn, comments, onComments }: Props) {
-  const [reaction, setReaction] = useState<Reaction>(short.reaction);
+export default function ActionBar({ short, signedIn, reaction, likes, onLike, comments, onComments }: Props) {
   const [saved, setSaved] = useState(short.saved);
   const [card, setCard] = useState<"like" | "save" | null>(null);
   const close = useCallback(() => setCard(null), []);
   const ref = useDismiss<HTMLDivElement>(card !== null, close);
-  const likes = short.likes - (short.reaction === 1 ? 1 : 0) + (reaction === 1 ? 1 : 0);
 
   useEffect(() => {
     const onSaved = (e: Event) => {
@@ -53,9 +50,7 @@ export default function ActionBar({ short, signedIn, comments, onComments }: Pro
 
   const like = () => {
     if (!signedIn) return setCard(card === "like" ? null : "like");
-    const next = reaction === 1 ? 0 : 1;
-    setReaction(next);
-    reactToVideo(short.id, next).catch(() => setReaction(reaction));
+    onLike();
   };
 
   const save = () => {
