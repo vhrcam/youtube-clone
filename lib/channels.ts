@@ -60,11 +60,14 @@ const ORDER: Record<ChannelSort, string> = {
   oldest: "v.published_at asc",
 };
 
-export async function channelVideos(channelId: string, { shorts = false, sort = "latest", viewerId = null, limit = 60 }: { shorts?: boolean; sort?: ChannelSort; viewerId?: string | null; limit?: number } = {}) {
+export async function channelVideos(
+  channelId: string,
+  { shorts = false, live, sort = "latest", viewerId = null, limit = 60 }: { shorts?: boolean; live?: boolean; sort?: ChannelSort; viewerId?: string | null; limit?: number } = {},
+) {
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position
      from videos v join channels c on c.id = v.channel_id
-     where v.channel_id = ? and ${PUBLIC} and v.is_short = ?
+     where v.channel_id = ? and ${PUBLIC} and v.is_short = ?${live === undefined ? "" : ` and v.live is ${live ? "not " : ""}null`}
      order by ${ORDER[sort] ?? ORDER.latest} limit ?`,
     [channelId, shorts ? 1 : 0, limit],
   );
@@ -86,7 +89,10 @@ export async function channelSearch(channelId: string, query: string, viewerId: 
 
 export async function channelCounts(channelId: string) {
   const [videos, playlists, posts] = await Promise.all([
-    run(`select sum(v.is_short = 0) videos, sum(v.is_short = 1) shorts from videos v where v.channel_id = ? and ${PUBLIC}`, [channelId]),
+    run(
+      `select sum(v.is_short = 0 and v.live is null) videos, sum(v.is_short = 1) shorts, sum(v.live is not null) live from videos v where v.channel_id = ? and ${PUBLIC}`,
+      [channelId],
+    ),
     run(
       `select count(*) n from playlists p join channels c on c.user_id = p.user_id
        where c.id = ? and p.kind = 'custom' and p.visibility = 'public'
@@ -98,6 +104,7 @@ export async function channelCounts(channelId: string) {
   return {
     videos: Number(videos.rows[0]?.videos ?? 0),
     shorts: Number(videos.rows[0]?.shorts ?? 0),
+    live: Number(videos.rows[0]?.live ?? 0),
     playlists: Number(playlists.rows[0]?.n ?? 0),
     posts: Number(posts.rows[0]?.n ?? 0),
   };
