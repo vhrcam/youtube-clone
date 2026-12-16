@@ -1,5 +1,6 @@
 import "server-only";
 import { run } from "./db";
+import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
 import { CARD_COLUMNS, progressColumn, PUBLIC, toCard } from "./videos";
 
@@ -35,7 +36,7 @@ export async function subscriptionFeed(userId: string, { shorts = false, limit =
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(userId)} position
      from subscriptions s join videos v on v.channel_id = s.channel_id join channels c on c.id = v.channel_id
-     where s.user_id = ? and ${PUBLIC} and v.is_short = ? order by v.published_at desc limit ?`,
+     where s.user_id = ? and ${PUBLIC} and v.is_short = ? and ${await restrictedFilter()} order by v.published_at desc limit ?`,
     [userId, shorts ? 1 : 0, limit],
   );
   return rows.map(toCard);

@@ -1,5 +1,6 @@
 import "server-only";
 import { run } from "./db";
+import { restrictedFilter } from "./restricted";
 import type { Destination, Tab } from "./destinations";
 import type { PlaylistCard } from "./playlists";
 import { categoryPosts, type Post } from "./posts";
@@ -20,7 +21,7 @@ type Query = {
 async function videos(viewerId: string | null, q: Query, now: number): Promise<VideoCard[]> {
   if (q.categories && !q.categories.length && !q.tags?.length) return [];
   const me = viewerId ?? "";
-  const where = [PUBLIC, "v.is_short = ?"];
+  const where = [PUBLIC, "v.is_short = ?", await restrictedFilter()];
   const args: (string | number)[] = [q.shorts ? 1 : 0];
   const match: string[] = [];
   if (q.categories?.length) {

@@ -1,5 +1,6 @@
 import "server-only";
 import { run } from "./db";
+import { restrictedFilter } from "./restricted";
 import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
 
 type Ranked = VideoCard & { subscribed: boolean; watched: boolean; category: string; tags: string[] };
@@ -21,7 +22,7 @@ async function candidates(viewerId: string | null, shorts: boolean): Promise<Ran
        exists (select 1 from subscriptions s where s.user_id = ? and s.channel_id = v.channel_id) subscribed,
        exists (select 1 from watch_history h where h.user_id = ? and h.video_id = v.id) watched
      from videos v join channels c on c.id = v.channel_id
-     where ${PUBLIC} and v.is_short = ?
+     where ${PUBLIC} and v.is_short = ? and ${await restrictedFilter()}
        and not exists (select 1 from not_interested n where n.user_id = ? and n.video_id = v.id)
        and not exists (select 1 from hidden_channels hc where hc.user_id = ? and hc.channel_id = v.channel_id)`,
     [me, me, shorts ? 1 : 0, me, me],

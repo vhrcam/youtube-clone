@@ -1,5 +1,6 @@
 import "server-only";
 import { run } from "./db";
+import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
 import { CARD_COLUMNS, progressColumn, PUBLIC, toCard } from "./videos";
 
@@ -67,7 +68,7 @@ export async function channelVideos(
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position
      from videos v join channels c on c.id = v.channel_id
-     where v.channel_id = ? and ${PUBLIC} and v.is_short = ?${live === undefined ? "" : ` and v.live is ${live ? "not " : ""}null`}
+     where v.channel_id = ? and ${PUBLIC} and v.is_short = ? and ${await restrictedFilter()}${live === undefined ? "" : ` and v.live is ${live ? "not " : ""}null`}
      order by ${ORDER[sort] ?? ORDER.latest} limit ?`,
     [channelId, shorts ? 1 : 0, limit],
   );
@@ -80,7 +81,7 @@ export async function channelSearch(channelId: string, query: string, viewerId: 
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description
      from videos_fts f join videos v on v.id = f.id join channels c on c.id = v.channel_id
-     where videos_fts match ? and v.channel_id = ? and ${PUBLIC}
+     where videos_fts match ? and v.channel_id = ? and ${PUBLIC} and ${await restrictedFilter()}
      order by bm25(videos_fts, 0, 10, 2, 4, 1) limit 50`,
     [terms, channelId],
   );
