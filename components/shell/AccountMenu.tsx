@@ -10,6 +10,7 @@ import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu"
 import { setRestrictedMode, setTheme, signOut, switchAccount } from "@/lib/actions/account";
 import { formatSubscribers } from "@/lib/format";
 import type { SignedInAccount } from "@/lib/session";
+import { openFeedback } from "./FeedbackPanel";
 import { openShortcuts } from "./ShortcutsDialog";
 
 type Me = { name: string; avatar: string | null; handle: string | null; theme: "device" | "dark" | "light" };
@@ -165,7 +166,13 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
           <MenuItem href={later} icon={<Icon name="help" />}>
             Help
           </MenuItem>
-          <MenuItem href={later} icon={<Icon name="feedback" />}>
+          <MenuItem
+            icon={<Icon name="feedback" />}
+            onClick={() => {
+              close();
+              openFeedback();
+            }}
+          >
             Send feedback
           </MenuItem>
         </MenuPanel>

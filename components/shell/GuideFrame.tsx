@@ -8,11 +8,12 @@ import { Icon, type IconName } from "@/components/icons";
 import { PlayMark } from "@/components/Logo";
 import { COPYRIGHT } from "@/lib/brand";
 import { DESTINATIONS } from "@/lib/destinations";
+import { openFeedback } from "./FeedbackPanel";
 import { MastheadStartClient } from "./MastheadStartClient";
 import { noGuidePage, useShell } from "./ShellProvider";
 
 type Sub = { id: string; handle: string; name: string; avatar: string | null; fresh: boolean };
-type Entry = { label: string; href: string; icon: IconName; active?: IconName };
+type Entry = { label: string; href: string; icon: IconName; active?: IconName; onClick?: () => void };
 
 const MAIN: Entry[] = [
   { label: "Home", href: "/", icon: "home", active: "homeFilled" },
@@ -41,7 +42,7 @@ const HELP: Entry[] = [
   { label: "Settings", href: "/account", icon: "settings" },
   { label: "Report history", href: "/reporthistory", icon: "flag" },
   { label: "Help", href: "/unavailable", icon: "help" },
-  { label: "Send feedback", href: "/unavailable", icon: "feedback" },
+  { label: "Send feedback", href: "/unavailable", icon: "feedback", onClick: openFeedback },
 ];
 
 const FOOTER = [
@@ -60,6 +61,14 @@ function useActive() {
 }
 
 function Row({ entry, active }: { entry: Entry; active: boolean }) {
+  if (entry.onClick) {
+    return (
+      <button onClick={entry.onClick} className="flex h-10 w-full items-center gap-6 rounded-[10px] px-3 hover:bg-chip-hover">
+        <Icon name={entry.icon} />
+        <span className="truncate">{entry.label}</span>
+      </button>
+    );
+  }
   return (
     <Link href={entry.href} className={`flex h-10 items-center gap-6 rounded-[10px] px-3 hover:bg-chip-hover ${active ? "bg-chip font-medium" : ""}`}>
       <Icon name={active && entry.active ? entry.active : entry.icon} />

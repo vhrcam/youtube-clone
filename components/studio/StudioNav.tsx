@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/icons";
+import { openFeedback } from "@/components/shell/FeedbackPanel";
 
 const ITEMS: { label: string; href: string; icon: IconName }[] = [
   { label: "Dashboard", href: "/studio", icon: "dashboard" },
@@ -56,10 +57,10 @@ export default function StudioNav({ channel }: { channel: { name: string; handle
             <Icon name="settings" className="text-muted" />
             Settings
           </Link>
-          <Link href="/studio/unavailable" className="flex h-12 items-center gap-6 px-6 text-[15px] hover:bg-hover">
+          <button onClick={openFeedback} className="flex h-12 w-full items-center gap-6 px-6 text-[15px] hover:bg-hover">
             <Icon name="feedback" className="text-muted" />
             Send feedback
-          </Link>
+          </button>
         </div>
       </nav>
     </>
