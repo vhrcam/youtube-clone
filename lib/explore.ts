@@ -99,6 +99,8 @@ export type ExploreShelf =
 
 export type ExplorePage = { hero: VideoCard[]; shelves: ExploreShelf[] };
 
+export const shelfSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 type Plan =
   | { title: string; query: Omit<Query, "limit">; kind?: "videos" | "shorts"; dedupe?: boolean }
   | { title: string; playlists: Format; sort: "popular" | "recent" };
@@ -220,4 +222,13 @@ export async function explorePage(d: Destination, tabSlug: string | null, viewer
   });
   if (p.posts && posts.length && !shelves.some((s) => s.kind === "posts")) shelves.unshift({ kind: "posts", title: p.posts, items: posts });
   return { hero, shelves };
+}
+
+export async function exploreShelf(d: Destination, tabSlug: string | null, slug: string, viewerId: string | null, now: number): Promise<ExploreShelf | null> {
+  const tab = d.tabs ? (d.tabs.find((t) => t.slug === tabSlug) ?? d.tabs[0]) : null;
+  const s = plan(d, tab).shelves.find((x) => shelfSlug(x.title) === slug);
+  if (!s) return null;
+  if ("playlists" in s) return { kind: "playlists", title: s.title, items: await formatPlaylists(s.playlists, { sort: s.sort, now }), format: s.playlists };
+  const items = await videos(viewerId, { ...s.query, limit: 60 }, now);
+  return s.kind === "shorts" ? { kind: "shorts", title: s.title, items } : { kind: "videos", title: s.title, items, live: s.query.live === "live" };
 }
