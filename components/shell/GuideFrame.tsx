@@ -17,7 +17,7 @@ type Entry = { label: string; href: string; icon: IconName; active?: IconName; o
 
 const MAIN: Entry[] = [
   { label: "Home", href: "/", icon: "home", active: "homeFilled" },
-  { label: "Shorts", href: "/shorts", icon: "shorts" },
+  { label: "Shorts", href: "/shorts", icon: "shorts", active: "shortsFilled" },
   { label: "Subscriptions", href: "/feed/subscriptions", icon: "subscriptions", active: "subscriptionsFilled" },
 ];
 
