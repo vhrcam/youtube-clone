@@ -281,8 +281,8 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
               @{short.channel.handle}
             </Link>
             {!own && (
-              <div className="ml-2 shrink-0 [--chip-hover:rgba(255,255,255,0.3)] [--chip:rgba(255,255,255,0.2)] [&_[role=menu]]:top-auto [&_[role=menu]]:bottom-12 [&_button[aria-label^=Subscribed]]:text-white [&>div>div.absolute]:top-auto [&>div>div.absolute]:bottom-12">
-                <SubscribeButton key={short.channel.id} channel={{ id: short.channel.id, name: short.channel.name }} initial={short.notify} signedIn={me.signedIn} size="lg" />
+              <div className="ml-2 shrink-0 [--chip-hover:rgba(255,255,255,0.3)] [--chip:rgba(255,255,255,0.2)] [&_button[aria-label^=Subscribed]]:text-white">
+                <SubscribeButton key={short.channel.id} channel={{ id: short.channel.id, name: short.channel.name }} initial={short.notify} signedIn={me.signedIn} size="lg" up />
               </div>
             )}
           </div>
