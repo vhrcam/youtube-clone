@@ -7,11 +7,13 @@ import { loadShorts } from "@/lib/actions/watch";
 import { BRAND } from "@/lib/brand";
 import type { ChannelRef } from "@/lib/session";
 import type { Short } from "@/lib/shorts";
+import ActionBar from "./ActionBar";
 import { ArrowDownIcon, ArrowUpIcon } from "./icons";
 import ShortPlayer from "./ShortPlayer";
 
 export type Me = { signedIn: boolean; name: string | null; channel: ChannelRef | null };
 export type Sound = { muted: boolean; volume: number };
+export type Panel = "comments" | "description" | null;
 
 const TOP = 8;
 
@@ -67,6 +69,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   const [items, setItems] = useState(initial);
   const [more, setMore] = useState(initialMore);
   const [active, setActive] = useState(0);
+  const [panel, setPanel] = useState<Panel>(null);
   const saved = useSyncExternalStore(soundStore.subscribe, soundStore.get, soundStore.server);
   const [blocked, setBlocked] = useState(false);
   const sound = useMemo(() => (blocked ? { ...saved, muted: true } : saved), [blocked, saved]);
@@ -160,7 +163,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
                 me={me}
                 sound={sound}
                 onSound={changeSound}
-                actions={<div className="ml-3 w-12 shrink-0" />}
+                actions={<ActionBar short={short} signedIn={me.signedIn} comments={short.commentCount} onComments={() => setPanel(panel === "comments" ? null : "comments")} />}
               />
             ) : (
               <Unavailable text={unavailable!} />
