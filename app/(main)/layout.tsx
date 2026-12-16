@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import CreateChannelHost from "@/components/channel/CreateChannel";
 import PlayerHost from "@/components/player/PlayerHost";
+import FeedbackPanel from "@/components/shell/FeedbackPanel";
 import Guide from "@/components/shell/Guide";
 import Masthead from "@/components/shell/Masthead";
 import ReportDialog from "@/components/shell/ReportDialog";
@@ -22,6 +23,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
       <CreateChannelHost />
       <ShortcutsDialog />
       <ReportDialog />
+      <FeedbackPanel />
       <Toaster />
     </ShellProvider>
   );

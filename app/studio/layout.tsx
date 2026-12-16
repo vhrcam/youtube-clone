@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import CreateChannelHost from "@/components/channel/CreateChannel";
+import FeedbackPanel from "@/components/shell/FeedbackPanel";
 import StudioHeader from "@/components/studio/StudioHeader";
 import StudioNav from "@/components/studio/StudioNav";
 import UploadDialog from "@/components/studio/UploadDialog";
@@ -35,6 +36,7 @@ export default function StudioLayout({ children }: LayoutProps<"/studio">) {
         <UploadDialog />
       </Suspense>
       <CreateChannelHost />
+      <FeedbackPanel />
       <Toaster />
     </div>
   );
