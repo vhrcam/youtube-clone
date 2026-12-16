@@ -67,9 +67,9 @@ function Unavailable({ text }: { text: string }) {
   );
 }
 
-type Props = { initial: Short[]; more: boolean; unavailable: string | null; me: Me };
+type Props = { initial: Short[]; more: boolean; unavailable: string | null; me: Me; restricted: boolean };
 
-export default function ShortsFeed({ initial, more: initialMore, unavailable, me }: Props) {
+export default function ShortsFeed({ initial, more: initialMore, unavailable, me, restricted }: Props) {
   const [items, setItems] = useState(initial);
   const [more, setMore] = useState(initialMore);
   const [active, setActive] = useState(0);
@@ -238,6 +238,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
               me={me}
               panel={{ onClose: closePanel }}
               onCount={countChanged}
+              restricted={restricted}
             />
           )}
         </div>

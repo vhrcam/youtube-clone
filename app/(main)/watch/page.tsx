@@ -18,6 +18,7 @@ import { nextUp, relatedVideos } from "@/lib/feed";
 import { isSaved } from "@/lib/playlists";
 import { formatSubscribers } from "@/lib/format";
 import { videoReaction } from "@/lib/reactions";
+import { restrictedMode } from "@/lib/restricted";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
 import { requestTime } from "@/lib/time";
@@ -83,7 +84,7 @@ function Unavailable({ wide, reason }: { wide: boolean; reason: string }) {
 }
 
 async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["searchParams"] }) {
-  const [params, me, jar] = await Promise.all([searchParams, viewer(), cookies()]);
+  const [params, me, jar, restricted] = await Promise.all([searchParams, viewer(), cookies(), restrictedMode()]);
   const wide = jar.get("wide")?.value === "1";
   const id = typeof params.v === "string" ? params.v : "";
   const video = id ? await getVideo(id, me?.id) : null;
@@ -180,6 +181,7 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
           mode={video.commentsMode}
           owner={channel}
           me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
+          restricted={restricted}
         />
       }
     />

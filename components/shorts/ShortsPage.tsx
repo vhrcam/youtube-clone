@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { restrictedMode } from "@/lib/restricted";
 import { viewer } from "@/lib/session";
 import { nextShorts, shortsStart } from "@/lib/shorts";
 import { requestTime } from "@/lib/time";
@@ -20,7 +21,7 @@ export function ShortsSkeleton() {
 }
 
 export default async function ShortsPage({ id }: { id: Promise<string | null> }) {
-  const [start, me, now] = await Promise.all([id, viewer(), requestTime()]);
+  const [start, me, now, restricted] = await Promise.all([id, viewer(), requestTime(), restrictedMode()]);
   const first = start ? await shortsStart(start, me?.id ?? null) : null;
   if (first && "watch" in first) redirect(`/watch?v=${first.watch}`);
   const lead = first && "short" in first ? [first.short] : [];
@@ -32,6 +33,7 @@ export default async function ShortsPage({ id }: { id: Promise<string | null> })
       more={more}
       unavailable={first && "unavailable" in first ? first.unavailable : null}
       me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
+      restricted={restricted}
     />
   );
 }

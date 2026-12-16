@@ -23,6 +23,7 @@ type Props = {
   me: { signedIn: boolean; name: string | null; channel: ChannelRef | null };
   panel?: { onClose: () => void };
   onCount?: (count: number) => void;
+  restricted?: boolean;
 };
 
 const SORTS: [CommentSort, string, string][] = [
@@ -40,7 +41,7 @@ function Spinner() {
   );
 }
 
-export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me, panel, onCount }: Props) {
+export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me, panel, onCount, restricted = false }: Props) {
   const [sort, setSort] = useState<CommentSort>("top");
   const [items, setItems] = useState<CommentItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   }, []);
 
   useEffect(() => {
-    if (!visible || mode === "off") return;
+    if (!visible || mode === "off" || restricted) return;
     let live = true;
     loadComments(target, sort, null).then((page) => {
       if (!live) return;
@@ -100,7 +101,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
     return () => {
       live = false;
     };
-  }, [visible, mode, target, sort, version]);
+  }, [visible, mode, restricted, target, sort, version]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -163,6 +164,17 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
     </button>
   ));
 
+  const notice = restricted ? (
+    "Restricted Mode has hidden comments for this video."
+  ) : mode === "off" ? (
+    <>
+      Comments are turned off.{" "}
+      <Link href="/unavailable" className="text-blue">
+        Learn more
+      </Link>
+    </>
+  ) : null;
+
   const thread = (item: CommentItem, size: 36 | 24) => (
     <div key={`${item.id}:${stamp}`} className="mb-4">
       <Comment item={item} size={size} top onRemoved={removed} onPosted={(c) => setItems((list) => [c, ...(list ?? [])])} />
@@ -175,9 +187,9 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
         <div ref={root} className="flex h-full flex-col">
           <div className={`flex h-[57px] shrink-0 items-center border-b pr-2 pl-4 ${LINE}`}>
             <h2 className="text-xl leading-7 font-bold">Comments</h2>
-            {mode !== "off" && <span className="ml-2 text-base leading-[22px] text-muted">{formatCount(count)}</span>}
+            {!notice && <span className="ml-2 text-base leading-[22px] text-muted">{formatCount(count)}</span>}
             <div className="ml-auto flex items-center">
-              {mode !== "off" && (
+              {!notice && (
                 <div ref={menuRef} className="relative">
                   <button
                     aria-label="Sort comments"
@@ -196,13 +208,8 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
               </button>
             </div>
           </div>
-          {mode === "off" ? (
-            <p className="px-4 py-6 text-sm leading-5">
-              Comments are turned off.{" "}
-              <Link href="/unavailable" className="text-blue">
-                Learn more
-              </Link>
-            </p>
+          {notice ? (
+            <p className="px-4 py-6 text-sm leading-5">{notice}</p>
           ) : (
             <>
               <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-4 pt-4">
@@ -219,13 +226,10 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       </CommentsContext>
     );
 
-  if (mode === "off")
+  if (notice)
     return (
       <div ref={root} className="mt-6 mb-6 text-sm leading-5">
-        Comments are turned off.{" "}
-        <Link href="/unavailable" className="text-blue">
-          Learn more
-        </Link>
+        {notice}
       </div>
     );
 
