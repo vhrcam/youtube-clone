@@ -90,6 +90,7 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
   const video = id ? await getVideo(id, me?.id) : null;
   if (!video) return <Unavailable wide={wide} reason="This video isn't available anymore" />;
   if (video.status !== "ready") return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
+  if (video.ageRestricted && restricted) return <Unavailable wide={wide} reason="This video is unavailable with Restricted Mode enabled." />;
 
   const now = await requestTime();
   const [info, reaction, notify, saved, related, upNext] = await Promise.all([
