@@ -1,6 +1,7 @@
 "use server";
 
 import { run } from "../db";
+import { newId } from "../ids";
 import { viewer } from "../session";
 
 async function me() {
@@ -23,4 +24,12 @@ export async function hideChannel(channelId: string) {
 
 export async function undoHideChannel(channelId: string) {
   await run("delete from hidden_channels where user_id = ? and channel_id = ?", [await me(), channelId]);
+}
+
+export async function sendFeedback(text: string, page: string) {
+  const body = text.trim().slice(0, 5000);
+  if (!body) return { error: "Describe your feedback" };
+  const user = await viewer();
+  await run("insert into feedback (id, user_id, text, page, created_at) values (?, ?, ?, ?, ?)", [newId(), user?.id ?? null, body, page.slice(0, 500), Date.now()]);
+  return { ok: true as const };
 }
