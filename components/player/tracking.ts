@@ -32,7 +32,7 @@ const post = (body: object, beacon = false) => {
   else return fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: data, keepalive: true });
 };
 
-export function useViewTracking(media: RefObject<HTMLVideoElement | null>, videoId: string, duration: number) {
+export function useViewTracking(media: RefObject<HTMLVideoElement | null>, videoId: string, duration: number, from?: string) {
   useEffect(() => {
     const el = media.current;
     if (!el) return;
@@ -65,7 +65,7 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
       since = performance.now();
       if (view || starting) return;
       starting = true;
-      post({ type: "start", v: videoId, source: source(), t: el.currentTime })
+      post({ type: "start", v: videoId, source: from ?? source(), t: el.currentTime })
         ?.then((r) => (r.ok ? r.json() : null))
         .then((d: { view: string | null } | null) => (view = d?.view ?? null))
         .catch(() => {})
@@ -105,5 +105,5 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
       el.removeEventListener("seeked", onSeeked);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [media, videoId, duration]);
+  }, [media, videoId, duration, from]);
 }
