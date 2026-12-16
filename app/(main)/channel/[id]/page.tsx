@@ -9,8 +9,8 @@ async function ChannelRedirect({ params, searchParams }: { params: PageProps<"/c
   const { id } = await params;
   const d = destinationByChannel(id);
   if (d) {
-    const { tab } = await searchParams;
-    return <ExploreView d={d} tab={typeof tab === "string" ? tab : null} />;
+    const { tab, shelf } = await searchParams;
+    return <ExploreView d={d} tab={typeof tab === "string" ? tab : null} shelf={typeof shelf === "string" ? shelf : null} />;
   }
   const channel = await getChannel(id);
   if (!channel) return <Unavailable />;

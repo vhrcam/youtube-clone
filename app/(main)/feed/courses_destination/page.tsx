@@ -2,10 +2,15 @@ import { Suspense } from "react";
 import ExploreView, { ExploreSkeleton } from "@/components/explore/ExploreView";
 import { destination } from "@/lib/destinations";
 
-export default function Courses() {
+async function Content({ searchParams }: { searchParams: PageProps<"/feed/courses_destination">["searchParams"] }) {
+  const { shelf } = await searchParams;
+  return <ExploreView d={destination("courses")} tab={null} shelf={typeof shelf === "string" ? shelf : null} />;
+}
+
+export default function Courses({ searchParams }: PageProps<"/feed/courses_destination">) {
   return (
     <Suspense fallback={<ExploreSkeleton />}>
-      <ExploreView d={destination("courses")} tab={null} />
+      <Content searchParams={searchParams} />
     </Suspense>
   );
 }
