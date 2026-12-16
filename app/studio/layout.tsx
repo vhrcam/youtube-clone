@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import CreateChannelHost from "@/components/channel/CreateChannel";
 import FeedbackPanel from "@/components/shell/FeedbackPanel";
 import StudioHeader from "@/components/studio/StudioHeader";
+import SettingsDialog from "@/components/studio/SettingsDialog";
 import StudioNav from "@/components/studio/StudioNav";
 import UploadDialog from "@/components/studio/UploadDialog";
 import { Toaster } from "@/components/Toast";
@@ -36,6 +37,7 @@ export default function StudioLayout({ children }: LayoutProps<"/studio">) {
         <UploadDialog />
       </Suspense>
       <CreateChannelHost />
+      <SettingsDialog />
       <FeedbackPanel />
       <Toaster />
     </div>
