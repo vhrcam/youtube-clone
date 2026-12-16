@@ -1,8 +1,10 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { accountTokens, activateToken, endSession, setThemeCookie, tokenFor } from "../auth";
 import { run } from "../db";
+import { RESTRICTED_COOKIE } from "../restricted";
 import { viewer } from "../session";
 
 export async function signOut() {
@@ -24,4 +26,10 @@ export async function switchAccount(userId: string) {
   const { rows } = await run("select theme from users where id = ?", [userId]);
   await activateToken(token, tokens, (rows[0]?.theme as string | undefined) ?? "device");
   return { ok: true as const };
+}
+
+export async function setRestrictedMode(on: boolean) {
+  const jar = await cookies();
+  if (on) jar.set(RESTRICTED_COOKIE, "1", { sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+  else jar.delete(RESTRICTED_COOKIE);
 }
