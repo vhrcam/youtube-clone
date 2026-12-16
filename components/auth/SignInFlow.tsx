@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { lookupEmail, signIn } from "@/app/signin/actions";
 import Avatar from "@/components/Avatar";
@@ -43,9 +44,9 @@ export default function SignInFlow({ next, add = false }: { next: string; add?: 
           </div>
           <p className="mt-8 text-sm leading-5 text-[#444746] dark:text-[#c4c7c5]">
             Not your computer? Use Guest mode to sign in privately.{" "}
-            <a href="/unavailable" className="font-medium text-[#0b57d0] dark:text-[#a8c7fa]">
+            <Link href="/unavailable" className="font-medium text-[#0b57d0] dark:text-[#a8c7fa]">
               Learn more about using Guest mode
-            </a>
+            </Link>
           </p>
           <Actions>
             <TextButton href={`/signup?${new URLSearchParams({ ...(next !== "/" ? { next } : {}), ...(add ? { add: "1" } : {}) })}`}>Create account</TextButton>
