@@ -31,11 +31,13 @@ function parseTime(text: string) {
 
 export default function ShareDialog({
   videoId,
+  short,
   playlist,
   start,
   onClose,
 }: {
   videoId?: string;
+  short?: boolean;
   playlist?: { id: string; title: string; thumbnail: string | null };
   start?: number;
   onClose: () => void;
@@ -47,7 +49,11 @@ export default function ShareDialog({
   const [edges, setEdges] = useState({ left: false, right: false });
   const row = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const url = playlist ? `${location.origin}/playlist?list=${playlist.id}` : `${location.origin}/watch?v=${videoId}${startAt && time > 0 ? `&t=${time}` : ""}`;
+  const url = playlist
+    ? `${location.origin}/playlist?list=${playlist.id}`
+    : short
+      ? `${location.origin}/shorts/${videoId}`
+      : `${location.origin}/watch?v=${videoId}${startAt && time > 0 ? `&t=${time}` : ""}`;
   const thumb = playlist ? (playlist.thumbnail ? `${location.origin}${playlist.thumbnail}` : "") : `${location.origin}/vi/${videoId}/hq720.jpg`;
 
   useEffect(() => {
