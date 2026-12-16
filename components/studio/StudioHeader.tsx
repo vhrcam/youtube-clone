@@ -7,9 +7,16 @@ import { Icon } from "@/components/icons";
 import { PlayMark } from "@/components/Logo";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import AccountMenu from "@/components/shell/AccountMenu";
+import type { SignedInAccount } from "@/lib/session";
 import { openUpload } from "./events";
 
-export default function StudioHeader({ me }: { me: { name: string; avatar: string | null; handle: string | null; theme: "device" | "dark" | "light" } }) {
+export default function StudioHeader({
+  me,
+  accounts,
+}: {
+  me: { name: string; avatar: string | null; handle: string | null; theme: "device" | "dark" | "light" };
+  accounts: SignedInAccount[];
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -62,7 +69,7 @@ export default function StudioHeader({ me }: { me: { name: string; avatar: strin
           </MenuPanel>
         )}
       </div>
-      <AccountMenu me={me} />
+      <AccountMenu me={me} accounts={accounts} />
     </header>
   );
 }

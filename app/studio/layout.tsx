@@ -6,7 +6,7 @@ import StudioHeader from "@/components/studio/StudioHeader";
 import StudioNav from "@/components/studio/StudioNav";
 import UploadDialog from "@/components/studio/UploadDialog";
 import { Toaster } from "@/components/Toast";
-import { viewer } from "@/lib/session";
+import { signedInAccounts, viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: { default: "Channel dashboard - YouTube Studio", template: "%s - YouTube Studio" } };
 
@@ -15,7 +15,10 @@ async function Chrome() {
   if (!me) redirect("/signin?next=/studio");
   return (
     <>
-      <StudioHeader me={{ name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null, handle: me.channel?.handle ?? null, theme: me.theme }} />
+      <StudioHeader
+        me={{ name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null, handle: me.channel?.handle ?? null, theme: me.theme }}
+        accounts={await signedInAccounts()}
+      />
       {me.channel && <StudioNav channel={me.channel} />}
     </>
   );

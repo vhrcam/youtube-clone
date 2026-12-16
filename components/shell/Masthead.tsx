@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
 import { unseenCount } from "@/lib/notifications";
-import { viewer } from "@/lib/session";
+import { signedInAccounts, viewer } from "@/lib/session";
 import AccountMenu from "./AccountMenu";
 import CreateMenu from "./CreateMenu";
 import MobileSearch from "./MobileSearch";
@@ -35,6 +35,7 @@ async function End() {
       <Notifications initial={await unseenCount(me.id)} />
       <AccountMenu
         me={{ name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null, handle: me.channel?.handle ?? null, theme: me.theme }}
+        accounts={await signedInAccounts()}
       />
     </div>
   );

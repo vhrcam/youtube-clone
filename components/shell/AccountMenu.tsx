@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
-import { setTheme, signOut } from "@/lib/actions/account";
+import { setTheme, signOut, switchAccount } from "@/lib/actions/account";
+import { formatSubscribers } from "@/lib/format";
+import type { SignedInAccount } from "@/lib/session";
 import { openShortcuts } from "./ShortcutsDialog";
 
 type Me = { name: string; avatar: string | null; handle: string | null; theme: "device" | "dark" | "light" };
@@ -29,9 +32,10 @@ function currentTheme(): Me["theme"] {
   return (m?.[1] as Me["theme"]) ?? "device";
 }
 
-export default function AccountMenu({ me }: { me: Me | null }) {
+export default function AccountMenu({ me, accounts = [] }: { me: Me | null; accounts?: SignedInAccount[] }) {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [page, setPage] = useState<"main" | "appearance">("main");
+  const [page, setPage] = useState<"main" | "appearance" | "accounts">("main");
   const [theme, setLocalTheme] = useState<Me["theme"]>(me?.theme ?? "device");
   const close = useCallback(() => {
     setOpen(false);
@@ -96,7 +100,7 @@ export default function AccountMenu({ me }: { me: Me | null }) {
               <MenuItem href={later} icon={<Icon name="account" />}>
                 Google Account
               </MenuItem>
-              <MenuItem href={later} icon={<Icon name="switchAccount" />} end={<Icon name="chevronRight" />}>
+              <MenuItem onClick={() => setPage("accounts")} icon={<Icon name="switchAccount" />} end={<Icon name="chevronRight" />}>
                 Switch account
               </MenuItem>
               <form action={signOut}>
@@ -168,6 +172,52 @@ export default function AccountMenu({ me }: { me: Me | null }) {
               {label}
             </MenuItem>
           ))}
+        </MenuPanel>
+      )}
+      {open && page === "accounts" && (
+        <MenuPanel className="top-11 right-0 max-h-[calc(100vh-72px)] w-[300px] pt-0">
+          <div className="flex h-12 items-center gap-3 border-b border-divider px-2">
+            <button aria-label="Back" onClick={() => setPage("main")} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+              <Icon name="back" />
+            </button>
+            <span className="text-base">Accounts</span>
+          </div>
+          {accounts.map((a) => (
+            <div key={a.id} className="pt-3">
+              <p className="truncate px-4 text-base leading-[22px]">{a.name}</p>
+              <p className="truncate px-4 pb-1 text-sm leading-5 text-muted">{a.email}</p>
+              <button
+                role="menuitem"
+                onClick={async () => {
+                  if (a.active) return close();
+                  const result = await switchAccount(a.id);
+                  if ("ok" in result) location.reload();
+                }}
+                className="flex w-full items-center gap-4 px-4 py-2 text-left hover:bg-hover"
+              >
+                <Avatar src={a.avatar} name={a.name} size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm leading-5">{a.name}</span>
+                  <span className="block truncate text-xs leading-[18px] text-muted">
+                    {a.handle ? `@${a.handle} • ${formatSubscribers(a.subscribers)}` : "No channel"}
+                  </span>
+                </span>
+                {a.active && <Icon name="check" />}
+              </button>
+            </div>
+          ))}
+          <MenuDivider />
+          <MenuItem href={`/signin?add=1&next=${encodeURIComponent(pathname)}`} icon={<Icon name="add" />}>
+            Add account
+          </MenuItem>
+          <form action={signOut}>
+            <button role="menuitem" className="flex h-10 w-full items-center px-4 text-sm hover:bg-hover">
+              <span className="mr-4 flex size-6 items-center justify-center">
+                <Icon name="signOut" />
+              </span>
+              Sign out
+            </button>
+          </form>
         </MenuPanel>
       )}
     </div>
