@@ -197,6 +197,9 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "live_ended_at", "integer"],
   ["videos", "peak_viewers", "integer not null default 0"],
   ["playlists", "format", "text"],
+  ["channels", "keywords", "text not null default ''"],
+  ["channels", "currency", "text not null default 'USD'"],
+  ["channels", "upload_defaults", "text"],
 ];
 
 async function addMissingColumns() {
