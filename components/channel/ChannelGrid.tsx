@@ -8,12 +8,13 @@ import { channelFromParam } from "@/app/(main)/[handle]/data";
 
 const SORTS = ["Latest", "Popular", "Oldest"];
 
-export default async function ChannelGrid({ handle, sortParam, shorts }: { handle: string; sortParam: unknown; shorts: boolean }) {
+export default async function ChannelGrid({ handle, sortParam, kind }: { handle: string; sortParam: unknown; kind: "videos" | "shorts" | "live" }) {
   const channel = await channelFromParam(handle);
   if (!channel) return <Unavailable />;
   const [me, now] = await Promise.all([viewer(), requestTime()]);
   const active = typeof sortParam === "string" && SORTS.includes(sortParam) ? sortParam : "Latest";
-  const videos = await channelVideos(channel.id, { shorts, sort: active.toLowerCase() as ChannelSort, viewerId: me?.id ?? null });
+  const shorts = kind === "shorts";
+  const videos = await channelVideos(channel.id, { shorts, live: shorts ? undefined : kind === "live", sort: active.toLowerCase() as ChannelSort, viewerId: me?.id ?? null });
   const signedIn = Boolean(me);
   return (
     <div className="pt-4">

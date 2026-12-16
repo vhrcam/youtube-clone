@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: PageProps<"/[handle]/videos">
 
 async function Content({ params, searchParams }: PageProps<"/[handle]/videos">) {
   const [{ handle }, { sort }] = await Promise.all([params, searchParams]);
-  return <ChannelGrid handle={handle} sortParam={sort} shorts={false} />;
+  return <ChannelGrid handle={handle} sortParam={sort} kind="videos" />;
 }
 
 export default function ChannelVideos(props: PageProps<"/[handle]/videos">) {
