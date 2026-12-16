@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { useOrigin } from "@/components/useOrigin";
 import { saveDetails, uploadCaptions, uploadThumbnail, type Details } from "@/lib/actions/studio";
+import type { UploadDefaults } from "@/lib/studio";
 import DetailsForm, { Radio } from "./DetailsForm";
 
 type Status = { status: string; progress: number; error: string | null; isShort: boolean; thumbnails: { key: string; url: string }[] };
@@ -104,11 +105,13 @@ export default function UploadDialog() {
     if (!file.type.startsWith("video/")) return setError("Invalid file format.");
     setError(null);
     const res = await fetch("/api/upload", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fileName: file.name }) });
-    const data = (await res.json()) as { id?: string; error?: string };
+    const data = (await res.json()) as { id?: string; error?: string; defaults?: UploadDefaults };
     if (!data.id) return setError(data.error ?? "Upload failed");
     setId(data.id);
     setFileName(file.name);
-    setDetails(blank(file.name.replace(/\.[^.]+$/, "").slice(0, 100)));
+    const title = file.name.replace(/\.[^.]+$/, "").slice(0, 100);
+    const d = data.defaults;
+    setDetails(d ? { ...blank(d.title || title), description: d.description, tags: d.tags, visibility: d.visibility, category: d.category, license: d.license, comments: d.comments } : blank(title));
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", `/api/upload/${data.id}`);
     xhr.upload.onprogress = (e) => e.lengthComputable && setUploaded(Math.floor((e.loaded / e.total) * 100));
