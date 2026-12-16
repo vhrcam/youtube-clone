@@ -137,10 +137,13 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
 export async function createVideo(channelId: string, fileName: string) {
   const id = videoId();
   const now = Date.now();
-  const title = fileName.replace(/\.[^.]+$/, "").slice(0, 100) || "Untitled";
+  const { rows } = await run("select upload_defaults from channels where id = ?", [channelId]);
+  const d = rows[0]?.upload_defaults ? (JSON.parse(rows[0].upload_defaults as string) as { title?: string; description?: string; tags?: string[]; category?: string; license?: string; comments?: string }) : {};
+  const title = d.title || fileName.replace(/\.[^.]+$/, "").slice(0, 100) || "Untitled";
   await run(
-    "insert into videos (id, channel_id, title, file_name, status, created_at, updated_at) values (?, ?, ?, ?, 'uploading', ?, ?)",
-    [id, channelId, title, fileName, now, now],
+    `insert into videos (id, channel_id, title, description, tags, category, license, comments, file_name, status, created_at, updated_at)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, 'uploading', ?, ?)`,
+    [id, channelId, title, d.description ?? "", JSON.stringify(d.tags ?? []), d.category ?? "People & Blogs", d.license ?? "youtube", d.comments ?? "on", fileName, now, now],
   );
   await indexVideo(id);
   return id;
