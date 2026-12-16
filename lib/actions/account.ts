@@ -33,3 +33,8 @@ export async function setRestrictedMode(on: boolean) {
   if (on) jar.set(RESTRICTED_COOKIE, "1", { sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   else jar.delete(RESTRICTED_COOKIE);
 }
+
+export async function setLocation(code: string) {
+  if (!/^[A-Z]{2}$/.test(code)) return;
+  (await cookies()).set("gl", code, { sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+}
