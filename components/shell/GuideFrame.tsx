@@ -39,7 +39,7 @@ const MORE = [
 
 const HELP: Entry[] = [
   { label: "Settings", href: "/account", icon: "settings" },
-  { label: "Report history", href: "/unavailable", icon: "flag" },
+  { label: "Report history", href: "/reporthistory", icon: "flag" },
   { label: "Help", href: "/unavailable", icon: "help" },
   { label: "Send feedback", href: "/unavailable", icon: "feedback" },
 ];
@@ -147,7 +147,7 @@ function Panel({ signedIn, subs, hasClips }: { signedIn: boolean; subs: Sub[]; h
       </Section>
       <Section>
         {HELP.map((e) => (
-          <Row key={e.label} entry={e} active={false} />
+          <Row key={e.label} entry={e} active={e.href !== "/unavailable" && isActive(e.href)} />
         ))}
       </Section>
       <footer className="px-6 pt-4 pb-6 text-[13px] leading-[18px] font-medium text-muted">
