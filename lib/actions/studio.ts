@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { CATEGORIES } from "../categories";
 import { run } from "../db";
 import { viewer } from "../session";
-import { ownedVideo, publishIfReady, startScheduler } from "../studio";
+import { channelSettings, type ChannelSettings, ownedVideo, publishIfReady, startScheduler } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
 import { indexVideo } from "../videos";
 
@@ -121,5 +121,34 @@ export async function setPlaylistFormat(id: string, format: "podcast" | "course"
   const me = await viewer();
   if (!me) throw new Error("Sign in to change this playlist");
   await run("update playlists set format = ?, updated_at = ? where id = ? and user_id = ? and kind = 'custom'", [format, Date.now(), id, me.id]);
+  return { ok: true as const };
+}
+
+export async function loadSettings() {
+  const me = await viewer();
+  if (!me?.channel) return null;
+  return channelSettings(me.channel.id);
+}
+
+export async function saveSettings(s: ChannelSettings) {
+  const me = await viewer();
+  if (!me?.channel) return { error: "Create a channel first" };
+  const d = s.uploadDefaults;
+  const defaults = {
+    title: d.title.trim().slice(0, 100),
+    description: d.description.slice(0, 5000),
+    tags: d.tags.map((t) => t.trim()).filter(Boolean).slice(0, 30),
+    visibility: ["public", "unlisted", "private"].includes(d.visibility) ? d.visibility : "private",
+    category: CATEGORIES.includes(d.category) ? d.category : "People & Blogs",
+    license: d.license === "cc" ? "cc" : "youtube",
+    comments: ["on", "hold_some", "hold_all", "off"].includes(d.comments) ? d.comments : "on",
+  };
+  await run("update channels set country = ?, keywords = ?, currency = ?, upload_defaults = ? where id = ?", [
+    s.country?.slice(0, 80) || null,
+    s.keywords.slice(0, 500),
+    s.currency.slice(0, 3).toUpperCase(),
+    JSON.stringify(defaults),
+    me.channel.id,
+  ]);
   return { ok: true as const };
 }
