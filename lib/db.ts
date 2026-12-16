@@ -172,6 +172,10 @@ const TABLES = [
     comment_id text references comments(id) on delete cascade,
     channel_id text references channels(id) on delete cascade,
     reason text not null, created_at integer not null)`,
+
+  `create table if not exists feedback (
+    id text primary key, user_id text references users(id) on delete set null,
+    text text not null, page text, created_at integer not null)`,
 ];
 
 const COLUMNS: [table: string, column: string, type: string][] = [
