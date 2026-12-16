@@ -94,7 +94,7 @@ export async function channelCounts(channelId: string) {
       [channelId],
     ),
     run(
-      `select count(*) n from playlists p join channels c on c.user_id = p.user_id
+      `select count(*) n, sum(p.format = 'podcast') podcasts, sum(p.format = 'course') courses from playlists p join channels c on c.user_id = p.user_id
        where c.id = ? and p.kind = 'custom' and p.visibility = 'public'
          and exists (select 1 from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC})`,
       [channelId],
@@ -106,6 +106,8 @@ export async function channelCounts(channelId: string) {
     shorts: Number(videos.rows[0]?.shorts ?? 0),
     live: Number(videos.rows[0]?.live ?? 0),
     playlists: Number(playlists.rows[0]?.n ?? 0),
+    podcasts: Number(playlists.rows[0]?.podcasts ?? 0),
+    courses: Number(playlists.rows[0]?.courses ?? 0),
     posts: Number(posts.rows[0]?.n ?? 0),
   };
 }
