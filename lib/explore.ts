@@ -58,17 +58,20 @@ async function videos(viewerId: string | null, q: Query, now: number): Promise<V
   return rows.map(toCard);
 }
 
-async function playlists(format: Format, sort: "popular" | "recent", now: number): Promise<PlaylistCard[]> {
+export async function formatPlaylists(
+  format: Format,
+  { sort = "popular", now, channelId }: { sort?: "popular" | "recent"; now: number; channelId?: string },
+): Promise<PlaylistCard[]> {
   const items = `from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC}`;
   const { rows } = await run(
     `select p.id, p.title, p.visibility, p.kind, p.updated_at, c.name channel_name, c.handle,
        (select count(*) ${items}) count,
        (select v.id || ':' || v.updated_at ${items} order by i.position limit 1) first
      from playlists p join channels c on c.user_id = p.user_id
-     where p.format = ? and p.visibility = 'public' and p.kind = 'custom'
+     where p.format = ? and p.visibility = 'public' and p.kind = 'custom'${channelId ? " and c.id = ?" : ""}
      order by ${sort === "recent" ? "p.created_at desc" : "(select count(*) from video_views vv join playlist_items pi on pi.video_id = vv.video_id where pi.playlist_id = p.id and vv.created_at > ?) desc"}
      limit 24`,
-    sort === "recent" ? [format] : [format, now - 30 * 86_400_000],
+    [format, ...(channelId ? [channelId] : []), ...(sort === "recent" ? [] : [now - 30 * 86_400_000])],
   );
   return rows.flatMap((r) => {
     if (!Number(r.count)) return [];
@@ -199,7 +202,7 @@ export async function explorePage(d: Destination, tabSlug: string | null, viewer
   const p = plan(d, tab);
   const [hero, lists, posts] = await Promise.all([
     p.hero ? videos(viewerId, { ...p.hero, limit: 5 }, now) : ([] as VideoCard[]),
-    Promise.all(p.shelves.map((s) => ("playlists" in s ? playlists(s.playlists, s.sort, now) : videos(viewerId, { ...s.query, limit: s.dedupe ? 24 : 12 }, now)))),
+    Promise.all(p.shelves.map((s) => ("playlists" in s ? formatPlaylists(s.playlists, { sort: s.sort, now }) : videos(viewerId, { ...s.query, limit: s.dedupe ? 24 : 12 }, now)))),
     p.posts ? categoryPosts(tab?.categories ?? d.categories, viewerId, 6) : [],
   ]);
   if (!hero.length && d.key === "live") hero.push(...(await videos(viewerId, { live: "ended", sort: "recent", limit: 5 }, now)));
