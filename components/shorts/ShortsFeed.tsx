@@ -2,6 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import Comments from "@/components/comments/Comments";
+import { LINE } from "@/components/comments/context";
 import { closeMini } from "@/components/player/store";
 import { loadShorts } from "@/lib/actions/watch";
 import { BRAND } from "@/lib/brand";
@@ -50,7 +52,7 @@ const soundStore = {
 
 function Unavailable({ text }: { text: string }) {
   return (
-    <div className="flex h-full pr-9">
+    <div className="flex h-full">
       <div className="flex aspect-[9/16] h-full flex-col items-center justify-center gap-2 rounded-xl bg-black px-8 text-center text-white">
         <svg viewBox="0 0 24 24" className="size-16 fill-white/70" aria-hidden>
           <path d="M12 2a10 10 0 110 20 10 10 0 010-20Zm0 2a8 8 0 100 16 8 8 0 000-16Zm0 11a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5ZM12 6a1 1 0 011 1v6a1 1 0 01-2 0V7a1 1 0 011-1Z" />
@@ -70,6 +72,9 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   const [more, setMore] = useState(initialMore);
   const [active, setActive] = useState(0);
   const [panel, setPanel] = useState<Panel>(null);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const wrap = useRef<HTMLDivElement>(null);
   const saved = useSyncExternalStore(soundStore.subscribe, soundStore.get, soundStore.server);
   const [blocked, setBlocked] = useState(false);
   const sound = useMemo(() => (blocked ? { ...saved, muted: true } : saved), [blocked, saved]);
@@ -78,6 +83,24 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   const pathname = usePathname();
   const rows: (Short | null)[] = unavailable ? [null, ...items] : items;
   const current = rows[active] ?? null;
+  const currentId = current?.id ?? null;
+  const open = panel !== null && current !== null;
+  const playerWidth = (Math.max(0, size.h - 40) * 9) / 16;
+  const group = playerWidth + 108 + 480;
+  const beside = open && size.w >= group + 140;
+  const panelWidth = beside ? 480 : Math.min(480, size.w - 32);
+  const panelLeft = beside ? (size.w - 36 - group) / 2 + playerWidth + 108 : size.w - 16 - panelWidth;
+
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
+    observer.observe(wrap.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  const closePanel = useCallback(() => setPanel(null), []);
+  const countChanged = useCallback((n: number) => {
+    if (currentId) setCounts((c) => (c[currentId] === n ? c : { ...c, [currentId]: n }));
+  }, [currentId]);
 
   useEffect(() => closeMini(), []);
 
@@ -150,31 +173,53 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   const nav = "absolute right-6 grid size-14 place-items-center rounded-full bg-chip hover:bg-chip-hover active:bg-press";
 
   return (
-    <div className="relative h-[calc(100dvh-56px)]">
+    <div ref={wrap} className="relative h-[calc(100dvh-56px)]">
       <div ref={scroller} className="no-scrollbar relative h-full snap-y snap-mandatory overflow-y-auto pt-2 [scroll-padding-top:8px]">
         {rows.map((short, i) => (
-          <div key={short?.id ?? "unavailable"} data-index={i} className="mb-4 flex h-[calc(100dvh-96px)] snap-start justify-center">
+          <div key={short?.id ?? "unavailable"} data-index={i} className="mb-4 flex h-[calc(100dvh-96px)] snap-start justify-center pr-9">
             {short ? (
               <ShortPlayer
                 short={short}
                 active={i === active}
                 near={Math.abs(i - active) <= 1}
-                panelOpen={false}
+                panelOpen={open}
                 me={me}
                 sound={sound}
                 onSound={changeSound}
-                actions={<ActionBar short={short} signedIn={me.signedIn} comments={short.commentCount} onComments={() => setPanel(panel === "comments" ? null : "comments")} />}
+                actions={
+                  <ActionBar
+                    short={short}
+                    signedIn={me.signedIn}
+                    comments={counts[short.id] ?? short.commentCount}
+                    onComments={() => setPanel(panel === "comments" ? null : "comments")}
+                  />
+                }
               />
             ) : (
               <Unavailable text={unavailable!} />
             )}
+            {beside && <div className="ml-12 w-[480px] shrink-0" />}
           </div>
         ))}
       </div>
-      <button aria-label="Previous video" className={`${nav} top-[calc(50%-56px)] ${active > 0 ? "" : "invisible"}`} onClick={() => go(active - 1)}>
+      {open && current && (
+        <div className={`absolute top-2 z-10 h-[calc(100dvh-96px)] overflow-hidden rounded-xl border bg-bg ${LINE}`} style={{ left: panelLeft, width: panelWidth }}>
+          <Comments
+            key={current.id}
+            videoId={current.id}
+            count={counts[current.id] ?? current.commentCount}
+            mode={current.commentsMode}
+            owner={current.channel}
+            me={me}
+            panel={{ onClose: closePanel }}
+            onCount={countChanged}
+          />
+        </div>
+      )}
+      <button aria-label="Previous video" className={`${nav} top-[calc(50%-56px)] ${active > 0 && (!open || beside) ? "" : "invisible"}`} onClick={() => go(active - 1)}>
         <ArrowUpIcon className="size-6" />
       </button>
-      <button aria-label="Next video" className={`${nav} top-[calc(50%+16px)] ${active < rows.length - 1 ? "" : "invisible"}`} onClick={() => go(active + 1)}>
+      <button aria-label="Next video" className={`${nav} top-[calc(50%+16px)] ${active < rows.length - 1 && (!open || beside) ? "" : "invisible"}`} onClick={() => go(active + 1)}>
         <ArrowDownIcon className="size-6" />
       </button>
     </div>

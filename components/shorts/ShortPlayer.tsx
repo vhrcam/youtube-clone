@@ -199,7 +199,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
   const controls = active && (hover || !playing || volumeOpen);
 
   return (
-    <div className="flex h-full pr-9">
+    <div className="flex h-full">
       <div
         ref={box}
         className="relative h-full shrink-0 rounded-xl bg-black text-white select-none [&:fullscreen]:rounded-none"
