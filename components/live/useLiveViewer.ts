@@ -1,0 +1,97 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLiveEvents, waitForIce } from "./useLiveEvents";
+
+export type LiveStatus = "connecting" | "live" | "ended" | "error";
+
+export type LiveChatMessage = { id: string; text: string; createdAt: number; author: { id: string; handle: string; name: string; avatar: string | null } };
+
+const post = (url: string, body: unknown) =>
+  fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true });
+
+export function useLiveViewer(videoId: string, enabled = true, initialViewers = 0) {
+  const [peerId] = useState(() => crypto.randomUUID().replace(/-/g, ""));
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [status, setStatus] = useState<LiveStatus>("connecting");
+  const [viewers, setViewers] = useState(initialViewers);
+  const pc = useRef<RTCPeerConnection | null>(null);
+
+  const join = useCallback(async () => {
+    pc.current?.close();
+    const conn = new RTCPeerConnection();
+    pc.current = conn;
+    conn.addTransceiver("video", { direction: "recvonly" });
+    conn.addTransceiver("audio", { direction: "recvonly" });
+    conn.ontrack = (e) => setStream(e.streams[0] ?? new MediaStream([e.track]));
+    conn.onconnectionstatechange = () => {
+      if (conn.connectionState === "connected") setStatus("live");
+      if (conn.connectionState === "failed") setStatus("error");
+    };
+    await conn.setLocalDescription(await conn.createOffer());
+    await waitForIce(conn);
+    const res = await post(`/api/live/${videoId}/join`, { peerId, offer: conn.localDescription });
+    if (res.status === 410) setStatus("ended");
+    else if (!res.ok) setStatus("error");
+  }, [videoId, peerId]);
+
+  useLiveEvents(
+    [`live:${videoId}`, `peer:${peerId}`],
+    async (event, data) => {
+      if (event === "ready") join().catch(() => setStatus("error"));
+      else if (event === "answer") await pc.current?.setRemoteDescription((data as { answer: RTCSessionDescriptionInit }).answer);
+      else if (event === "viewers") setViewers((data as { count: number }).count);
+      else if (event === "ended") setStatus("ended");
+    },
+    enabled,
+  );
+
+  useEffect(() => {
+    if (!enabled) return;
+    return () => {
+      pc.current?.close();
+      pc.current = null;
+      post(`/api/live/${videoId}/leave`, { peerId }).catch(() => {});
+    };
+  }, [enabled, videoId, peerId]);
+
+  return { stream, status, viewers };
+}
+
+export function useLiveChat(videoId: string, enabled = true) {
+  const [messages, setMessages] = useState<LiveChatMessage[]>([]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    fetch(`/api/live/${videoId}/chat`)
+      .then((r) => r.json())
+      .then((d: { messages?: LiveChatMessage[] }) => {
+        if (!cancelled && d.messages) setMessages(d.messages);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [videoId, enabled]);
+
+  useLiveEvents(
+    [`live:${videoId}`],
+    (event, data) => {
+      if (event === "chat") setMessages((m) => (m.some((x) => x.id === (data as LiveChatMessage).id) ? m : [...m.slice(-199), data as LiveChatMessage]));
+    },
+    enabled,
+  );
+
+  const send = useCallback(
+    async (text: string) => {
+      const res = await post(`/api/live/${videoId}/chat`, { text });
+      const d = (await res.json().catch(() => ({}))) as { error?: string; message?: LiveChatMessage };
+      if (d.message) setMessages((m) => (m.some((x) => x.id === d.message!.id) ? m : [...m.slice(-199), d.message!]));
+      return d.error ? { error: d.error } : { ok: true as const };
+    },
+    [videoId],
+  );
+
+  return { messages, send };
+}
