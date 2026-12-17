@@ -4,14 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import SignInCard from "@/components/SignInCard";
-import { openSave, openShare } from "./events";
+import { openClip, openSave, openShare } from "./events";
 import { MoreIcon, SaveFilledIcon, SaveIcon, ShareIcon } from "./icons";
 
 const pill = "flex h-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-medium hover:bg-chip-hover active:bg-press";
 
-type Props = { videoId: string; saved: boolean; signedIn: boolean; transcript: boolean };
+type Props = { videoId: string; saved: boolean; signedIn: boolean; transcript: boolean; clip: boolean };
 
-export default function Actions({ videoId, saved: initialSaved, signedIn, transcript }: Props) {
+export default function Actions({ videoId, saved: initialSaved, signedIn, transcript, clip }: Props) {
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState(false);
   const [saved, setSaved] = useState(initialSaved);
@@ -56,6 +56,17 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
         </button>
         {open && (
           <MenuPanel className="top-11 right-0 w-max min-w-[200px]">
+            {clip && (
+              <MenuItem
+                icon={<Icon name="clip" />}
+                onClick={() => {
+                  close();
+                  openClip(videoId);
+                }}
+              >
+                Clip
+              </MenuItem>
+            )}
             {transcript && (
               <MenuItem
                 icon={<Icon name="playlists" />}
