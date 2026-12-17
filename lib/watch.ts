@@ -14,7 +14,7 @@ export const SOURCES = ["browse", "search", "suggested", "channel", "playlist", 
 
 export type Watcher = { userId: string | null; viewer: string | null; record: boolean };
 
-const countsAfter = (duration: number, isShort: boolean) => (isShort ? 0 : Math.min(30, duration * 0.9));
+const countsAfter = (duration: number, isShort: boolean) => (isShort ? 0 : duration > 0 ? Math.min(30, duration * 0.9) : 30);
 
 const history = (userId: string, videoId: string, position: number, at?: number): InStatement => ({
   sql: `insert into watch_history (user_id, video_id, position, watched_at) values (?, ?, ?, ?)
@@ -41,7 +41,7 @@ export async function startView(videoId: string, who: Watcher, source: string, p
 
 export async function trackView(viewId: string, videoId: string, who: Watcher, beat: { position: number; watched: number; buckets: number[] }) {
   const { rows } = await run(
-    `select w.watch_seconds, v.duration, v.is_short from video_views w join videos v on v.id = w.video_id
+    `select w.watch_seconds, v.duration, v.is_short, v.live from video_views w join videos v on v.id = w.video_id
      where w.id = ? and w.video_id = ? and (w.user_id = ? or w.viewer = ?)`,
     [viewId, videoId, who.userId, who.viewer],
   );
@@ -59,6 +59,6 @@ export async function trackView(viewId: string, videoId: string, who: Watcher, b
       args: [videoId, bucket],
     });
   }
-  if (who.userId && who.record) statements.push(history(who.userId, videoId, Math.max(0, beat.position)));
+  if (who.userId && who.record) statements.push(history(who.userId, videoId, row.live === "live" ? 0 : Math.max(0, beat.position)));
   await batch(statements);
 }
