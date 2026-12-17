@@ -157,11 +157,11 @@ async function ensureUser(email: string, first: string, last: string, created: n
 
 async function ensureChannel(c: { id: string; userId: string; handle: string; name: string; description: string; verified: boolean; subscribers: number; created: number; country: string | null; links: string }) {
   await run(
-    `insert into channels (id, user_id, handle, name, description, links, country, verified, subscriber_count, created_at)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `insert into channels (id, user_id, handle, name, description, links, country, verified, subscriber_count, partner, created_at)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      on conflict (id) do update set name = excluded.name, description = excluded.description, links = excluded.links,
-       country = excluded.country, verified = excluded.verified, subscriber_count = excluded.subscriber_count`,
-    [c.id, c.userId, c.handle, c.name, c.description, c.links, c.country, c.verified ? 1 : 0, c.subscribers, c.created],
+       country = excluded.country, verified = excluded.verified, subscriber_count = excluded.subscriber_count, partner = coalesce(excluded.partner, channels.partner)`,
+    [c.id, c.userId, c.handle, c.name, c.description, c.links, c.country, c.verified ? 1 : 0, c.subscribers, c.subscribers >= 1000 ? "partner" : null, c.created],
   );
 }
 

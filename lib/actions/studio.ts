@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { CATEGORIES } from "../categories";
 import { run } from "../db";
 import { viewer } from "../session";
-import { channelSettings, type ChannelSettings, ownedVideo, publishIfReady, startScheduler } from "../studio";
+import { channelSettings, type ChannelSettings, earnProgress, eligible, ownedVideo, publishIfReady, startScheduler } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
 import { indexVideo } from "../videos";
 
@@ -151,4 +151,19 @@ export async function saveSettings(s: ChannelSettings) {
     me.channel.id,
   ]);
   return { ok: true as const };
+}
+
+export async function setEarnNotify(on: boolean) {
+  const me = await viewer();
+  if (!me?.channel) return;
+  await run("update channels set partner = ? where id = ? and (partner is null or partner = 'notify')", [on ? "notify" : null, me.channel.id]);
+}
+
+export async function applyToPartnerProgram() {
+  const me = await viewer();
+  if (!me?.channel) return { error: "Create a channel first" };
+  const p = await earnProgress(me.channel.id, Date.now());
+  if (!eligible(p, "fan")) return { error: "Your channel isn't eligible yet" };
+  await run("update channels set partner = 'review' where id = ? and (partner is null or partner = 'notify')", [me.channel.id]);
+  return {};
 }
