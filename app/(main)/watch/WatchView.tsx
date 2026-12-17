@@ -5,11 +5,13 @@ import SubscribeButton from "@/components/channel/SubscribeButton";
 import Comments from "@/components/comments/Comments";
 import PlayerSlot from "@/components/player/PlayerSlot";
 import Actions from "@/components/watch/Actions";
+import ProductShelf from "@/components/shopping/ProductShelf";
 import ClipPanel from "@/components/watch/ClipPanel";
 import Description from "@/components/watch/Description";
 import { VerifiedIcon } from "@/components/watch/icons";
 import LikeButtons from "@/components/watch/LikeButtons";
 import LiveChat, { ChatReplay } from "@/components/watch/LiveChat";
+import ProductsPanel from "@/components/watch/ProductsPanel";
 import QueuePanel from "@/components/watch/QueuePanel";
 import Related from "@/components/watch/Related";
 import WatchLayout from "@/components/watch/WatchLayout";
@@ -23,6 +25,7 @@ import { videoReaction } from "@/lib/reactions";
 import { restrictedMode } from "@/lib/restricted";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
+import { videoProducts } from "@/lib/shopping";
 import { requestTime } from "@/lib/time";
 import { getVideo } from "@/lib/videos";
 import { hasChatReplay, parseStart } from "@/lib/watch";
@@ -91,7 +94,7 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
   if (video.ageRestricted && restricted) return <Unavailable wide={wide} reason="This video is unavailable with Restricted Mode enabled." />;
 
   const now = await requestTime();
-  const [info, reaction, notify, saved, related, upNext, replayChat] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -99,6 +102,7 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
     relatedVideos(video.id, me?.id ?? null),
     nextUp(video.id, me?.id ?? null),
     video.live === "ended" && !recording ? hasChatReplay(video.id) : false,
+    videoProducts(video.id),
   ]);
   const subscribers = info?.subscriberCount ?? 0;
   const chapters = parseChapters(video.description, video.duration);
@@ -130,6 +134,7 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
               captionsAlways: Boolean(me?.captionsAlways),
               live: liveNow || undefined,
               watching: video.watching,
+              products: products.length,
               next: liveNow || !upNext ? null : {
                 id: upNext.id,
                 title: upNext.title,
@@ -150,15 +155,18 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
         ) : undefined
       }
       panel={
-        clippable ? (
-          <ClipPanel
-            key={clip?.id ?? video.id}
-            video={{ id: video.id, duration: video.duration, storyboard: video.storyboard }}
-            clip={clip ? { id: clip.id, title: clip.title, start: clip.start, end: clip.end, views: clip.views, createdAt: clip.createdAt, author: clip.author } : null}
-            hasChannel={Boolean(me?.channel)}
-            now={now}
-          />
-        ) : undefined
+        <>
+          {clippable && (
+            <ClipPanel
+              key={clip?.id ?? video.id}
+              video={{ id: video.id, duration: video.duration, storyboard: video.storyboard }}
+              clip={clip ? { id: clip.id, title: clip.title, start: clip.start, end: clip.end, views: clip.views, createdAt: clip.createdAt, author: clip.author } : null}
+              hasChannel={Boolean(me?.channel)}
+              now={now}
+            />
+          )}
+          {products.length > 0 && <ProductsPanel key={video.id} videoId={video.id} products={products} />}
+        </>
       }
       info={
         <div className="@container">
@@ -196,6 +204,7 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
             channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers }}
             live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}
           />
+          <ProductShelf products={products} />
         </div>
       }
       side={
