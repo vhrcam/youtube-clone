@@ -41,6 +41,8 @@ export type VideoDetail = VideoCard & {
   madeForKids: boolean;
   ageRestricted: boolean;
   ownerId: string;
+  liveStartedAt: number | null;
+  liveEndedAt: number | null;
 };
 
 type Row = Record<string, unknown>;
@@ -119,6 +121,8 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     height: Number(r.height),
     qualities: JSON.parse(r.qualities as string) as number[],
     hls: `/stream/${id}/master.m3u8`,
+    liveStartedAt: r.live_started_at == null ? null : Number(r.live_started_at),
+    liveEndedAt: r.live_ended_at == null ? null : Number(r.live_ended_at),
     storyboard: sb && { ...sb, url: `/stream/${id}/sb/{n}.jpg` },
     captions: captions.rows.map((c) => ({
       lang: c.lang as string,
