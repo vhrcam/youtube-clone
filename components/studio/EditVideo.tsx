@@ -16,6 +16,7 @@ export default function EditVideo({
   fileName,
   qualities,
   preview,
+  shopping,
 }: {
   id: string;
   initial: Details;
@@ -25,6 +26,7 @@ export default function EditVideo({
   fileName: string;
   qualities: number[];
   preview: string;
+  shopping?: React.ReactNode;
 }) {
   const router = useRouter();
   const [details, setDetails] = useState(initial);
@@ -112,6 +114,7 @@ export default function EditVideo({
               <option value="scheduled" className="bg-studio-card">Scheduled</option>
             </select>
           </Box>
+          {shopping}
           <a href={vertical ? `/shorts/${id}` : link} target="_blank" rel="noreferrer" className="flex h-9 w-fit items-center gap-2 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
             <Icon name="playSmall" size={18} />
             View on YouTube
