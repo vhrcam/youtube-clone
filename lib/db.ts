@@ -201,6 +201,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "currency", "text not null default 'USD'"],
   ["channels", "upload_defaults", "text"],
   ["channels", "partner", "text"],
+  ["videos", "fingerprint", "text"],
 ];
 
 async function addMissingColumns() {

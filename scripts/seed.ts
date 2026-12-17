@@ -11,7 +11,7 @@ import { channelId, newId } from "../lib/ids";
 import { batch, run } from "../lib/db";
 import { saveImage, UPLOADS } from "../lib/media";
 import { hashPassword } from "../lib/password";
-import { grabFrame, probe, processVideo, videoDir } from "../lib/transcode";
+import { fingerprint, grabFrame, probe, processVideo, videoDir } from "../lib/transcode";
 import { indexVideo } from "../lib/videos";
 import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, POSTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
 
@@ -181,11 +181,13 @@ async function seedVideo(v: SeedVideo, channelIds: Map<string, string>) {
       v.views, v.likes, v.dislikes, Date.parse(v.published), Date.parse(v.published), now, path.basename(src),
     ],
   );
-  const { rows } = await run("select status from videos where id = ?", [v.id]);
+  const { rows } = await run("select status, qualities, fingerprint from videos where id = ?", [v.id]);
   if (rows[0]?.status !== "ready") {
     const started = Date.now();
     await processVideo(v.id, src);
     console.log(`  processed ${v.id} "${v.title}" in ${Math.round((Date.now() - started) / 1000)} s`);
+  } else if (!rows[0].fingerprint) {
+    await fingerprint(v.id, Math.min(...(JSON.parse(rows[0].qualities as string) as number[])));
   }
   await run("update videos set thumb = ? where id = ?", [`auto${v.thumb ?? 2}`, v.id]);
   if (v.live) {

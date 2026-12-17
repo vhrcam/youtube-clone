@@ -141,6 +141,30 @@ export async function grabFrame(source: string, at: number) {
   return stdout;
 }
 
+export async function fingerprint(id: string, lowest: number) {
+  const input = path.join(videoDir(id), "hls", `${lowest}p`, "index.m3u8");
+  const { stdout } = await exec(
+    FFMPEG,
+    ["-v", "error", "-i", input, "-vf", "fps=1,scale=9:8:flags=area,format=gray", "-f", "rawvideo", "pipe:1"],
+    { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
+  );
+  const hashes: string[] = [];
+  for (let f = 0; f + 72 <= stdout.length; f += 72) {
+    let hex = "";
+    for (let nibble = 0; nibble < 16; nibble++) {
+      let v = 0;
+      for (let b = 0; b < 4; b++) {
+        const i = nibble * 4 + b;
+        const at = f + Math.floor(i / 8) * 9 + (i % 8);
+        v = (v << 1) | (stdout[at] < stdout[at + 1] ? 1 : 0);
+      }
+      hex += v.toString(16);
+    }
+    hashes.push(hex);
+  }
+  await run("update videos set fingerprint = ? where id = ?", [JSON.stringify(hashes), id]);
+}
+
 export async function writeThumbnail(input: Buffer, dir: string, name: string, vertical: boolean) {
   const sharp = (await import("sharp")).default;
   await mkdir(path.join(dir, "thumbs"), { recursive: true });
@@ -179,6 +203,7 @@ export async function processVideo(id: string, source = path.join(videoDir(id), 
          qualities = ?, storyboard = ?, updated_at = ? where id = ?`,
       [info.duration, info.width, info.height, short ? 1 : 0, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), Date.now(), id],
     );
+    await fingerprint(id, Math.min(...qualities)).catch((e) => console.error(`fingerprint ${id} failed:`, (e as Error).message));
   } catch (e) {
     await run("update videos set status = 'failed', error = ?, updated_at = ? where id = ?", [String((e as Error).message).slice(0, 500), Date.now(), id]);
     throw e;
