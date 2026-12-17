@@ -4,10 +4,10 @@ const ITEMS = [
   ["account", "/account", "Account"],
   ["notifications", "/account_notifications", "Notifications"],
   ["playback", "/account_playback", "Playback and performance"],
-  ["downloads", "/unavailable", "Downloads"],
+  ["downloads", "/account_downloads", "Downloads"],
   ["privacy", "/account_privacy", "Privacy"],
-  ["apps", "/unavailable", "Connected apps"],
-  ["billing", "/unavailable", "Billing and payments"],
+  ["apps", "/account_sharing", "Connected apps"],
+  ["billing", "/account_billing", "Billing and payments"],
   ["advanced", "/account_advanced", "Advanced settings"],
 ] as const;
 
