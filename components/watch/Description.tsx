@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
 import { sprite } from "@/components/player/ProgressBar";
-import { seekTo, type Storyboard } from "@/components/player/store";
+import { liveStore, seekTo, type Storyboard } from "@/components/player/store";
 import type { Chapter } from "@/lib/chapters";
-import { formatAgoShort, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
+import { formatAgo, formatAgoShort, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
 
 type Props = {
   views: number;
@@ -18,7 +18,14 @@ type Props = {
   storyboard: Storyboard | null;
   transcript: boolean;
   channel: { handle: string; name: string; avatar: string | null; subscribers: number };
+  live?: { state: "live" | "ended"; videoId: string; startedAt: number; watching: number };
 };
+
+function Watching({ videoId, initial }: { videoId: string; initial: number }) {
+  const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
+  const count = live?.id === videoId ? live.viewers : initial;
+  return <span className="mr-2">{count.toLocaleString("en-US")} watching now</span>;
+}
 
 const TOKEN = /(https?:\/\/[^\s]+)|(?<![\w:/])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\w:])|(?<![\w/])(#[\p{L}\p{N}_]+)|(?<![\w/])(@[\w.-]+)/gu;
 
@@ -87,7 +94,19 @@ export default function Description(p: Props) {
       onClick={() => !open && setOpen(true)}
     >
       <div className="font-medium">
-        {open ? (
+        {p.live?.state === "live" ? (
+          <>
+            <Watching videoId={p.live.videoId} initial={p.live.watching} />
+            <span className="mr-2">
+              {open ? `Started streaming on ${formatDate(p.live.startedAt)}` : `Started streaming ${formatAgo(p.live.startedAt, p.now)}`}
+            </span>
+          </>
+        ) : p.live ? (
+          <>
+            <span className="mr-2">{open ? formatFullViews(p.views) : formatViews(p.views)}</span>
+            <span className="mr-2">{open ? `Streamed live on ${formatDate(p.live.startedAt)}` : `Streamed ${formatAgoShort(p.live.startedAt, p.now)}`}</span>
+          </>
+        ) : open ? (
           <>
             <span className="mr-2">{formatFullViews(p.views)}</span>
             <span className="mr-2">{formatDate(p.publishedAt)}</span>
