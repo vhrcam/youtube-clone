@@ -33,16 +33,18 @@ export default function ShareDialog({
   videoId,
   short,
   playlist,
+  clip,
   start,
   onClose,
 }: {
   videoId?: string;
   short?: boolean;
+  clip?: { id: string; title: string };
   playlist?: { id: string; title: string; thumbnail: string | null };
   start?: number;
   onClose: () => void;
 }) {
-  const [info, setInfo] = useState<Info>({ title: playlist?.title ?? "", description: "" });
+  const [info, setInfo] = useState<Info>({ title: clip?.title ?? playlist?.title ?? "", description: "" });
   const [startAt, setStartAt] = useState(false);
   const [time, setTime] = useState(Math.floor(start ?? 0));
   const [text, setText] = useState(formatDuration(start ?? 0));
@@ -51,14 +53,16 @@ export default function ShareDialog({
   const input = useRef<HTMLInputElement>(null);
   const url = playlist
     ? `${location.origin}/playlist?list=${playlist.id}`
-    : short
+    : clip
+      ? `${location.origin}/clip/${clip.id}`
+      : short
       ? `${location.origin}/shorts/${videoId}`
       : `${location.origin}/watch?v=${videoId}${startAt && time > 0 ? `&t=${time}` : ""}`;
   const thumb = playlist ? (playlist.thumbnail ? `${location.origin}${playlist.thumbnail}` : "") : `${location.origin}/vi/${videoId}/hq720.jpg`;
 
   useEffect(() => {
-    if (videoId) shareInfo(videoId).then((i) => i && setInfo(i));
-  }, [videoId]);
+    if (videoId) shareInfo(videoId).then((i) => i && setInfo(clip ? { ...i, title: clip.title } : i));
+  }, [videoId, clip]);
 
   useEffect(() => {
     input.current?.focus({ preventScroll: true });
