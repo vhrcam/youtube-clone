@@ -14,7 +14,7 @@ const ITEMS: { label: string; href: string; icon: IconName }[] = [
   { label: "Analytics", href: "/studio/analytics", icon: "analytics" },
   { label: "Community", href: "/studio/comments", icon: "community" },
   { label: "Subtitles", href: "/studio/subtitles", icon: "subtitles" },
-  { label: "Copyright", href: "/studio/unavailable", icon: "copyright" },
+  { label: "Copyright", href: "/studio/copyright", icon: "copyright" },
   { label: "Earn", href: "/studio/earn", icon: "purchases" },
   { label: "Customization", href: "/studio/customization", icon: "customize" },
   { label: "Audio library", href: "/studio/unavailable", icon: "audioLibrary" },
