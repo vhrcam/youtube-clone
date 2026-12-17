@@ -10,6 +10,7 @@ import Actions from "@/components/watch/Actions";
 import Description from "@/components/watch/Description";
 import { VerifiedIcon } from "@/components/watch/icons";
 import LikeButtons from "@/components/watch/LikeButtons";
+import LiveChat from "@/components/watch/LiveChat";
 import Related from "@/components/watch/Related";
 import WatchLayout from "@/components/watch/WatchLayout";
 import { getChannel } from "@/lib/channels";
@@ -89,7 +90,10 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
   const id = typeof params.v === "string" ? params.v : "";
   const video = id ? await getVideo(id, me?.id) : null;
   if (!video) return <Unavailable wide={wide} reason="This video isn't available anymore" />;
-  if (video.status !== "ready") return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
+  const liveNow = video.live === "live";
+  const recording = video.live === "ended" && video.status !== "ready";
+  if (recording && video.status === "failed") return <Unavailable wide={wide} reason="This live stream recording is not available." />;
+  if (video.status !== "ready" && !recording) return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
   if (video.ageRestricted && restricted) return <Unavailable wide={wide} reason="This video is unavailable with Restricted Mode enabled." />;
 
   const now = await requestTime();
@@ -111,30 +115,41 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
     <WatchLayout
       wide={wide}
       player={
-        <PlayerSlot
-          className="w-slot"
-          video={{
-            id: video.id,
-            title: video.title,
-            hls: video.hls,
-            duration: video.duration,
-            poster: video.thumbnail,
-            channel: { name: channel.name, handle: channel.handle },
-            storyboard: video.storyboard,
-            captions: video.captions,
-            chapters,
-            start,
-            captionsAlways: Boolean(me?.captionsAlways),
-            next: upNext && {
-              id: upNext.id,
-              title: upNext.title,
-              channel: upNext.channel.name,
-              thumbnail: upNext.thumbnail,
-              views: upNext.views,
-              duration: upNext.duration,
-            },
-          }}
-        />
+        recording ? (
+          <div className="w-slot grid place-items-center px-6 text-center text-lg leading-[26px] text-white">This live event has ended.</div>
+        ) : (
+          <PlayerSlot
+            className="w-slot"
+            video={{
+              id: video.id,
+              title: video.title,
+              hls: video.hls,
+              duration: video.duration,
+              poster: video.thumbnail,
+              channel: { name: channel.name, handle: channel.handle },
+              storyboard: video.storyboard,
+              captions: video.captions,
+              chapters,
+              start,
+              captionsAlways: Boolean(me?.captionsAlways),
+              live: liveNow || undefined,
+              watching: video.watching,
+              next: liveNow || !upNext ? null : {
+                id: upNext.id,
+                title: upNext.title,
+                channel: upNext.channel.name,
+                thumbnail: upNext.thumbnail,
+                views: upNext.views,
+                duration: upNext.duration,
+              },
+            }}
+          />
+        )
+      }
+      chat={
+        liveNow || recording ? (
+          <LiveChat videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} />
+        ) : undefined
       }
       info={
         <div className="@container">
@@ -170,6 +185,7 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
             storyboard={video.storyboard}
             transcript={video.captions.length > 0}
             channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers }}
+            live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}
           />
         </div>
       }
