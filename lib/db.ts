@@ -189,6 +189,18 @@ const TABLES = [
     track_id text not null references audio_tracks(id) on delete cascade,
     created_at integer not null, primary key (user_id, track_id))`,
 
+  `create table if not exists products (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    title text not null, description text not null default '', price_cents integer not null,
+    currency text not null default 'USD', image_id text references media(id) on delete set null,
+    url text, created_at integer not null)`,
+  `create index if not exists products_channel on products (channel_id, created_at)`,
+  `create table if not exists video_products (
+    video_id text not null references videos(id) on delete cascade,
+    product_id text not null references products(id) on delete cascade,
+    position integer not null default 0, primary key (video_id, product_id))`,
+  `create index if not exists video_products_product on video_products (product_id)`,
+
   `create table if not exists feedback (
     id text primary key, user_id text references users(id) on delete set null,
     text text not null, page text, created_at integer not null)`,

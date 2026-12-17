@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { access, mkdir, readdir, rename, stat } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -9,11 +9,12 @@ import type { ReadableStream as WebStream } from "node:stream/web";
 import { promisify } from "node:util";
 import { channelId, newId } from "../lib/ids";
 import { batch, run } from "../lib/db";
-import { audioFile, saveImage, UPLOADS } from "../lib/media";
+import { audioFile, mediaFile, saveImage, UPLOADS } from "../lib/media";
 import { hashPassword } from "../lib/password";
 import { fingerprint, grabFrame, probe, processVideo, videoDir } from "../lib/transcode";
 import { indexVideo } from "../lib/videos";
 import { EFFECTS, TRACKS } from "./seed/audio";
+import { poster, sticker, tee } from "./seed/merch";
 import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, POSTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
 
 const exec = promisify(execFile);
@@ -308,6 +309,42 @@ async function seedAnalytics(seeded: Set<string>) {
   console.log(`analytics: ${made} seeded views`);
 }
 
+const TEE_COLORS = ["#1f2937", "#f5f5f0", "#7f1d1d", "#1e3a5f", "#3f4f3a", "#4b3f72", "#9a5b2e", "#2b2b2b"];
+
+async function seedShopping() {
+  const { rows: stores } = await run("select id, user_id, handle, name, avatar_id from channels where partner = 'partner' and avatar_id is not null order by created_at");
+  let made = 0;
+  for (const [i, c] of stores.entries()) {
+    const { rows: top } = await run(
+      "select id, title from videos where channel_id = ? and is_short = 0 and status = 'ready' and visibility = 'public' order by views desc limit 3",
+      [c.id],
+    );
+    if (top.length < 2) continue;
+    const thumb = (id: unknown) => readFile(path.join(videoDir(id as string), "thumbs", "auto2.jpg"));
+    const logo = await mediaFile(c.avatar_id as string);
+    if (!logo) continue;
+    const short = String(top[0].title).split(/[:|(]/)[0].trim();
+    const items = [
+      { key: "poster", title: `${short} Poster`, price: 2400, text: `Matte poster print of a frame from "${top[0].title}". 18 × 24 in, ships rolled.`, art: () => thumb(top[0].id).then(poster), videos: [top[0].id] },
+      { key: "tee", title: `${c.name} Tee`, price: 2800, text: `Soft cotton tee with art from "${top[1].title}" on the front.`, art: () => thumb(top[1].id).then((f) => tee(f, TEE_COLORS[i % TEE_COLORS.length])), videos: [top[0].id, top[1].id] },
+      { key: "sticker", title: `${c.name} Logo Sticker`, price: 400, text: `3 in die-cut vinyl sticker of the ${c.name} logo. Waterproof.`, art: () => readFile(logo.file).then(sticker), videos: top.map((v) => v.id) },
+    ];
+    for (const [position, item] of items.entries()) {
+      const id = `${c.handle}-${item.key}`;
+      const { rows: have } = await run("select id from products where id = ?", [id]);
+      if (!have.length) {
+        const image = await saveImage(await item.art(), c.user_id as string, { width: 800, height: 800 }, "seed/products");
+        await run("insert into products (id, channel_id, title, description, price_cents, currency, image_id, created_at) values (?, ?, ?, ?, ?, 'USD', ?, ?)", [
+          id, c.id, item.title, item.text, item.price, image.id, Date.now() - (i * 3 + position) * 86_400_000,
+        ]);
+        made++;
+      }
+      for (const v of item.videos) await run("insert or ignore into video_products (video_id, product_id, position) values (?, ?, ?)", [v, id, position]);
+    }
+  }
+  console.log(`shopping: ${made} new products`);
+}
+
 async function seedAudioTrack(t: { id: string; kind: "music" | "sfx"; title: string; artist: string | null; genre: string | null; mood: string | null; category: string | null; attribution: string | null; source: string; url: string; added: string }) {
   const out = audioFile(t.id);
   if (!(await exists(out))) {
@@ -471,6 +508,7 @@ async function main() {
   console.log(`posts: ${POSTS.length}`);
   await seedAnalytics(seeded);
   await seedAudio();
+  await seedShopping();
   if (skipped.length) console.log(`skipped ${skipped.length} videos, run the seed again later to add them`);
 }
 
