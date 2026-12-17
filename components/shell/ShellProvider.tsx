@@ -9,7 +9,7 @@ const ShellContext = createContext<Shell>({ drawerAt: null, setDrawer: () => {},
 
 export const useShell = () => useContext(ShellContext);
 
-export const noGuidePage = (path: string) => path === "/watch";
+export const noGuidePage = (path: string) => path === "/watch" || path.startsWith("/clip/");
 
 export function ShellProvider({ children }: { children: React.ReactNode }) {
   const [drawerAt, setDrawerAt] = useState<string | null>(null);
