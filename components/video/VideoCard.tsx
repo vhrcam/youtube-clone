@@ -47,9 +47,7 @@ export default function VideoCard({ video, now, signedIn, showChannel = true }: 
               <p>{videoMeta(video, now)}</p>
             </div>
           </div>
-          {signedIn && (
-            <VideoMenu videoId={video.id} channelId={video.channel.id} className="-mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100" />
-          )}
+          <VideoMenu videoId={video.id} channelId={video.channel.id} signedIn={signedIn} className="-mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100" />
         </div>
       </div>
     </Removable>
@@ -68,7 +66,7 @@ export function ShortsCard({ video, signedIn }: { video: Card; signedIn: boolean
             <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{video.title}</h3>
             <p className="mt-0.5 text-sm leading-5 text-muted">{formatViews(video.views)}</p>
           </Link>
-          {signedIn && <VideoMenu short videoId={video.id} channelId={video.channel.id} className="-mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100" />}
+          <VideoMenu short videoId={video.id} channelId={video.channel.id} signedIn={signedIn} className="-mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100" />
         </div>
       </div>
     </Removable>

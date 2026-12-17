@@ -14,11 +14,13 @@ export default function VideoMenu({
   channelId,
   className = "",
   short = false,
+  signedIn = true,
 }: {
   videoId: string;
   channelId: string;
   className?: string;
   short?: boolean;
+  signedIn?: boolean;
 }) {
   const onHidden = useRemovable();
   const [open, setOpen] = useState(false);
@@ -48,41 +50,47 @@ export default function VideoMenu({
               Add to queue
             </MenuItem>
           )}
-          {!short && (
+          {!short && signedIn && (
             <MenuItem icon={<Icon name="watchLater" />} onClick={run(() => saveToWatchLater(videoId))}>
               Save to Watch later
             </MenuItem>
           )}
-          <MenuItem icon={<Icon name="playlists" />} onClick={run(() => openSave(videoId))}>
-            Save to playlist
-          </MenuItem>
+          {signedIn && (
+            <MenuItem icon={<Icon name="playlists" />} onClick={run(() => openSave(videoId))}>
+              Save to playlist
+            </MenuItem>
+          )}
           <MenuItem icon={<Icon name="upload" />} onClick={run(() => openShare(videoId))}>
             Share
           </MenuItem>
-          <MenuDivider />
-          <MenuItem
-            icon={<Icon name="close" />}
-            onClick={run(async () => {
-              await notInterested(videoId);
-              if (onHidden) onHidden("video");
-              else toast("Video removed", { action: { label: "Undo", onClick: () => undoNotInterested(videoId) } });
-            })}
-          >
-            Not interested
-          </MenuItem>
-          <MenuItem
-            icon={<Icon name="restricted" />}
-            onClick={run(async () => {
-              await hideChannel(channelId);
-              if (onHidden) onHidden("channel");
-              else toast("We won't recommend this channel to you again", { action: { label: "Undo", onClick: () => undoHideChannel(channelId) } });
-            })}
-          >
-            Don&apos;t recommend channel
-          </MenuItem>
-          <MenuItem icon={<Icon name="flag" />} onClick={run(() => openReport({ videoId }))}>
-            Report
-          </MenuItem>
+          {signedIn && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon name="close" />}
+                onClick={run(async () => {
+                  await notInterested(videoId);
+                  if (onHidden) onHidden("video");
+                  else toast("Video removed", { action: { label: "Undo", onClick: () => undoNotInterested(videoId) } });
+                })}
+              >
+                Not interested
+              </MenuItem>
+              <MenuItem
+                icon={<Icon name="restricted" />}
+                onClick={run(async () => {
+                  await hideChannel(channelId);
+                  if (onHidden) onHidden("channel");
+                  else toast("We won't recommend this channel to you again", { action: { label: "Undo", onClick: () => undoHideChannel(channelId) } });
+                })}
+              >
+                Don&apos;t recommend channel
+              </MenuItem>
+              <MenuItem icon={<Icon name="flag" />} onClick={run(() => openReport({ videoId }))}>
+                Report
+              </MenuItem>
+            </>
+          )}
         </MenuPanel>
       )}
     </div>

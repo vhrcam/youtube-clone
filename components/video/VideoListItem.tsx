@@ -56,13 +56,12 @@ export default function VideoListItem({
               ))}
             </div>
           )}
-          {signedIn && (
-            <VideoMenu
-              videoId={video.id}
-              channelId={video.channel.id}
-              className="absolute -top-2 right-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100"
-            />
-          )}
+          <VideoMenu
+            videoId={video.id}
+            channelId={video.channel.id}
+            signedIn={signedIn}
+            className="absolute -top-2 right-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100"
+          />
         </div>
       </div>
     </Removable>
