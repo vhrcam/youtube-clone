@@ -5,6 +5,7 @@ export const openShare = (videoId: string, start?: number) => fire("yt:share", {
 export const shareShort = (videoId: string) => fire("yt:share", { videoId, short: true });
 export const sharePlaylist = (id: string, title: string, thumbnail: string | null) => fire("yt:share", { playlist: { id, title, thumbnail } });
 export const shareClip = (videoId: string, clip: { id: string; title: string }) => fire("yt:share", { videoId, clip });
+export const openProducts = (videoId: string) => fire("yt:products", { videoId });
 export const openClip = (videoId: string) => fire("yt:clip", { videoId });
 export const saveToWatchLater = (videoId: string) => fire("yt:watch-later", { videoId });
 export const addToQueue = (videoId: string) => fire("yt:queue", { videoId });

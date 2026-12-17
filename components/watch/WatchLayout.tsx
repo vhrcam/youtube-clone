@@ -14,6 +14,7 @@ const CSS = `
 .watch{--panel:max(596px,calc(var(--player) * 9 / 16 + 16px))}
 .watch>.w-panel{grid-area:side;min-width:0;align-self:start;margin-top:12px;height:var(--panel)}
 .watch>.w-panel:not(:has(>[data-open])){display:none}
+.watch>.w-panel>[data-open]~[data-open]{display:none}
 .watch:has(>.w-panel>[data-open])>.w-chat{display:none}
 .watch:has(>.w-panel>[data-open])>.w-side{padding-top:calc(var(--panel) + 28px)}
 @media (min-width:1008px){
