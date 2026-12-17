@@ -27,6 +27,10 @@ function message(n: NotificationItem) {
       return `${who} hearted your comment: ${quote}`;
     case "comment_mention":
       return `${handle} mentioned you: ${quote}`;
+    case "copyright_notice":
+      return `${who} asked to remove your video "${n.video?.title ?? ""}" for copyright. It will be taken down in 7 days unless you delete it first.`;
+    case "copyright_removed":
+      return `Your video "${n.video?.title ?? ""}" was removed because of a copyright removal request from ${who}.`;
     case "video_comment":
       return n.post ? `${handle} commented on your post: ${quote}` : `${handle} commented: ${quote}`;
     default:
@@ -136,7 +140,8 @@ export default function Notifications({ initial }: { initial: number }) {
                   onOpen={() => {
                     close();
                     markRead(n.id);
-                    if (n.post) router.push(`/post/${n.post.id}${n.comment ? `?lc=${n.comment.id}` : ""}`);
+                    if (n.type.startsWith("copyright_") && n.video) router.push(`/studio/video/${n.video.id}/edit`);
+                    else if (n.post) router.push(`/post/${n.post.id}${n.comment ? `?lc=${n.comment.id}` : ""}`);
                     else if (n.video) router.push(n.video.isShort && !n.comment ? `/shorts/${n.video.id}` : `/watch?v=${n.video.id}${n.comment ? `&lc=${n.comment.id}` : ""}`);
                   }}
                   onHide={() => {
