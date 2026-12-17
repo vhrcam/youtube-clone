@@ -2,6 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { scanCopyright } from "./copyright";
 import { run } from "./db";
 import { videoDir, VIDEOS } from "./media";
 
@@ -203,7 +204,9 @@ export async function processVideo(id: string, source = path.join(videoDir(id), 
          qualities = ?, storyboard = ?, updated_at = ? where id = ?`,
       [info.duration, info.width, info.height, short ? 1 : 0, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), Date.now(), id],
     );
-    await fingerprint(id, Math.min(...qualities)).catch((e) => console.error(`fingerprint ${id} failed:`, (e as Error).message));
+    await fingerprint(id, Math.min(...qualities))
+      .then(() => scanCopyright(id))
+      .catch((e) => console.error(`copyright scan ${id} failed:`, (e as Error).message));
   } catch (e) {
     await run("update videos set status = 'failed', error = ?, updated_at = ? where id = ?", [String((e as Error).message).slice(0, 500), Date.now(), id]);
     throw e;

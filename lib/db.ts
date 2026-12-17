@@ -173,6 +173,14 @@ const TABLES = [
     channel_id text references channels(id) on delete cascade,
     reason text not null, created_at integer not null)`,
 
+  `create table if not exists copyright_matches (
+    id text primary key, original_id text not null references videos(id) on delete cascade,
+    match_id text not null references videos(id) on delete cascade,
+    seconds integer not null, original_start integer not null, match_start integer not null,
+    status text not null default 'new', prev_visibility text, removal_at integer, requested_at integer,
+    created_at integer not null, unique (original_id, match_id))`,
+  `create index if not exists copyright_matches_match on copyright_matches (match_id)`,
+
   `create table if not exists feedback (
     id text primary key, user_id text references users(id) on delete set null,
     text text not null, page text, created_at integer not null)`,
