@@ -8,6 +8,7 @@ const GRIDS = {
   videos: "grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-x-4",
   shorts: "grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-4",
   posts: "grid-cols-[repeat(auto-fill,minmax(330px,1fr))] gap-x-4",
+  products: "grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-4",
 };
 
 export default function RichShelf({

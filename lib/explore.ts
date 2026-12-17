@@ -4,6 +4,7 @@ import { restrictedFilter } from "./restricted";
 import type { Destination, Tab } from "./destinations";
 import type { PlaylistCard } from "./playlists";
 import { categoryPosts, type Post } from "./posts";
+import { shoppableVideos, trendingProducts, type Product } from "./shopping";
 import { CARD_COLUMNS, progressColumn, PUBLIC, thumbnailUrl, toCard, type VideoCard } from "./videos";
 
 type Format = "podcast" | "course";
@@ -95,7 +96,8 @@ export type ExploreShelf =
   | { kind: "videos"; title: string; items: VideoCard[]; live?: boolean }
   | { kind: "shorts"; title: string; items: VideoCard[] }
   | { kind: "posts"; title: string; items: Post[] }
-  | { kind: "playlists"; title: string; items: PlaylistCard[]; format: Format };
+  | { kind: "playlists"; title: string; items: PlaylistCard[]; format: Format }
+  | { kind: "products"; title: string; items: Product[] };
 
 export type ExplorePage = { hero: VideoCard[]; shelves: ExploreShelf[] };
 
@@ -200,7 +202,20 @@ function plan(d: Destination, tab: Tab | null): { hero: Omit<Query, "limit"> | n
   }
 }
 
+async function shoppingShelves(viewerId: string | null, limit: number): Promise<ExploreShelf[]> {
+  const [products, videos] = await Promise.all([trendingProducts(200), shoppableVideos(viewerId, limit + 5)]);
+  return [
+    { kind: "products", title: "Trending products", items: products.slice(0, limit) },
+    { kind: "videos", title: "Shop your favorite creators", items: videos.slice(5, limit + 5) },
+    { kind: "products", title: "Under $10", items: products.filter((p) => p.price < 10).slice(0, limit) },
+  ];
+}
+
 export async function explorePage(d: Destination, tabSlug: string | null, viewerId: string | null, now: number): Promise<ExplorePage> {
+  if (d.key === "shopping") {
+    const [hero, shelves] = await Promise.all([shoppableVideos(viewerId, 5), shoppingShelves(viewerId, 12)]);
+    return { hero, shelves: shelves.filter((s) => s.items.length) };
+  }
   const tab = d.tabs ? (d.tabs.find((t) => t.slug === tabSlug) ?? d.tabs[0]) : null;
   const p = plan(d, tab);
   const [hero, lists, posts] = await Promise.all([
@@ -225,6 +240,7 @@ export async function explorePage(d: Destination, tabSlug: string | null, viewer
 }
 
 export async function exploreShelf(d: Destination, tabSlug: string | null, slug: string, viewerId: string | null, now: number): Promise<ExploreShelf | null> {
+  if (d.key === "shopping") return (await shoppingShelves(viewerId, 60)).find((s) => shelfSlug(s.title) === slug) ?? null;
   const tab = d.tabs ? (d.tabs.find((t) => t.slug === tabSlug) ?? d.tabs[0]) : null;
   const s = plan(d, tab).shelves.find((x) => shelfSlug(x.title) === slug);
   if (!s) return null;

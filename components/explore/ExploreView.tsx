@@ -2,6 +2,7 @@ import Link from "next/link";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import { Icon } from "@/components/icons";
 import PostTile from "@/components/posts/PostTile";
+import ProductCard from "@/components/shopping/ProductCard";
 import PlaylistCard from "@/components/video/PlaylistCard";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
 import { getChannel } from "@/lib/channels";
@@ -124,6 +125,16 @@ export default async function ExploreView({ d, tab, shelf = null }: { d: Destina
               full={Boolean(full)}
               icon={<Icon name="shorts" size={24} className="text-[#ff0033]" />}
               items={s.items.map((v) => <ShortsCard key={v.id} video={v} signedIn={signedIn} />)}
+            />
+          ) : s.kind === "products" ? (
+            <RichShelf
+              key={s.title}
+              title={s.title}
+              kind="products"
+              full={Boolean(full)}
+              href={full ? undefined : viewAll(s.title)}
+              icon={<Icon name="shopping" size={24} />}
+              items={s.items.map((p) => <ProductCard key={p.id} product={p} />)}
             />
           ) : s.kind === "playlists" ? (
             <RichShelf
