@@ -5,6 +5,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { CATEGORIES } from "../categories";
+import { removedBy } from "../copyright";
 import { run } from "../db";
 import { viewer } from "../session";
 import { channelSettings, type ChannelSettings, earnProgress, eligible, ownedVideo, publishIfReady, startScheduler } from "../studio";
@@ -40,7 +41,7 @@ export async function saveDetails(id: string, d: Details) {
   if (!title) return { error: "Your video needs a title" };
   if (/[<>]/.test(title)) return { error: "Titles can't contain < or >" };
   const thumb = ["auto1", "auto2", "auto3", "custom"].includes(d.thumb) ? d.thumb : (video.thumb as string);
-  const visibility = d.visibility ?? (video.visibility as string);
+  const visibility = (await removedBy(id)) ? "private" : (d.visibility ?? (video.visibility as string));
   const scheduled = visibility === "private" && d.scheduledAt && d.scheduledAt > Date.now() ? d.scheduledAt : null;
   await run(
     `update videos set title = ?, description = ?, tags = ?, category = ?, made_for_kids = ?, age_restricted = ?, comments = ?,

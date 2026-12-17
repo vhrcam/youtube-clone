@@ -49,6 +49,7 @@ export type StudioVideo = {
   scheduledAt: number | null;
   createdAt: number;
   live: "live" | "ended" | null;
+  copyright: "scheduled" | "removed" | null;
 };
 
 const TAB_FILTER = {
@@ -58,7 +59,12 @@ const TAB_FILTER = {
 };
 
 export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILTER): Promise<StudioVideo[]> {
-  const { rows } = await run(`select * from videos where channel_id = ? and ${TAB_FILTER[tab]} order by created_at desc`, [channelId]);
+  const { rows } = await run(
+    `select v.*, (select status from copyright_matches m where m.match_id = v.id and m.status in ('scheduled', 'removed')
+       order by m.status = 'removed' desc limit 1) copyright
+     from videos v where channel_id = ? and ${TAB_FILTER[tab]} order by created_at desc`,
+    [channelId],
+  );
   return rows.map((r) => ({
       id: r.id as string,
       title: r.title as string,
@@ -78,6 +84,7 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
       scheduledAt: r.scheduled_at == null ? null : Number(r.scheduled_at),
       createdAt: Number(r.created_at),
       live: r.live === "live" || r.live === "ended" ? r.live : null,
+      copyright: r.copyright === "scheduled" || r.copyright === "removed" ? r.copyright : null,
     }));
 }
 

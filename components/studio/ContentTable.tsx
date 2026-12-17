@@ -217,7 +217,16 @@ export default function ContentTable({ videos, live = false }: { videos: StudioV
                     {vis[1]}
                   </span>
                 </td>
-                <td className="pt-3 align-top">{processing ? "–" : "None"}</td>
+                <td className="pt-3 align-top">
+                  {processing ? "–" : v.copyright ? (
+                    <span title={v.copyright === "removed" ? "Removed because of a copyright removal request" : "A copyright removal request will take this video down in 7 days"}>
+                      Copyright
+                      <span className="block text-xs text-muted">{v.copyright === "removed" ? "Video removed" : "Removal scheduled"}</span>
+                    </span>
+                  ) : (
+                    "None"
+                  )}
+                </td>
                 <td className="pt-3 align-top">
                   {formatDate(v.scheduledAt ?? v.publishedAt ?? v.createdAt)}
                   <p className="text-xs text-muted">{v.scheduledAt ? "Scheduled" : v.publishedAt ? "Published" : "Uploaded"}</p>
