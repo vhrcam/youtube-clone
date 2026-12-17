@@ -11,10 +11,15 @@ const CSS = `
 .watch.has-chat:has(>.w-chat>[data-hidden]){--chat:40px}
 .watch>.w-chat{grid-area:side;min-width:0;align-self:start;margin-top:12px;height:var(--chat)}
 .watch.has-chat>.w-side{padding-top:calc(var(--chat) + 28px)}
+.watch{--panel:max(596px,calc(var(--player) * 9 / 16 + 16px))}
+.watch>.w-panel{grid-area:side;min-width:0;align-self:start;margin-top:12px;height:var(--panel)}
+.watch>.w-panel:not(:has(>[data-open])){display:none}
+.watch:has(>.w-panel>[data-open])>.w-chat{display:none}
+.watch:has(>.w-panel>[data-open])>.w-side{padding-top:calc(var(--panel) + 28px)}
 @media (min-width:1008px){
-.watch.theater.has-chat:not(:has(>.w-chat>[data-hidden])){padding-right:402px;grid-template-columns:0 minmax(0,1fr) 402px 0}
-.watch.theater.has-chat:not(:has(>.w-chat>[data-hidden]))>.w-chat{position:fixed;top:56px;right:0;width:402px;height:calc(100vh - 56px);margin:0}
-.watch.theater.has-chat:not(:has(>.w-chat>[data-hidden]))>.w-side{padding-top:12px}
+.watch.theater.has-chat:not(:has(>.w-chat>[data-hidden],>.w-panel>[data-open])){padding-right:402px;grid-template-columns:0 minmax(0,1fr) 402px 0}
+.watch.theater.has-chat:not(:has(>.w-chat>[data-hidden],>.w-panel>[data-open]))>.w-chat{position:fixed;top:56px;right:0;width:402px;height:calc(100vh - 56px);margin:0}
+.watch.theater.has-chat:not(:has(>.w-chat>[data-hidden],>.w-panel>[data-open]))>.w-side{padding-top:12px}
 }
 .watch .w-slot{position:relative;margin-top:12px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
 .watch.theater .w-slot{margin-top:0;aspect-ratio:auto;height:min(calc(100vh - 169px),56.25vw);border-radius:0}
@@ -25,11 +30,15 @@ const CSS = `
 .watch.has-chat{--chat:596px;grid-template-areas:"player" "chat" "info" "side" "comments"}
 .watch.has-chat>.w-chat{grid-area:chat;margin:24px 16px 4px}
 .watch.has-chat>.w-side{padding-top:12px}
+.watch{--panel:596px}
+.watch:has(>.w-panel>[data-open]){grid-template-areas:"player" "panel" "info" "side" "comments"}
+.watch>.w-panel{grid-area:panel;margin:24px 16px 4px}
+.watch:has(>.w-panel>[data-open])>.w-side{padding-top:12px}
 }`;
 
-type Props = { wide: boolean; player: ReactNode; info: ReactNode; side: ReactNode; comments: ReactNode; chat?: ReactNode };
+type Props = { wide: boolean; player: ReactNode; info: ReactNode; side: ReactNode; comments: ReactNode; chat?: ReactNode; panel?: ReactNode };
 
-export default function WatchLayout({ wide, player, info, side, comments, chat }: Props) {
+export default function WatchLayout({ wide, player, info, side, comments, chat, panel }: Props) {
   const theater = useSyncExternalStore(playerStore.subscribe, () => playerStore.get().theater, () => wide);
 
   useLayoutEffect(() => {
@@ -44,6 +53,7 @@ export default function WatchLayout({ wide, player, info, side, comments, chat }
       </style>
       <div className="w-player">{player}</div>
       {chat && <div className="w-chat">{chat}</div>}
+      {panel && <div className="w-panel">{panel}</div>}
       <div className="w-info">{info}</div>
       <div className="w-side">{side}</div>
       <div className="w-comments">{comments}</div>
