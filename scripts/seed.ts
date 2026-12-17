@@ -9,10 +9,11 @@ import type { ReadableStream as WebStream } from "node:stream/web";
 import { promisify } from "node:util";
 import { channelId, newId } from "../lib/ids";
 import { batch, run } from "../lib/db";
-import { saveImage, UPLOADS } from "../lib/media";
+import { audioFile, saveImage, UPLOADS } from "../lib/media";
 import { hashPassword } from "../lib/password";
 import { fingerprint, grabFrame, probe, processVideo, videoDir } from "../lib/transcode";
 import { indexVideo } from "../lib/videos";
+import { EFFECTS, TRACKS } from "./seed/audio";
 import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, POSTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
 
 const exec = promisify(execFile);
@@ -307,6 +308,55 @@ async function seedAnalytics(seeded: Set<string>) {
   console.log(`analytics: ${made} seeded views`);
 }
 
+async function seedAudioTrack(t: { id: string; kind: "music" | "sfx"; title: string; artist: string | null; genre: string | null; mood: string | null; category: string | null; attribution: string | null; source: string; url: string; added: string }) {
+  const out = audioFile(t.id);
+  if (!(await exists(out))) {
+    const src = await download(t.url, path.join(SOURCES, "audio", slug(decodeURIComponent(path.basename(new URL(t.url).pathname)))));
+    await mkdir(path.dirname(out), { recursive: true });
+    const trim = t.kind === "sfx" ? ["-t", "45", "-af", "afade=t=out:st=43:d=2"] : [];
+    await exec("ffmpeg", ["-v", "error", "-y", "-i", src, ...trim, "-vn", "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", `${out}.part.mp3`]);
+    await rename(`${out}.part.mp3`, out);
+  }
+  const { stdout } = await exec("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out]);
+  const duration = Number(stdout.trim());
+  await run(
+    `insert into audio_tracks (id, kind, title, artist, genre, mood, category, duration, attribution, source, added_at)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     on conflict (id) do update set title = excluded.title, artist = excluded.artist, genre = excluded.genre, mood = excluded.mood,
+       category = excluded.category, duration = excluded.duration, attribution = excluded.attribution, source = excluded.source`,
+    [t.id, t.kind, t.title, t.artist, t.genre, t.mood, t.category, duration, t.attribution, t.source, Date.parse(t.added)],
+  );
+}
+
+async function seedAudio() {
+  const jobs = [
+    ...TRACKS.map((t) => ({
+      id: t.id,
+      kind: "music" as const,
+      title: t.title,
+      artist: t.artist,
+      genre: t.genre,
+      mood: t.mood,
+      category: null,
+      attribution: `${t.title} by ${t.artist} is licensed under a Creative Commons Attribution 4.0 license. https://creativecommons.org/licenses/by/4.0/\nSource: https://archive.org/details/${t.archive}\nArtist: https://incompetech.com/`,
+      source: `https://archive.org/details/${t.archive}`,
+      url: `https://archive.org/download/${t.archive}/${encodeURIComponent(t.file)}`,
+      added: t.added,
+    })),
+    ...EFFECTS.map((e) => ({ id: e.id, kind: "sfx" as const, title: e.title, artist: null, genre: null, mood: null, category: e.category, attribution: null, source: e.url, url: e.url, added: e.added })),
+  ];
+  let failed = 0;
+  await Promise.all(
+    jobs.map((j) =>
+      seedAudioTrack(j).catch((e: Error) => {
+        failed++;
+        console.log(`  skipped audio ${j.id}: ${e.message}`);
+      }),
+    ),
+  );
+  console.log(`audio library: ${jobs.length - failed} tracks`);
+}
+
 async function main() {
   const hash = await hashPassword(PASSWORD);
   const channelIds = new Map<string, string>();
@@ -420,6 +470,7 @@ async function main() {
   }
   console.log(`posts: ${POSTS.length}`);
   await seedAnalytics(seeded);
+  await seedAudio();
   if (skipped.length) console.log(`skipped ${skipped.length} videos, run the seed again later to add them`);
 }
 

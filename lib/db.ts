@@ -181,6 +181,14 @@ const TABLES = [
     created_at integer not null, unique (original_id, match_id))`,
   `create index if not exists copyright_matches_match on copyright_matches (match_id)`,
 
+  `create table if not exists audio_tracks (
+    id text primary key, kind text not null, title text not null, artist text, genre text, mood text, category text,
+    duration real not null, attribution text, source text not null, added_at integer not null)`,
+  `create table if not exists audio_stars (
+    user_id text not null references users(id) on delete cascade,
+    track_id text not null references audio_tracks(id) on delete cascade,
+    created_at integer not null, primary key (user_id, track_id))`,
+
   `create table if not exists feedback (
     id text primary key, user_id text references users(id) on delete set null,
     text text not null, page text, created_at integer not null)`,
