@@ -10,6 +10,7 @@ import { toast } from "@/components/Toast";
 import { parseVtt, type Cue } from "./captions";
 import * as I from "./icons";
 import ProgressBar from "./ProgressBar";
+import { stepQueue } from "./queue";
 import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu";
 import Slider from "./Slider";
 import { closeMini, openMini, playerStore, setLive, setMedia, setTheater, type PlayerVideo } from "./store";
@@ -61,7 +62,8 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const hls = useRef<HlsType | null>(null);
   const hideTimer = useRef(0);
   const resumeAfterScrub = useRef(false);
-  const { theater, range } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
+  const { theater, range, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
+  const queued = queue.findIndex((q) => q.id === video.id);
 
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -325,7 +327,9 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
     const k = e.key;
     if (isLive && SEEK_KEYS.test(k)) return;
     let handled = true;
-    if (k === "k" || k === "K" || (k === " " && focused && target.tagName !== "BUTTON")) toggle();
+    if (e.shiftKey && (k === "N" || k === "P")) {
+      if (!stepQueue(k === "N" ? 1 : -1, router.push) && k === "N" && video.next) router.push(`/watch?v=${video.next.id}`);
+    } else if (k === "k" || k === "K" || (k === " " && focused && target.tagName !== "BUTTON")) toggle();
     else if (k === "j" || k === "J") {
       seek(el.currentTime - 10);
       flash(undefined, "-10 seconds");
@@ -427,6 +431,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
             play();
             return;
           }
+          if (queue.length && stepQueue(1, router.push)) return;
           setEnded(true);
           setPlaying(false);
           if (sleep === "end") setSleep(null);
@@ -720,7 +725,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
       {mini && (
         <>
           <div className="absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-200 group-hover/player:opacity-100">
-            <button aria-label="Expand" className="absolute top-0 left-0 grid size-10 place-items-center" onClick={expand}>
+            <button aria-label="Expand (i)" className="absolute top-0 left-0 grid size-10 place-items-center" onClick={expand}>
               <I.ExpandIcon className="size-6" />
             </button>
             <button aria-label="Close" className="absolute top-0 right-0 grid size-10 place-items-center" onClick={closeMini}>
@@ -733,6 +738,24 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
             >
               {playing ? <I.PauseIcon className="size-[42px]" /> : <I.PlayIcon className="size-[42px]" />}
             </button>
+            {queued > 0 && (
+              <button
+                aria-label="Previous (SHIFT+p)"
+                className="absolute top-1/2 left-[calc(50%-72px)] grid size-9 -translate-1/2 place-items-center"
+                onClick={() => stepQueue(-1, router.push)}
+              >
+                <I.PrevIcon className="size-7" />
+              </button>
+            )}
+            {queue.length > queued + 1 && (
+              <button
+                aria-label="Next (SHIFT+n)"
+                className="absolute top-1/2 left-[calc(50%+72px)] grid size-9 -translate-1/2 place-items-center"
+                onClick={() => stepQueue(1, router.push)}
+              >
+                <I.NextIcon className="size-7" />
+              </button>
+            )}
             <div className="absolute bottom-3 left-3 flex items-center gap-1 text-xs leading-[14px] font-medium tabular-nums">
               {isLive ? (
                 <>
