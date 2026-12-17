@@ -131,7 +131,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
               <MenuItem href="/studio" icon={<Icon name="yourVideos" />}>
                 YouTube Studio
               </MenuItem>
-              <MenuItem href={later} icon={<Icon name="purchases" />}>
+              <MenuItem href="/paid_memberships" icon={<Icon name="purchases" />}>
                 Purchases and memberships
               </MenuItem>
               <MenuDivider />
