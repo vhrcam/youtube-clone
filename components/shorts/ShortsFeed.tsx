@@ -173,7 +173,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
-    if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog'], [role='menu'], [role='slider']")) return;
+    if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog'], [role='menu'], [role='slider']")) return;
     e.preventDefault();
     const next = active + (e.key === "ArrowDown" ? 1 : -1);
     if (next >= 0 && next < rows.length) go(next);

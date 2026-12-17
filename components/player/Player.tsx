@@ -319,7 +319,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   };
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    const target = e.target as HTMLElement;
+    const target = e.target instanceof Element ? e.target : document.body;
     if (e.metaKey || e.ctrlKey || e.defaultPrevented) return;
     if (target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog']")) return;
     const el = media.current;

@@ -192,7 +192,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-    const target = e.target as HTMLElement;
+    const target = e.target instanceof Element ? e.target : document.body;
     if (target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog'], [role='menu']")) return;
     const k = e.key;
     if (k === "k" || k === "K" || (k === " " && target.tagName !== "BUTTON")) toggle();
