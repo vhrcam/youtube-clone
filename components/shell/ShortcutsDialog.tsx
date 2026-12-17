@@ -51,8 +51,7 @@ export default function ShortcutsDialog() {
   useEffect(() => {
     const show = () => setOpen(true);
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true]")) return;
       if (e.key === "?") setOpen(true);
       if (e.key === "Escape") setOpen(false);
     };
