@@ -17,7 +17,7 @@ const ITEMS: { label: string; href: string; icon: IconName }[] = [
   { label: "Copyright", href: "/studio/copyright", icon: "copyright" },
   { label: "Earn", href: "/studio/earn", icon: "purchases" },
   { label: "Customization", href: "/studio/customization", icon: "customize" },
-  { label: "Audio library", href: "/studio/unavailable", icon: "audioLibrary" },
+  { label: "Audio library", href: "/studio/music", icon: "audioLibrary" },
 ];
 
 export default function StudioNav({ channel }: { channel: { name: string; handle: string; avatar: string | null } }) {
