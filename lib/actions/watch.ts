@@ -1,5 +1,6 @@
 "use server";
 
+import { parseChapters } from "../chapters";
 import { relatedVideos, type RelatedFilter } from "../feed";
 import { setVideoReaction, type Reaction } from "../reactions";
 import { viewer } from "../session";
@@ -31,4 +32,30 @@ export async function loadRelated(videoId: string, filter: RelatedFilter, cursor
 
 export async function loadShorts(seen: string[]) {
   return nextShorts((await viewer())?.id ?? null, seen.filter((id) => typeof id === "string").slice(0, 500), Date.now());
+}
+
+export async function queueVideo(videoId: string) {
+  const user = await viewer();
+  const video = await getVideo(videoId, user?.id);
+  if (!video || video.status !== "ready" || video.isShort) return null;
+  const live = video.live === "live";
+  return {
+    item: { id: video.id, title: video.title, channel: video.channel.name, thumbnail: video.thumbnail, duration: video.duration, live },
+    player: {
+      id: video.id,
+      title: video.title,
+      hls: video.hls,
+      duration: video.duration,
+      poster: video.thumbnail,
+      channel: { name: video.channel.name, handle: video.channel.handle },
+      storyboard: video.storyboard,
+      captions: video.captions,
+      chapters: parseChapters(video.description, video.duration),
+      start: 0,
+      captionsAlways: Boolean(user?.captionsAlways),
+      next: null,
+      live: live || undefined,
+      watching: video.watching,
+    },
+  };
 }

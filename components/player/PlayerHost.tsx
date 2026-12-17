@@ -1,17 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { Icon } from "@/components/icons";
 import Player from "./Player";
+import { playQueued, removeQueued } from "./queue";
+import QueueList from "./QueueList";
 import { playerStore } from "./store";
 
-const empty = { video: null, slot: null, mini: false, theater: false, range: null };
+const empty = { video: null, slot: null, mini: false, theater: false, range: null, queue: [] };
 
 type Movable = HTMLElement & { moveBefore?: (node: Node, child: Node | null) => void };
 
 export default function PlayerHost() {
-  const { video, slot, mini } = useSyncExternalStore(playerStore.subscribe, playerStore.get, () => empty);
+  const router = useRouter();
+  const { video, slot, mini, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, () => empty);
+  const [listOpen, setListOpen] = useState(false);
   const [box] = useState(() => {
     if (typeof document === "undefined") return null;
     const el = document.createElement("div");
@@ -36,10 +42,31 @@ export default function PlayerHost() {
       {docked && video && (
         <div className="fixed right-4 bottom-4 z-[2000] w-[400px] overflow-hidden rounded-xl bg-bg shadow-[0_4px_32px_0_rgba(0,0,0,0.1)] dark:bg-[#212121]">
           <div ref={setFrame} className="relative aspect-video bg-black" />
-          <Link href={`/watch?v=${video.id}`} className="block px-4 pt-3 pb-[22px]">
-            <h1 className="truncate text-sm leading-5 font-medium">{video.title}</h1>
-            <p className="mt-1 truncate text-xs leading-[18px] text-muted">{video.channel.name}</p>
-          </Link>
+          <div className="flex items-center pr-2">
+            <Link href={`/watch?v=${video.id}`} className="block min-w-0 flex-1 px-4 pt-3 pb-[22px]">
+              <h1 className="truncate text-sm leading-5 font-medium">{video.title}</h1>
+              <p className="mt-1 truncate text-xs leading-[18px] text-muted">
+                {queue.length ? (
+                  <>
+                    Queue<span className="mx-1">•</span>
+                    {queue.findIndex((q) => q.id === video.id) + 1} / {queue.length}
+                  </>
+                ) : (
+                  video.channel.name
+                )}
+              </p>
+            </Link>
+            {queue.length > 0 && (
+              <button aria-label={listOpen ? "Collapse" : "Expand"} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-chip-hover" onClick={() => setListOpen(!listOpen)}>
+                <Icon name={listOpen ? "chevronDown" : "chevronUp"} />
+              </button>
+            )}
+          </div>
+          {listOpen && queue.length > 0 && (
+            <div className="max-h-[290px] overflow-y-auto border-t border-divider">
+              <QueueList items={queue} current={video.id} onPlay={(id) => void playQueued(id, router.push)} onRemove={removeQueued} />
+            </div>
+          )}
         </div>
       )}
     </>

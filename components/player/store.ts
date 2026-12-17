@@ -25,7 +25,9 @@ export type PlayerVideo = {
 
 export type Range = { start: number; end: number };
 
-type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; range: Range | null };
+export type QueueItem = { id: string; title: string; channel: string; thumbnail: string; duration: number; live: boolean };
+
+type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; range: Range | null; queue: QueueItem[] };
 
 const listeners = new Set<() => void>();
 let state: State = {
@@ -33,6 +35,7 @@ let state: State = {
   slot: null,
   mini: false,
   range: null,
+  queue: [],
   theater: typeof document !== "undefined" && /(?:^|; )wide=1(?:;|$)/.test(document.cookie),
 };
 let media: HTMLVideoElement | null = null;
@@ -58,12 +61,18 @@ export function detach(slot: HTMLElement) {
   if (state.slot !== slot) return;
   set({ slot: null });
   queueMicrotask(() => {
-    if (!state.slot && !state.mini) set({ video: null });
+    if (state.slot || state.mini) return;
+    if (state.queue.length && state.video) set({ mini: true });
+    else set({ video: null });
   });
 }
 
 export const openMini = () => set({ mini: Boolean(state.video) });
-export const closeMini = () => set({ mini: false, video: state.slot ? state.video : null });
+export const closeMini = () => set({ mini: false, video: state.slot ? state.video : null, queue: state.slot ? state.queue : [] });
+
+export const playInMini = (video: PlayerVideo) => set({ video, mini: true });
+
+export const setQueue = (queue: QueueItem[]) => set({ queue });
 
 export function setTheater(on: boolean) {
   document.cookie = `wide=${on ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
