@@ -23,3 +23,19 @@ export async function getSettings(userId: string): Promise<Settings> {
   const r = rows[0] ?? {};
   return Object.fromEntries(SETTINGS.map((k) => [k, Boolean(r[k])])) as Settings;
 }
+
+export const DOWNLOAD_QUALITIES = [
+  ["ask", "Ask each time"],
+  ["1080", "Full HD (1080p)"],
+  ["720", "High (720p)"],
+  ["360", "Medium (360p)"],
+  ["144", "Low (144p)"],
+] as const;
+
+export type DownloadQuality = (typeof DOWNLOAD_QUALITIES)[number][0];
+
+export async function downloadQuality(userId: string): Promise<DownloadQuality> {
+  const { rows } = await run("select download_quality from users where id = ?", [userId]);
+  const q = rows[0]?.download_quality as string | undefined;
+  return DOWNLOAD_QUALITIES.some(([k]) => k === q) ? (q as DownloadQuality) : "ask";
+}
