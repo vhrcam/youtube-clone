@@ -1,4 +1,5 @@
 import "server-only";
+import { takeDownDue } from "./copyright";
 import { run } from "./db";
 import { notifySubscribers } from "./notifications";
 import type { PlaylistCard } from "./playlists";
@@ -23,7 +24,10 @@ export async function publishScheduled() {
 
 const g = globalThis as typeof globalThis & { __ytScheduler?: ReturnType<typeof setInterval> };
 export function startScheduler() {
-  g.__ytScheduler ??= setInterval(() => publishScheduled().catch(() => {}), 60_000);
+  g.__ytScheduler ??= setInterval(() => {
+    publishScheduled().catch(() => {});
+    takeDownDue().catch(() => {});
+  }, 60_000);
 }
 
 export type StudioVideo = {
