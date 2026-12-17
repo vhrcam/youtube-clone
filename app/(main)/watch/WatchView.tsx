@@ -10,6 +10,7 @@ import Description from "@/components/watch/Description";
 import { VerifiedIcon } from "@/components/watch/icons";
 import LikeButtons from "@/components/watch/LikeButtons";
 import LiveChat, { ChatReplay } from "@/components/watch/LiveChat";
+import QueuePanel from "@/components/watch/QueuePanel";
 import Related from "@/components/watch/Related";
 import WatchLayout from "@/components/watch/WatchLayout";
 import { getChannel } from "@/lib/channels";
@@ -197,7 +198,12 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
           />
         </div>
       }
-      side={<Related key={video.id} videoId={video.id} channelName={channel.name} initial={related} now={now} signedIn={Boolean(me)} />}
+      side={
+        <>
+          <QueuePanel />
+          <Related key={video.id} videoId={video.id} channelName={channel.name} initial={related} now={now} signedIn={Boolean(me)} />
+        </>
+      }
       comments={
         <Comments
           key={video.id}
