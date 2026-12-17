@@ -24,6 +24,7 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
     ...(counts.courses ? [{ label: "Courses", path: "/courses" }] : []),
     ...(counts.playlists ? [{ label: "Playlists", path: "/playlists" }] : []),
     ...(counts.posts || me?.id === channel.userId ? [{ label: "Posts", path: "/posts" }] : []),
+    ...(counts.products ? [{ label: "Store", path: "/store" }] : []),
   ];
   return (
     <>

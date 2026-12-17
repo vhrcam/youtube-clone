@@ -100,7 +100,7 @@ export async function channelCounts(channelId: string) {
          and exists (select 1 from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC})`,
       [channelId],
     ),
-    run("select count(*) n from posts where channel_id = ?", [channelId]),
+    run("select count(*) n, (select count(*) from products where channel_id = ?) products from posts where channel_id = ?", [channelId, channelId]),
   ]);
   return {
     videos: Number(videos.rows[0]?.videos ?? 0),
@@ -110,5 +110,6 @@ export async function channelCounts(channelId: string) {
     podcasts: Number(playlists.rows[0]?.podcasts ?? 0),
     courses: Number(playlists.rows[0]?.courses ?? 0),
     posts: Number(posts.rows[0]?.n ?? 0),
+    products: Number(posts.rows[0]?.products ?? 0),
   };
 }
