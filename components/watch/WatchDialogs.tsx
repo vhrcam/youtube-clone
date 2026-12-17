@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { enqueue } from "@/components/player/queue";
 import { toast } from "@/components/Toast";
 import { setWatchLater } from "@/lib/actions/playlists";
 import { announceSaved } from "./events";
@@ -33,8 +34,11 @@ export default function WatchDialogs() {
     const onWatchLater = (e: Event) => void watchLater(detail<{ videoId: string }>(e).videoId, true, () => setSignIn(true));
     window.addEventListener("yt:share", onShare);
     window.addEventListener("yt:save", onSave);
+    const onQueue = (e: Event) => void enqueue(detail<{ videoId: string }>(e).videoId);
     window.addEventListener("yt:watch-later", onWatchLater);
+    window.addEventListener("yt:queue", onQueue);
     return () => {
+      window.removeEventListener("yt:queue", onQueue);
       window.removeEventListener("yt:share", onShare);
       window.removeEventListener("yt:save", onSave);
       window.removeEventListener("yt:watch-later", onWatchLater);
