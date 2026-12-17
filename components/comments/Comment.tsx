@@ -5,6 +5,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { openReport } from "@/components/shell/ReportDialog";
 import { toast } from "@/components/Toast";
 import { Linkified } from "@/components/watch/Description";
 import {
@@ -291,7 +292,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
                   </MenuItem>
                 )}
                 {!isAuthor && (
-                  <MenuItem icon={<Icon name="flag" />} href="/unavailable">
+                  <MenuItem icon={<Icon name="flag" />} onClick={run(() => (env.signedIn ? openReport({ commentId: item.id }) : signIn()))}>
                     Report
                   </MenuItem>
                 )}
