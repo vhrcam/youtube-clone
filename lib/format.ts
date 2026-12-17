@@ -76,3 +76,5 @@ export function formatAgoShort(ms: number, now: number) {
   }
   return "0s ago";
 }
+
+export const formatPrice = (price: number, currency: string) => new Intl.NumberFormat("en-US", { style: "currency", currency }).format(price);

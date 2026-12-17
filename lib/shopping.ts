@@ -30,9 +30,6 @@ function toProduct(r: Record<string, unknown>): Product {
   };
 }
 
-export const formatPrice = (p: Pick<Product, "price" | "currency">) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: p.currency }).format(p.price);
-
 export async function videoProducts(videoId: string): Promise<Product[]> {
   const { rows } = await run(
     `select ${PRODUCT_COLUMNS} from video_products vp join products p on p.id = vp.product_id join channels c on c.id = p.channel_id

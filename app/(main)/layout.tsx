@@ -5,6 +5,7 @@ import FeedbackPanel from "@/components/shell/FeedbackPanel";
 import Guide from "@/components/shell/Guide";
 import Masthead from "@/components/shell/Masthead";
 import ReportDialog from "@/components/shell/ReportDialog";
+import ProductDialog from "@/components/shopping/ProductDialog";
 import ShortcutsDialog from "@/components/shell/ShortcutsDialog";
 import { Content, ShellProvider } from "@/components/shell/ShellProvider";
 import { Toaster } from "@/components/Toast";
@@ -23,6 +24,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
       <CreateChannelHost />
       <ShortcutsDialog />
       <ReportDialog />
+      <ProductDialog />
       <FeedbackPanel />
       <Toaster />
     </ShellProvider>
