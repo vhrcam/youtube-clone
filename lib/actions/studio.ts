@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { CATEGORIES } from "../categories";
 import { removedBy } from "../copyright";
 import { run } from "../db";
+import { createPlaylist } from "../playlists";
 import { viewer } from "../session";
 import { channelSettings, type ChannelSettings, earnProgress, eligible, ownedVideo, publishIfReady, startScheduler } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
@@ -167,4 +168,13 @@ export async function applyToPartnerProgram() {
   if (!eligible(p, "fan")) return { error: "Your channel isn't eligible yet" };
   await run("update channels set partner = 'review' where id = ? and (partner is null or partner = 'notify')", [me.channel.id]);
   return {};
+}
+
+export async function createStudioPlaylist(title: string, description: string, visibility: "public" | "unlisted" | "private") {
+  const me = await viewer();
+  if (!me) return { error: "Sign in first" };
+  const name = title.trim().slice(0, 150);
+  if (!name) return { error: "Your playlist needs a title" };
+  const id = await createPlaylist(me.id, name, ["public", "unlisted", "private"].includes(visibility) ? visibility : "private", description.slice(0, 5000));
+  return { id };
 }
