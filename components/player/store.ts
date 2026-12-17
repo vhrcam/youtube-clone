@@ -21,6 +21,7 @@ export type PlayerVideo = {
   next?: NextVideo | null;
   live?: boolean;
   watching?: number;
+  products?: number;
 };
 
 export type Range = { start: number; end: number };

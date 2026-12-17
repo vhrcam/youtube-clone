@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { chapterAt } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
+import { Icon } from "@/components/icons";
 import { useLiveViewer } from "@/components/live/useLiveViewer";
 import { toast } from "@/components/Toast";
+import { openProducts } from "@/components/watch/events";
 import { parseVtt, type Cue } from "./captions";
 import * as I from "./icons";
 import ProgressBar from "./ProgressBar";
@@ -502,6 +504,17 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
             </div>
           )}
         </div>
+      )}
+
+      {!mini && !liveOver && Boolean(video.products) && (show || time < 8) && (
+        <button
+          className="absolute left-3 z-10 flex h-9 items-center gap-1.5 rounded-full bg-black/60 pr-3.5 pl-2.5 text-sm font-medium transition-[bottom] duration-200 hover:bg-black/80"
+          style={{ bottom: show ? 72 : 16 }}
+          onClick={() => openProducts(video.id)}
+        >
+          <Icon name="shopping" size={20} />
+          View products
+        </button>
       )}
 
       {liveOver && (
