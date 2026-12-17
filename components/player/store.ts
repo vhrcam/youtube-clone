@@ -1,3 +1,4 @@
+import type { LiveStatus } from "@/components/live/useLiveViewer";
 import type { Chapter } from "@/lib/chapters";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
@@ -18,6 +19,8 @@ export type PlayerVideo = {
   start: number;
   captionsAlways?: boolean;
   next?: NextVideo | null;
+  live?: boolean;
+  watching?: number;
 };
 
 type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean };
@@ -45,7 +48,7 @@ export const playerStore = {
 };
 
 export function attach(slot: HTMLElement, video: PlayerVideo) {
-  set({ slot, mini: false, video: state.video?.id === video.id ? state.video : video });
+  set({ slot, mini: false, video: state.video?.id === video.id && Boolean(state.video.live) === Boolean(video.live) ? state.video : video });
 }
 
 export function detach(slot: HTMLElement) {
@@ -71,4 +74,22 @@ export function seekTo(time: number) {
   if (!media) return;
   media.currentTime = time;
   void media.play().catch(() => {});
+}
+
+export type LiveState = { id: string; status: LiveStatus; viewers: number };
+
+const liveListeners = new Set<() => void>();
+let live: LiveState | null = null;
+
+export const liveStore = {
+  get: () => live,
+  subscribe(listener: () => void) {
+    liveListeners.add(listener);
+    return () => void liveListeners.delete(listener);
+  },
+};
+
+export function setLive(next: LiveState | null) {
+  live = next;
+  for (const listener of liveListeners) listener();
 }
