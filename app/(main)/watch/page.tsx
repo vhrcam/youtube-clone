@@ -10,7 +10,7 @@ import Actions from "@/components/watch/Actions";
 import Description from "@/components/watch/Description";
 import { VerifiedIcon } from "@/components/watch/icons";
 import LikeButtons from "@/components/watch/LikeButtons";
-import LiveChat from "@/components/watch/LiveChat";
+import LiveChat, { ChatReplay } from "@/components/watch/LiveChat";
 import Related from "@/components/watch/Related";
 import WatchLayout from "@/components/watch/WatchLayout";
 import { getChannel } from "@/lib/channels";
@@ -24,7 +24,7 @@ import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
 import { requestTime } from "@/lib/time";
 import { getVideo } from "@/lib/videos";
-import { parseStart } from "@/lib/watch";
+import { hasChatReplay, parseStart } from "@/lib/watch";
 
 export async function generateMetadata({ searchParams }: PageProps<"/watch">): Promise<Metadata> {
   const { v } = await searchParams;
@@ -97,13 +97,14 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
   if (video.ageRestricted && restricted) return <Unavailable wide={wide} reason="This video is unavailable with Restricted Mode enabled." />;
 
   const now = await requestTime();
-  const [info, reaction, notify, saved, related, upNext] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
     me ? isSaved(me.id, video.id) : false,
     relatedVideos(video.id, me?.id ?? null),
     nextUp(video.id, me?.id ?? null),
+    video.live === "ended" && !recording ? hasChatReplay(video.id) : false,
   ]);
   const subscribers = info?.subscriberCount ?? 0;
   const chapters = parseChapters(video.description, video.duration);
@@ -148,7 +149,9 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
       }
       chat={
         liveNow || recording ? (
-          <LiveChat videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} />
+          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} />
+        ) : replayChat ? (
+          <ChatReplay key={video.id} videoId={video.id} ownerId={channel.id} />
         ) : undefined
       }
       info={
