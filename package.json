@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p 3007",
     "lint": "eslint",
-    "seed": "node --conditions=react-server --import tsx scripts/seed.ts"
+    "seed": "node --conditions=react-server --import tsx scripts/seed.ts && node --import tsx scripts/seed-watch.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
