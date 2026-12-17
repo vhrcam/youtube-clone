@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import Player from "./Player";
 import { playerStore } from "./store";
 
-const empty = { video: null, slot: null, mini: false, theater: false };
+const empty = { video: null, slot: null, mini: false, theater: false, range: null };
 
 type Movable = HTMLElement & { moveBefore?: (node: Node, child: Node | null) => void };
 

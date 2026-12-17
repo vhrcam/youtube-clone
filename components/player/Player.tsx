@@ -61,7 +61,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const hls = useRef<HlsType | null>(null);
   const hideTimer = useRef(0);
   const resumeAfterScrub = useRef(false);
-  const { theater } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
+  const { theater, range } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
 
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -422,6 +422,11 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         onWaiting={() => setWaiting(true)}
         onCanPlay={() => setWaiting(false)}
         onEnded={() => {
+          if (range) {
+            seek(range.start);
+            play();
+            return;
+          }
           setEnded(true);
           setPlaying(false);
           if (sleep === "end") setSleep(null);
@@ -429,6 +434,10 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || video.duration)}
         onTimeUpdate={(e) => {
           const t = e.currentTarget.currentTime;
+          if (range && !scrubbing && (t >= range.end || t < range.start - 0.5)) {
+            seek(range.start);
+            return;
+          }
           setTime(t);
           if (e.currentTarget.paused) {
             bar.current?.style.setProperty("--t", String(t));
@@ -523,6 +532,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
               duration={duration}
               chapters={video.chapters}
               storyboard={video.storyboard}
+              range={range}
               frameWidth={frameWidth}
               onScrub={(t) => {
                 const el = media.current!;

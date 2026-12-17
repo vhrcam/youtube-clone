@@ -3,7 +3,7 @@
 import { type CSSProperties, type Ref, useState } from "react";
 import type { Chapter } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
-import type { Storyboard } from "./store";
+import type { Range, Storyboard } from "./store";
 
 type Props = {
   ref: Ref<HTMLDivElement>;
@@ -11,6 +11,7 @@ type Props = {
   duration: number;
   chapters: Chapter[];
   storyboard: Storyboard | null;
+  range?: Range | null;
   frameWidth: number;
   onScrub: (time: number | null) => void;
   onSeek: (time: number) => void;
@@ -18,7 +19,7 @@ type Props = {
 
 const fill = (start: number, length: number, v: string) => `calc(clamp(0, (var(${v}) - ${start}) / ${length}, 1) * 100%)`;
 
-export default function ProgressBar({ ref, time, duration, chapters, storyboard, frameWidth, onScrub, onSeek }: Props) {
+export default function ProgressBar({ ref, time, duration, chapters, storyboard, range, frameWidth, onScrub, onSeek }: Props) {
   const [hover, setHover] = useState<{ x: number; width: number; time: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const d = duration || 1;
@@ -93,6 +94,12 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
           </div>
         );
       })}
+      {range && (
+        <>
+          <div className="pointer-events-none absolute top-0 left-0 h-1.5 rounded-l-[3px] bg-black/70" style={{ width: `${(range.start / d) * 100}%` }} />
+          <div className="pointer-events-none absolute top-0 right-0 h-1.5 rounded-r-[3px] bg-black/70" style={{ width: `${Math.max(0, 1 - range.end / d) * 100}%` }} />
+        </>
+      )}
       <div
         className={`absolute top-[-3px] size-3 -translate-x-1/2 rounded-full bg-[#ff0033] transition-transform duration-100 ${hover ? "scale-[1.1]" : ""}`}
         style={{ left: "calc(clamp(0, var(--t) / var(--d), 1) * 100%)" }}

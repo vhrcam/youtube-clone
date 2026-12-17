@@ -23,13 +23,16 @@ export type PlayerVideo = {
   watching?: number;
 };
 
-type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean };
+export type Range = { start: number; end: number };
+
+type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; range: Range | null };
 
 const listeners = new Set<() => void>();
 let state: State = {
   video: null,
   slot: null,
   mini: false,
+  range: null,
   theater: typeof document !== "undefined" && /(?:^|; )wide=1(?:;|$)/.test(document.cookie),
 };
 let media: HTMLVideoElement | null = null;
@@ -67,6 +70,8 @@ export function setTheater(on: boolean) {
   document.documentElement.classList.toggle("theater", on);
   set({ theater: on });
 }
+
+export const setRange = (range: Range | null) => set({ range });
 
 export const setMedia = (el: HTMLVideoElement | null) => void (media = el);
 
