@@ -2,6 +2,7 @@ import "server-only";
 import type { InStatement } from "@libsql/client";
 import { batch, run } from "./db";
 import { newId } from "./ids";
+import { mediaUrl } from "./media";
 
 export function parseStart(t: unknown) {
   if (typeof t !== "string") return 0;
@@ -61,4 +62,25 @@ export async function trackView(viewId: string, videoId: string, who: Watcher, b
   }
   if (who.userId && who.record) statements.push(history(who.userId, videoId, row.live === "live" ? 0 : Math.max(0, beat.position)));
   await batch(statements);
+}
+
+export async function hasChatReplay(videoId: string) {
+  const { rows } = await run("select 1 from live_chat where video_id = ? limit 1", [videoId]);
+  return rows.length > 0;
+}
+
+export async function chatReplay(videoId: string) {
+  const { rows } = await run(
+    `select m.id, m.text, m.created_at, (m.created_at - v.live_started_at) / 1000.0 at_seconds, c.id channel_id, c.handle, c.name, c.avatar_id
+     from live_chat m join videos v on v.id = m.video_id join channels c on c.id = m.channel_id
+     where m.video_id = ? order by m.created_at`,
+    [videoId],
+  );
+  return rows.map((r) => ({
+    id: r.id as string,
+    text: r.text as string,
+    createdAt: Number(r.created_at),
+    offset: Math.max(0, Number(r.at_seconds)),
+    author: { id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) },
+  }));
 }
