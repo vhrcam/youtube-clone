@@ -70,6 +70,8 @@ export function setTheater(on: boolean) {
 
 export const setMedia = (el: HTMLVideoElement | null) => void (media = el);
 
+export const mediaTime = () => media?.currentTime ?? 0;
+
 export function seekTo(time: number) {
   if (!media) return;
   media.currentTime = time;
