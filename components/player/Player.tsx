@@ -5,17 +5,20 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { chapterAt } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
+import { useLiveViewer } from "@/components/live/useLiveViewer";
 import { toast } from "@/components/Toast";
 import { parseVtt, type Cue } from "./captions";
 import * as I from "./icons";
 import ProgressBar from "./ProgressBar";
 import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu";
 import Slider from "./Slider";
-import { closeMini, openMini, playerStore, setMedia, setTheater, type PlayerVideo } from "./store";
+import { closeMini, openMini, playerStore, setLive, setMedia, setTheater, type PlayerVideo } from "./store";
 import { useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
 
 const CAPTION_SIZES = [0.5, 0.75, 1, 1.5, 2, 3, 4];
+
+const SEEK_KEYS = /^([jJlL0-9,.<>]|ArrowLeft|ArrowRight|Home|End)$/;
 
 const KEYFRAMES = `@keyframes bezel{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(2)}}@keyframes bezelText{0%,70%{opacity:1}to{opacity:0}}`;
 
@@ -94,10 +97,13 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const [scrubbing, setScrubbing] = useState(false);
   const [cancelled, setCancelled] = useState(false);
 
-  const show = !mini && (active || !playing || overControls || panel !== null || scrubbing);
+  const isLive = Boolean(video.live);
+  const stream = useLiveViewer(video.id, isLive, video.watching ?? 0);
+  const liveOver = isLive && (stream.status === "ended" || stream.status === "error");
+  const show = !mini && !liveOver && (active || !playing || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
 
-  useViewTracking(media, video.id, video.duration);
+  useViewTracking(media, video.id, isLive ? 0 : video.duration);
   const lines = caption ? cues.filter((c) => c.start <= time && time < c.end) : [];
 
   useEffect(() => {
@@ -107,6 +113,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
     setMedia(el);
     el.volume = stored("player-volume", 1);
     el.muted = stored("player-muted", false);
+    if (video.live) return () => setMedia(null);
     const start = video.start > 0 && video.start < video.duration - 5 ? video.start : 0;
     import("hls.js").then(({ default: Hls }) => {
       if (cancelled) return;
@@ -131,7 +138,22 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
       hls.current = null;
       setMedia(null);
     };
-  }, [video.hls, video.start, video.duration]);
+  }, [video.hls, video.start, video.duration, video.live]);
+
+  useEffect(() => {
+    const el = media.current;
+    if (!el || !stream.stream) return;
+    el.srcObject = stream.stream;
+    el.play().catch(() => setWaiting(false));
+  }, [stream.stream]);
+
+  useEffect(() => {
+    if (isLive) setLive({ id: video.id, status: stream.status, viewers: stream.viewers });
+  }, [isLive, video.id, stream.status, stream.viewers]);
+
+  useEffect(() => {
+    if (isLive) return () => setLive(null);
+  }, [isLive]);
 
   useEffect(() => {
     if (!playing) return;
@@ -301,6 +323,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
     const focused = target === document.body || Boolean(root.current?.contains(target));
     const end = el.duration || duration;
     const k = e.key;
+    if (isLive && SEEK_KEYS.test(k)) return;
     let handled = true;
     if (k === "k" || k === "K" || (k === " " && focused && target.tagName !== "BUTTON")) toggle();
     else if (k === "j" || k === "J") {
@@ -441,7 +464,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         </div>
       )}
 
-      {waiting && !ended && (
+      {waiting && !ended && !liveOver && (
         <div className="pointer-events-none absolute top-1/2 left-1/2 size-16 -translate-1/2">
           <svg viewBox="0 0 64 64" className="size-full animate-spin [animation-duration:1.2s]">
             <circle cx="32" cy="32" r="26" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeDasharray="120 200" />
@@ -467,6 +490,12 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         </div>
       )}
 
+      {liveOver && (
+        <div className="absolute inset-0 grid place-items-center bg-black px-6 text-center text-lg leading-[26px]">
+          {stream.status === "ended" ? "This live event has ended." : "An error occurred. Please try again later."}
+        </div>
+      )}
+
       {ended && autoplay && !cancelled && !mini && video.next && (
         <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />
       )}
@@ -487,29 +516,31 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
           }}
           onPointerOver={tipFor}
         >
-          <ProgressBar
-            ref={bar}
-            time={time}
-            duration={duration}
-            chapters={video.chapters}
-            storyboard={video.storyboard}
-            frameWidth={frameWidth}
-            onScrub={(t) => {
-              const el = media.current!;
-              if (t === null) {
-                if (resumeAfterScrub.current) play();
-                setScrubbing(false);
-                return;
-              }
-              if (!scrubbing) {
-                resumeAfterScrub.current = !el.paused;
-                setScrubbing(true);
-                el.pause();
-              }
-              seek(t);
-            }}
-            onSeek={seek}
-          />
+          {!isLive && (
+            <ProgressBar
+              ref={bar}
+              time={time}
+              duration={duration}
+              chapters={video.chapters}
+              storyboard={video.storyboard}
+              frameWidth={frameWidth}
+              onScrub={(t) => {
+                const el = media.current!;
+                if (t === null) {
+                  if (resumeAfterScrub.current) play();
+                  setScrubbing(false);
+                  return;
+                }
+                if (!scrubbing) {
+                  resumeAfterScrub.current = !el.paused;
+                  setScrubbing(true);
+                  el.pause();
+                }
+                seek(t);
+              }}
+              onSeek={seek}
+            />
+          )}
           <div className="flex h-14 items-center justify-between py-2 text-sm font-medium">
             <div className="flex min-w-0 items-center">
               <button
@@ -543,14 +574,26 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
                   <Slider label="Volume" className="w-[52px]" value={muted ? 0 : volume} onChange={changeVolume} />
                 </div>
               </div>
-              <button
-                className="ml-2 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-4 tabular-nums"
-                onClick={() => setRemaining((r) => !r)}
-              >
-                {remaining ? `-${formatDuration(duration - time)}` : formatDuration(time)}
-                <span className="px-1">/</span>
-                {formatDuration(duration)}
-              </button>
+              {isLive ? (
+                <button
+                  disabled={playing}
+                  data-tip={playing ? "" : "Skip ahead to live broadcast."}
+                  className="ml-2 flex h-10 shrink-0 items-center gap-1.5 rounded-[28px] bg-black/30 px-4 disabled:cursor-default"
+                  onClick={play}
+                >
+                  <span className={`size-1.5 rounded-full ${playing ? "bg-[#ff0033]" : "bg-[#757575]"}`} />
+                  Live
+                </button>
+              ) : (
+                <button
+                  className="ml-2 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-4 tabular-nums"
+                  onClick={() => setRemaining((r) => !r)}
+                >
+                  {remaining ? `-${formatDuration(duration - time)}` : formatDuration(time)}
+                  <span className="px-1">/</span>
+                  {formatDuration(duration)}
+                </button>
+              )}
               {chapter >= 0 && (
                 <button
                   className="ml-2 flex h-10 min-w-0 items-center rounded-[28px] bg-black/30 pr-3 pl-4 text-[13px]"
@@ -562,23 +605,25 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
               )}
             </div>
             <div className="ml-3 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-1">
-              <button
-                aria-label={autoplay ? "Autoplay is on" : "Autoplay is off"}
-                data-tip={autoplay ? "Autoplay is on" : "Autoplay is off"}
-                className="grid h-10 w-12 place-items-center"
-                onClick={() => {
-                  keep("player-autoplay", !autoplay);
-                  setAutoplay(!autoplay);
-                }}
-              >
-                <span className={`relative h-[18px] w-[30px] rounded-[9px] transition-colors ${autoplay ? "bg-white" : "bg-white/30"}`}>
-                  <span
-                    className={`absolute top-0 grid size-[18px] place-items-center rounded-full transition-transform ${autoplay ? "translate-x-3 bg-[#0f0f0f]" : "bg-[#717171]"}`}
-                  >
-                    {autoplay ? <I.PlayIcon className="size-2.5" /> : <I.PauseIcon className="size-2.5" />}
+              {!isLive && (
+                <button
+                  aria-label={autoplay ? "Autoplay is on" : "Autoplay is off"}
+                  data-tip={autoplay ? "Autoplay is on" : "Autoplay is off"}
+                  className="grid h-10 w-12 place-items-center"
+                  onClick={() => {
+                    keep("player-autoplay", !autoplay);
+                    setAutoplay(!autoplay);
+                  }}
+                >
+                  <span className={`relative h-[18px] w-[30px] rounded-[9px] transition-colors ${autoplay ? "bg-white" : "bg-white/30"}`}>
+                    <span
+                      className={`absolute top-0 grid size-[18px] place-items-center rounded-full transition-transform ${autoplay ? "translate-x-3 bg-[#0f0f0f]" : "bg-[#717171]"}`}
+                    >
+                      {autoplay ? <I.PlayIcon className="size-2.5" /> : <I.PauseIcon className="size-2.5" />}
+                    </span>
                   </span>
-                </span>
-              </button>
+                </button>
+              )}
               <button
                 aria-label={video.captions.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
                 aria-pressed={Boolean(caption)}
@@ -643,6 +688,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
           }}
           rate={rate}
           setRate={changeRate}
+          live={isLive}
           captions={video.captions}
           caption={caption}
           setCaption={chooseCaption}
@@ -677,11 +723,18 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
             >
               {playing ? <I.PauseIcon className="size-[42px]" /> : <I.PlayIcon className="size-[42px]" />}
             </button>
-            <div className="absolute bottom-3 left-3 text-xs leading-[14px] font-medium tabular-nums">
-              {formatDuration(time)} / {formatDuration(duration)}
+            <div className="absolute bottom-3 left-3 flex items-center gap-1 text-xs leading-[14px] font-medium tabular-nums">
+              {isLive ? (
+                <>
+                  <span className="size-1.5 rounded-full bg-[#ff0033]" />
+                  Live
+                </>
+              ) : (
+                `${formatDuration(time)} / ${formatDuration(duration)}`
+              )}
             </div>
           </div>
-          <div ref={miniBar} className="absolute inset-x-0 bottom-0 h-[3px] bg-white/20" style={{ "--d": duration || 1 } as React.CSSProperties}>
+          <div ref={miniBar} hidden={isLive} className="absolute inset-x-0 bottom-0 h-[3px] bg-white/20" style={{ "--d": duration || 1 } as React.CSSProperties}>
             <div className="h-full bg-[#ff0033]" style={{ width: "calc(clamp(0, var(--t) / var(--d), 1) * 100%)" }} />
           </div>
         </>

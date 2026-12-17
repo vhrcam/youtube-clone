@@ -28,6 +28,7 @@ type Props = {
   setStable: (on: boolean) => void;
   boost: boolean;
   setBoost: (on: boolean) => void;
+  live?: boolean;
 };
 
 const SPEEDS = [1, 1.25, 1.5, 2];
@@ -73,9 +74,11 @@ export default function SettingsMenu(p: Props) {
           <Item icon={<I.SleepTimerIcon />} label="Sleep timer" onClick={() => p.setPanel("sleep")} more>
             {sleepLabel}
           </Item>
-          <Item icon={<I.SpeedIcon />} label="Playback speed" onClick={() => p.setPanel("speed")} more>
-            {p.rate === 1 ? "Normal" : String(p.rate)}
-          </Item>
+          {!p.live && (
+            <Item icon={<I.SpeedIcon />} label="Playback speed" onClick={() => p.setPanel("speed")} more>
+              {p.rate === 1 ? "Normal" : String(p.rate)}
+            </Item>
+          )}
           {p.levels.length > 0 && (
             <Item icon={<I.QualityIcon />} label="Quality" onClick={() => p.setPanel("quality")} more>
               {p.level === -1 ? (
