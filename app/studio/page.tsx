@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
@@ -9,6 +10,8 @@ import { mediaUrl } from "@/lib/media";
 import { viewer } from "@/lib/session";
 import { channelSummary } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
+
+export const metadata: Metadata = { title: { absolute: "Channel dashboard - YouTube Studio" } };
 
 function Card({ title, children, footer }: { title: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
