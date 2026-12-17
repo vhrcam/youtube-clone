@@ -137,7 +137,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
               <MenuDivider />
             </>
           )}
-          <MenuItem href={later} icon={<Icon name="yourData" />}>
+          <MenuItem href="/yourdata" icon={<Icon name="yourData" />}>
             Your data in YouTube
           </MenuItem>
           <MenuItem onClick={() => setPage("appearance")} icon={<Icon name="appearance" />} end={<Icon name="chevronRight" />}>
