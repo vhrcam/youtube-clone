@@ -2,7 +2,7 @@ import "server-only";
 import { run } from "./db";
 import { newId, videoId } from "./ids";
 import { videoDir } from "./media";
-import { clearViewers, publish, viewerCount } from "./live";
+import { clearViewers, hasHost, publish, viewerCount } from "./live";
 import { notify } from "./notifications";
 import { writeThumbnail } from "./transcode";
 import { indexVideo } from "./videos";
@@ -67,4 +67,14 @@ export async function abandonStream(id: string) {
   await run("update videos set live = 'ended', live_ended_at = ?, status = 'failed', error = 'This live stream recording is not available.', updated_at = ? where id = ?", [Date.now(), Date.now(), id]);
   clearViewers(id);
   publish(`live:${id}`, "ended", {});
+}
+
+export async function sweepOrphanedStreams() {
+  const { rows } = await run("select id from videos where live = 'live'");
+  for (const r of rows) {
+    const id = r.id as string;
+    setTimeout(() => {
+      if (!hasHost(id)) abandonStream(id).catch(() => {});
+    }, 30_000);
+  }
 }

@@ -44,6 +44,8 @@ export function clearViewers(videoId: string) {
   hub.peers.delete(videoId);
 }
 
+export const hasHost = (videoId: string) => Boolean(hub.hosts.get(videoId));
+
 export function hostConnected(videoId: string) {
   hub.hosts.set(videoId, (hub.hosts.get(videoId) ?? 0) + 1);
 }
