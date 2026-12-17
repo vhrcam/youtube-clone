@@ -67,3 +67,14 @@ export async function shoppableVideos(viewerId: string | null, limit: number): P
   );
   return rows.map(toCard);
 }
+
+export type StudioProduct = Product & { tagged: number; createdAt: number };
+
+export async function studioProducts(channelId: string): Promise<StudioProduct[]> {
+  const { rows } = await run(
+    `select ${PRODUCT_COLUMNS}, p.created_at, (select count(*) from video_products vp where vp.product_id = p.id) tagged
+     from products p join channels c on c.id = p.channel_id where p.channel_id = ? order by p.created_at desc`,
+    [channelId],
+  );
+  return rows.map((r) => ({ ...toProduct(r), tagged: Number(r.tagged), createdAt: Number(r.created_at) }));
+}

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
 import { ApplyButton, NotifyButton } from "@/components/studio/EarnActions";
 import NoChannel from "@/components/studio/NoChannel";
 import { formatCount } from "@/lib/format";
 import { viewer } from "@/lib/session";
+import { productCount } from "@/lib/shopping";
 import { earnProgress, eligible, type EarnProgress, TIERS } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
@@ -85,14 +87,14 @@ function Tier({ p, tier, title, text, children }: { p: EarnProgress; tier: keyof
   );
 }
 
-function Partner() {
+function Partner({ products }: { products: number }) {
   const ways: [React.ComponentProps<typeof Icon>["name"], string, string, boolean][] = [
     ["yourVideos", "Watch Page ads", "Earn from ads shown before, during and after your videos", true],
     ["shorts", "Shorts Feed ads", "Earn from ads shown between Shorts in the Shorts feed", true],
     ["purchases", "YouTube Premium", "Earn when Premium members watch your content", true],
     ["community", "Channel memberships", "Offer perks to viewers who join your channel", false],
     ["liked", "Supers", "Let viewers buy Super Chat, Super Stickers and Super Thanks", false],
-    ["shopping", "Shopping", "Tag products in your videos and set up your store", false],
+    ["shopping", "Shopping", products ? `${products} product${products === 1 ? "" : "s"} in your store` : "Tag products in your videos and set up your store", products > 0],
   ];
   return (
     <>
@@ -116,6 +118,11 @@ function Partner() {
                 <p className="text-[13px] text-muted">{text}</p>
               </div>
               <span className={`text-[13px] ${on ? "font-medium" : "text-muted"}`}>{on ? "On" : "Not set up"}</span>
+              {title === "Shopping" && (
+                <Link href="/studio/shopping" className="ml-2 flex h-9 items-center rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                  {on ? "Manage" : "Set up"}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
@@ -155,7 +162,7 @@ async function Earn() {
       <h1 className="text-[25px] font-medium">Earn</h1>
       <div className="mt-6 flex max-w-[1040px] flex-col gap-6">
         {p.status === "partner" ? (
-          <Partner />
+          <Partner products={await productCount(me.channel.id)} />
         ) : (
           <>
             {p.status === "review" ? (
