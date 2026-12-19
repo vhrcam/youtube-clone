@@ -1,4 +1,6 @@
 import "server-only";
+import type { Moment } from "@/components/search/KeyMoments";
+import { parseChapters } from "./chapters";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
@@ -22,9 +24,21 @@ export function ftsQuery(q: string, join: " " | " OR " = " ") {
   return terms?.length ? terms.map((t) => `"${t}"*`).join(join) : null;
 }
 
+function moments(id: string, duration: number, description: string, storyboard: string | null): Moment[] {
+  const chapters = parseChapters(description, duration);
+  const sb = storyboard ? (JSON.parse(storyboard) as { cols: number; rows: number; interval: number; count: number }) : null;
+  return chapters.map((c) => {
+    if (!sb) return { ...c, frame: null };
+    const per = sb.cols * sb.rows;
+    const index = Math.min(sb.count - 1, Math.floor(c.start / sb.interval));
+    const i = index % per;
+    return { ...c, frame: { url: `/stream/${id}/sb/${Math.floor(index / per)}.jpg`, x: i % sb.cols, y: Math.floor(i / sb.cols), cols: sb.cols, rows: sb.rows } };
+  });
+}
+
 export async function searchVideos(q: string, viewerId: string | null, filters: SearchFilters = {}, now: number) {
   const match = ftsQuery(q);
-  if (!match) return { videos: [] as (VideoCard & { description: string; badges: string[] })[], shorts: [] as VideoCard[] };
+  if (!match) return { videos: [] as (VideoCard & { description: string; badges: string[]; moments: Moment[] })[], shorts: [] as VideoCard[] };
   const where = [`videos_fts match ?`, PUBLIC, await restrictedFilter()];
   const args: (string | number)[] = [match];
   if (filters.date) {
@@ -44,7 +58,7 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
   const order = filters.sort === "popularity" ? "v.views desc" : "bm25(videos_fts, 0, 10, 2, 4, 3) - log(v.views + 10) * 0.15";
   const select = (terms: string) =>
     run(
-      `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description, v.width, v.height, v.license,
+      `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description, v.width, v.height, v.license, v.storyboard,
          exists (select 1 from captions cap where cap.video_id = v.id) has_captions
        from videos_fts f join videos v on v.id = f.id join channels c on c.id = v.channel_id
        where ${where.join(" and ")} order by ${order} limit 60`,
@@ -63,7 +77,7 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
       ...(Math.min(Number(r.width), Number(r.height)) >= 2160 ? ["4K"] : []),
       ...(r.has_captions ? ["CC"] : []),
     ];
-    return { ...card, description: r.description as string, badges };
+    return { ...card, description: r.description as string, badges, moments: moments(card.id, card.duration, r.description as string, r.storyboard as string | null) };
   });
   const shorts = all.filter((v) => v.isShort);
   const videos = all.filter((v) => !v.isShort);
