@@ -206,6 +206,10 @@ const TABLES = [
     video_id text not null references videos(id) on delete cascade,
     created_at integer not null, primary key (user_id, video_id))`,
 
+  `create table if not exists mixes (
+    owner text not null, id text not null, title text not null, videos text not null,
+    created_at integer not null, primary key (owner, id))`,
+
   `create table if not exists feedback (
     id text primary key, user_id text references users(id) on delete set null,
     text text not null, page text, created_at integer not null)`,
