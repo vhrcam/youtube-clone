@@ -62,7 +62,8 @@ export async function startStream(channelId: string, title: string, description:
 
 export async function liveVideo(id: string) {
   const { rows } = await run(
-    "select v.id, v.live, v.visibility, v.premiere_at, v.duration, c.user_id, c.id channel_id from videos v join channels c on c.id = v.channel_id where v.id = ?",
+    `select v.id, v.live, v.visibility, v.premiere_at, v.duration, v.chat_slow, v.chat_subscribers, c.user_id, c.id channel_id
+     from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
   return rows[0] ?? null;
@@ -85,6 +86,32 @@ export async function addChat(videoIdValue: string, channel: { id: string; handl
   await run("insert into live_chat (id, video_id, channel_id, text, created_at) values (?, ?, ?, ?, ?)", [message.id, videoIdValue, channel.id, message.text, message.createdAt]);
   publish(`live:${videoIdValue}`, "chat", message);
   return message;
+}
+
+export type ChatSettings = { slow: number; subscribersOnly: boolean };
+export const SLOW_OPTIONS = [0, 5, 10, 30, 60, 120, 300];
+
+const g = globalThis as typeof globalThis & { __ytTimeouts?: Map<string, number> };
+const timeouts = (g.__ytTimeouts ??= new Map());
+
+export const timeoutUser = (videoId: string, channelId: string, ms = 300_000) => timeouts.set(`${videoId}:${channelId}`, Date.now() + ms);
+export const timedOutUntil = (videoId: string, channelId: string) => Math.max(0, (timeouts.get(`${videoId}:${channelId}`) ?? 0) - Date.now());
+
+export async function removeChat(videoIdValue: string, ids: string[]) {
+  for (const id of ids) await run("delete from live_chat where id = ? and video_id = ?", [id, videoIdValue]);
+  publish(`live:${videoIdValue}`, "removed", { ids });
+}
+
+export async function removeUserChat(videoIdValue: string, channelId: string) {
+  const { rows } = await run("select id from live_chat where video_id = ? and channel_id = ?", [videoIdValue, channelId]);
+  await removeChat(videoIdValue, rows.map((r) => r.id as string));
+}
+
+export async function setChatSettings(videoIdValue: string, s: ChatSettings) {
+  const settings = { slow: SLOW_OPTIONS.includes(s.slow) ? s.slow : 0, subscribersOnly: Boolean(s.subscribersOnly) };
+  await run("update videos set chat_slow = ?, chat_subscribers = ? where id = ?", [settings.slow, settings.subscribersOnly ? 1 : 0, videoIdValue]);
+  publish(`live:${videoIdValue}`, "chatSettings", settings);
+  return settings;
 }
 
 export async function recentChat(videoIdValue: string) {
