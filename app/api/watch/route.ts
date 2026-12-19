@@ -8,12 +8,13 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body.v !== "string") return new Response(null, { status: 400 });
   const [me, jar] = await Promise.all([viewer(), cookies()]);
-  let key = jar.get("vk")?.value ?? null;
+  const anon = typeof body.anon === "string" && /^[\w-]{8,40}$/.test(body.anon) ? `e${body.anon}` : null;
+  let key = anon ?? jar.get("vk")?.value ?? null;
   if (!me && !key) {
     key = newId();
     jar.set("vk", key, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   }
-  const who = { userId: me?.id ?? null, viewer: me ? null : key, record: Boolean(me && !me.historyPaused) };
+  const who = { userId: anon ? null : (me?.id ?? null), viewer: anon ?? (me ? null : key), record: Boolean(me && !me.historyPaused && !anon) };
 
   if (body.type === "start") {
     const video = await getVideo(body.v, me?.id);
