@@ -26,7 +26,7 @@ export const channelMixId = (channelId: string) => `RDEM${channelId.slice(2)}`;
 async function cards(where: string, args: (string | number)[], viewerId: string | null, tail = "") {
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position from videos v join channels c on c.id = v.channel_id
-     where ${PUBLIC} and v.is_short = 0 and v.live is not 'live' and coalesce(v.premiere_at, 0) <= ? and ${await restrictedFilter()} and ${where} ${tail}`,
+     where ${PUBLIC} and v.is_short = 0 and (v.live is null or v.live = 'ended') and coalesce(v.premiere_at, 0) <= ? and ${await restrictedFilter()} and ${where} ${tail}`,
     [await requestTime(), ...args],
   );
   return rows.map(toCard);

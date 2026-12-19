@@ -143,7 +143,7 @@ async function channelPick(channelId: string, exclude: string, viewerId: string 
   const order = pick === "recent" ? "v.published_at desc" : "coalesce((select h.position * 1.0 / nullif(v.duration, 0) from watch_history h where h.user_id = ? and h.video_id = v.id), 0) >= 0.9, v.views desc";
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position from videos v join channels c on c.id = v.channel_id
-     where v.channel_id = ? and v.id != ? and ${PUBLIC} and v.is_short = 0 and v.live is not 'live' and ${await restrictedFilter()}
+     where v.channel_id = ? and v.id != ? and ${PUBLIC} and v.is_short = 0 and (v.live is null or v.live = 'ended') and ${await restrictedFilter()}
      order by ${order} limit 1`,
     pick === "recent" ? [channelId, exclude] : [channelId, exclude, viewerId ?? ""],
   );
