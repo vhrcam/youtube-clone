@@ -19,6 +19,10 @@ function message(n: NotificationItem) {
       return `${who} uploaded: ${n.video?.title ?? ""}`;
     case "post":
       return `${who} posted: ${n.post?.text ?? ""}`;
+    case "premiere_upcoming":
+      return `Upcoming premiere from ${who}: ${n.video?.title ?? ""}`;
+    case "premiere":
+      return `${who} is premiering now: ${n.video?.title ?? ""}`;
     case "live":
       return `🔴 ${who} is live now: ${n.video?.title ?? ""}`;
     case "comment_reply":

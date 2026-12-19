@@ -4,7 +4,7 @@ import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { thumbnailUrl } from "./videos";
 
-export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_mention" | "video_comment" | "copyright_notice" | "copyright_removed";
+export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "premiere_upcoming" | "premiere";
 
 export async function notify({
   userId,
@@ -27,7 +27,7 @@ export async function notify({
     const { rows } = await run("select user_id from channels where id = ?", [actorChannelId]);
     if (rows[0]?.user_id === userId) return;
   }
-  const settings: Partial<Record<NotificationType, string>> = { upload: "notify_subscriptions", post: "notify_subscriptions", live: "notify_subscriptions", comment_reply: "notify_replies", comment_heart: "notify_comment_activity", comment_mention: "notify_mentions", video_comment: "notify_channel_activity" };
+  const settings: Partial<Record<NotificationType, string>> = { upload: "notify_subscriptions", post: "notify_subscriptions", live: "notify_subscriptions", premiere: "notify_subscriptions", premiere_upcoming: "notify_subscriptions", comment_reply: "notify_replies", comment_heart: "notify_comment_activity", comment_mention: "notify_mentions", video_comment: "notify_channel_activity" };
   const setting = settings[type];
   if (setting) {
     const { rows: prefs } = await run(`select ${setting} on_ from users where id = ?`, [userId]);
@@ -40,11 +40,12 @@ export async function notify({
 }
 
 export async function notifySubscribers(videoId: string) {
-  const { rows } = await run("select channel_id from videos where id = ?", [videoId]);
+  const { rows } = await run("select channel_id, premiere_at from videos where id = ?", [videoId]);
   const channelId = rows[0]?.channel_id as string | undefined;
   if (!channelId) return;
+  const type = Number(rows[0].premiere_at ?? 0) > Date.now() ? "premiere_upcoming" : "upload";
   const subs = await run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [channelId]);
-  for (const s of subs.rows) await notify({ userId: s.user_id as string, type: "upload", actorChannelId: channelId, videoId });
+  for (const s of subs.rows) await notify({ userId: s.user_id as string, type, actorChannelId: channelId, videoId });
 }
 
 export type NotificationItem = {

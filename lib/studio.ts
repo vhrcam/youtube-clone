@@ -1,17 +1,21 @@
 import "server-only";
 import { takeDownDue } from "./copyright";
 import { run } from "./db";
+import { INSTANT_COUNTDOWN, startPremieres } from "./premieres";
 import { notifySubscribers } from "./notifications";
 import type { PlaylistCard } from "./playlists";
 import { thumbnailUrl } from "./videos";
 
 export async function publishIfReady(id: string) {
+  const now = Date.now();
   const { rows } = await run(
     `update videos set published_at = ?, scheduled_at = null where id = ? and status = 'ready' and visibility = 'public'
        and published_at is null and (scheduled_at is null or scheduled_at <= ?) returning id`,
-    [Date.now(), id, Date.now()],
+    [now, id, now],
   );
-  if (rows.length) await notifySubscribers(id);
+  if (!rows.length) return;
+  await run("update videos set premiere_at = max(premiere_at, ?) where id = ? and premiere_at is not null", [now + INSTANT_COUNTDOWN, id]);
+  await notifySubscribers(id);
 }
 
 export async function publishScheduled() {
@@ -27,6 +31,7 @@ export function startScheduler() {
   g.__ytScheduler ??= setInterval(() => {
     publishScheduled().catch(() => {});
     takeDownDue().catch(() => {});
+    startPremieres().catch(() => {});
   }, 60_000);
 }
 
