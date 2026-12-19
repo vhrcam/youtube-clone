@@ -20,6 +20,7 @@ export type VideoCard = {
   live?: "live" | "ended" | null;
   watching?: number;
   premiereAt?: number | null;
+  liveAt?: number | null;
 };
 
 export type VideoDetail = VideoCard & {
@@ -49,7 +50,7 @@ export type VideoDetail = VideoCard & {
 
 type Row = Record<string, unknown>;
 
-export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at,
+export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at, v.live_scheduled_at,
   c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified`;
 
 export const progressColumn = (viewerId: string | null | undefined) =>
@@ -81,8 +82,9 @@ export function toCard(r: Row): VideoCard {
     },
     progress: position == null || !duration ? null : Math.min(1, position / duration),
     live: r.live === "live" || r.live === "ended" ? r.live : null,
-    watching: r.live === "live" || r.premiere_at != null ? viewerCount(r.id as string) : 0,
+    watching: r.live === "live" || r.live === "upcoming" || r.premiere_at != null ? viewerCount(r.id as string) : 0,
     premiereAt: r.premiere_at == null ? null : Number(r.premiere_at),
+    liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
   };
 }
 

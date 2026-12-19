@@ -256,6 +256,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "watermark_id", "text"],
   ["channels", "watermark_mode", "text not null default 'end'"],
   ["channels", "watermark_start", "integer not null default 0"],
+  ["videos", "live_scheduled_at", "integer"],
 ];
 
 async function addMissingColumns() {
