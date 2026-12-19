@@ -22,6 +22,7 @@ export type PlayerVideo = {
   live?: boolean;
   watching?: number;
   products?: number;
+  premiere?: { at: number; reminder: boolean | null };
 };
 
 export type Range = { start: number; end: number };
