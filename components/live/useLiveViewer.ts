@@ -58,16 +58,21 @@ export function useLiveViewer(videoId: string, enabled = true, initialViewers = 
   return { stream, status, viewers };
 }
 
+export type LiveChatSettings = { slow: number; subscribersOnly: boolean };
+
 export function useLiveChat(videoId: string, enabled = true) {
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
+  const [settings, setSettings] = useState<LiveChatSettings>({ slow: 0, subscribersOnly: false });
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     fetch(`/api/live/${videoId}/chat`)
       .then((r) => r.json())
-      .then((d: { messages?: LiveChatMessage[] }) => {
-        if (!cancelled && d.messages) setMessages(d.messages);
+      .then((d: { messages?: LiveChatMessage[]; settings?: LiveChatSettings }) => {
+        if (cancelled) return;
+        if (d.messages) setMessages(d.messages);
+        if (d.settings) setSettings(d.settings);
       })
       .catch(() => {});
     return () => {
@@ -79,6 +84,8 @@ export function useLiveChat(videoId: string, enabled = true) {
     [`live:${videoId}`],
     (event, data) => {
       if (event === "chat") setMessages((m) => (m.some((x) => x.id === (data as LiveChatMessage).id) ? m : [...m.slice(-199), data as LiveChatMessage]));
+      else if (event === "removed") setMessages((m) => m.filter((x) => !(data as { ids: string[] }).ids.includes(x.id)));
+      else if (event === "chatSettings") setSettings(data as LiveChatSettings);
     },
     enabled,
   );
@@ -93,7 +100,7 @@ export function useLiveChat(videoId: string, enabled = true) {
     [videoId],
   );
 
-  return { messages, send };
+  return { messages, send, settings };
 }
 
 export function usePremiere(videoId: string, enabled = true, initialViewers = 0) {
