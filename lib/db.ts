@@ -152,6 +152,15 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     option integer not null, created_at integer not null, primary key (post_id, user_id))`,
 
+  `create table if not exists live_polls (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    question text not null, options text not null, created_at integer not null, ended_at integer)`,
+  `create index if not exists live_polls_video on live_polls (video_id, created_at)`,
+  `create table if not exists live_poll_votes (
+    poll_id text not null references live_polls(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    option integer not null, created_at integer not null, primary key (poll_id, user_id))`,
+
   `create table if not exists live_chat (
     id text primary key, video_id text not null references videos(id) on delete cascade,
     channel_id text not null references channels(id) on delete cascade,
