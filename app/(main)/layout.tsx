@@ -10,6 +10,11 @@ import ShortcutsDialog from "@/components/shell/ShortcutsDialog";
 import { Content, ShellProvider } from "@/components/shell/ShellProvider";
 import { Toaster } from "@/components/Toast";
 import WatchDialogs from "@/components/watch/WatchDialogs";
+import { viewer } from "@/lib/session";
+
+async function Report() {
+  return <ReportDialog signedIn={Boolean(await viewer())} />;
+}
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
   return (
@@ -23,7 +28,9 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
       <WatchDialogs />
       <CreateChannelHost />
       <ShortcutsDialog />
-      <ReportDialog />
+      <Suspense>
+        <Report />
+      </Suspense>
       <ProductDialog />
       <FeedbackPanel />
       <Toaster />

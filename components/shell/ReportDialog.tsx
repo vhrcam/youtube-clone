@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { submitReport } from "@/lib/actions/report";
 
@@ -26,7 +27,36 @@ const VIDEO_REASONS = [
 
 const OTHER_REASONS = ["Unwanted commercial content or spam", "Pornography or sexually explicit material", "Child abuse", "Hate speech or graphic violence", "Promotes terrorism", "Harassment or bullying", "Suicide or self injury", "Misinformation"];
 
-export default function ReportDialog() {
+function SignInToReport({ close }: { close: () => void }) {
+  const next = typeof window === "undefined" ? "/" : location.pathname + location.search;
+  return (
+    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={close}>
+      <div role="dialog" aria-label="Need to report this?" className="relative w-[400px] max-w-full rounded-xl bg-menu px-6 pt-6 pb-6" onClick={(e) => e.stopPropagation()}>
+        <button onClick={close} aria-label="Close" className="absolute top-2 right-2 flex size-10 items-center justify-center rounded-full hover:bg-hover">
+          <Icon name="close" />
+        </button>
+        <h2 className="pr-8 text-xl leading-7 font-semibold">Need to report this?</h2>
+        <p className="mt-2 text-sm leading-5">
+          Sign in to report content that breaks our rules. You can also{" "}
+          <Link href="/unavailable" onClick={close} className="text-blue">
+            report a legal issue
+          </Link>{" "}
+          without signing in.
+        </p>
+        <div className="mt-6 flex gap-2">
+          <button onClick={close} className="h-10 flex-1 rounded-full bg-chip text-sm font-medium hover:bg-chip-hover">
+            Cancel
+          </button>
+          <Link href={`/signin?next=${encodeURIComponent(next)}`} onClick={close} className="flex h-10 flex-1 items-center justify-center rounded-full bg-cta text-sm font-medium text-cta-text">
+            Sign in
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function ReportDialog({ signedIn }: { signedIn: boolean }) {
   const [target, setTarget] = useState<Target | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   const [step, setStep] = useState<"reason" | "details" | "signin">("reason");
@@ -37,16 +67,17 @@ export default function ReportDialog() {
       setTarget((e as CustomEvent<Target>).detail);
       setReason(null);
       setDetails("");
-      setStep("reason");
+      setStep(signedIn ? "reason" : "signin");
     };
     window.addEventListener("yt:report", open);
     return () => window.removeEventListener("yt:report", open);
-  }, []);
+  }, [signedIn]);
 
   if (!target) return null;
   const reasons = target.videoId ? VIDEO_REASONS : OTHER_REASONS;
   const title = target.videoId ? "Report video" : target.commentId ? "Report comment" : target.postId ? "Report post" : "Report user";
   const close = () => setTarget(null);
+  if (step === "signin") return <SignInToReport close={close} />;
 
   const send = async () => {
     if (!reason) return;
@@ -59,7 +90,7 @@ export default function ReportDialog() {
   return (
     <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={close}>
       <div role="dialog" aria-label={title} className="flex max-h-[calc(100vh-48px)] w-[460px] max-w-full flex-col rounded-xl bg-menu" onClick={(e) => e.stopPropagation()}>
-        <h2 className="px-6 pt-6 pb-4 text-xl font-bold">{step === "signin" ? "Need to report?" : title}</h2>
+        <h2 className="px-6 pt-6 pb-4 text-xl font-bold">{title}</h2>
         <div className="flex-1 overflow-y-auto px-6">
           {step === "reason" &&
             reasons.map((r) => (
@@ -82,7 +113,6 @@ export default function ReportDialog() {
               <p className="mt-2 text-xs text-muted">Flagged content and users are reviewed by staff 24 hours a day, 7 days a week to determine whether they violate Community Guidelines.</p>
             </>
           )}
-          {step === "signin" && <p className="text-sm text-muted">Sign in to report inappropriate content.</p>}
         </div>
         <div className="flex justify-end gap-2 px-6 pt-4 pb-4">
           <button onClick={step === "details" ? () => setStep("reason") : close} className="h-9 rounded-full px-4 text-sm font-medium hover:bg-hover">
@@ -97,11 +127,6 @@ export default function ReportDialog() {
             <button onClick={send} className="h-9 rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
               Report
             </button>
-          )}
-          {step === "signin" && (
-            <Link href="/signin" onClick={close} className="flex h-9 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
-              Sign in
-            </Link>
           )}
         </div>
       </div>
