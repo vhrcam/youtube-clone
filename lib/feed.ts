@@ -92,7 +92,21 @@ export async function shortsShelf(viewerId: string | null, now: number) {
 }
 
 function strip(v: Ranked): VideoCard {
-  return { id: v.id, title: v.title, duration: v.duration, isShort: v.isShort, thumbnail: v.thumbnail, views: v.views, publishedAt: v.publishedAt, channel: v.channel, progress: v.progress };
+  return {
+    id: v.id,
+    title: v.title,
+    duration: v.duration,
+    isShort: v.isShort,
+    thumbnail: v.thumbnail,
+    views: v.views,
+    publishedAt: v.publishedAt,
+    channel: v.channel,
+    progress: v.progress,
+    live: v.live,
+    watching: v.watching,
+    premiereAt: v.premiereAt,
+    liveAt: v.liveAt,
+  };
 }
 
 export type RelatedFilter = "all" | "channel" | "related" | "recent" | "watched";
