@@ -73,9 +73,9 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
         <Icon name="shorts" className="text-[#ff0033]" />
         <h2 className="text-xl font-bold">Shorts</h2>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-4 gap-y-6">
+      <div className="grid auto-rows-[0] grid-cols-[repeat(auto-fill,minmax(180px,1fr))] grid-rows-[auto] gap-x-4 overflow-hidden">
         {shorts.slice(0, 10).map((v) => (
-          <ShortsCard key={v.id} video={v} signedIn={signedIn} />
+          <ShortsCard key={v.id} video={v} signedIn={signedIn} now={now} />
         ))}
       </div>
     </section>
