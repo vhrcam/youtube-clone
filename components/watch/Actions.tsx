@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { openReport } from "@/components/shell/ReportDialog";
 import SignInCard from "@/components/SignInCard";
 import { openClip, openSave, openShare } from "./events";
 import { MoreIcon, SaveFilledIcon, SaveIcon, ShareIcon } from "./icons";
@@ -78,7 +79,13 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
                 Show transcript
               </MenuItem>
             )}
-            <MenuItem icon={<Icon name="flag" />} href="/unavailable">
+            <MenuItem
+              icon={<Icon name="flag" />}
+              onClick={() => {
+                close();
+                openReport({ videoId });
+              }}
+            >
               Report
             </MenuItem>
           </MenuPanel>
