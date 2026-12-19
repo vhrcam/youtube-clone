@@ -4,6 +4,7 @@ import type { VideoCard } from "@/lib/videos";
 import HoverPreview from "./HoverPreview";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
+import { premiereState } from "./premiere";
 import { ChannelName, videoMeta } from "./VideoCard";
 import VideoMenu from "./VideoMenu";
 
@@ -30,7 +31,7 @@ export default function VideoListItem({
       <div className="group flex gap-4">
         <Link href={href} className={`shrink-0 grow-0 basis-auto ${thumbClass}`}>
           <HoverPreview video={video} className="overflow-hidden rounded-xl">
-            <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} />
+            <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} premiere={premiereState(video, now)} />
           </HoverPreview>
         </Link>
         <div className="relative min-w-0 flex-1 pr-8">

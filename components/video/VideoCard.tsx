@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { formatAgo, formatCount, formatViews } from "@/lib/format";
 import type { VideoCard as Card } from "@/lib/videos";
 import HoverPreview from "./HoverPreview";
+import { premiereMeta, premiereState } from "./premiere";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
 import VideoMenu from "./VideoMenu";
@@ -18,9 +19,10 @@ export function ChannelName({ channel, className = "" }: { channel: Card["channe
 }
 
 export const videoMeta = (video: Card, now: number) =>
-  video.live === "live"
+  premiereMeta(video, now) ??
+  (video.live === "live"
     ? `${formatCount(video.watching ?? 0)} watching`
-    : `${formatViews(video.views)} • ${video.live === "ended" ? "Streamed " : ""}${formatAgo(video.publishedAt, now)}`;
+    : `${formatViews(video.views)} • ${video.live === "ended" ? "Streamed " : ""}${formatAgo(video.publishedAt, now)}`);
 
 export default function VideoCard({ video, now, signedIn, showChannel = true }: { video: Card; now: number; signedIn: boolean; showChannel?: boolean }) {
   const href = `/watch?v=${video.id}`;
@@ -29,7 +31,7 @@ export default function VideoCard({ video, now, signedIn, showChannel = true }: 
       <div className="group relative min-w-0">
         <Link href={href} className="block">
           <HoverPreview video={video} className="overflow-hidden rounded-xl">
-            <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} />
+            <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} premiere={premiereState(video, now)} />
           </HoverPreview>
         </Link>
         <div className="mt-3 flex">

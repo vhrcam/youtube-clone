@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { formatAgoShort, formatCount } from "@/lib/format";
 import type { VideoCard } from "@/lib/videos";
+import { premiereMeta, premiereState } from "./premiere";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
 import { ChannelName } from "./VideoCard";
@@ -25,7 +26,7 @@ export default function CompactVideo({
     <Removable videoId={video.id} channelId={video.channel.id}>
       <div className="group flex gap-2">
         <Link href={link} className={`shrink-0 ${thumbClass}`}>
-          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} rounded="rounded-lg" live={video.live === "live"} />
+          <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} rounded="rounded-lg" live={video.live === "live"} premiere={premiereState(video, now)} />
         </Link>
         <div className="relative min-w-0 flex-1 pr-6">
           <Link href={link} title={video.title}>
@@ -33,7 +34,9 @@ export default function CompactVideo({
           </Link>
           <div className="mt-1 text-xs leading-[18px] text-muted">
             <ChannelName channel={video.channel} />
-            {video.live === "live" ? (
+            {premiereMeta(video, now) ? (
+              <p>{premiereMeta(video, now)}</p>
+            ) : video.live === "live" ? (
               <p>{formatCount(video.watching ?? 0)} watching</p>
             ) : (
               <p className="flex items-center">

@@ -18,6 +18,7 @@ export default function Thumbnail({
   rounded = "rounded-xl",
   badge = true,
   live = false,
+  premiere = null,
 }: {
   src: string;
   duration: number;
@@ -26,6 +27,7 @@ export default function Thumbnail({
   rounded?: string;
   badge?: boolean;
   live?: boolean;
+  premiere?: "upcoming" | "premiering" | null;
 }) {
   return (
     <div className={`relative overflow-hidden bg-skeleton ${vertical ? "aspect-[9/16]" : "aspect-video"} ${rounded}`}>
@@ -37,7 +39,12 @@ export default function Thumbnail({
           LIVE
         </span>
       )}
-      {badge && !live && duration > 0 && (
+      {badge && premiere && (
+        <span className={`absolute right-2 bottom-2 rounded px-1 text-xs leading-[18px] font-medium text-white ${premiere === "upcoming" ? "[background:rgba(0,0,0,0.6)]" : "[background:rgba(225,0,45,0.9)]"}`}>
+          {premiere === "upcoming" ? "UPCOMING" : "PREMIERE"}
+        </span>
+      )}
+      {badge && !live && !premiere && duration > 0 && (
         <span className="absolute right-2 bottom-2 rounded px-1 text-xs leading-[18px] font-medium text-white [background:rgba(0,0,0,0.6)]">
           {formatDuration(duration)}
         </span>
