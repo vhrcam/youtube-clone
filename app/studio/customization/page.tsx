@@ -44,19 +44,23 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/studio/cust
   const [me, params] = await Promise.all([viewer(), searchParams]);
   if (!me?.channel) return <NoChannel />;
   if (params.tab === "home") return <Home channelId={me.channel.id} handle={me.channel.handle} />;
-  const [channel, contact] = await Promise.all([getChannel(me.channel.id), run("select contact_email from channels where id = ?", [me.channel.id])]);
+  const [channel, extra] = await Promise.all([getChannel(me.channel.id), run("select contact_email, watermark_id, watermark_mode, watermark_start from channels where id = ?", [me.channel.id])]);
   if (!channel) return <NoChannel />;
+  const x = extra.rows[0];
   return (
     <CustomizeProfile
-      key={`${channel.name}:${channel.handle}:${channel.avatar}:${channel.banner}`}
+      key={`${channel.name}:${channel.handle}:${channel.avatar}:${channel.banner}:${x?.watermark_id}:${x?.watermark_mode}:${x?.watermark_start}`}
       initial={{
         name: channel.name,
         handle: channel.handle,
         description: channel.description,
         links: channel.links,
-        email: (contact.rows[0]?.contact_email as string | null) ?? "",
+        email: (x?.contact_email as string | null) ?? "",
         avatar: channel.avatar,
         banner: channel.banner,
+        watermark: mediaUrl(x?.watermark_id as string | null),
+        watermarkMode: x?.watermark_mode === "custom" || x?.watermark_mode === "entire" ? x.watermark_mode : "end",
+        watermarkStart: Number(x?.watermark_start ?? 0),
       }}
     />
   );

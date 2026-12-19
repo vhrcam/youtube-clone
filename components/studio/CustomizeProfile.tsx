@@ -11,9 +11,39 @@ import { useOrigin } from "@/components/useOrigin";
 import CustomizeTabs from "./CustomizeTabs";
 import { Box } from "./DetailsForm";
 
-type Profile = { name: string; handle: string; description: string; links: { title: string; url: string }[]; email: string; avatar: string | null; banner: string | null };
+type Profile = {
+  name: string;
+  handle: string;
+  description: string;
+  links: { title: string; url: string }[];
+  email: string;
+  avatar: string | null;
+  banner: string | null;
+  watermark: string | null;
+  watermarkMode: "end" | "custom" | "entire";
+  watermarkStart: number;
+};
+type ImageKind = "avatar" | "banner" | "watermark";
 
-function ImageRow({ title, help, spec, preview, round, onPick, onRemove }: { title: string; help: string; spec: string; preview: React.ReactNode; round?: boolean; onPick: (f: File) => void; onRemove: () => void }) {
+function ImageRow({
+  title,
+  help,
+  spec,
+  preview,
+  round,
+  onPick,
+  onRemove,
+  children,
+}: {
+  title: string;
+  help: string;
+  spec: string;
+  preview: React.ReactNode;
+  round?: boolean;
+  onPick: (f: File) => void;
+  onRemove: () => void;
+  children?: React.ReactNode;
+}) {
   return (
     <section className="border-b border-studio-border py-6">
       <h3 className="text-[15px] font-medium">{title}</h3>
@@ -42,6 +72,7 @@ function ImageRow({ title, help, spec, preview, round, onPick, onRemove }: { tit
           </div>
         </div>
       </div>
+      {children}
     </section>
   );
 }
@@ -49,14 +80,14 @@ function ImageRow({ title, help, spec, preview, round, onPick, onRemove }: { tit
 export default function CustomizeProfile({ initial }: { initial: Profile }) {
   const router = useRouter();
   const [p, setP] = useState(initial);
-  const [files, setFiles] = useState<{ avatar?: File; banner?: File }>({});
-  const [removed, setRemoved] = useState<{ avatar?: boolean; banner?: boolean }>({});
+  const [files, setFiles] = useState<Partial<Record<ImageKind, File>>>({});
+  const [removed, setRemoved] = useState<Partial<Record<ImageKind, boolean>>>({});
   const [handleError, setHandleError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const origin = useOrigin();
-  const dirty = JSON.stringify(p) !== JSON.stringify(initial) || Boolean(files.avatar || files.banner || removed.avatar || removed.banner);
+  const dirty = JSON.stringify(p) !== JSON.stringify(initial) || Object.values(files).some(Boolean) || Object.values(removed).some(Boolean);
 
-  const preview = (kind: "avatar" | "banner") => (files[kind] ? URL.createObjectURL(files[kind]) : removed[kind] ? null : initial[kind]);
+  const preview = (kind: ImageKind) => (files[kind] ? URL.createObjectURL(files[kind]) : removed[kind] ? null : initial[kind]);
 
   const publish = async () => {
     setSaving(true);
@@ -66,7 +97,9 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
     form.set("description", p.description);
     form.set("email", p.email);
     form.set("links", JSON.stringify(p.links));
-    for (const kind of ["avatar", "banner"] as const) {
+    form.set("watermark_mode", p.watermarkMode);
+    form.set("watermark_start", String(p.watermarkStart));
+    for (const kind of ["avatar", "banner", "watermark"] as const) {
       if (files[kind]) form.set(kind, files[kind]);
       if (removed[kind]) form.set(`remove_${kind}`, "1");
     }
@@ -81,6 +114,7 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
 
   const banner = preview("banner");
   const avatar = preview("avatar");
+  const watermark = preview("watermark");
 
   return (
     <div className="px-8 pt-6 pb-16">
@@ -132,6 +166,48 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
             setRemoved({ ...removed, avatar: true });
           }}
         />
+        <ImageRow
+          title="Video watermark"
+          help="The watermark will appear on your videos in the right-hand corner of the video player"
+          spec="An image that's 150 x 150 pixels is recommended. Use a PNG, GIF (no animations), BMP or JPEG file that's 1 MB or less."
+          // eslint-disable-next-line @next/next/no-img-element
+          preview={watermark ? <img src={watermark} alt="" className="max-h-[96px] max-w-[96px] object-contain" /> : <Icon name="image" size={40} className="text-muted" />}
+          onPick={(f) => {
+            setFiles({ ...files, watermark: f });
+            setRemoved({ ...removed, watermark: false });
+          }}
+          onRemove={() => {
+            setFiles({ ...files, watermark: undefined });
+            setRemoved({ ...removed, watermark: true });
+          }}
+        >
+          {watermark && (
+            <div className="mt-4">
+              <p className="text-[13px] font-medium">Display time</p>
+              {(
+                [
+                  ["end", "End of video", "Appears for the last 15 seconds"],
+                  ["custom", "Custom start time", "Appears from the time you pick"],
+                  ["entire", "Entire video", "Appears for the whole video"],
+                ] as const
+              ).map(([mode, label, help]) => (
+                <label key={mode} className="mt-2 flex cursor-pointer items-start gap-3">
+                  <input type="radio" checked={p.watermarkMode === mode} onChange={() => setP({ ...p, watermarkMode: mode })} className="mt-1 size-4 accent-[#065fd4]" />
+                  <span>
+                    <span className="block text-[15px]">{label}</span>
+                    <span className="block text-[13px] text-muted">{help}</span>
+                  </span>
+                </label>
+              ))}
+              {p.watermarkMode === "custom" && (
+                <label className="mt-3 ml-7 flex w-40 flex-col rounded border border-studio-border px-3 py-2 focus-within:border-blue">
+                  <span className="text-xs text-muted">Start time (seconds)</span>
+                  <input type="number" min={0} value={p.watermarkStart} onChange={(e) => setP({ ...p, watermarkStart: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} className="mt-1 bg-transparent text-[15px] outline-none" />
+                </label>
+              )}
+            </div>
+          )}
+        </ImageRow>
         <section className="space-y-6 py-6">
           <div>
             <h3 className="text-[15px] font-medium">Name</h3>
