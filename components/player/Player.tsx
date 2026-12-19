@@ -15,6 +15,7 @@ import { parseVtt, type Cue } from "./captions";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
 import { listStore } from "./list";
 import EmbedTitle, { type EmbedChannel } from "./EmbedTitle";
+import EndScreen from "./EndScreen";
 import * as I from "./icons";
 import { usePremiereClock } from "./premiere";
 import PremiereSlate from "./PremiereSlate";
@@ -615,6 +616,17 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         <div className="absolute inset-0 grid place-items-center bg-black px-6 text-center text-lg leading-[26px]">
           {stream.status === "ended" ? "This live event has ended." : "An error occurred. Please try again later."}
         </div>
+      )}
+
+      {video.endscreen && !mini && !isLive && !held && !premiering && (
+        <EndScreen
+          data={video.endscreen}
+          time={time}
+          size={size}
+          show={show}
+          hidden={ended && autoplay && !cancelled && Boolean(video.next) && !listNav}
+          channelName={video.channel.name}
+        />
       )}
 
       {ended && autoplay && !cancelled && !mini && video.next && !listNav && (
