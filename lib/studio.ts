@@ -55,6 +55,10 @@ export type StudioVideo = {
   createdAt: number;
   live: "live" | "ended" | null;
   copyright: "scheduled" | "removed" | null;
+  premiereAt: number | null;
+  liveAt: number | null;
+  madeForKids: boolean;
+  ageRestricted: boolean;
 };
 
 const TAB_FILTER = {
@@ -90,6 +94,10 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
       createdAt: Number(r.created_at),
       live: r.live === "live" || r.live === "ended" ? r.live : null,
       copyright: r.copyright === "scheduled" || r.copyright === "removed" ? r.copyright : null,
+      premiereAt: r.premiere_at == null ? null : Number(r.premiere_at),
+      liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
+      madeForKids: Boolean(r.made_for_kids),
+      ageRestricted: Boolean(r.age_restricted),
     }));
 }
 
