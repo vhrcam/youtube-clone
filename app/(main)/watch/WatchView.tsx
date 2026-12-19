@@ -20,6 +20,7 @@ import WatchLayout from "@/components/watch/WatchLayout";
 import { getChannel } from "@/lib/channels";
 import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
+import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
 import { hasReminder } from "@/lib/premieres";
 import { isMix, mixCard, mixVideos } from "@/lib/mixes";
@@ -113,7 +114,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -125,6 +126,8 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     me && me.id !== video.ownerId ? hasReminder(me.id, video.id) : null,
     list ? panelList(list, me?.id ?? null) : null,
     list === `RD${video.id}` || video.isShort ? null : mixCard(`RD${video.id}`, me?.id ?? null),
+    endScreenFor(video.id, me?.id ?? null),
+    cardsFor(video.id, me?.id ?? null),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -160,6 +163,10 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               watching: video.watching,
               products: products.length,
               premiere: premiere ? { at: video.premiereAt!, reminder } : undefined,
+              endscreen:
+                endElements.length || cards.length
+                  ? { elements: endElements, cards, notify, signedIn: Boolean(me), own: me?.channel?.id === video.channel.id }
+                  : undefined,
               next: liveNow || !upNext ? null : {
                 id: upNext.id,
                 title: upNext.title,
