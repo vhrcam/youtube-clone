@@ -73,16 +73,20 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
   for (const [field, column, fit] of [
     ["avatar", "avatar_id", { width: 800, height: 800, cover: true }],
     ["banner", "banner_id", { width: 2560, height: 1440, cover: true }],
+    ["watermark", "watermark_id", { width: 150, height: 150, alpha: true }],
   ] as const) {
     const file = form.get(field);
     if (file instanceof File && file.size) {
       if (file.size > 6 * 1024 * 1024) return { error: "Images can be up to 6 MB" };
+      if (field === "watermark" && file.size > 1024 * 1024) return { error: "Watermarks can be up to 1 MB" };
       updates.push([column, (await saveUpload(file, me.id, fit)).id]);
     } else if (form.get(`remove_${field}`) === "1") updates.push([column, null]);
   }
+  const mode = String(form.get("watermark_mode") ?? "end");
+  const start = Math.max(0, Math.floor(Number(form.get("watermark_start")) || 0));
   await run(
-    `update channels set name = ?, handle = ?, description = ?, links = ?, contact_email = ?${updates.map(([c]) => `, ${c} = ?`).join("")} where id = ?`,
-    [name, handle, description, JSON.stringify(links), email || null, ...updates.map(([, v]) => v), me.channel.id],
+    `update channels set name = ?, handle = ?, description = ?, links = ?, contact_email = ?, watermark_mode = ?, watermark_start = ?${updates.map(([c]) => `, ${c} = ?`).join("")} where id = ?`,
+    [name, handle, description, JSON.stringify(links), email || null, ["end", "custom", "entire"].includes(mode) ? mode : "end", start, ...updates.map(([, v]) => v), me.channel.id],
   );
   if (name !== me.channel.name) {
     const { rows } = await run("select id from videos where channel_id = ?", [me.channel.id]);
