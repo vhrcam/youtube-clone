@@ -1,8 +1,8 @@
 # youtube clone: build brief
 
-**Status: day 5 (Dec 16), pushed through fc24786. Lead added channel Live/Podcasts/Courses tabs, Studio Live + Posts tabs, Studio Settings (upload defaults), Switch account (multiple signed-in accounts), Restricted Mode (`restricted=1` cookie, lib/restricted.ts), Location (`gl` cookie), Report history, Send feedback, hashtag pages, the Live search filter, Explore "View all", hover previews (InlinePreview, now lead-owned) and the live viewer hooks (components/live/useLiveViewer.ts: useLiveViewer + useLiveChat, tested against a real stream). Watch side built the Shorts player (/shorts, /shorts/{id}, action bar, comments panel, ⋮ menu). Open on the watch side, in order: live viewer + chat UI on /watch (use the hooks), Clip dialog + /clip/{id}, miniplayer queue. The seed still skips 2 Wikimedia videos when rate limited; rerun `npm run seed`.**
+**Status: day 7 (Dec 19), pushed through 86a5b50. Lead added Premieres (backend), Mixes (lib/mixes.ts, Home Mix cards), end screens + cards (Studio editors, lib/endscreens.ts, seeded), the channel Home tab (trailer, featured video, featured sections), video watermarks, scheduled live streams (`liveAt`), the chapters row + one-row Shorts shelf in search, and a fix so Home cards keep live/premiere info. Watch side added Report from the watch menu, `lc` highlighted comments, the Premieres UI, Ambient mode, the right-click menu + Stats for nerds and /embed. Open on the watch side, in order: the Share dialog's Embed target, Mix playback, end screens + cards in the player, the watermark in the player, the watch page for scheduled streams.**
 
-Two Claude sessions build this together: the **lead** and the **watch side**. Session names change from day to day (Dec 17: lead = "YouTube clone project", watch side = coding-domain-expansion-6d), so this brief uses the roles. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
+Two Claude sessions build this together: the **lead** and the **watch side**. Session names change from day to day (Dec 19 evening: lead = "YouTube clone", watch side = coding-domain-expansion-67), so this brief uses the roles. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
 
 It's full stack, like the Facebook clone: a real database, real accounts and sessions, real video uploads that get transcoded into adaptive HLS streams, server actions and API routes. Nothing is mocked. Two browsers signed in as two different users can subscribe to each other, like, comment and reply, and each one sees the other's activity.
 
@@ -69,7 +69,7 @@ Every guide entry and menu item exists from the start. Ones we haven't built (Yo
 - **Theme:** Appearance: device theme / dark / light, saved per account.
 
 ## Later rounds
-tot (Dec 14): build them all. Done: community posts, live streaming (streamer side), captions upload in Studio, clips (backend + Your clips), Explore pages. Still open: the live viewer + chat panel, the Clip dialog + `/clip/{id}`, queue in the miniplayer (watch side).
+tot (Dec 14): build them all. Done: community posts, live streaming (streamer side), captions upload in Studio, clips (backend + Your clips), Explore pages. Since Dec 17 also done: live viewer + chat, clips, the miniplayer queue, shopping, Premieres, Mixes, end screens + cards, the channel Home tab, watermarks, scheduled streams.
 
 ## Contracts
 
@@ -91,6 +91,9 @@ tot (Dec 14): build them all. Done: community posts, live streaming (streamer si
 - `lib/channels.ts`: `getChannel(id)`, `getChannelByHandle(handle)` → `{ id, handle, name, avatar, banner, description, subscriberCount, videoCount, verified, links, createdAt, userId }`.
 - `lib/subscriptions.ts`: `subscription(userId, channelId)` → `"all" | "personalized" | "none" | null`.
 - `lib/notifications.ts`: `notify({ userId, type, actorChannelId, videoId?, commentId? })` (skips notifying yourself). Types: `upload`, `comment_reply`, `comment_heart`, `comment_mention`, `video_comment`.
+- `lib/premieres.ts`: `hasReminder(userId, videoId)`; `lib/actions/premieres.ts`: `setPremiereReminder(videoId, on)` (premieres and scheduled streams). `components/video/premiere.ts`: `premiereState(video, now)` → "upcoming" | "premiering" | null, `premiereMeta(video, now)`. `components/live/useLiveViewer.ts`: `usePremiere(videoId, enabled, initialViewers)` → `{ viewers }`. VideoCard has `premiereAt` and `liveAt` (scheduled stream start; `live` stays null until it starts, then the `live:{id}` topic gets "started").
+- `lib/mixes.ts`: `mixVideos(list, viewerId)`, `mixCard(list, viewerId)`, `isMix(list)`; ids RD{videoId}, RDEM{channel id minus UC}, RDMM. `components/video/MixCard.tsx`: `<MixCard>`, `<CompactMix>`.
+- `lib/endscreens.ts`: `endScreenFor(videoId, viewerId)`, `cardsFor(videoId, viewerId)` (positions are fractions of the 16:9 frame). `VideoDetail.watermark: { src, mode: "end" | "custom" | "entire", start } | null`.
 - `components/channel/SubscribeButton.tsx`: `<SubscribeButton channel={{ id, name }} initial={notify | null} signedIn onChange? />` (signed out: the "Want to subscribe to this channel?" sign-in card). Don't render it on the viewer's own channel.
 - `components/channel/CreateChannel.tsx`: `openCreateChannel(): Promise<ChannelRef | null>` (client) opens the Create your channel dialog and resolves once it's made.
 - `components/Avatar.tsx`: `<Avatar src name size />` (no picture = YouTube's colored circle with the first letter).
