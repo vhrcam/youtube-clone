@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
-import { formatAgo, formatCount, formatViews } from "@/lib/format";
+import { formatAgo, formatAgoShort, formatCount, formatViews } from "@/lib/format";
 import type { VideoCard as Card } from "@/lib/videos";
 import HoverPreview from "./HoverPreview";
 import { premiereMeta, premiereState } from "./premiere";
@@ -56,7 +56,7 @@ export default function VideoCard({ video, now, signedIn, showChannel = true }: 
   );
 }
 
-export function ShortsCard({ video, signedIn }: { video: Card; signedIn: boolean }) {
+export function ShortsCard({ video, signedIn, now }: { video: Card; signedIn: boolean; now?: number }) {
   return (
     <Removable videoId={video.id} channelId={video.channel.id} vertical>
       <div className="group relative min-w-0">
@@ -66,7 +66,10 @@ export function ShortsCard({ video, signedIn }: { video: Card; signedIn: boolean
         <div className="mt-2 flex">
           <Link href={`/shorts/${video.id}`} className="min-w-0 flex-1 pr-2" title={video.title}>
             <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{video.title}</h3>
-            <p className="mt-0.5 text-sm leading-5 text-muted">{formatViews(video.views)}</p>
+            <p className="mt-0.5 text-sm leading-5 text-muted">
+              {formatViews(video.views)}
+              {now != null && ` • ${formatAgoShort(video.publishedAt, now)}`}
+            </p>
           </Link>
           <VideoMenu short videoId={video.id} channelId={video.channel.id} signedIn={signedIn} className="-mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100" />
         </div>
