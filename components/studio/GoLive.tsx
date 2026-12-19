@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { useLiveEvents, waitForIce } from "@/components/live/useLiveEvents";
+import type { LivePoll } from "@/components/live/useLiveViewer";
 import { toast } from "@/components/Toast";
 import { deleteScheduled, endLive, goLive, goLiveScheduled, scheduleLive } from "@/lib/actions/live";
 import { CATEGORIES } from "@/lib/categories";
@@ -90,6 +91,10 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
   const [saved, setSaved] = useState(0);
   const [chatMode, setChatMode] = useState({ slow: 0, subscribersOnly: false });
   const [modeMenu, setModeMenu] = useState(false);
+  const [poll, setPoll] = useState<LivePoll | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [choices, setChoices] = useState(["", "", "", ""]);
   const peers = useRef(new Map<string, RTCPeerConnection>());
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -144,6 +149,7 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
       else if (event === "chat") setChat((c) => [...c.slice(-199), data as Chat]);
       else if (event === "removed") setChat((c) => c.filter((m) => !(data as { ids: string[] }).ids.includes(m.id)));
       else if (event === "chatSettings") setChatMode(data as { slow: number; subscribersOnly: boolean });
+      else if (event === "poll") setPoll(data as LivePoll);
     },
     phase === "live",
   );
@@ -373,6 +379,11 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
             <div className="relative flex items-center border-b border-studio-border py-2 pr-2 pl-4">
               <h3 className="flex-1 text-base">Live chat</h3>
               {phase === "live" && id && (
+                <button onClick={() => setAsking(!asking)} aria-label="Start a poll" title="Start a poll" className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
+                  <Icon name="poll" size={20} />
+                </button>
+              )}
+              {phase === "live" && id && (
                 <button onClick={() => setModeMenu(!modeMenu)} aria-label="Chat settings" className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
                   <Icon name="settings" size={20} />
                 </button>
@@ -400,6 +411,68 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
                 </div>
               )}
             </div>
+            {asking && id && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const res = await moderate(id, { question, options: choices }, "poll");
+                  const d = (await res.json()) as { error?: string };
+                  if (d.error) return toast(d.error);
+                  setAsking(false);
+                  setQuestion("");
+                  setChoices(["", "", "", ""]);
+                }}
+                className="space-y-2 border-b border-studio-border p-4"
+              >
+                <input value={question} maxLength={140} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask a question" className="h-9 w-full rounded border border-studio-border bg-transparent px-2 text-[13px] outline-none focus:border-blue" />
+                {choices.map((c, i) => (
+                  <input
+                    key={i}
+                    value={c}
+                    maxLength={30}
+                    onChange={(e) => setChoices(choices.map((x, j) => (j === i ? e.target.value : x)))}
+                    placeholder={`Option ${i + 1}${i > 1 ? " (optional)" : ""}`}
+                    className="h-9 w-full rounded border border-studio-border bg-transparent px-2 text-[13px] outline-none focus:border-blue"
+                  />
+                ))}
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setAsking(false)} className="h-8 rounded-sm px-3 text-[13px] font-medium uppercase hover:bg-hover">
+                    Cancel
+                  </button>
+                  <button disabled={!question.trim() || choices.filter((c) => c.trim()).length < 2} className="h-8 rounded-sm bg-blue px-3 text-[13px] font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+                    Ask
+                  </button>
+                </div>
+              </form>
+            )}
+            {poll && id && (
+              <div className="border-b border-studio-border p-4">
+                <p className="flex items-center gap-2 text-xs text-muted">
+                  <Icon name="poll" size={16} />
+                  {poll.ended ? "Poll ended" : "Poll"} • {poll.total} vote{poll.total === 1 ? "" : "s"}
+                </p>
+                <p className="mt-1 text-[13px] font-medium">{poll.question}</p>
+                <div className="mt-2 space-y-1.5">
+                  {poll.options.map((o, i) => {
+                    const share = poll.total ? Math.round((poll.counts[i] / poll.total) * 100) : 0;
+                    return (
+                      <div key={i} className="relative overflow-hidden rounded bg-hover px-2 py-1 text-[13px]">
+                        <span className="absolute inset-y-0 left-0 bg-blue/25" style={{ width: `${share}%` }} />
+                        <span className="relative flex justify-between">
+                          {o}
+                          <span className="text-muted">{share}%</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                {!poll.ended && (
+                  <button onClick={() => moderate(id, { end: true }, "poll")} className="mt-2 h-8 rounded-sm px-2 text-[13px] font-medium text-blue uppercase hover:bg-blue-hover">
+                    End poll
+                  </button>
+                )}
+              </div>
+            )}
             {(chatMode.slow > 0 || chatMode.subscribersOnly) && (
               <p className="border-b border-studio-border px-4 py-2 text-xs text-muted">
                 {[chatMode.subscribersOnly && "Subscribers-only mode", chatMode.slow > 0 && `Slow mode: ${SLOW.find(([n]) => n === chatMode.slow)?.[1]}`].filter(Boolean).join(" • ")}
