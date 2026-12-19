@@ -82,6 +82,13 @@ async function Section({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
       const list = (await channelVideos(channelId, { viewerId, live: true, limit: 24 })).filter((v) => (section.type === "live" ? v.live === "live" : v.live === "ended")).slice(0, 12);
       return list.length ? <Shelf title={SECTION_LABEL[section.type]} items={list.map(card)} /> : null;
     }
+    case "upcoming": {
+      const [streams, uploads] = await Promise.all([channelVideos(channelId, { viewerId, live: true, limit: 24 }), channelVideos(channelId, { viewerId, live: false, limit: 60 })]);
+      const list = [...streams.filter((v) => v.liveAt != null), ...uploads.filter((v) => v.premiereAt != null && v.premiereAt > now)]
+        .sort((a, b) => (a.liveAt ?? a.premiereAt ?? 0) - (b.liveAt ?? b.premiereAt ?? 0))
+        .slice(0, 12);
+      return list.length ? <Shelf title="Upcoming live streams" items={list.map(card)} /> : null;
+    }
     case "playlists": {
       const list = await channelPlaylists(channelId, viewerId);
       return list.length ? <Shelf title="Created playlists" items={list.map((p) => <PlaylistCard key={p.id} playlist={p} />)} /> : null;
