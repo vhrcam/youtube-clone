@@ -6,12 +6,14 @@ import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useStat
 import { chapterAt } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
 import { Icon } from "@/components/icons";
+import Logo from "@/components/Logo";
 import { useLiveViewer, usePremiere } from "@/components/live/useLiveViewer";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { toast } from "@/components/Toast";
-import { openProducts } from "@/components/watch/events";
+import { openProducts, openShare } from "@/components/watch/events";
 import { parseVtt, type Cue } from "./captions";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
+import EmbedTitle, { type EmbedChannel } from "./EmbedTitle";
 import * as I from "./icons";
 import { usePremiereClock } from "./premiere";
 import PremiereSlate from "./PremiereSlate";
@@ -60,7 +62,9 @@ function graphFor(el: HTMLMediaElement) {
   return { ctx: audioCtx, ...graph };
 }
 
-export default function Player({ video, mini }: { video: PlayerVideo; mini: boolean }) {
+export type Embed = { controls: boolean; privacy: boolean; muted: boolean; loop: boolean; channel: EmbedChannel };
+
+export default function Player({ video, mini, embed }: { video: PlayerVideo; mini: boolean; embed?: Embed }) {
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLVideoElement>(null);
@@ -106,7 +110,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const [scrubbing, setScrubbing] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  const [loop, setLoop] = useState(false);
+  const [loop, setLoop] = useState(Boolean(embed?.loop));
   const [nerds, setNerds] = useState(false);
   const [cpn] = useState(newCpn);
   const born = useRef(0);
@@ -127,10 +131,11 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const edge = premiereAt == null ? 0 : Math.min(video.duration, Math.max(0, (clock - premiereAt) / 1000));
   const presence = usePremiere(video.id, phase !== null, video.watching ?? 0);
   const atEdge = isLive ? playing : playing && edge - time < 4;
-  const show = !mini && !liveOver && !held && (active || !playing || overControls || panel !== null || scrubbing);
+  const embedMuted = Boolean(embed?.muted);
+  const show = !mini && !liveOver && !held && embed?.controls !== false && (active || !playing || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
 
-  useViewTracking(media, video.id, isLive ? 0 : video.duration);
+  useViewTracking(media, video.id, isLive ? 0 : video.duration, undefined, embed?.privacy ? cpn : undefined);
   const lines = caption ? cues.filter((c) => c.start <= time && time < c.end) : [];
 
   useEffect(() => {
@@ -139,7 +144,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
     let cancelled = false;
     setMedia(el);
     el.volume = stored("player-volume", 1);
-    el.muted = stored("player-muted", false);
+    el.muted = embedMuted || stored("player-muted", false);
     if (video.live || held) return () => setMedia(null);
     const behind = premiereAt == null ? -1 : (Date.now() - premiereAt) / 1000;
     const start = behind >= 0 && behind < video.duration ? behind : video.start > 0 && video.start < video.duration - 5 ? video.start : 0;
@@ -166,7 +171,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
       hls.current = null;
       setMedia(null);
     };
-  }, [video.hls, video.start, video.duration, video.live, held, premiereAt]);
+  }, [video.hls, video.start, video.duration, video.live, held, premiereAt, embedMuted]);
 
   useEffect(() => {
     const el = media.current;
@@ -361,6 +366,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
     const k = e.key;
     if (isLive && SEEK_KEYS.test(k)) return;
     if (held && !/^[fFtTiI]$/.test(k)) return;
+    if (embed && /^[tTiI]$/.test(k)) return;
     if (premiering && (k === "<" || k === ">")) return;
     let handled = true;
     if (e.shiftKey && (k === "N" || k === "P")) {
@@ -422,12 +428,12 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const contextItems: ContextItem[] = menuAt
     ? [
         ...(isLive || premiering || held ? [] : [{ label: "Loop", icon: <I.LoopIcon />, checked: loop }]),
-        { label: "Miniplayer", icon: <I.MiniplayerIcon /> },
+        ...(embed ? [] : [{ label: "Miniplayer", icon: <I.MiniplayerIcon /> }]),
         { label: "Copy video URL", icon: <I.LinkIcon /> },
         ...(isLive || held ? [] : [{ label: "Copy video URL at current time", icon: <I.LinkIcon /> }]),
         { label: "Copy embed code", icon: <I.EmbedIcon /> },
         { label: "Copy debug info", icon: <I.DebugIcon /> },
-        { label: "Troubleshoot playback issue", icon: <I.TroubleshootIcon /> },
+        ...(embed ? [] : [{ label: "Troubleshoot playback issue", icon: <I.TroubleshootIcon /> }]),
         { label: "Stats for nerds", icon: <I.StatsIcon /> },
       ]
     : [];
@@ -435,10 +441,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const pick = (label: string) => {
     const el = media.current;
     const page = `${location.origin}/watch?v=${video.id}`;
-    if (label === "Loop") {
-      if (el) el.loop = !loop;
-      setLoop(!loop);
-    } else if (label === "Miniplayer") goMini();
+    if (label === "Loop") setLoop(!loop); else if (label === "Miniplayer") goMini();
     else if (label === "Copy video URL") copy(page);
     else if (label === "Copy video URL at current time") copy(`${page}&t=${Math.floor(el?.currentTime ?? 0)}`);
     else if (label === "Copy embed code")
@@ -486,6 +489,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         ref={media}
         className="absolute inset-0 size-full"
         poster={video.poster || undefined}
+        loop={loop}
         playsInline
         onClick={() => {
           if (mini || held || performance.now() - menuClosed.current < 400) return;
@@ -536,6 +540,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         onVolumeChange={(e) => {
           setVolume(e.currentTarget.volume);
           setMuted(e.currentTarget.muted);
+          if (embed) return;
           keep("player-volume", e.currentTarget.volume);
           keep("player-muted", e.currentTarget.muted);
         }}
@@ -606,13 +611,25 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />
       )}
 
-      {fullscreen && show && (
+      {embed && show && (
+        <EmbedTitle
+          id={video.id}
+          title={video.title}
+          channel={embed.channel}
+          onShare={() => {
+            media.current?.pause();
+            openShare(video.id, Math.floor(media.current?.currentTime ?? 0));
+          }}
+        />
+      )}
+
+      {fullscreen && show && !embed && (
         <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/50 to-transparent px-6 pt-4 pb-10 text-lg leading-[23px]">
           {video.title}
         </div>
       )}
 
-      {!mini && (
+      {!mini && embed?.controls !== false && (
         <div
           className={`absolute inset-x-3 bottom-0 z-20 transition-opacity duration-200 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`}
           onPointerEnter={() => setOverControls(true)}
@@ -715,7 +732,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
               )}
             </div>
             <div className="ml-3 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-1">
-              {!isLive && !premiering && (
+              {!isLive && !premiering && !embed && (
                 <button
                   aria-label={autoplay ? "Autoplay is on" : "Autoplay is off"}
                   data-tip={autoplay ? "Autoplay is on" : "Autoplay is off"}
@@ -752,7 +769,20 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
               >
                 <I.SettingsIcon className={`size-6 transition-transform duration-100 ${panel ? "rotate-[30deg]" : ""}`} />
               </button>
-              {!fullscreen && (
+              {embed && (
+                <a
+                  href={`/watch?v=${video.id}${time >= 1 ? `&t=${Math.floor(time)}` : ""}`}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Watch on YouTube"
+                  data-tip="Watch on YouTube"
+                  className="grid h-10 w-[79px] place-items-center"
+                  onClick={() => media.current?.pause()}
+                >
+                  <Logo className="h-[18px] w-[67px] text-white [&>path:first-of-type]:fill-white [&>path:nth-of-type(2)]:fill-[#0f0f0f]" />
+                </a>
+              )}
+              {!fullscreen && !embed && (
                 <button
                   aria-label={theater ? "Default view (t)" : "Theater mode (t)"}
                   data-tip={theater ? "Default view (t)" : "Theater mode (t)"}
@@ -818,7 +848,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
             keep("player-voice-boost", on);
             setBoost(on);
           }}
-          ambient={document.documentElement.classList.contains("dark") ? ambient : null}
+          ambient={!embed && document.documentElement.classList.contains("dark") ? ambient : null}
           setAmbient={setAmbient}
         />
       )}
