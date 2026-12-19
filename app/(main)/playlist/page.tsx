@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import PlaylistView from "@/components/playlist/PlaylistView";
+import { isMix } from "@/lib/mixes";
 import { getPlaylist, playlistEntries } from "@/lib/playlists";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -8,7 +9,7 @@ import { requestTime } from "@/lib/time";
 export async function generateMetadata({ searchParams }: PageProps<"/playlist">): Promise<Metadata> {
   const { list } = await searchParams;
   const playlist = typeof list === "string" ? await getPlaylist(list, (await viewer())?.id ?? null) : null;
-  return { title: playlist?.title ?? "YouTube" };
+  return { title: playlist?.title ?? { absolute: "YouTube" } };
 }
 
 function Skeleton() {
@@ -32,6 +33,14 @@ function Skeleton() {
 
 async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">["searchParams"] }) {
   const [{ list }, me] = await Promise.all([searchParams, viewer()]);
+  if (typeof list === "string" && isMix(list))
+    return (
+      <div className="p-4 min-[1000px]:pl-[216px]">
+        <div role="alert" className="bg-[#b91f1f] p-3 text-[13px] font-bold text-white">
+          This playlist type is unviewable.
+        </div>
+      </div>
+    );
   const playlist = typeof list === "string" ? await getPlaylist(list, me?.id ?? null) : null;
   if (!playlist) {
     return (
