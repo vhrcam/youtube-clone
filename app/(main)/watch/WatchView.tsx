@@ -10,7 +10,8 @@ import ClipPanel from "@/components/watch/ClipPanel";
 import Description from "@/components/watch/Description";
 import { VerifiedIcon } from "@/components/watch/icons";
 import LikeButtons from "@/components/watch/LikeButtons";
-import LiveChat, { ChatReplay } from "@/components/watch/LiveChat";
+import { premiereState } from "@/components/video/premiere";
+import LiveChat, { ChatReplay, PremiereChat } from "@/components/watch/LiveChat";
 import ProductsPanel from "@/components/watch/ProductsPanel";
 import QueuePanel from "@/components/watch/QueuePanel";
 import Related from "@/components/watch/Related";
@@ -19,6 +20,7 @@ import { getChannel } from "@/lib/channels";
 import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
 import { nextUp, relatedVideos } from "@/lib/feed";
+import { hasReminder } from "@/lib/premieres";
 import { isSaved } from "@/lib/playlists";
 import { formatSubscribers } from "@/lib/format";
 import { videoReaction } from "@/lib/reactions";
@@ -94,21 +96,24 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
   if (video.ageRestricted && restricted) return <Unavailable wide={wide} reason="This video is unavailable with Restricted Mode enabled." />;
 
   const now = await requestTime();
-  const [info, reaction, notify, saved, related, upNext, replayChat, products] = await Promise.all([
+  const premiere = premiereState(video, now);
+  const premiered = video.premiereAt != null && !premiere;
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
     me ? isSaved(me.id, video.id) : false,
     relatedVideos(video.id, me?.id ?? null),
     nextUp(video.id, me?.id ?? null),
-    video.live === "ended" && !recording ? hasChatReplay(video.id) : false,
+    (video.live === "ended" && !recording) || premiered ? hasChatReplay(video.id) : false,
     videoProducts(video.id),
+    me && me.id !== video.ownerId ? hasReminder(me.id, video.id) : null,
   ]);
   const subscribers = info?.subscriberCount ?? 0;
   const chapters = parseChapters(video.description, video.duration);
   const position = video.progress != null ? video.progress * video.duration : 0;
   const start = clip ? clip.start : parseStart(t) || (position > 5 && position < video.duration - 20 ? position : 0);
-  const clippable = !video.isShort && !video.madeForKids && !liveNow && !recording && video.duration >= 5;
+  const clippable = !video.isShort && !video.madeForKids && !liveNow && !recording && !premiere && video.duration >= 5;
   const channel = video.channel;
 
   return (
@@ -135,6 +140,7 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
               live: liveNow || undefined,
               watching: video.watching,
               products: products.length,
+              premiere: premiere ? { at: video.premiereAt!, reminder } : undefined,
               next: liveNow || !upNext ? null : {
                 id: upNext.id,
                 title: upNext.title,
@@ -148,7 +154,17 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
         )
       }
       chat={
-        liveNow || recording ? (
+        premiere ? (
+          <PremiereChat
+            key={video.id}
+            videoId={video.id}
+            ownerId={channel.id}
+            at={video.premiereAt!}
+            duration={video.duration}
+            now={now}
+            me={{ signedIn: Boolean(me), channel: me?.channel ?? null }}
+          />
+        ) : liveNow || recording ? (
           <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} />
         ) : replayChat ? (
           <ChatReplay key={video.id} videoId={video.id} ownerId={channel.id} />
@@ -203,6 +219,7 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
             transcript={video.captions.length > 0}
             channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers }}
             live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}
+            premiere={video.premiereAt != null ? { videoId: video.id, at: video.premiereAt, duration: video.duration, watching: video.watching ?? 0 } : undefined}
           />
           <ProductShelf products={products} />
         </div>
