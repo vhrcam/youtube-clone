@@ -65,7 +65,7 @@ export async function cleanElements(list: unknown, duration: number, ownChannelI
       kind,
       left: clamp(raw.left, 0, 1 - size.width),
       top: clamp(raw.top, 0, 1 - size.height),
-      start: clamp(raw.start, Math.max(0, duration - END_MAX), duration - END_MIN),
+      start: clamp(Math.round(Number(raw.start) * 10) / 10, Math.ceil(Math.max(0, duration - END_MAX) * 10) / 10, Math.floor((duration - END_MIN) * 10) / 10),
     };
     if (kind === "video") {
       el.pick = raw.pick === "recent" || raw.pick === "specific" ? raw.pick : "best";

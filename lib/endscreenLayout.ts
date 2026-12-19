@@ -28,4 +28,5 @@ export const TEMPLATES: { name: string; slots: Slot[] }[] = [
   { name: "1 video", slots: [{ kind: "video", left: 0.34375, top: 0.344 }] },
 ];
 
-export const endScreenStart = (duration: number) => Math.max(0, duration - END_MAX);
+export const endScreenStart = (duration: number) => Math.ceil(Math.max(0, duration - END_MAX) * 10) / 10;
+export const endScreenLatest = (duration: number) => Math.floor((duration - END_MIN) * 10) / 10;
