@@ -1,19 +1,34 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { useLiveEvents, waitForIce } from "@/components/live/useLiveEvents";
-import { endLive, goLive } from "@/lib/actions/live";
+import { toast } from "@/components/Toast";
+import { deleteScheduled, endLive, goLive, goLiveScheduled, scheduleLive } from "@/lib/actions/live";
 import { CATEGORIES } from "@/lib/categories";
 import { formatDuration } from "@/lib/format";
 import { Box } from "./DetailsForm";
 
 type Chat = { id: string; text: string; author: { name: string; avatar: string | null } };
+export type Upcoming = { id: string; title: string; description: string; category: string; at: number };
 
-export default function GoLive({ channel }: { channel: { name: string; avatar: string | null } }) {
+const when = (ms: number) => new Date(ms).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+
+function localInput(ms: number) {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export default function GoLive({ channel, upcoming }: { channel: { name: string; avatar: string | null }; upcoming: Upcoming[] }) {
+  const router = useRouter();
   const preview = useRef<HTMLVideoElement>(null);
+  const [later, setLater] = useState(false);
+  const [at, setAt] = useState("");
+  const [scheduled, setScheduled] = useState<string | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -95,7 +110,7 @@ export default function GoLive({ channel }: { channel: { name: string; avatar: s
     form.set("description", description);
     form.set("category", category);
     if (snapshot) form.set("snapshot", snapshot, "snapshot.jpg");
-    const result = await goLive(form);
+    const result = scheduled ? await goLiveScheduled(scheduled, form) : await goLive(form);
     if ("error" in result) return setError(result.error);
     chunks.current = [];
     const rec = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus") ? "video/webm;codecs=vp8,opus" : "video/webm", videoBitsPerSecond: 1_500_000 });
@@ -127,6 +142,37 @@ export default function GoLive({ channel }: { channel: { name: string; avatar: s
     };
     rec.stop();
     for (const t of stream?.getTracks() ?? []) t.stop();
+  };
+
+  const schedule = async () => {
+    const form = new FormData();
+    form.set("title", title);
+    form.set("description", description);
+    form.set("category", category);
+    form.set("at", String(new Date(at).getTime()));
+    const result = await scheduleLive(form);
+    if ("error" in result) return setError(result.error);
+    setError(null);
+    setTitle("");
+    setDescription("");
+    setLater(false);
+    toast("Stream scheduled");
+    router.refresh();
+  };
+
+  const pick = (u: Upcoming) => {
+    setScheduled(u.id);
+    setTitle(u.title);
+    setDescription(u.description);
+    setCategory(u.category);
+    setLater(false);
+  };
+
+  const remove = async (id: string) => {
+    await deleteScheduled(id);
+    if (scheduled === id) setScheduled(null);
+    toast("Scheduled stream deleted");
+    router.refresh();
   };
 
   const send = async () => {
@@ -199,9 +245,67 @@ export default function GoLive({ channel }: { channel: { name: string; avatar: s
                   ))}
                 </select>
               </Box>
-              <button disabled={!stream || !title.trim()} onClick={start} className="h-9 rounded-sm bg-[#cc0000] px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
-                Go live
-              </button>
+              {!scheduled && (
+                <label className="flex cursor-pointer items-center gap-3 text-[15px]">
+                  <input
+                    type="checkbox"
+                    checked={later}
+                    onChange={(e) => {
+                      setLater(e.target.checked);
+                      if (e.target.checked && !at) setAt(localInput(Math.ceil((Date.now() + 3_600_000) / 900_000) * 900_000));
+                    }}
+                    className="size-4 accent-[#065fd4]"
+                  />
+                  Schedule for later
+                </label>
+              )}
+              {later && (
+                <Box label="Date and time">
+                  <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} className="mt-1 w-full bg-transparent text-[15px] outline-none [color-scheme:light_dark]" />
+                </Box>
+              )}
+              {scheduled && (
+                <p className="flex items-center gap-2 text-sm text-muted">
+                  Going live on your scheduled stream
+                  <button onClick={() => setScheduled(null)} className="h-8 rounded-sm px-2 font-medium text-blue uppercase hover:bg-blue-hover">
+                    Cancel
+                  </button>
+                </p>
+              )}
+              {later ? (
+                <button disabled={!title.trim() || !at} onClick={schedule} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+                  Schedule
+                </button>
+              ) : (
+                <button disabled={!stream || !title.trim()} onClick={start} className="h-9 rounded-sm bg-[#cc0000] px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+                  Go live
+                </button>
+              )}
+              {upcoming.length > 0 && (
+                <section className="pt-6">
+                  <h2 className="text-base font-medium">Upcoming streams</h2>
+                  <div className="mt-3 divide-y divide-studio-border rounded border border-studio-border">
+                    {upcoming.map((u) => (
+                      <div key={u.id} className={`flex items-center gap-4 p-3 ${scheduled === u.id ? "bg-hover" : ""}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={`/vi/${u.id}/mqdefault.jpg`} alt="" className="aspect-video w-[120px] shrink-0 rounded object-cover" />
+                        <div className="min-w-0 flex-1">
+                          <a href={`/watch?v=${u.id}`} target="_blank" rel="noreferrer" className="line-clamp-1 text-[15px] hover:underline">
+                            {u.title}
+                          </a>
+                          <p className="text-xs text-muted">Scheduled for {when(u.at)}</p>
+                        </div>
+                        <button onClick={() => pick(u)} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                          Go live
+                        </button>
+                        <button onClick={() => remove(u.id)} aria-label="Delete scheduled stream" className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
+                          <Icon name="trash" size={20} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           ) : (
             <div className="mt-4">
