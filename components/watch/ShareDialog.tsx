@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "@/components/Toast";
 import { shareInfo } from "@/lib/actions/watch";
 import { formatDuration } from "@/lib/format";
+import EmbedDialog from "./EmbedDialog";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import Modal, { CloseButton } from "./Modal";
 import { SHARE_ICONS } from "./shareIcons";
@@ -49,6 +50,8 @@ export default function ShareDialog({
   const [time, setTime] = useState(Math.floor(start ?? 0));
   const [text, setText] = useState(formatDuration(start ?? 0));
   const [edges, setEdges] = useState({ left: false, right: false });
+  const [embed, setEmbed] = useState(false);
+  const embeddable = Boolean(videoId) && !short && !clip && !playlist;
   const row = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const url = playlist
@@ -95,6 +98,8 @@ export default function ShareDialog({
     toast("Link copied to clipboard");
   };
 
+  if (embed && videoId) return <EmbedDialog videoId={videoId} start={start} onClose={onClose} />;
+
   const arrow = "absolute top-[15px] grid size-10 place-items-center rounded-full bg-menu shadow-[0_4px_4px_rgba(0,0,0,0.3),0_0_4px_rgba(0,0,0,0.2)]";
 
   return (
@@ -103,6 +108,12 @@ export default function ShareDialog({
       <CloseButton onClick={onClose} />
       <div className="relative mt-[9px]">
         <div ref={row} onScroll={measure} className="no-scrollbar flex gap-2 overflow-x-auto px-6">
+          {embeddable && (
+            <button className="flex h-[93px] w-[70px] shrink-0 flex-col items-center rounded-[3px] pt-[5px]" onClick={() => setEmbed(true)}>
+              <span className="block size-[60px] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: SHARE_ICONS.Embed }} />
+              <span className="mt-2 w-[68px] truncate text-center text-xs leading-[18px]">Embed</span>
+            </button>
+          )}
           {TARGETS.map((t) => (
             <button
               key={t.name}
