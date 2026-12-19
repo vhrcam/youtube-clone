@@ -3,8 +3,10 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { Suspense } from "react";
 import EditVideo from "@/components/studio/EditVideo";
+import VideoExtras from "@/components/studio/VideoExtras";
 import VideoProducts from "@/components/studio/VideoProducts";
 import { run } from "@/lib/db";
+import { cardsFor, getCards, getEndScreen } from "@/lib/endscreens";
 import { viewer } from "@/lib/session";
 import { channelProducts, videoProducts } from "@/lib/shopping";
 import { ownedVideo } from "@/lib/studio";
@@ -21,6 +23,8 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
   const { rows } = await run("select partner from channels where id = ?", [v.channel_id]);
   const partner = rows[0]?.partner === "partner";
   const files = await readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[]);
+  const [endScreen, cards, shownCards] = await Promise.all([getEndScreen(id), getCards(id), cardsFor(id, me.id)]);
+  const titles = Object.fromEntries(shownCards.map((c) => [c.target, c.video?.title ?? c.playlist?.title ?? c.channel?.name ?? ""]));
   const thumbs = ["auto1", "auto2", "auto3"].filter((t) => files.includes(`${t}.jpg`)).map((key) => ({ key, url: `/api/upload/${id}/thumb/${key}?v=${v.updated_at}` }));
   return (
     <EditVideo
@@ -44,6 +48,11 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
       fileName={(v.file_name as string) ?? ""}
       qualities={JSON.parse(v.qualities as string)}
       preview={thumbnailUrl(id, v.updated_at)}
+      extras={
+        v.is_short ? null : (
+          <VideoExtras videoId={id} duration={Number(v.duration)} hls={`/stream/${id}/master.m3u8`} endScreen={endScreen} cards={cards} titles={titles} />
+        )
+      }
       shopping={
         partner ? <VideoProducts videoId={id} products={await channelProducts(v.channel_id as string)} tagged={(await videoProducts(id)).map((p) => p.id)} /> : null
       }
