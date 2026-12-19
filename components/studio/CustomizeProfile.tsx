@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { checkHandle, updateChannel } from "@/lib/actions/channel";
 import { useOrigin } from "@/components/useOrigin";
+import CustomizeTabs from "./CustomizeTabs";
 import { Box } from "./DetailsForm";
 
 type Profile = { name: string; handle: string; description: string; links: { title: string; url: string }[]; email: string; avatar: string | null; banner: string | null };
@@ -105,10 +106,7 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
           </button>
         </div>
       </div>
-      <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
-        <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-[15px] font-medium">Profile</span>
-        <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Home tab</span>
-      </div>
+      <CustomizeTabs active="profile" />
       <div className="max-w-[900px]">
         <ImageRow
           title="Banner image"
