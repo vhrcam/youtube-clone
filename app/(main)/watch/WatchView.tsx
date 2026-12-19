@@ -12,6 +12,7 @@ import { VerifiedIcon } from "@/components/watch/icons";
 import LikeButtons from "@/components/watch/LikeButtons";
 import { premiereState } from "@/components/video/premiere";
 import LiveChat, { ChatReplay, PremiereChat } from "@/components/watch/LiveChat";
+import PlaylistPanel, { type PanelList } from "@/components/watch/PlaylistPanel";
 import ProductsPanel from "@/components/watch/ProductsPanel";
 import QueuePanel from "@/components/watch/QueuePanel";
 import Related from "@/components/watch/Related";
@@ -21,7 +22,8 @@ import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
 import { nextUp, relatedVideos } from "@/lib/feed";
 import { hasReminder } from "@/lib/premieres";
-import { isSaved } from "@/lib/playlists";
+import { isMix, mixVideos } from "@/lib/mixes";
+import { getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
 import { formatSubscribers } from "@/lib/format";
 import { videoReaction } from "@/lib/reactions";
 import { restrictedMode } from "@/lib/restricted";
@@ -29,7 +31,7 @@ import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
 import { videoProducts } from "@/lib/shopping";
 import { requestTime } from "@/lib/time";
-import { getVideo } from "@/lib/videos";
+import { getVideo, type VideoCard } from "@/lib/videos";
 import { hasChatReplay, parseStart } from "@/lib/watch";
 
 export function WatchSkeleton() {
@@ -84,7 +86,20 @@ export function Unavailable({ wide, reason }: { wide: boolean; reason: string })
   );
 }
 
-export default async function WatchView({ id, t, clip }: { id: string; t?: unknown; clip?: Clip }) {
+const panelItem = (v: VideoCard) => ({ id: v.id, title: v.title, channel: v.channel.name, thumbnail: v.thumbnail, duration: v.duration, live: v.live === "live" });
+
+async function panelList(list: string, viewerId: string | null): Promise<PanelList | null> {
+  if (isMix(list)) {
+    const mix = await mixVideos(list, viewerId);
+    return mix?.items.length ? { id: list, title: mix.title, mix: true, owner: null, thumbnail: mix.items[0].thumbnail, items: mix.items.map(panelItem) } : null;
+  }
+  const playlist = await getPlaylist(list, viewerId);
+  if (!playlist) return null;
+  const items = await playlistEntries(playlist, viewerId);
+  return items.length ? { id: list, title: playlist.title, mix: false, owner: playlist.owner.name, thumbnail: playlist.thumbnail, items: items.map(panelItem) } : null;
+}
+
+export default async function WatchView({ id, t, clip, list, index }: { id: string; t?: unknown; clip?: Clip; list?: string; index?: unknown }) {
   const [me, jar, restricted] = await Promise.all([viewer(), cookies(), restrictedMode()]);
   const wide = jar.get("wide")?.value === "1";
   const video = id ? await getVideo(id, me?.id) : null;
@@ -98,7 +113,7 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -108,7 +123,10 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
     (video.live === "ended" && !recording) || premiered ? hasChatReplay(video.id) : false,
     videoProducts(video.id),
     me && me.id !== video.ownerId ? hasReminder(me.id, video.id) : null,
+    list ? panelList(list, me?.id ?? null) : null,
   ]);
+  const at = Number(index) - 1;
+  const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
   const subscribers = info?.subscriberCount ?? 0;
   const chapters = parseChapters(video.description, video.duration);
   const position = video.progress != null ? video.progress * video.duration : 0;
@@ -226,6 +244,7 @@ export default async function WatchView({ id, t, clip }: { id: string; t?: unkno
       }
       side={
         <>
+          {panel && <PlaylistPanel key={panel.id} list={panel} videoId={video.id} index={current} signedIn={Boolean(me)} />}
           <QueuePanel />
           <Related key={video.id} videoId={video.id} channelName={channel.name} initial={related} now={now} signedIn={Boolean(me)} />
         </>

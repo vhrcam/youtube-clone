@@ -12,7 +12,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/watch">): P
 
 async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["searchParams"] }) {
   const params = await searchParams;
-  return <WatchView id={typeof params.v === "string" ? params.v : ""} t={params.t} />;
+  return <WatchView id={typeof params.v === "string" ? params.v : ""} t={params.t} list={typeof params.list === "string" ? params.list : undefined} index={params.index} />;
 }
 
 export default function WatchPage({ searchParams }: PageProps<"/watch">) {
