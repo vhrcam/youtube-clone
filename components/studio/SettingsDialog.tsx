@@ -7,6 +7,7 @@ import { loadSettings, saveSettings } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
 import { regionsByName } from "@/lib/regions";
 import type { ChannelSettings } from "@/lib/studio";
+import CommunitySettings from "./CommunitySettings";
 import { Box } from "./DetailsForm";
 
 export const openStudioSettings = () => window.dispatchEvent(new CustomEvent("studio:settings"));
@@ -174,6 +175,8 @@ export default function SettingsDialog() {
                   </div>
                 )}
               </section>
+            ) : tab === "Community" ? (
+              <CommunitySettings value={settings.community} onChange={(community) => set({ community })} />
             ) : (
               <div className="flex flex-col items-center pt-16 text-center">
                 <Icon name="settings" size={64} className="text-muted" />
