@@ -2,14 +2,16 @@
 
 import type HlsType from "hls.js";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { chapterAt } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { useLiveViewer, usePremiere } from "@/components/live/useLiveViewer";
+import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { toast } from "@/components/Toast";
 import { openProducts } from "@/components/watch/events";
 import { parseVtt, type Cue } from "./captions";
+import ContextMenu, { type ContextItem } from "./ContextMenu";
 import * as I from "./icons";
 import { usePremiereClock } from "./premiere";
 import PremiereSlate from "./PremiereSlate";
@@ -17,6 +19,7 @@ import ProgressBar from "./ProgressBar";
 import { stepQueue } from "./queue";
 import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu";
 import Slider from "./Slider";
+import StatsForNerds, { debugInfo, newCpn } from "./StatsForNerds";
 import { closeMini, openMini, playerStore, setAmbient, setLive, setMedia, setTheater, type PlayerVideo } from "./store";
 import { useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
@@ -102,6 +105,17 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [scrubbing, setScrubbing] = useState(false);
   const [cancelled, setCancelled] = useState(false);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const [loop, setLoop] = useState(false);
+  const [nerds, setNerds] = useState(false);
+  const [cpn] = useState(newCpn);
+  const born = useRef(0);
+  const lastActive = useRef(0);
+  const menuClosed = useRef(0);
+  const closeMenu = useCallback((outside: boolean) => {
+    if (outside) menuClosed.current = performance.now();
+    setMenuAt(null);
+  }, []);
 
   const isLive = Boolean(video.live);
   const stream = useLiveViewer(video.id, isLive, video.watching ?? 0);
@@ -229,6 +243,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   }, [sleep]);
 
   useEffect(() => {
+    born.current = lastActive.current = performance.now();
     const el = root.current!;
     const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
     observer.observe(el);
@@ -329,6 +344,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   };
 
   const wake = () => {
+    lastActive.current = performance.now();
     setActive(true);
     window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => setActive(false), 3000);
@@ -400,6 +416,40 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const copy = (text: string) => void navigator.clipboard?.writeText(text).catch(() => {});
+  const attr = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+  const contextItems: ContextItem[] = menuAt
+    ? [
+        ...(isLive || premiering || held ? [] : [{ label: "Loop", icon: <I.LoopIcon />, checked: loop }]),
+        { label: "Miniplayer", icon: <I.MiniplayerIcon /> },
+        { label: "Copy video URL", icon: <I.LinkIcon /> },
+        ...(isLive || held ? [] : [{ label: "Copy video URL at current time", icon: <I.LinkIcon /> }]),
+        { label: "Copy embed code", icon: <I.EmbedIcon /> },
+        { label: "Copy debug info", icon: <I.DebugIcon /> },
+        { label: "Troubleshoot playback issue", icon: <I.TroubleshootIcon /> },
+        { label: "Stats for nerds", icon: <I.StatsIcon /> },
+      ]
+    : [];
+
+  const pick = (label: string) => {
+    const el = media.current;
+    const page = `${location.origin}/watch?v=${video.id}`;
+    if (label === "Loop") {
+      if (el) el.loop = !loop;
+      setLoop(!loop);
+    } else if (label === "Miniplayer") goMini();
+    else if (label === "Copy video URL") copy(page);
+    else if (label === "Copy video URL at current time") copy(`${page}&t=${Math.floor(el?.currentTime ?? 0)}`);
+    else if (label === "Copy embed code")
+      copy(
+        `<iframe width="${Math.round(size.w)}" height="${Math.round(size.h)}" src="${location.origin}/embed/${video.id}" title="${attr(video.title)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`,
+      );
+    else if (label === "Copy debug info" && el) copy(debugInfo({ el, hls: hls.current, videoId: video.id, cpn, born: born.current, lastActive: lastActive.current, fullscreen }));
+    else if (label === "Troubleshoot playback issue") openFeedback();
+    else if (label === "Stats for nerds") setNerds(true);
+  };
+
   const captionFont = Math.max(12, size.h * 0.045) * CAPTION_SIZES[captionSize];
   const frameWidth = size.w >= 1300 ? 320 : size.w >= 640 ? 242 : 158;
   const tipFor = (e: React.PointerEvent) => {
@@ -421,6 +471,13 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         window.clearTimeout(hideTimer.current);
         setActive(false);
       }}
+      onContextMenu={(e) => {
+        if (mini || menuAt) return setMenuAt(null);
+        e.preventDefault();
+        const r = root.current!.getBoundingClientRect();
+        setPanel(null);
+        setMenuAt({ x: e.clientX - r.left, y: e.clientY - r.top });
+      }}
     >
       <style href="yt-player-keyframes" precedence="default">
         {KEYFRAMES}
@@ -431,7 +488,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
         poster={video.poster || undefined}
         playsInline
         onClick={() => {
-          if (mini || held) return;
+          if (mini || held || performance.now() - menuClosed.current < 400) return;
           if (panel) setPanel(null);
           else toggle();
         }}
@@ -726,6 +783,10 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
           {tip.text}
         </div>
       )}
+
+      {nerds && <StatsForNerds media={media} hls={hls} videoId={video.id} stable={stable} onClose={() => setNerds(false)} />}
+
+      {menuAt && !mini && <ContextMenu x={menuAt.x} y={menuAt.y} width={size.w} height={size.h} items={contextItems} onPick={pick} onClose={closeMenu} />}
 
       {panel && !mini && (
         <SettingsMenu

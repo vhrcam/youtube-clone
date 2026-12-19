@@ -207,7 +207,7 @@ function Item({ icon, label, onClick, more, children }: { icon: ReactNode; label
   );
 }
 
-function Toggle({ on }: { on: boolean }) {
+export function Toggle({ on }: { on: boolean }) {
   return (
     <div className={`relative h-6 w-10 rounded-xl transition-colors ${on ? "bg-white/30" : "bg-white/10"}`}>
       <div className={`absolute top-0.5 left-0.5 size-5 rounded-full transition-transform ${on ? "translate-x-4 bg-white" : "bg-[#bdbdbd]"}`} />
