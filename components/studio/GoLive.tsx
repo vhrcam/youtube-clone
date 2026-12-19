@@ -12,7 +12,53 @@ import { CATEGORIES } from "@/lib/categories";
 import { formatDuration } from "@/lib/format";
 import { Box } from "./DetailsForm";
 
-type Chat = { id: string; text: string; author: { name: string; avatar: string | null } };
+type Chat = { id: string; text: string; author: { id: string; name: string; avatar: string | null } };
+
+const SLOW = [
+  [0, "Off"],
+  [5, "5 seconds"],
+  [10, "10 seconds"],
+  [30, "30 seconds"],
+  [60, "1 minute"],
+  [120, "2 minutes"],
+  [300, "5 minutes"],
+] as const;
+
+const moderate = (id: string, body: Record<string, unknown>, action = "moderate") =>
+  fetch(`/api/live/${id}/${action}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+function MessageMenu({ onPick }: { onPick: (op: "remove" | "timeout" | "hide") => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative ml-auto shrink-0">
+      <button onClick={() => setOpen(!open)} aria-label="Message options" className="flex size-6 items-center justify-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-hover">
+        <Icon name="more" size={18} />
+      </button>
+      {open && (
+        <span className="absolute top-6 right-0 z-10 block w-56 rounded-lg bg-studio-card py-2 shadow-xl ring-1 ring-studio-border">
+          {(
+            [
+              ["remove", "Remove"],
+              ["timeout", "Put user in timeout"],
+              ["hide", "Hide user on this channel"],
+            ] as const
+          ).map(([op, label]) => (
+            <button
+              key={op}
+              onClick={() => {
+                setOpen(false);
+                onPick(op);
+              }}
+              className="block w-full px-4 py-2 text-left text-[13px] hover:bg-hover"
+            >
+              {label}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
 export type Upcoming = { id: string; title: string; description: string; category: string; at: number };
 
 const when = (ms: number) => new Date(ms).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
@@ -42,6 +88,8 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
   const [chat, setChat] = useState<Chat[]>([]);
   const [text, setText] = useState("");
   const [saved, setSaved] = useState(0);
+  const [chatMode, setChatMode] = useState({ slow: 0, subscribersOnly: false });
+  const [modeMenu, setModeMenu] = useState(false);
   const peers = useRef(new Map<string, RTCPeerConnection>());
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -94,6 +142,8 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
         peers.current.delete(peerId);
       } else if (event === "viewers") setViewers((data as { count: number }).count);
       else if (event === "chat") setChat((c) => [...c.slice(-199), data as Chat]);
+      else if (event === "removed") setChat((c) => c.filter((m) => !(data as { ids: string[] }).ids.includes(m.id)));
+      else if (event === "chatSettings") setChatMode(data as { slow: number; subscribersOnly: boolean });
     },
     phase === "live",
   );
@@ -320,17 +370,59 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
         </div>
         {phase !== "setup" && (
           <aside className="flex h-[480px] w-full flex-col rounded-lg border border-studio-border bg-studio-card xl:w-[360px]">
-            <h3 className="border-b border-studio-border px-4 py-3 text-base">Live chat</h3>
+            <div className="relative flex items-center border-b border-studio-border py-2 pr-2 pl-4">
+              <h3 className="flex-1 text-base">Live chat</h3>
+              {phase === "live" && id && (
+                <button onClick={() => setModeMenu(!modeMenu)} aria-label="Chat settings" className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
+                  <Icon name="settings" size={20} />
+                </button>
+              )}
+              {modeMenu && id && (
+                <div className="absolute top-12 right-2 z-10 w-64 space-y-3 rounded-lg bg-studio-card p-4 shadow-xl ring-1 ring-studio-border">
+                  <label className="block text-[13px]">
+                    Slow mode
+                    <select
+                      value={chatMode.slow}
+                      onChange={(e) => moderate(id, { ...chatMode, slow: Number(e.target.value) }, "settings")}
+                      className="mt-1 block h-9 w-full rounded border border-studio-border bg-studio-card px-2"
+                    >
+                      {SLOW.map(([n, label]) => (
+                        <option key={n} value={n}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-3 text-[13px]">
+                    <input type="checkbox" checked={chatMode.subscribersOnly} onChange={(e) => moderate(id, { ...chatMode, subscribersOnly: e.target.checked }, "settings")} className="size-4 accent-[#065fd4]" />
+                    Subscribers-only chat
+                  </label>
+                </div>
+              )}
+            </div>
+            {(chatMode.slow > 0 || chatMode.subscribersOnly) && (
+              <p className="border-b border-studio-border px-4 py-2 text-xs text-muted">
+                {[chatMode.subscribersOnly && "Subscribers-only mode", chatMode.slow > 0 && `Slow mode: ${SLOW.find(([n]) => n === chatMode.slow)?.[1]}`].filter(Boolean).join(" • ")}
+              </p>
+            )}
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
               {chat.length ? (
                 chat.map((m) => (
-                  <p key={m.id} className="flex gap-2 text-[13px]">
+                  <div key={m.id} className="group flex items-start gap-2 text-[13px]">
                     <Avatar src={m.author.avatar} name={m.author.name} size={24} />
-                    <span>
+                    <span className="min-w-0 flex-1">
                       <span className="mr-2 text-muted">{m.author.name}</span>
                       {m.text}
                     </span>
-                  </p>
+                    {phase === "live" && id && m.author.name !== channel.name && (
+                      <MessageMenu
+                        onPick={(op) => {
+                          moderate(id, { op, messageId: m.id, channelId: m.author.id });
+                          toast(op === "remove" ? "Message removed" : op === "timeout" ? `${m.author.name} is in a 5 minute timeout` : `${m.author.name} is hidden on this channel`);
+                        }}
+                      />
+                    )}
+                  </div>
                 ))
               ) : (
                 <p className="text-[13px] text-muted">Welcome to live chat! Messages show up here.</p>
