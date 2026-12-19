@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 export type LiveHandler = (event: string, data: unknown) => void;
 
-const EVENTS = ["ready", "join", "leave", "answer", "chat", "viewers", "started", "ended", "replay", "premiere", "removed", "chatSettings"];
+const EVENTS = ["ready", "join", "leave", "answer", "chat", "viewers", "started", "ended", "replay", "premiere", "removed", "chatSettings", "poll"];
 
 export function useLiveEvents(topics: string[], handler: LiveHandler, enabled = true) {
   const latest = useRef(handler);

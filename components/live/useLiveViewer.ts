@@ -59,20 +59,23 @@ export function useLiveViewer(videoId: string, enabled = true, initialViewers = 
 }
 
 export type LiveChatSettings = { slow: number; subscribersOnly: boolean };
+export type LivePoll = { id: string; question: string; options: string[]; counts: number[]; total: number; ended: boolean; mine: number | null };
 
 export function useLiveChat(videoId: string, enabled = true) {
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
   const [settings, setSettings] = useState<LiveChatSettings>({ slow: 0, subscribersOnly: false });
+  const [poll, setPoll] = useState<LivePoll | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     fetch(`/api/live/${videoId}/chat`)
       .then((r) => r.json())
-      .then((d: { messages?: LiveChatMessage[]; settings?: LiveChatSettings }) => {
+      .then((d: { messages?: LiveChatMessage[]; settings?: LiveChatSettings; poll?: LivePoll | null }) => {
         if (cancelled) return;
         if (d.messages) setMessages(d.messages);
         if (d.settings) setSettings(d.settings);
+        if (d.poll) setPoll(d.poll);
       })
       .catch(() => {});
     return () => {
@@ -86,6 +89,10 @@ export function useLiveChat(videoId: string, enabled = true) {
       if (event === "chat") setMessages((m) => (m.some((x) => x.id === (data as LiveChatMessage).id) ? m : [...m.slice(-199), data as LiveChatMessage]));
       else if (event === "removed") setMessages((m) => m.filter((x) => !(data as { ids: string[] }).ids.includes(x.id)));
       else if (event === "chatSettings") setSettings(data as LiveChatSettings);
+      else if (event === "poll") {
+        const next = data as LivePoll;
+        setPoll((p) => ({ ...next, mine: p?.id === next.id ? p.mine : null }));
+      }
     },
     enabled,
   );
@@ -100,7 +107,18 @@ export function useLiveChat(videoId: string, enabled = true) {
     [videoId],
   );
 
-  return { messages, send, settings };
+  const vote = useCallback(
+    async (option: number) => {
+      if (!poll) return { error: "No poll" };
+      const res = await post(`/api/live/${videoId}/vote`, { pollId: poll.id, option });
+      const d = (await res.json().catch(() => ({}))) as { error?: string; poll?: LivePoll };
+      if (d.poll) setPoll(d.poll);
+      return d.error ? { error: d.error } : { ok: true as const };
+    },
+    [videoId, poll],
+  );
+
+  return { messages, send, settings, poll, vote };
 }
 
 export function usePremiere(videoId: string, enabled = true, initialViewers = 0) {
