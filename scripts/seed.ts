@@ -14,6 +14,7 @@ import { hashPassword } from "../lib/password";
 import { fingerprint, grabFrame, probe, processVideo, videoDir } from "../lib/transcode";
 import { indexVideo } from "../lib/videos";
 import { EFFECTS, TRACKS } from "./seed/audio";
+import { seedChannelHomes } from "./seed/channelHome";
 import { seedEndScreens } from "./seed/endscreens";
 import { poster, sticker, tee } from "./seed/merch";
 import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, POSTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
@@ -511,6 +512,7 @@ async function main() {
   await seedAudio();
   await seedShopping();
   await seedEndScreens();
+  await seedChannelHomes();
   if (skipped.length) console.log(`skipped ${skipped.length} videos, run the seed again later to add them`);
 }
 
