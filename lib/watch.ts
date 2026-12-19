@@ -71,7 +71,7 @@ export async function hasChatReplay(videoId: string) {
 
 export async function chatReplay(videoId: string) {
   const { rows } = await run(
-    `select m.id, m.text, m.created_at, (m.created_at - v.live_started_at) / 1000.0 at_seconds, c.id channel_id, c.handle, c.name, c.avatar_id
+    `select m.id, m.text, m.created_at, (m.created_at - coalesce(v.live_started_at, v.premiere_at)) / 1000.0 at_seconds, c.id channel_id, c.handle, c.name, c.avatar_id
      from live_chat m join videos v on v.id = m.video_id join channels c on c.id = m.channel_id
      where m.video_id = ? order by m.created_at`,
     [videoId],

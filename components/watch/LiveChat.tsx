@@ -9,6 +9,7 @@ import { Icon } from "@/components/icons";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveChat, type LiveChatMessage } from "@/components/live/useLiveViewer";
 import { MenuPanel, useDismiss } from "@/components/Menu";
+import { usePremiereClock } from "@/components/player/premiere";
 import { liveStore, mediaTime } from "@/components/player/store";
 import { toast } from "@/components/Toast";
 import { formatDuration } from "@/lib/format";
@@ -335,4 +336,9 @@ export function ChatReplay({ videoId, ownerId }: { videoId: string; ownerId: str
 
   const end = upTo(all, t);
   return <ChatPanel messages={all.slice(Math.max(0, end - 200), end)} ownerId={ownerId} replay onClose={() => setHidden(true)} footer={null} />;
+}
+
+export function PremiereChat({ videoId, ownerId, at, duration, now, me }: { videoId: string; ownerId: string; at: number; duration: number; now: number; me: Me }) {
+  const { phase } = usePremiereClock(at, duration, now, 5000);
+  return phase ? <LiveChat videoId={videoId} ownerId={ownerId} ended={false} me={me} /> : <ChatReplay videoId={videoId} ownerId={ownerId} />;
 }
