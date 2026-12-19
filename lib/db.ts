@@ -201,6 +201,11 @@ const TABLES = [
     position integer not null default 0, primary key (video_id, product_id))`,
   `create index if not exists video_products_product on video_products (product_id)`,
 
+  `create table if not exists premiere_reminders (
+    user_id text not null references users(id) on delete cascade,
+    video_id text not null references videos(id) on delete cascade,
+    created_at integer not null, primary key (user_id, video_id))`,
+
   `create table if not exists feedback (
     id text primary key, user_id text references users(id) on delete set null,
     text text not null, page text, created_at integer not null)`,
@@ -231,6 +236,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "partner", "text"],
   ["videos", "fingerprint", "text"],
   ["users", "download_quality", "text not null default 'ask'"],
+  ["videos", "premiere_at", "integer"],
+  ["videos", "premiere_notified", "integer not null default 0"],
 ];
 
 async function addMissingColumns() {
