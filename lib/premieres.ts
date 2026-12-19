@@ -18,6 +18,22 @@ export async function hasReminder(userId: string | null | undefined, videoId: st
   return rows.length > 0;
 }
 
+export async function remindSoon() {
+  const now = Date.now();
+  const soon = now + 30 * 60_000;
+  const { rows } = await run(
+    `update videos set reminder_sent = 1 where reminder_sent = 0 and visibility = 'public'
+       and ((premiere_at > ? and premiere_at <= ?) or (live = 'upcoming' and live_scheduled_at > ? and live_scheduled_at <= ?))
+     returning id, channel_id, live`,
+    [now, soon, now, soon],
+  );
+  for (const r of rows) {
+    const { rows: users } = await run("select user_id from premiere_reminders where video_id = ?", [r.id]);
+    for (const u of users)
+      await notify({ userId: u.user_id as string, type: r.live === "upcoming" ? "live_soon" : "premiere_soon", actorChannelId: r.channel_id as string, videoId: r.id as string });
+  }
+}
+
 export async function startPremieres() {
   const { rows } = await run(
     `update videos set premiere_notified = 1, published_at = premiere_at

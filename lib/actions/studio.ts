@@ -50,7 +50,7 @@ export async function saveDetails(id: string, d: Details) {
   const premiereAt = d.premiere && !removed ? (d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : now + INSTANT_COUNTDOWN) : null;
   const visibility = removed ? "private" : premiereAt ? "public" : (d.visibility ?? (video.visibility as string));
   const scheduled = !premiereAt && visibility === "private" && d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : null;
-  if (premiereAt) await run("update videos set premiere_at = ?, premiere_notified = 0 where id = ?", [premiereAt, id]);
+  if (premiereAt) await run("update videos set premiere_at = ?, premiere_notified = 0, reminder_sent = 0 where id = ?", [premiereAt, id]);
   else if (d.premiere === false && Number(video.premiere_at ?? 0) > now) await run("update videos set premiere_at = null where id = ?", [id]);
   await run(
     `update videos set title = ?, description = ?, tags = ?, category = ?, made_for_kids = ?, age_restricted = ?, comments = ?,
