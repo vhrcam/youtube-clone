@@ -2,15 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import CompactVideo from "@/components/video/CompactVideo";
+import { CompactMix } from "@/components/video/MixCard";
 import { loadRelated } from "@/lib/actions/watch";
 import type { RelatedFilter } from "@/lib/feed";
+import type { MixCard } from "@/lib/mixes";
 import type { VideoCard } from "@/lib/videos";
 
 type Page = { items: VideoCard[]; next: string | null };
 
-type Props = { videoId: string; channelName: string; initial: Page; now: number; signedIn: boolean };
+type Props = { videoId: string; channelName: string; initial: Page; now: number; signedIn: boolean; mix?: MixCard | null };
 
-export default function Related({ videoId, channelName, initial, now, signedIn }: Props) {
+export default function Related({ videoId, channelName, initial, now, signedIn, mix }: Props) {
   const [filter, setFilter] = useState<RelatedFilter>("all");
   const [page, setPage] = useState<Page | null>(initial);
   const wanted = useRef<RelatedFilter>("all");
@@ -85,9 +87,10 @@ export default function Related({ videoId, channelName, initial, now, signedIn }
           ))}
         </div>
       ) : (
-        page.items.map((video) => (
+        page.items.map((video, i) => (
           <div key={video.id} className="mb-2">
             <CompactVideo video={video} now={now} signedIn={signedIn} thumbClass="w-[62.4%]" />
+            {i === 0 && mix && filter === "all" && <CompactMix mix={mix} thumbClass="w-[62.4%]" />}
           </div>
         ))
       )}

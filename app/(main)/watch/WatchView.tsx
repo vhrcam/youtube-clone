@@ -22,7 +22,7 @@ import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
 import { nextUp, relatedVideos } from "@/lib/feed";
 import { hasReminder } from "@/lib/premieres";
-import { isMix, mixVideos } from "@/lib/mixes";
+import { isMix, mixCard, mixVideos } from "@/lib/mixes";
 import { getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
 import { formatSubscribers } from "@/lib/format";
 import { videoReaction } from "@/lib/reactions";
@@ -113,7 +113,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -124,6 +124,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     videoProducts(video.id),
     me && me.id !== video.ownerId ? hasReminder(me.id, video.id) : null,
     list ? panelList(list, me?.id ?? null) : null,
+    list === `RD${video.id}` || video.isShort ? null : mixCard(`RD${video.id}`, me?.id ?? null),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -246,7 +247,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         <>
           {panel && <PlaylistPanel key={panel.id} list={panel} videoId={video.id} index={current} signedIn={Boolean(me)} />}
           <QueuePanel />
-          <Related key={video.id} videoId={video.id} channelName={channel.name} initial={related} now={now} signedIn={Boolean(me)} />
+          <Related key={video.id} videoId={video.id} channelName={channel.name} initial={related} now={now} signedIn={Boolean(me)} mix={mix} />
         </>
       }
       comments={
