@@ -17,7 +17,7 @@ import ProgressBar from "./ProgressBar";
 import { stepQueue } from "./queue";
 import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu";
 import Slider from "./Slider";
-import { closeMini, openMini, playerStore, setLive, setMedia, setTheater, type PlayerVideo } from "./store";
+import { closeMini, openMini, playerStore, setAmbient, setLive, setMedia, setTheater, type PlayerVideo } from "./store";
 import { useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
 
@@ -66,7 +66,7 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
   const hls = useRef<HlsType | null>(null);
   const hideTimer = useRef(0);
   const resumeAfterScrub = useRef(false);
-  const { theater, range, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
+  const { theater, ambient, range, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
   const queued = queue.findIndex((q) => q.id === video.id);
 
   const [playing, setPlaying] = useState(false);
@@ -757,6 +757,8 @@ export default function Player({ video, mini }: { video: PlayerVideo; mini: bool
             keep("player-voice-boost", on);
             setBoost(on);
           }}
+          ambient={document.documentElement.classList.contains("dark") ? ambient : null}
+          setAmbient={setAmbient}
         />
       )}
 

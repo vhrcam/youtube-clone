@@ -7,7 +7,7 @@ import { playQueued, removeQueued } from "@/components/player/queue";
 import QueueList from "@/components/player/QueueList";
 import { playerStore, setQueue } from "@/components/player/store";
 
-const none = { video: null, slot: null, mini: false, theater: false, range: null, queue: [] };
+const none = { video: null, slot: null, mini: false, theater: false, ambient: true, range: null, queue: [] };
 
 export default function QueuePanel() {
   const router = useRouter();

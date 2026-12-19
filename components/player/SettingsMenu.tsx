@@ -28,6 +28,8 @@ type Props = {
   setStable: (on: boolean) => void;
   boost: boolean;
   setBoost: (on: boolean) => void;
+  ambient: boolean | null;
+  setAmbient: (on: boolean) => void;
   live?: boolean;
 };
 
@@ -66,6 +68,11 @@ export default function SettingsMenu(p: Props) {
           <Item icon={<I.VoiceBoostIcon />} label="Voice boost" onClick={() => p.setBoost(!p.boost)}>
             <Toggle on={p.boost} />
           </Item>
+          {p.ambient !== null && (
+            <Item icon={<I.AmbientIcon />} label="Ambient mode" onClick={() => p.setAmbient(!p.ambient)}>
+              <Toggle on={p.ambient} />
+            </Item>
+          )}
           {p.captions.length > 0 && (
             <Item icon={<I.CaptionsIcon />} label="Subtitles/CC" onClick={() => p.setPanel("captions")} more>
               {p.captions.find((c) => c.lang === p.caption)?.label ?? "Off"}

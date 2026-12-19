@@ -10,7 +10,7 @@ import { playQueued, removeQueued } from "./queue";
 import QueueList from "./QueueList";
 import { playerStore } from "./store";
 
-const empty = { video: null, slot: null, mini: false, theater: false, range: null, queue: [] };
+const empty = { video: null, slot: null, mini: false, theater: false, ambient: true, range: null, queue: [] };
 
 type Movable = HTMLElement & { moveBefore?: (node: Node, child: Node | null) => void };
 

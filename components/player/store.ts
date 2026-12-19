@@ -29,7 +29,7 @@ export type Range = { start: number; end: number };
 
 export type QueueItem = { id: string; title: string; channel: string; thumbnail: string; duration: number; live: boolean };
 
-type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; range: Range | null; queue: QueueItem[] };
+type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; ambient: boolean; range: Range | null; queue: QueueItem[] };
 
 const listeners = new Set<() => void>();
 let state: State = {
@@ -39,6 +39,7 @@ let state: State = {
   range: null,
   queue: [],
   theater: typeof document !== "undefined" && /(?:^|; )wide=1(?:;|$)/.test(document.cookie),
+  ambient: typeof localStorage === "undefined" || localStorage.getItem("player-ambient") !== "false",
 };
 let media: HTMLVideoElement | null = null;
 
@@ -84,9 +85,16 @@ export function setTheater(on: boolean) {
 
 export const setRange = (range: Range | null) => set({ range });
 
+export function setAmbient(on: boolean) {
+  localStorage.setItem("player-ambient", String(on));
+  set({ ambient: on });
+}
+
 export const setMedia = (el: HTMLVideoElement | null) => void (media = el);
 
 export const mediaTime = () => media?.currentTime ?? 0;
+
+export const currentMedia = () => media;
 
 export function seekTo(time: number) {
   if (!media) return;
