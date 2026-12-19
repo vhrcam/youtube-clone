@@ -44,6 +44,7 @@ export type VideoDetail = VideoCard & {
   ownerId: string;
   liveStartedAt: number | null;
   liveEndedAt: number | null;
+  watermark: { src: string; mode: "end" | "custom" | "entire"; start: number } | null;
 };
 
 type Row = Record<string, unknown>;
@@ -100,7 +101,8 @@ export async function videoCards(ids: string[], viewerId?: string | null) {
 export async function getVideo(id: string, viewerId?: string | null): Promise<VideoDetail | null> {
   const { rows } = await run(
     `select v.*, ${progressColumn(viewerId)} position,
-       c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id
+       c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id,
+       c.watermark_id, c.watermark_mode, c.watermark_start
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
@@ -125,6 +127,9 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     hls: `/stream/${id}/master.m3u8`,
     liveStartedAt: r.live_started_at == null ? null : Number(r.live_started_at),
     liveEndedAt: r.live_ended_at == null ? null : Number(r.live_ended_at),
+    watermark: r.watermark_id
+      ? { src: `/media/${r.watermark_id}`, mode: r.watermark_mode === "custom" || r.watermark_mode === "entire" ? r.watermark_mode : "end", start: Number(r.watermark_start) }
+      : null,
     storyboard: sb && { ...sb, url: `/stream/${id}/sb/{n}.jpg` },
     captions: captions.rows.map((c) => ({
       lang: c.lang as string,
