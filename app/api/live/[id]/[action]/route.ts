@@ -1,3 +1,4 @@
+import { screenComment } from "@/lib/community";
 import { run } from "@/lib/db";
 import { addViewer, publish, removeViewer } from "@/lib/live";
 import { addChat, liveVideo, recentChat } from "@/lib/livestream";
@@ -64,6 +65,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     if (video.live !== "live" && video.live !== "upcoming" && !premiereWindow(video, Date.now())) return bad("Chat is disabled for this live stream", 410);
     const text = String(body.text ?? "").trim();
     if (!text) return bad("Say something");
+    if ((await screenComment(video.channel_id as string, me.channel.id, text)) !== "published")
+      return Response.json({ message: { id: crypto.randomUUID(), text: text.slice(0, 200), createdAt: Date.now(), author: me.channel }, held: true });
     return Response.json({ message: await addChat(id, me.channel, text) });
   }
 
