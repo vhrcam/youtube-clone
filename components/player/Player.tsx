@@ -13,6 +13,7 @@ import { toast } from "@/components/Toast";
 import { openProducts, openShare } from "@/components/watch/events";
 import { parseVtt, type Cue } from "./captions";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
+import { listStore } from "./list";
 import EmbedTitle, { type EmbedChannel } from "./EmbedTitle";
 import * as I from "./icons";
 import { usePremiereClock } from "./premiere";
@@ -75,6 +76,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const resumeAfterScrub = useRef(false);
   const { theater, ambient, range, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
   const queued = queue.findIndex((q) => q.id === video.id);
+  const nav = useSyncExternalStore(listStore.subscribe, listStore.get, () => null);
+  const listNav = nav?.videoId === video.id ? nav : null;
 
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -370,7 +373,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     if (premiering && (k === "<" || k === ">")) return;
     let handled = true;
     if (e.shiftKey && (k === "N" || k === "P")) {
-      if (!stepQueue(k === "N" ? 1 : -1, router.push) && k === "N" && video.next) router.push(`/watch?v=${video.next.id}`);
+      if (!stepQueue(k === "N" ? 1 : -1, router.push)) {
+        const to = k === "N" ? (listNav ? listNav.next : video.next ? `/watch?v=${video.next.id}` : null) : listNav?.prev;
+        if (to) router.push(to);
+      }
     } else if (k === "k" || k === "K" || (k === " " && focused && target.tagName !== "BUTTON")) toggle();
     else if (k === "j" || k === "J") {
       seek(el.currentTime - 10);
@@ -513,6 +519,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
             return;
           }
           if (queue.length && stepQueue(1, router.push)) return;
+          if (listNav?.next && !mini) {
+            router.push(listNav.next);
+            return;
+          }
           setEnded(true);
           setPlaying(false);
           if (sleep === "end") setSleep(null);
@@ -607,7 +617,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         </div>
       )}
 
-      {ended && autoplay && !cancelled && !mini && video.next && (
+      {ended && autoplay && !cancelled && !mini && video.next && !listNav && (
         <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />
       )}
 
@@ -675,6 +685,26 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
               >
                 {playing ? <I.PauseIcon className="size-6" /> : <I.PlayIcon className="size-6" />}
               </button>
+              {listNav?.prev && (
+                <button
+                  aria-label="Previous (SHIFT+p)"
+                  data-tip="Previous (SHIFT+p)"
+                  className="ml-2 grid size-10 shrink-0 place-items-center rounded-full bg-black/30"
+                  onClick={() => router.push(listNav.prev!)}
+                >
+                  <I.PrevIcon className="size-6" />
+                </button>
+              )}
+              {listNav?.next && (
+                <button
+                  aria-label="Next (SHIFT+n)"
+                  data-tip="Next (SHIFT+n)"
+                  className="ml-2 grid size-10 shrink-0 place-items-center rounded-full bg-black/30"
+                  onClick={() => router.push(listNav.next!)}
+                >
+                  <I.NextIcon className="size-6" />
+                </button>
+              )}
               <div
                 className="ml-3 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30"
                 onPointerEnter={() => setVolumeOpen(true)}
