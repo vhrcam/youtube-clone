@@ -210,6 +210,11 @@ const TABLES = [
     owner text not null, id text not null, title text not null, videos text not null,
     created_at integer not null, primary key (owner, id))`,
 
+  `create table if not exists channel_people (
+    channel_id text not null references channels(id) on delete cascade,
+    person_id text not null references channels(id) on delete cascade,
+    role text not null, created_at integer not null, primary key (channel_id, person_id, role))`,
+
   `create table if not exists end_screens (
     video_id text primary key references videos(id) on delete cascade,
     elements text not null, updated_at integer not null)`,
@@ -257,6 +262,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "watermark_mode", "text not null default 'end'"],
   ["channels", "watermark_start", "integer not null default 0"],
   ["videos", "live_scheduled_at", "integer"],
+  ["channels", "blocked_words", "text"],
+  ["channels", "block_links", "integer not null default 0"],
 ];
 
 async function addMissingColumns() {
