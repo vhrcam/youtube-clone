@@ -83,7 +83,10 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState<"delete" | "pin" | null>(null);
   const [loaded, setLoaded] = useState<CommentItem[]>([]);
-  const [mine, setMine] = useState<CommentItem[]>([]);
+  const [mine, setMine] = useState<CommentItem[]>(() => {
+    const linked = env.highlight[env.highlight.findIndex((c) => c.id === initial.id) + 1];
+    return linked && linked.parentId === initial.id ? [linked] : [];
+  });
   const [next, setNext] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -97,6 +100,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
   const toggle = !expanded ? item.replies > mine.length : Boolean(next);
   const thread = shown.length > 0 || toggle;
   const line = size / 2;
+  const lit = env.highlight.at(-1)?.id;
 
   const react = (value: 1 | -1) => {
     if (!env.signedIn) return signIn();
@@ -184,6 +188,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
 
   return (
     <div>
+      {lit === item.id && <p className="mb-2 text-xs leading-[18px] font-medium text-muted">{item.parentId ? "Highlighted reply" : "Highlighted comment"}</p>}
       <div className="group relative flex">
         {thread && <span className={`absolute bottom-0 border-l ${LINE}`} style={{ left: line, top: size + 4 }} />}
         <Link href={`/@${author.handle}`} className="relative shrink-0">
@@ -201,7 +206,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
               @{author.handle}
             </Link>
             {author.verified && <VerifiedIcon className="size-3 shrink-0 text-muted" />}
-            <Link href={env.link(item.id)} className="shrink-0 text-muted hover:text-text">
+            <Link href={env.link(item)} className="shrink-0 text-muted hover:text-text">
               {formatAgo(item.createdAt, env.now)}
               {item.edited && " (edited)"}
             </Link>
@@ -304,7 +309,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
 
       {shown.map((reply, i) => (
         <div key={reply.id} className="relative pt-3" style={{ paddingLeft: line + 30 }}>
-          <span className={`absolute top-0 h-6 w-[18px] rounded-bl-2xl border-b border-l ${LINE}`} style={{ left: line }} />
+          {reply.id !== lit && <span className={`absolute top-0 h-6 w-[18px] rounded-bl-2xl border-b border-l ${LINE}`} style={{ left: line }} />}
           {(i < shown.length - 1 || toggle) && <span className={`absolute top-0 bottom-0 border-l ${LINE}`} style={{ left: line }} />}
           <Comment item={reply} size={24} onRemoved={removed} onPosted={added} />
         </div>

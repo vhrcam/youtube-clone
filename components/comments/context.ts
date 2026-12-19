@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext } from "react";
-import type { Target } from "@/lib/comments";
+import type { CommentItem, Target } from "@/lib/comments";
 import type { ChannelRef } from "@/lib/session";
 
 export type CommentsEnv = {
   target: Target;
-  link: (commentId: string) => string;
+  link: (comment: CommentItem) => string;
+  highlight: CommentItem[];
   now: number;
   signedIn: boolean;
   viewerName: string | null;

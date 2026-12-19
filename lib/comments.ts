@@ -98,6 +98,22 @@ export async function commentReplies(commentId: string, reader: Reader, cursor: 
   return page(rows, REPLY_PAGE, start);
 }
 
+export async function commentPath(target: Target, linked: string, reader: Reader) {
+  const path: CommentItem[] = [];
+  let id: string | null = linked.split(".").pop() ?? "";
+  while (id && path.length < 3) {
+    const { rows } = await run(
+      `select ${COLUMNS} from comments c join channels ch on ch.id = c.channel_id where c.id = ? and c.${column(target)} = ? and ${VISIBLE}`,
+      [reader.userId, id, target.id, reader.channelId],
+    );
+    if (!rows[0]) return [];
+    const item = toItem(rows[0]);
+    path.unshift(item);
+    id = item.parentId;
+  }
+  return id ? [] : path;
+}
+
 async function getComment(id: string, reader: Reader) {
   const { rows } = await run(`select ${COLUMNS} from comments c join channels ch on ch.id = c.channel_id where c.id = ?`, [reader.userId, id]);
   return rows[0] ? toItem(rows[0]) : null;

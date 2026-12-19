@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
@@ -51,7 +52,11 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const [stamp, setStamp] = useState(0);
   const [visible, setVisible] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [highlight, setHighlight] = useState<CommentItem[]>([]);
+  const [sortedFor, setSortedFor] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
+  const lc = useSearchParams().get("lc");
+  const linked = lc && sortedFor !== lc ? lc : null;
   const root = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -64,7 +69,11 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const env = useMemo<CommentsEnv>(
     () => ({
       target,
-      link: (id: string) => (target.kind === "post" ? `/post/${target.id}?lc=${id}` : `/watch?v=${target.id}&lc=${id}`),
+      link: (c: CommentItem) => {
+        const id = c.parentId ? `${c.parentId}.${c.id}` : c.id;
+        return target.kind === "post" ? `/post/${target.id}?lc=${id}` : `/watch?v=${target.id}&lc=${id}`;
+      },
+      highlight,
       now,
       signedIn: me.signedIn,
       viewerName: me.name,
@@ -80,7 +89,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       changeCount: (delta) => setCount((c) => Math.max(0, c + delta)),
       reload: () => setVersion((v) => v + 1),
     }),
-    [target, now, me.signedIn, me.name, channel, owner],
+    [target, highlight, now, me.signedIn, me.name, channel, owner],
   );
 
   useEffect(() => {
@@ -92,16 +101,18 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   useEffect(() => {
     if (!visible || mode === "off" || restricted) return;
     let live = true;
-    loadComments(target, sort, null).then((page) => {
+    loadComments(target, sort, null, linked).then((page) => {
       if (!live) return;
-      setItems(page.items);
-      setStamp(version);
+      const top = page.highlight[0];
+      setHighlight(page.highlight);
+      setItems(top ? [top, ...page.items.filter((c) => c.id !== top.id)] : page.items);
+      setStamp((n) => n + 1);
       setNext(page.next);
     });
     return () => {
       live = false;
     };
-  }, [visible, mode, restricted, target, sort, version]);
+  }, [visible, mode, restricted, target, sort, version, linked]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -156,6 +167,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
         if (sort === value) return;
         setItems(null);
         setNext(null);
+        setSortedFor(lc);
         setSort(value);
       }}
     >
