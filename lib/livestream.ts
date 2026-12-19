@@ -1,4 +1,5 @@
 import "server-only";
+import path from "node:path";
 import { run } from "./db";
 import { newId, videoId } from "./ids";
 import { videoDir } from "./media";
@@ -6,7 +7,43 @@ import { clearViewers, hasHost, publish, viewerCount } from "./live";
 import { notify } from "./notifications";
 import { writeThumbnail } from "./transcode";
 import { indexVideo } from "./videos";
-import { mediaUrl } from "./media";
+import { mediaUrl, UPLOADS } from "./media";
+
+async function placeholderThumbnail(channelId: string) {
+  const sharp = (await import("sharp")).default;
+  const { rows } = await run("select m.path from channels c join media m on m.id = coalesce(c.banner_id, c.avatar_id) where c.id = ?", [channelId]);
+  const art = rows[0]?.path ? path.join(UPLOADS, rows[0].path as string) : null;
+  const base = art ? sharp(art).resize(1280, 720, { fit: "cover" }).blur(16).modulate({ brightness: 0.5 }) : sharp({ create: { width: 1280, height: 720, channels: 3, background: "#202020" } });
+  return base.jpeg({ quality: 85 }).toBuffer();
+}
+
+export async function scheduleStream(channelId: string, title: string, description: string, at: number, category: string) {
+  const id = videoId();
+  const now = Date.now();
+  await run(
+    `insert into videos (id, channel_id, title, description, visibility, status, live, live_scheduled_at, published_at, created_at, updated_at, category)
+     values (?, ?, ?, ?, 'public', 'ready', 'upcoming', ?, ?, ?, ?, ?)`,
+    [id, channelId, title, description, at, now, now, now, category],
+  );
+  await writeThumbnail(await placeholderThumbnail(channelId), videoDir(id), "auto1", false).catch(() => {});
+  await indexVideo(id);
+  return id;
+}
+
+export async function startScheduledStream(id: string, snapshot: Buffer | null) {
+  const now = Date.now();
+  const { rows } = await run("update videos set live = 'live', live_started_at = ?, published_at = ?, updated_at = ? where id = ? and live = 'upcoming' returning channel_id", [now, now, now, id]);
+  if (!rows.length) return false;
+  if (snapshot) await writeThumbnail(snapshot, videoDir(id), "auto1", false).catch(() => {});
+  const channelId = rows[0].channel_id as string;
+  const users = await run(
+    "select user_id from subscriptions where channel_id = ? and notify != 'none' union select user_id from premiere_reminders where video_id = ?",
+    [channelId, id],
+  );
+  for (const u of users.rows) await notify({ userId: u.user_id as string, type: "live", actorChannelId: channelId, videoId: id });
+  publish(`live:${id}`, "started", { id });
+  return true;
+}
 
 export async function startStream(channelId: string, title: string, description: string, snapshot: Buffer | null, category = "People & Blogs") {
   const id = videoId();
