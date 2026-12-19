@@ -6,6 +6,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { CATEGORIES } from "../categories";
 import { removedBy } from "../copyright";
+import { INSTANT_COUNTDOWN } from "../premieres";
 import { run } from "../db";
 import { createPlaylist } from "../playlists";
 import { viewer } from "../session";
@@ -34,6 +35,7 @@ export type Details = {
   thumb: string;
   visibility?: "public" | "unlisted" | "private";
   scheduledAt?: number | null;
+  premiere?: boolean;
 };
 
 export async function saveDetails(id: string, d: Details) {
@@ -42,8 +44,13 @@ export async function saveDetails(id: string, d: Details) {
   if (!title) return { error: "Your video needs a title" };
   if (/[<>]/.test(title)) return { error: "Titles can't contain < or >" };
   const thumb = ["auto1", "auto2", "auto3", "custom"].includes(d.thumb) ? d.thumb : (video.thumb as string);
-  const visibility = (await removedBy(id)) ? "private" : (d.visibility ?? (video.visibility as string));
-  const scheduled = visibility === "private" && d.scheduledAt && d.scheduledAt > Date.now() ? d.scheduledAt : null;
+  const removed = Boolean(await removedBy(id));
+  const now = Date.now();
+  const premiereAt = d.premiere && !removed ? (d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : now + INSTANT_COUNTDOWN) : null;
+  const visibility = removed ? "private" : premiereAt ? "public" : (d.visibility ?? (video.visibility as string));
+  const scheduled = !premiereAt && visibility === "private" && d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : null;
+  if (premiereAt) await run("update videos set premiere_at = ?, premiere_notified = 0 where id = ?", [premiereAt, id]);
+  else if (d.premiere === false && Number(video.premiere_at ?? 0) > now) await run("update videos set premiere_at = null where id = ?", [id]);
   await run(
     `update videos set title = ?, description = ?, tags = ?, category = ?, made_for_kids = ?, age_restricted = ?, comments = ?,
        license = ?, thumb = ?, visibility = ?, scheduled_at = ?, updated_at = ? where id = ?`,

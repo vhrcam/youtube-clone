@@ -24,6 +24,7 @@ const blank = (title: string): Details => ({
   thumb: "auto1",
   visibility: "private",
   scheduledAt: null,
+  premiere: false,
 });
 
 function Stepper({ step, setStep, ready }: { step: number; setStep: (n: number) => void; ready: boolean }) {
@@ -129,7 +130,7 @@ export default function UploadDialog() {
       setStep(0);
       return toast(result.error ?? "Couldn't save");
     }
-    if (details.visibility === "private") {
+    if (details.visibility === "private" && !details.premiere) {
       toast(details.scheduledAt ? "Video scheduled" : "Video saved as private");
       reset();
     } else setPublished(`${location.origin}/watch?v=${id}`);
@@ -326,13 +327,19 @@ export default function UploadDialog() {
                     <div className="mt-2 pl-2">
                       <Radio checked={details.visibility === "private" && !details.scheduledAt} onChange={() => setDetails({ ...details, visibility: "private", scheduledAt: null })} label="Private" help="Only you and people you choose can watch your video" />
                       <Radio checked={details.visibility === "unlisted"} onChange={() => setDetails({ ...details, visibility: "unlisted", scheduledAt: null })} label="Unlisted" help="Anyone with the video link can watch your video" />
-                      <Radio checked={details.visibility === "public"} onChange={() => setDetails({ ...details, visibility: "public", scheduledAt: null })} label="Public" help="Everyone can watch your video" />
+                      <Radio checked={details.visibility === "public"} onChange={() => setDetails({ ...details, visibility: "public", scheduledAt: null, premiere: false })} label="Public" help="Everyone can watch your video" />
+                      {details.visibility === "public" && !details.scheduledAt && (
+                        <label className="ml-9 flex cursor-pointer items-center gap-3 py-1 text-[15px]">
+                          <input type="checkbox" checked={Boolean(details.premiere)} onChange={(e) => setDetails({ ...details, premiere: e.target.checked })} className="size-4 accent-[#065fd4]" />
+                          Set as instant Premiere
+                        </label>
+                      )}
                     </div>
                   </div>
                   <div className="mt-4 rounded border border-studio-border px-4 py-3">
                     <Radio
                       checked={Boolean(details.scheduledAt)}
-                      onChange={() => setDetails({ ...details, visibility: "private", scheduledAt: Date.now() + 86_400_000 })}
+                      onChange={() => setDetails({ ...details, visibility: "private", scheduledAt: Date.now() + 86_400_000, premiere: false })}
                       label="Schedule"
                       help="Select a date to make your video public."
                     />
@@ -343,6 +350,15 @@ export default function UploadDialog() {
                         onChange={(e) => setDetails({ ...details, scheduledAt: new Date(e.target.value).getTime() || details.scheduledAt })}
                         className="mt-2 ml-9 rounded border border-studio-border bg-transparent px-3 py-2 text-[15px]"
                       />
+                    )}
+                    {details.scheduledAt && (
+                      <label className="mt-3 ml-9 flex cursor-pointer items-start gap-3 text-[15px]">
+                        <input type="checkbox" checked={Boolean(details.premiere)} onChange={(e) => setDetails({ ...details, premiere: e.target.checked })} className="mt-1 size-4 accent-[#065fd4]" />
+                        <span>
+                          Set as Premiere
+                          <span className="block text-[13px] text-muted">Make a public watch page now so viewers can set reminders and chat before the video premieres</span>
+                        </span>
+                      </label>
                     )}
                   </div>
                 </>
@@ -387,7 +403,7 @@ export default function UploadDialog() {
               </button>
             ) : (
               <button disabled={!uploadDone || saving || !details.title.trim()} onClick={save} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:opacity-50">
-                {details.scheduledAt ? "Schedule" : details.visibility === "public" ? "Publish" : "Save"}
+                {details.premiere ? "Set as Premiere" : details.scheduledAt ? "Schedule" : details.visibility === "public" ? "Publish" : "Save"}
               </button>
             )}
           </div>
