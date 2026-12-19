@@ -1,7 +1,7 @@
-import { screenComment } from "@/lib/community";
+import { isModerator, screenComment, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
 import { addViewer, publish, removeViewer } from "@/lib/live";
-import { addChat, liveVideo, recentChat } from "@/lib/livestream";
+import { addChat, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, timedOutUntil, timeoutUser } from "@/lib/livestream";
 import { premiereWindow } from "@/lib/premieres";
 import { viewer } from "@/lib/session";
 
@@ -12,14 +12,24 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
   if (action !== "chat") return bad("Unknown action", 404);
   const video = await liveVideo(id);
   if (!video) return bad("Not found", 404);
-  return Response.json({ messages: await recentChat(id) });
+  return Response.json({ messages: await recentChat(id), settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers) } });
 }
 
 export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[action]">) {
   const { id, action } = await ctx.params;
   const video = await liveVideo(id);
   if (!video) return bad("Not found", 404);
-  const body = (await req.json().catch(() => ({}))) as { peerId?: string; offer?: unknown; answer?: unknown; text?: string };
+  const body = (await req.json().catch(() => ({}))) as {
+    peerId?: string;
+    offer?: unknown;
+    answer?: unknown;
+    text?: string;
+    op?: string;
+    messageId?: string;
+    channelId?: string;
+    slow?: number;
+    subscribersOnly?: boolean;
+  };
   const peerId = typeof body.peerId === "string" && /^[\w-]{8,64}$/.test(body.peerId) ? body.peerId : null;
 
   if (action === "join") {
@@ -65,9 +75,41 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     if (video.live !== "live" && video.live !== "upcoming" && !premiereWindow(video, Date.now())) return bad("Chat is disabled for this live stream", 410);
     const text = String(body.text ?? "").trim();
     if (!text) return bad("Say something");
+    const owner = video.channel_id as string;
+    if (!(await isModerator(owner, me.channel.id))) {
+      const wait = timedOutUntil(id, me.channel.id);
+      if (wait) return bad(`You've been put in a timeout. You can chat again in ${Math.ceil(wait / 60_000)} minute${wait > 60_000 ? "s" : ""}.`, 403);
+      if (video.chat_subscribers) {
+        const { rows } = await run("select 1 from subscriptions where user_id = ? and channel_id = ?", [me.id, owner]);
+        if (!rows.length) return bad("Subscribers-only mode is on. Subscribe to this channel to chat.", 403);
+      }
+      const slow = Number(video.chat_slow);
+      if (slow) {
+        const { rows } = await run("select max(created_at) last from live_chat where video_id = ? and channel_id = ?", [id, me.channel.id]);
+        const left = Number(rows[0]?.last ?? 0) + slow * 1000 - Date.now();
+        if (left > 0) return bad(`Slow mode is on. You can send another message in ${Math.ceil(left / 1000)} seconds.`, 429);
+      }
+    }
     if ((await screenComment(video.channel_id as string, me.channel.id, text)) !== "published")
       return Response.json({ message: { id: crypto.randomUUID(), text: text.slice(0, 200), createdAt: Date.now(), author: me.channel }, held: true });
     return Response.json({ message: await addChat(id, me.channel, text) });
+  }
+
+  if (action === "moderate" || action === "settings") {
+    const me = await viewer();
+    const owner = video.channel_id as string;
+    if (!me?.channel || !(await isModerator(owner, me.channel.id))) return bad("Only the channel and its moderators can do that", 403);
+    if (action === "settings") return Response.json({ settings: await setChatSettings(id, { slow: Number(body.slow) || 0, subscribersOnly: Boolean(body.subscribersOnly) }) });
+    const target = typeof body.channelId === "string" ? body.channelId : "";
+    if (body.op === "remove" && typeof body.messageId === "string") await removeChat(id, [body.messageId]);
+    else if (body.op === "timeout" && target && target !== owner) {
+      timeoutUser(id, target);
+      if (typeof body.messageId === "string") await removeChat(id, [body.messageId]);
+    } else if (body.op === "hide" && target && target !== owner) {
+      await setPerson(owner, target, "hidden", true);
+      await removeUserChat(id, target);
+    } else return bad("Unknown moderation action");
+    return Response.json({ ok: true });
   }
 
   return bad("Unknown action", 404);
