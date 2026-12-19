@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
+import { usePremiereClock } from "@/components/player/premiere";
 import { sprite } from "@/components/player/ProgressBar";
 import { liveStore, seekTo, type Storyboard } from "@/components/player/store";
 import type { Chapter } from "@/lib/chapters";
@@ -19,12 +20,22 @@ type Props = {
   transcript: boolean;
   channel: { handle: string; name: string; avatar: string | null; subscribers: number };
   live?: { state: "live" | "ended"; videoId: string; startedAt: number; watching: number };
+  premiere?: { videoId: string; at: number; duration: number; watching: number };
 };
 
-function Watching({ videoId, initial }: { videoId: string; initial: number }) {
+function Watching({ videoId, initial, label = "watching now" }: { videoId: string; initial: number; label?: string }) {
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const count = live?.id === videoId ? live.viewers : initial;
-  return <span className="mr-2">{count.toLocaleString("en-US")} watching now</span>;
+  return (
+    <span className="mr-2">
+      {count.toLocaleString("en-US")} {label}
+    </span>
+  );
+}
+
+function Started({ at, duration, now }: { at: number; duration: number; now: number }) {
+  const { now: clock } = usePremiereClock(at, duration, now);
+  return <span className="mr-2">Premiere in progress. Started {formatAgo(at, clock)}</span>;
 }
 
 const TOKEN = /(https?:\/\/[^\s]+)|(?<![\w:/])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\w:])|(?<![\w/])(#[\p{L}\p{N}_]+)|(?<![\w/])(@[\w.-]+)/gu;
@@ -86,6 +97,7 @@ export function Linkified({ text }: { text: string }) {
 
 export default function Description(p: Props) {
   const [open, setOpen] = useState(false);
+  const { now: clock, phase } = usePremiereClock(p.premiere?.at, p.premiere?.duration ?? 0, p.now, 60_000);
   const hashtags = p.tags.slice(0, 3).map((t) => `#${t.replace(/\s+/g, "")}`);
 
   return (
@@ -94,7 +106,21 @@ export default function Description(p: Props) {
       onClick={() => !open && setOpen(true)}
     >
       <div className="font-medium">
-        {p.live?.state === "live" ? (
+        {p.premiere && phase ? (
+          <>
+            <Watching videoId={p.premiere.videoId} initial={p.premiere.watching} label={phase === "upcoming" ? "waiting" : "watching now"} />
+            {phase === "upcoming" ? (
+              <span className="mr-2">Premieres {formatDate(p.premiere.at)}</span>
+            ) : (
+              <Started at={p.premiere.at} duration={p.premiere.duration} now={clock} />
+            )}
+          </>
+        ) : p.premiere ? (
+          <>
+            <span className="mr-2">{open ? formatFullViews(p.views) : formatViews(p.views)}</span>
+            <span className="mr-2">{open ? `Premiered ${formatDate(p.premiere.at)}` : `Premiered ${formatAgoShort(p.premiere.at, clock)}`}</span>
+          </>
+        ) : p.live?.state === "live" ? (
           <>
             <Watching videoId={p.live.videoId} initial={p.live.watching} />
             <span className="mr-2">
