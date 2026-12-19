@@ -5,6 +5,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { CATEGORIES } from "../categories";
+import { saveCommunity } from "../community";
 import { removedBy } from "../copyright";
 import { INSTANT_COUNTDOWN } from "../premieres";
 import { run } from "../db";
@@ -159,6 +160,14 @@ export async function saveSettings(s: ChannelSettings) {
     JSON.stringify(defaults),
     me.channel.id,
   ]);
+  const c = s.community;
+  await saveCommunity(me.channel.id, {
+    blockedWords: Array.isArray(c?.blockedWords) ? c.blockedWords.map(String) : [],
+    blockLinks: Boolean(c?.blockLinks),
+    moderators: Array.isArray(c?.moderators) ? c.moderators : [],
+    approved: Array.isArray(c?.approved) ? c.approved : [],
+    hidden: Array.isArray(c?.hidden) ? c.hidden : [],
+  });
   return { ok: true as const };
 }
 

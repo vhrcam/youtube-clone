@@ -1,4 +1,5 @@
 import "server-only";
+import { communityFor, type Community } from "./community";
 import { takeDownDue } from "./copyright";
 import { run } from "./db";
 import { INSTANT_COUNTDOWN, startPremieres } from "./premieres";
@@ -203,7 +204,7 @@ export type UploadDefaults = {
 
 export const NO_DEFAULTS: UploadDefaults = { title: "", description: "", tags: [], visibility: "private", category: "People & Blogs", license: "youtube", comments: "on" };
 
-export type ChannelSettings = { country: string | null; keywords: string; currency: string; uploadDefaults: UploadDefaults };
+export type ChannelSettings = { country: string | null; keywords: string; currency: string; uploadDefaults: UploadDefaults; community: Community };
 
 export async function channelSettings(channelId: string): Promise<ChannelSettings> {
   const { rows } = await run("select country, keywords, currency, upload_defaults from channels where id = ?", [channelId]);
@@ -213,6 +214,7 @@ export async function channelSettings(channelId: string): Promise<ChannelSetting
     keywords: (r?.keywords as string | undefined) ?? "",
     currency: (r?.currency as string | undefined) ?? "USD",
     uploadDefaults: { ...NO_DEFAULTS, ...(r?.upload_defaults ? (JSON.parse(r.upload_defaults as string) as Partial<UploadDefaults>) : {}) },
+    community: await communityFor(channelId),
   };
 }
 
