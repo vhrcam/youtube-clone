@@ -2,11 +2,12 @@
 
 import { type ReactNode, useLayoutEffect, useSyncExternalStore } from "react";
 import { playerStore } from "@/components/player/store";
+import Ambient from "./Ambient";
 
 const CSS = `
 .watch{--side:max(320px,27.5vw);--player:min(calc(100vw - 48px - var(--side)),calc((100vh - 216px) * 16 / 9));display:grid;grid-template-columns:1fr var(--player) var(--side) 1fr;grid-template-rows:auto auto 1fr;column-gap:16px;grid-template-areas:". player side ." ". info side ." ". comments side .";padding-bottom:24px}
 .watch.theater{grid-template-areas:"player player player player" ". info side ." ". comments side ."}
-.watch>.w-player{grid-area:player;min-width:0}.watch>.w-info{grid-area:info;min-width:0}.watch>.w-side{grid-area:side;min-width:0;padding-top:12px}.watch>.w-comments{grid-area:comments;min-width:0}
+.watch{overflow-x:clip}.watch>.w-player{grid-area:player;min-width:0;position:relative}.watch>.w-info{grid-area:info;min-width:0}.watch>.w-side{grid-area:side;min-width:0;padding-top:12px}.watch>.w-comments{grid-area:comments;min-width:0}
 .watch.has-chat{--chat:max(596px,calc(var(--player) * 9 / 16 + 16px))}
 .watch.has-chat:has(>.w-chat>[data-hidden]){--chat:40px}
 .watch>.w-chat{grid-area:side;min-width:0;align-self:start;margin-top:12px;height:var(--chat)}
@@ -52,7 +53,10 @@ export default function WatchLayout({ wide, player, info, side, comments, chat, 
       <style href="yt-watch-layout" precedence="default">
         {CSS}
       </style>
-      <div className="w-player">{player}</div>
+      <div className="w-player">
+        {player}
+        <Ambient />
+      </div>
       {chat && <div className="w-chat">{chat}</div>}
       {panel && <div className="w-panel">{panel}</div>}
       <div className="w-info">{info}</div>
