@@ -8,6 +8,7 @@ import PostTable from "@/components/studio/PostTable";
 import { channelPosts } from "@/lib/posts";
 import { viewer } from "@/lib/session";
 import { studioPlaylists, studioVideos } from "@/lib/studio";
+import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel content" };
 
@@ -46,7 +47,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
         ) : lists ? (
           <PlaylistTable playlists={playlists} podcasts={tab === "podcasts"} />
         ) : (
-          <ContentTable videos={videos} live={tab === "live"} />
+          <ContentTable key={tab} videos={videos} now={await requestTime()} live={tab === "live"} />
         )}
       </div>
     </div>

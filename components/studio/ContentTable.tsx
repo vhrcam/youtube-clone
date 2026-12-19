@@ -10,7 +10,18 @@ import { bulkVisibility } from "@/lib/actions/bulk";
 import { deleteVideo } from "@/lib/actions/studio";
 import { formatDate, formatDuration } from "@/lib/format";
 import type { StudioVideo } from "@/lib/studio";
+import ContentFilters, { matches, type Filter } from "./ContentFilters";
 import { openUpload } from "./events";
+
+function dateFor(v: StudioVideo, now: number): [number, string] {
+  if (v.scheduledAt) return [v.scheduledAt, "Scheduled"];
+  if (v.liveAt) return [v.liveAt, "Scheduled"];
+  if (v.premiereAt && v.premiereAt > now) return [v.premiereAt, "Premieres"];
+  if (v.premiereAt) return [v.publishedAt ?? v.premiereAt, "Premiered"];
+  if (v.live === "live") return [v.publishedAt ?? v.createdAt, "Live now"];
+  if (v.live === "ended") return [v.publishedAt ?? v.createdAt, "Streamed"];
+  return v.publishedAt ? [v.publishedAt, "Published"] : [v.createdAt, "Uploaded"];
+}
 
 const VISIBILITY: Record<string, [IconName, string]> = {
   public: ["public", "Public"],
@@ -58,12 +69,14 @@ function Options({ video, onDelete }: { video: StudioVideo; onDelete: () => void
   );
 }
 
-export default function ContentTable({ videos, live = false }: { videos: StudioVideo[]; live?: boolean }) {
+export default function ContentTable({ videos: all, now, live = false }: { videos: StudioVideo[]; now: number; live?: boolean }) {
   const router = useRouter();
+  const [filters, setFilters] = useState<Filter[]>([]);
+  const videos = all.filter((v) => filters.every((f) => matches(v, f, now)));
   const [confirm, setConfirm] = useState<StudioVideo[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editOpen, setEditOpen] = useState(false);
-  const closeEdit = useCallback(() => setEditOpen(false), []);
+  const closeEdit = useCallback(() => setEditOpen(false), [setEditOpen]);
   const editRef = useDismiss<HTMLDivElement>(editOpen, closeEdit);
   const toggle = (id: string) => setSelected((s) => {
     const next = new Set(s);
@@ -72,7 +85,7 @@ export default function ContentTable({ videos, live = false }: { videos: StudioV
     return next;
   });
   const chosen = videos.filter((v) => selected.has(v.id));
-  const busy = videos.some((v) => v.status === "uploading" || v.status === "processing");
+  const busy = all.some((v) => v.status === "uploading" || v.status === "processing");
 
   useEffect(() => {
     if (!busy) return;
@@ -80,7 +93,7 @@ export default function ContentTable({ videos, live = false }: { videos: StudioV
     return () => clearInterval(timer);
   }, [busy, router]);
 
-  if (!videos.length) {
+  if (!all.length) {
     return (
       <div className="flex flex-col items-center py-24 text-center">
         <Icon name="content" size={96} className="text-muted" />
@@ -100,6 +113,15 @@ export default function ContentTable({ videos, live = false }: { videos: StudioV
 
   return (
     <>
+      {selected.size === 0 && (
+        <ContentFilters
+          filters={filters}
+          onChange={(f) => {
+            setFilters(f);
+            setSelected(new Set());
+          }}
+        />
+      )}
       {selected.size > 0 && (
         <div className="flex h-12 items-center gap-4 bg-[#1f1f1f] px-4 text-sm text-white dark:bg-[#3f3f3f]">
           <span className="font-medium">{selected.size} selected</span>
@@ -176,6 +198,8 @@ export default function ContentTable({ videos, live = false }: { videos: StudioV
                       )}
                       {v.live === "live" ? (
                         <span className="absolute right-1 bottom-1 rounded-sm px-1 text-xs font-medium text-white [background:rgba(225,0,45,0.9)]">LIVE</span>
+                      ) : v.liveAt ? (
+                        <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs font-medium text-white">UPCOMING</span>
                       ) : (
                         v.duration > 0 && <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs text-white">{formatDuration(v.duration)}</span>
                       )}
@@ -223,13 +247,15 @@ export default function ContentTable({ videos, live = false }: { videos: StudioV
                       Copyright
                       <span className="block text-xs text-muted">{v.copyright === "removed" ? "Video removed" : "Removal scheduled"}</span>
                     </span>
+                  ) : v.madeForKids || v.ageRestricted ? (
+                    [v.madeForKids && "Made for kids", v.ageRestricted && "Age restriction"].filter(Boolean).map((r) => <span key={String(r)} className="block">{r}</span>)
                   ) : (
                     "None"
                   )}
                 </td>
                 <td className="pt-3 align-top">
-                  {formatDate(v.scheduledAt ?? v.publishedAt ?? v.createdAt)}
-                  <p className="text-xs text-muted">{v.scheduledAt ? "Scheduled" : v.publishedAt ? "Published" : "Uploaded"}</p>
+                  {formatDate(dateFor(v, now)[0])}
+                  <p className="text-xs text-muted">{dateFor(v, now)[1]}</p>
                 </td>
                 <td className="pt-3 text-right align-top">{v.views.toLocaleString("en-US")}</td>
                 <td className="pt-3 text-right align-top">{v.comments.toLocaleString("en-US")}</td>
@@ -249,6 +275,13 @@ export default function ContentTable({ videos, live = false }: { videos: StudioV
               </tr>
             );
           })}
+          {!videos.length && (
+            <tr>
+              <td colSpan={8} className="py-16 text-center text-[15px] text-muted">
+                No content matches your filters
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
       {confirm && (
