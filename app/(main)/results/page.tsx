@@ -81,7 +81,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
     </section>
   );
 
-  const rows = videos.map((v) => <VideoListItem key={v.id} video={v} now={now} signedIn={signedIn} description={v.description} badges={v.badges} />);
+  const rows = videos.map((v) => <VideoListItem key={v.id} video={v} now={now} signedIn={signedIn} description={v.description} badges={v.badges} moments={v.moments} />);
   if (shelf) rows.splice(Math.min(3, rows.length), 0, shelf);
 
   return (

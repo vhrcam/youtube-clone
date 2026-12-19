@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
+import KeyMoments, { type Moment } from "@/components/search/KeyMoments";
 import type { VideoCard } from "@/lib/videos";
 import HoverPreview from "./HoverPreview";
 import Removable from "./Removable";
@@ -14,6 +15,7 @@ export default function VideoListItem({
   signedIn,
   description,
   badges = [],
+  moments = [],
   showChannel = true,
   thumbClass = "w-[360px] max-w-[45%]",
 }: {
@@ -22,6 +24,7 @@ export default function VideoListItem({
   signedIn: boolean;
   description?: string | null;
   badges?: string[];
+  moments?: Moment[];
   showChannel?: boolean;
   thumbClass?: string;
 }) {
@@ -57,6 +60,7 @@ export default function VideoListItem({
               ))}
             </div>
           )}
+          {moments.length > 0 && <KeyMoments videoId={video.id} moments={moments} />}
           <VideoMenu
             videoId={video.id}
             channelId={video.channel.id}
