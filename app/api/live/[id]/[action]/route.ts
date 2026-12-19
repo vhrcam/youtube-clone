@@ -1,7 +1,7 @@
 import { isModerator, screenComment, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
 import { addViewer, publish, removeViewer } from "@/lib/live";
-import { addChat, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, timedOutUntil, timeoutUser } from "@/lib/livestream";
+import { addChat, currentPoll, endPoll, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, startPoll, timedOutUntil, timeoutUser, votePoll } from "@/lib/livestream";
 import { premiereWindow } from "@/lib/premieres";
 import { viewer } from "@/lib/session";
 
@@ -12,7 +12,12 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
   if (action !== "chat") return bad("Unknown action", 404);
   const video = await liveVideo(id);
   if (!video) return bad("Not found", 404);
-  return Response.json({ messages: await recentChat(id), settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers) } });
+  const me = await viewer();
+  return Response.json({
+    messages: await recentChat(id),
+    settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers) },
+    poll: await currentPoll(id, me?.id),
+  });
 }
 
 export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[action]">) {
@@ -29,6 +34,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     channelId?: string;
     slow?: number;
     subscribersOnly?: boolean;
+    question?: string;
+    options?: string[];
+    end?: boolean;
+    pollId?: string;
+    option?: number;
   };
   const peerId = typeof body.peerId === "string" && /^[\w-]{8,64}$/.test(body.peerId) ? body.peerId : null;
 
@@ -93,6 +103,27 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     if ((await screenComment(video.channel_id as string, me.channel.id, text)) !== "published")
       return Response.json({ message: { id: crypto.randomUUID(), text: text.slice(0, 200), createdAt: Date.now(), author: me.channel }, held: true });
     return Response.json({ message: await addChat(id, me.channel, text) });
+  }
+
+  if (action === "vote") {
+    const me = await viewer();
+    if (!me) return bad("Sign in to vote", 401);
+    const poll = await votePoll(id, String(body.pollId ?? ""), me.id, Number(body.option));
+    return poll ? Response.json({ poll }) : bad("This poll has ended", 410);
+  }
+
+  if (action === "poll") {
+    const me = await viewer();
+    if (!me?.channel || !(await isModerator(video.channel_id as string, me.channel.id))) return bad("Only the channel and its moderators can do that", 403);
+    if (body.end) {
+      await endPoll(id);
+      return Response.json({ ok: true });
+    }
+    const question = String(body.question ?? "").trim().slice(0, 140);
+    const options = (Array.isArray(body.options) ? body.options : []).map((o) => String(o).trim().slice(0, 30)).filter(Boolean).slice(0, 4);
+    if (!question) return bad("Ask a question");
+    if (options.length < 2) return bad("Add at least 2 options");
+    return Response.json({ poll: await startPoll(id, question, options) });
   }
 
   if (action === "moderate" || action === "settings") {
