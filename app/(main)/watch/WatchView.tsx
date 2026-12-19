@@ -163,6 +163,16 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               watching: video.watching,
               products: products.length,
               premiere: premiere ? { at: video.premiereAt!, reminder } : undefined,
+              watermark: video.watermark
+                ? {
+                    src: video.watermark.src,
+                    from: video.watermark.mode === "entire" ? 0 : video.watermark.mode === "custom" ? video.watermark.start : Math.max(0, video.duration - 15),
+                    channel: { id: channel.id, name: channel.name },
+                    notify,
+                    signedIn: Boolean(me),
+                    own: me?.channel?.id === channel.id,
+                  }
+                : undefined,
               endscreen:
                 endElements.length || cards.length
                   ? { elements: endElements, cards, notify, signedIn: Boolean(me), own: me?.channel?.id === video.channel.id }

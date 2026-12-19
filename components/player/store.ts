@@ -1,5 +1,6 @@
 import type { LiveStatus } from "@/components/live/useLiveViewer";
 import type { EndScreenData } from "./EndScreen";
+import type { WatermarkData } from "./Watermark";
 import type { Chapter } from "@/lib/chapters";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
@@ -25,6 +26,7 @@ export type PlayerVideo = {
   products?: number;
   premiere?: { at: number; reminder: boolean | null };
   endscreen?: EndScreenData;
+  watermark?: WatermarkData;
 };
 
 export type Range = { start: number; end: number };
