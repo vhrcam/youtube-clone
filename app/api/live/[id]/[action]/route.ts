@@ -1,6 +1,7 @@
 import { run } from "@/lib/db";
 import { addViewer, publish, removeViewer } from "@/lib/live";
 import { addChat, liveVideo, recentChat } from "@/lib/livestream";
+import { premiereWindow } from "@/lib/premieres";
 import { viewer } from "@/lib/session";
 
 const bad = (message: string, status = 400) => Response.json({ error: message }, { status });
@@ -31,6 +32,14 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     return Response.json({ ok: true });
   }
 
+  if (action === "attend") {
+    if (!premiereWindow(video, Date.now())) return bad("This premiere has ended", 410);
+    if (!peerId) return bad("Missing peer");
+    const count = addViewer(id, peerId);
+    publish(`live:${id}`, "viewers", { count });
+    return Response.json({ ok: true, count });
+  }
+
   if (action === "leave") {
     if (!peerId) return bad("Missing peer");
     publish(`broadcast:${id}`, "leave", { peerId });
@@ -52,7 +61,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     const me = await viewer();
     if (!me) return bad("Sign in to chat", 401);
     if (!me.channel) return bad("Create a channel to chat", 403);
-    if (video.live !== "live") return bad("Chat is disabled for this live stream", 410);
+    if (video.live !== "live" && !premiereWindow(video, Date.now())) return bad("Chat is disabled for this live stream", 410);
     const text = String(body.text ?? "").trim();
     if (!text) return bad("Say something");
     return Response.json({ message: await addChat(id, me.channel, text) });

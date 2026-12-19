@@ -95,3 +95,31 @@ export function useLiveChat(videoId: string, enabled = true) {
 
   return { messages, send };
 }
+
+export function usePremiere(videoId: string, enabled = true, initialViewers = 0) {
+  const [viewers, setViewers] = useState(initialViewers);
+
+  useLiveEvents(
+    [`live:${videoId}`],
+    (event, data) => {
+      if (event === "viewers") setViewers((data as { count: number }).count);
+    },
+    enabled,
+  );
+
+  useEffect(() => {
+    if (!enabled) return;
+    const peerId = crypto.randomUUID().replace(/-/g, "");
+    post(`/api/live/${videoId}/attend`, { peerId })
+      .then((r) => r.json())
+      .then((d: { count?: number }) => {
+        if (d.count != null) setViewers(d.count);
+      })
+      .catch(() => {});
+    return () => {
+      post(`/api/live/${videoId}/leave`, { peerId }).catch(() => {});
+    };
+  }, [enabled, videoId]);
+
+  return { viewers };
+}

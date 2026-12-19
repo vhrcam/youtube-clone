@@ -24,7 +24,10 @@ export async function startStream(channelId: string, title: string, description:
 }
 
 export async function liveVideo(id: string) {
-  const { rows } = await run("select v.id, v.live, v.visibility, c.user_id, c.id channel_id from videos v join channels c on c.id = v.channel_id where v.id = ?", [id]);
+  const { rows } = await run(
+    "select v.id, v.live, v.visibility, v.premiere_at, v.duration, c.user_id, c.id channel_id from videos v join channels c on c.id = v.channel_id where v.id = ?",
+    [id],
+  );
   return rows[0] ?? null;
 }
 
