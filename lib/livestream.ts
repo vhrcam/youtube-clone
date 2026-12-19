@@ -114,6 +114,53 @@ export async function setChatSettings(videoIdValue: string, s: ChatSettings) {
   return settings;
 }
 
+export type LivePoll = { id: string; question: string; options: string[]; counts: number[]; total: number; ended: boolean; mine: number | null };
+
+async function pollState(pollId: string, userId: string | null | undefined): Promise<LivePoll | null> {
+  const { rows } = await run("select id, question, options, ended_at from live_polls where id = ?", [pollId]);
+  const p = rows[0];
+  if (!p) return null;
+  const options = JSON.parse(p.options as string) as string[];
+  const [votes, mine] = await Promise.all([
+    run("select option, count(*) n from live_poll_votes where poll_id = ? group by option", [pollId]),
+    userId ? run("select option from live_poll_votes where poll_id = ? and user_id = ?", [pollId, userId]) : { rows: [] },
+  ]);
+  const counts = options.map((_, i) => Number(votes.rows.find((v) => Number(v.option) === i)?.n ?? 0));
+  return { id: pollId, question: p.question as string, options, counts, total: counts.reduce((a, b) => a + b, 0), ended: p.ended_at != null, mine: mine.rows[0] ? Number(mine.rows[0].option) : null };
+}
+
+export async function currentPoll(videoIdValue: string, userId: string | null | undefined) {
+  const { rows } = await run("select id from live_polls where video_id = ? order by created_at desc limit 1", [videoIdValue]);
+  return rows[0] ? pollState(rows[0].id as string, userId) : null;
+}
+
+const broadcastPoll = async (videoIdValue: string, pollId: string) => {
+  const poll = await pollState(pollId, null);
+  if (poll) publish(`live:${videoIdValue}`, "poll", { ...poll, mine: undefined });
+  return poll;
+};
+
+export async function startPoll(videoIdValue: string, question: string, options: string[]) {
+  const now = Date.now();
+  await run("update live_polls set ended_at = ? where video_id = ? and ended_at is null", [now, videoIdValue]);
+  const id = newId();
+  await run("insert into live_polls (id, video_id, question, options, created_at) values (?, ?, ?, ?, ?)", [id, videoIdValue, question, JSON.stringify(options), now]);
+  return broadcastPoll(videoIdValue, id);
+}
+
+export async function endPoll(videoIdValue: string) {
+  const { rows } = await run("update live_polls set ended_at = ? where video_id = ? and ended_at is null returning id", [Date.now(), videoIdValue]);
+  for (const r of rows) await broadcastPoll(videoIdValue, r.id as string);
+}
+
+export async function votePoll(videoIdValue: string, pollId: string, userId: string, option: number) {
+  const poll = await pollState(pollId, userId);
+  if (!poll || poll.ended || option < 0 || option >= poll.options.length) return null;
+  await run("insert or ignore into live_poll_votes (poll_id, user_id, option, created_at) values (?, ?, ?, ?)", [pollId, userId, option, Date.now()]);
+  await broadcastPoll(videoIdValue, pollId);
+  return pollState(pollId, userId);
+}
+
 export async function recentChat(videoIdValue: string) {
   const { rows } = await run(
     `select m.id, m.text, m.created_at, c.id channel_id, c.handle, c.name, c.avatar_id from live_chat m join channels c on c.id = m.channel_id
