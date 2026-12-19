@@ -4,7 +4,7 @@ import { placeholders, run } from "../db";
 import type { EndScreenElement, InfoCard } from "../endscreenLayout";
 import { cleanCards, cleanElements, getCards, getEndScreen, saveCardsRow, saveEndScreenRow } from "../endscreens";
 import { mediaUrl } from "../media";
-import { searchChannels, searchVideos } from "../search";
+import { searchVideos } from "../search";
 import { viewer } from "../session";
 import { ownedVideo } from "../studio";
 import { thumbnailUrl } from "../videos";
@@ -91,7 +91,14 @@ export async function findVideos(q: string): Promise<PickVideo[]> {
 
 export async function findChannels(q: string): Promise<PickChannel[]> {
   if (!(await viewer()) || !q.trim()) return [];
-  return (await searchChannels(q.slice(0, 100))).slice(0, 10).map((c) => ({ id: c.id, name: c.name, handle: c.handle, avatar: c.avatar }));
+  const words = q.toLowerCase().slice(0, 100).match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (!words.length) return [];
+  const { rows } = await run(
+    `select id, name, handle, avatar_id from channels where ${words.map(() => "(lower(name) like ? or lower(handle) like ?)").join(" and ")}
+     order by subscriber_count desc limit 10`,
+    words.flatMap((w) => [`%${w}%`, `%${w}%`]),
+  );
+  return rows.map(toChannel);
 }
 
 export async function importEndScreen(videoId: string, fromId: string) {
