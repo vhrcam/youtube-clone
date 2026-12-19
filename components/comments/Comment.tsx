@@ -297,7 +297,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
                   </MenuItem>
                 )}
                 {!isAuthor && (
-                  <MenuItem icon={<Icon name="flag" />} onClick={run(() => (env.signedIn ? openReport({ commentId: item.id }) : signIn()))}>
+                  <MenuItem icon={<Icon name="flag" />} onClick={run(() => openReport({ commentId: item.id }))}>
                     Report
                   </MenuItem>
                 )}
