@@ -11,6 +11,7 @@ export type HeroItem = {
   image: string;
   thumb: string;
   meta: string;
+  text?: string;
   live: boolean;
   channel: { name: string; handle: string; avatar: string | null; verified: boolean };
 };
@@ -80,17 +81,21 @@ export function PanelHero({ items }: { items: HeroItem[] }) {
         <Link href={`/watch?v=${item.id}`} className="line-clamp-2 text-4xl leading-[48px] font-bold">
           {item.title}
         </Link>
-        <Link href={`/@${item.channel.handle}`} className="mt-4 flex items-center gap-2 text-base font-medium">
-          <Avatar src={item.channel.avatar} name={item.channel.name} size={24} />
-          <span className="truncate">{item.channel.name}</span>
-          {item.channel.verified && <Icon name="verified" size={14} className="shrink-0 text-white/70" />}
-          {item.live && (
-            <span className="flex items-center gap-0.5 rounded-sm px-1 text-xs leading-[18px] font-medium [background:rgba(225,0,45,0.9)]">
-              <Icon name="live" size={12} />
-              LIVE
-            </span>
-          )}
-        </Link>
+        {item.text ? (
+          <p className="mt-4 line-clamp-3 text-base leading-[22px] whitespace-pre-line text-white/90">{item.text}</p>
+        ) : (
+          <Link href={`/@${item.channel.handle}`} className="mt-4 flex items-center gap-2 text-base font-medium">
+            <Avatar src={item.channel.avatar} name={item.channel.name} size={24} />
+            <span className="truncate">{item.channel.name}</span>
+            {item.channel.verified && <Icon name="verified" size={14} className="shrink-0 text-white/70" />}
+            {item.live && (
+              <span className="flex items-center gap-0.5 rounded-sm px-1 text-xs leading-[18px] font-medium [background:rgba(225,0,45,0.9)]">
+                <Icon name="live" size={12} />
+                LIVE
+              </span>
+            )}
+          </Link>
+        )}
         <Link href={`/watch?v=${item.id}`} className="mt-4 flex h-10 w-fit items-center rounded-full bg-white px-4 text-[15px] font-medium text-[#0f0f0f] hover:bg-[#d9d9d9]">
           {item.live ? "Watch live" : "Watch now"}
         </Link>
