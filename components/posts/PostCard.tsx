@@ -36,10 +36,12 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
 
   const vote = async (option: number) => {
     if (!signedIn) return setPrompt("vote");
-    if (!poll) return;
+    if (!poll || (poll.quiz && poll.mine != null)) return;
     const options = poll.options.map((o, i) => ({ ...o, votes: o.votes + (i === option ? 1 : 0) - (i === poll.mine ? 1 : 0) }));
-    setPoll({ options, total: options.reduce((sum, o) => sum + o.votes, 0), mine: option });
-    await votePoll(post.id, option);
+    const next = { ...poll, options, total: options.reduce((sum, o) => sum + o.votes, 0), mine: option };
+    setPoll(next);
+    const result = await votePoll(post.id, option);
+    if (result && next.quiz) setPoll({ ...next, quiz: result });
   };
 
   const long = post.text.length > 280 || post.text.split("\n").length > 4;
@@ -115,23 +117,36 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
           {poll && (
             <div className="mt-3 max-w-[560px] space-y-2">
               <p className="text-xs text-muted">
-                {poll.total.toLocaleString("en-US")} vote{poll.total === 1 ? "" : "s"}
+                {poll.quiz && "Quiz • "}
+                {poll.total.toLocaleString("en-US")} {poll.quiz ? "answer" : "vote"}
+                {poll.total === 1 ? "" : "s"}
               </p>
               {poll.options.map((o, i) => {
                 const pct = poll.total ? Math.round((o.votes / poll.total) * 100) : 0;
-                const voted = poll.mine != null;
+                const voted = poll.mine != null || poll.quiz?.answer != null;
+                const right = poll.quiz?.answer === i;
+                const wrong = poll.quiz != null && poll.mine === i && !right && poll.quiz.answer != null;
                 return (
                   <button
                     key={i}
                     onClick={() => vote(i)}
-                    className={`relative flex h-10 w-full items-center overflow-hidden rounded-lg border px-4 text-left text-sm ${poll.mine === i ? "border-text font-medium" : "border-divider hover:bg-hover"}`}
+                    disabled={Boolean(poll.quiz && voted)}
+                    className={`relative flex h-10 w-full items-center gap-2 overflow-hidden rounded-lg border px-4 text-left text-sm ${right ? "border-[#2ba640] font-medium" : wrong ? "border-[#cc0000] font-medium" : poll.mine === i ? "border-text font-medium" : "border-divider enabled:hover:bg-hover"}`}
                   >
-                    {voted && <span className="absolute inset-y-0 left-0 bg-chip-hover" style={{ width: `${pct}%` }} />}
+                    {voted && <span className={`absolute inset-y-0 left-0 ${right ? "bg-[#2ba640]/20" : wrong ? "bg-[#cc0000]/15" : "bg-chip-hover"}`} style={{ width: `${pct}%` }} />}
+                    {right && <Icon name="check" size={18} className="relative text-[#2ba640]" />}
+                    {wrong && <Icon name="close" size={18} className="relative text-[#cc0000]" />}
                     <span className="relative flex-1">{o.text}</span>
                     {voted && <span className="relative">{pct}%</span>}
                   </button>
                 );
               })}
+              {poll.quiz?.explanation && (
+                <div className="rounded-lg bg-chip p-3 text-sm">
+                  <p className="font-medium">Explanation</p>
+                  <p className="mt-1 whitespace-pre-line text-muted">{poll.quiz.explanation}</p>
+                </div>
+              )}
             </div>
           )}
           {post.video && (
