@@ -3,6 +3,7 @@ import Avatar from "@/components/Avatar";
 import KeyMoments, { type Moment } from "@/components/search/KeyMoments";
 import type { VideoCard } from "@/lib/videos";
 import HoverPreview from "./HoverPreview";
+import NotifyMe from "./NotifyMe";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
 import { premiereState } from "./premiere";
@@ -61,6 +62,7 @@ export default function VideoListItem({
             </div>
           )}
           {moments.length > 0 && <KeyMoments videoId={video.id} moments={moments} />}
+          {signedIn && premiereState(video, now) === "upcoming" && <NotifyMe videoId={video.id} initial={Boolean(video.reminded)} className="mt-3" />}
           <VideoMenu
             videoId={video.id}
             channelId={video.channel.id}
