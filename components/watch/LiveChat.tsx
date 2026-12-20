@@ -8,10 +8,11 @@ import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveChat, type LiveChatMessage } from "@/components/live/useLiveViewer";
-import { MenuPanel, useDismiss } from "@/components/Menu";
+import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { usePremiereClock } from "@/components/player/premiere";
 import { liveStore, mediaTime } from "@/components/player/store";
 import { toast } from "@/components/Toast";
+import { canModerate } from "@/lib/actions/community";
 import { formatDuration } from "@/lib/format";
 import { ArrowDownIcon, ChevronDownIcon, EmojiIcon, MoreVertIcon, SendIcon } from "./icons";
 
@@ -28,9 +29,46 @@ const SORTS = [
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-function Row({ m, owner, stamps }: { m: Message; owner: boolean; stamps: boolean }) {
+type Moderate = (op: "remove" | "timeout" | "hide", m: Message) => void;
+
+function ModMenu({ m, owner, self, onModerate }: { m: Message; owner: boolean; self: boolean; onModerate: Moderate }) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const ref = useDismiss<HTMLDivElement>(open, close);
+  const pick = (op: "remove" | "timeout" | "hide") => () => {
+    close();
+    onModerate(op, m);
+  };
   return (
-    <div className="flex items-start px-6 py-1 text-[13px] leading-4">
+    <div ref={ref} className={`absolute top-0 right-2 ${open ? "" : "opacity-0 group-hover/row:opacity-100"}`}>
+      <button aria-label="Chat actions" className="grid size-8 place-items-center rounded-full bg-bg hover:bg-chip-hover" onClick={() => setOpen(!open)}>
+        <MoreVertIcon className="size-5" />
+      </button>
+      {open && (
+        <MenuPanel className="top-8 right-0 w-max min-w-[220px]">
+          <MenuItem icon={<Icon name="trash" />} onClick={pick("remove")}>
+            Remove
+          </MenuItem>
+          {!owner && !self && (
+            <>
+              <MenuItem icon={<Icon name="watchLater" />} onClick={pick("timeout")}>
+                Put user in timeout
+              </MenuItem>
+              <MenuItem icon={<Icon name="personRemove" />} onClick={pick("hide")}>
+                Hide user on this channel
+              </MenuItem>
+            </>
+          )}
+        </MenuPanel>
+      )}
+    </div>
+  );
+}
+
+function Row({ m, owner, stamps, actions }: { m: Message; owner: boolean; stamps: boolean; actions?: ReactNode }) {
+  return (
+    <div className="group/row relative flex items-start px-6 py-1 text-[13px] leading-4">
+      {actions}
       <Avatar src={m.author.avatar} name={m.author.name} size={24} className="shrink-0" />
       <div className="ml-4 min-w-0 py-1 break-words">
         {stamps && <span className="mr-2 text-[11px] text-muted">{m.offset == null ? clock(m.createdAt) : formatDuration(m.offset)}</span>}
@@ -49,7 +87,23 @@ function ShowButton({ label, onClick }: { label: string; onClick: () => void }) 
   );
 }
 
-function ChatPanel({ messages, ownerId, replay, onClose, footer }: { messages: Message[]; ownerId: string; replay: boolean; onClose: () => void; footer: ReactNode }) {
+function ChatPanel({
+  messages,
+  ownerId,
+  replay,
+  onClose,
+  footer,
+  moderate,
+  selfId,
+}: {
+  messages: Message[];
+  ownerId: string;
+  replay: boolean;
+  onClose: () => void;
+  footer: ReactNode;
+  moderate?: Moderate;
+  selfId?: string | null;
+}) {
   const [sort, setSort] = useState<"top" | "live">("top");
   const [menu, setMenu] = useState<"sort" | "more" | null>(null);
   const [participants, setParticipants] = useState(false);
@@ -168,7 +222,13 @@ function ChatPanel({ messages, ownerId, replay, onClose, footer }: { messages: M
                 </div>
               )}
               {messages.map((m) => (
-                <Row key={m.id} m={m} owner={m.author.id === ownerId} stamps={stamps} />
+                <Row
+                  key={m.id}
+                  m={m}
+                  owner={m.author.id === ownerId}
+                  stamps={stamps}
+                  actions={moderate && <ModMenu m={m} owner={m.author.id === ownerId} self={m.author.id === selfId} onModerate={moderate} />}
+                />
               ))}
             </>
           )}
@@ -194,7 +254,8 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const endedHere = live?.id === videoId && live.status === "ended";
   const over = ended || endedHere;
-  const { messages, send } = useLiveChat(videoId, !endedHere);
+  const { messages, send, settings } = useLiveChat(videoId, !endedHere);
+  const [moderator, setModerator] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [text, setText] = useState("");
   const [emoji, setEmoji] = useState(false);
@@ -202,6 +263,39 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
   const input = useRef<HTMLInputElement>(null);
 
   useLiveEvents([`live:${videoId}`], (event) => event === "replay" && router.refresh(), over);
+
+  useEffect(() => {
+    if (!channel) return;
+    let live = true;
+    canModerate(ownerId).then((yes) => live && setModerator(yes));
+    return () => {
+      live = false;
+    };
+  }, [channel, ownerId]);
+
+  const moderate: Moderate = async (op, m) => {
+    const res = await fetch(`/api/live/${videoId}/moderate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ op, messageId: m.id, channelId: m.author.id }),
+    });
+    const d = (await res.json().catch(() => ({}))) as { error?: string };
+    if (d.error) return toast(d.error);
+    if (op === "timeout") toast(`@${m.author.handle} was put in timeout for 5 minutes`);
+    if (op === "hide") toast("User hidden from channel");
+  };
+
+  const modes = [settings.subscribersOnly && "Subscribers-only mode", settings.slow > 0 && `Slow mode is on. Send a message every ${settings.slow} seconds.`].filter(Boolean) as string[];
+  const notice = modes.length > 0 && !over && (
+    <div className="flex items-start gap-3 border-b border-divider px-6 py-2 text-[13px] leading-4 text-muted">
+      <Icon name="info" size={20} className="shrink-0" />
+      <div className="space-y-1 py-0.5">
+        {modes.map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+      </div>
+    </div>
+  );
 
   const submit = async () => {
     const value = text.trim();
@@ -296,7 +390,22 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
     </form>
   );
 
-  return <ChatPanel messages={messages} ownerId={ownerId} replay={false} onClose={() => setHidden(true)} footer={footer} />;
+  return (
+    <ChatPanel
+      messages={messages}
+      ownerId={ownerId}
+      replay={false}
+      onClose={() => setHidden(true)}
+      footer={
+        <>
+          {notice}
+          {footer}
+        </>
+      }
+      moderate={moderator && !over ? moderate : undefined}
+      selfId={channel?.id ?? null}
+    />
+  );
 }
 
 function upTo(messages: Message[], t: number) {
