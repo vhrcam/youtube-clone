@@ -15,6 +15,7 @@ export type CommentsEnv = {
   channel: ChannelRef | null;
   owner: ChannelRef;
   isOwner: boolean;
+  moderator: boolean;
   ensureChannel: () => Promise<boolean>;
   changeCount: (delta: number) => void;
   reload: () => void;

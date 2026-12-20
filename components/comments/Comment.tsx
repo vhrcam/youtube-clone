@@ -24,6 +24,7 @@ import {
 } from "@/components/watch/icons";
 import Modal from "@/components/watch/Modal";
 import { heart, loadReplies, pin, postComment, reactComment, removeComment, updateComment } from "@/lib/actions/comments";
+import { hideCommentAuthor } from "@/lib/actions/community";
 import type { CommentItem } from "@/lib/comments";
 import { formatAgo, formatCount } from "@/lib/format";
 import Composer from "./Composer";
@@ -176,6 +177,13 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
     if (await pin(item.id, !item.pinned)) env.reload();
   };
 
+  const hideUser = async () => {
+    const result = await hideCommentAuthor(item.id);
+    if (result.error) return toast(result.error);
+    onRemoved(item);
+    toast("User hidden from channel", { action: { label: "Undo", onClick: () => void hideCommentAuthor(item.id, false) } });
+  };
+
   const startReply = () => {
     if (!env.signedIn) return signIn();
     setReplying(true);
@@ -291,7 +299,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
                     Edit
                   </MenuItem>
                 )}
-                {(isAuthor || env.isOwner) && (
+                {(isAuthor || env.moderator) && (
                   <MenuItem icon={<DeleteIcon className="size-6" />} onClick={run(() => setDialog("delete"))}>
                     {isAuthor ? "Delete" : "Remove"}
                   </MenuItem>
@@ -299,6 +307,11 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
                 {!isAuthor && (
                   <MenuItem icon={<Icon name="flag" />} onClick={run(() => openReport({ commentId: item.id }))}>
                     Report
+                  </MenuItem>
+                )}
+                {env.moderator && !isAuthor && !byOwner && (
+                  <MenuItem icon={<Icon name="personRemove" />} onClick={run(() => void hideUser())}>
+                    Hide user from channel
                   </MenuItem>
                 )}
               </MenuPanel>

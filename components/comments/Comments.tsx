@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
 import { SortIcon } from "@/components/watch/icons";
 import { loadComments, postComment } from "@/lib/actions/comments";
+import { canModerate } from "@/lib/actions/community";
 import type { CommentItem, CommentSort, Target } from "@/lib/comments";
 import { formatCount } from "@/lib/format";
 import type { ChannelRef } from "@/lib/session";
@@ -53,6 +54,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const [visible, setVisible] = useState(false);
   const [menu, setMenu] = useState(false);
   const [highlight, setHighlight] = useState<CommentItem[]>([]);
+  const [moderator, setModerator] = useState(false);
   const [sortedFor, setSortedFor] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const lc = useSearchParams().get("lc");
@@ -80,6 +82,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       channel,
       owner,
       isOwner: channel?.id === owner.id,
+      moderator: channel?.id === owner.id || moderator,
       ensureChannel: async () => {
         if (channel) return true;
         const made = await openCreateChannel();
@@ -89,8 +92,17 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       changeCount: (delta) => setCount((c) => Math.max(0, c + delta)),
       reload: () => setVersion((v) => v + 1),
     }),
-    [target, highlight, now, me.signedIn, me.name, channel, owner],
+    [target, highlight, now, me.signedIn, me.name, channel, owner, moderator],
   );
+
+  useEffect(() => {
+    if (!channel || channel.id === owner.id) return;
+    let live = true;
+    canModerate(owner.id).then((yes) => live && setModerator(yes));
+    return () => {
+      live = false;
+    };
+  }, [channel, owner.id]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setVisible(true), { rootMargin: "400px" });
