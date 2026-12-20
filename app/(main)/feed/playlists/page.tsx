@@ -4,12 +4,14 @@ import LibraryGrid from "@/components/playlist/LibraryGrid";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { libraryPlaylists } from "@/lib/playlists";
 import { viewer } from "@/lib/session";
+import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Playlists" };
 
 async function Playlists() {
   const me = await viewer();
   if (!me) return <SignedOutPrompt icon="playlists" title="Enjoy your favorite videos" text="Sign in to access videos that you've liked or saved" next="/feed/playlists" />;
+  await requestTime();
   const { liked, watchLater, owned, saved } = await libraryPlaylists(me.id);
   const entries = [liked, watchLater, ...owned].map((card) => ({ card, saved: false })).concat(saved.map((card) => ({ card, saved: true })));
   return (
