@@ -270,6 +270,13 @@ export default function PlaylistHeader({
                 </button>
               )
             )}
+            {chart && (
+              <div className="mt-4 flex gap-2">
+                <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, first?.thumbnail ?? null)} className={round}>
+                  <ShareIcon className="size-6" />
+                </button>
+              </div>
+            )}
             <div className="mt-4 flex items-center gap-2">
               {play ? (
                 <Link href={play} className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-medium text-black hover:bg-white/90 ${chart ? "flex-1" : "w-[168px]"}`}>
@@ -298,12 +305,12 @@ export default function PlaylistHeader({
                   Shuffle
                 </button>
               )}
-              {((custom && visibility !== "private") || chart) && (
+              {custom && visibility !== "private" && (
                 <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, first?.thumbnail ?? null, editable ? () => setDialog("collab") : undefined)} className={round}>
                   <ShareIcon className="size-6" />
                 </button>
               )}
-              <div ref={moreRef} className="relative">
+              <div ref={moreRef} className={chart ? "hidden" : "relative"}>
                 {!chart && (
                   <button aria-label="More actions" onClick={() => setMenu(menu === "more" ? null : "more")} className={round}>
                     <MoreVertIcon className="size-6" />
