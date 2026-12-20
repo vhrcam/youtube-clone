@@ -94,7 +94,7 @@ export default function PlaylistPanel({ list, videoId, index, signedIn }: Props)
       Share
     </MenuItem>
   );
-  const subtitle = list.mix ? "Mixes are playlists YouTube makes for you" : `${list.owner ?? ""} - ${index >= 0 ? index + 1 : "–"} / ${count}`;
+  const subtitle = list.mix ? "Mixes are playlists YouTube makes for you" : [list.owner, `${index >= 0 ? index + 1 : "–"} / ${count}`].filter(Boolean).join(" - ");
   const titleLink = list.mix ? null : `/playlist?list=${list.id}`;
 
   if (collapsed)

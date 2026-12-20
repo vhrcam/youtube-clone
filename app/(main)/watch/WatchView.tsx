@@ -20,6 +20,7 @@ import WatchLayout from "@/components/watch/WatchLayout";
 import { getChannel } from "@/lib/channels";
 import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
+import { chartList, isChart } from "@/lib/charts";
 import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
 import { hypeState } from "@/lib/hype";
@@ -91,6 +92,10 @@ export function Unavailable({ wide, reason }: { wide: boolean; reason: string })
 const panelItem = (v: VideoCard) => ({ id: v.id, title: v.title, channel: v.channel.name, thumbnail: v.thumbnail, duration: v.duration, live: v.live === "live" });
 
 async function panelList(list: string, viewerId: string | null): Promise<PanelList | null> {
+  if (isChart(list)) {
+    const chart = await chartList(list, viewerId);
+    return chart?.videos.length ? { id: list, title: chart.title, mix: false, owner: chart.owner, thumbnail: chart.videos[0].thumbnail, items: chart.videos.map(panelItem) } : null;
+  }
   if (isMix(list)) {
     const mix = await mixVideos(list, viewerId);
     return mix?.items.length ? { id: list, title: mix.title, mix: true, owner: null, thumbnail: mix.items[0].thumbnail, items: mix.items.map(panelItem) } : null;
