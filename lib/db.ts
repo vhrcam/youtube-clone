@@ -299,6 +299,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "edit_status", "text"],
   ["videos", "edit_progress", "integer not null default 0"],
   ["videos", "edited_at", "integer"],
+  ["video_views", "list_id", "text"],
 ];
 
 async function addMissingColumns() {
