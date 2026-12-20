@@ -79,17 +79,17 @@ export default function HistorySide({ paused, query, account }: { paused: boolea
       <Action icon={<HistoryIcon name={paused ? "play" : "pause"} />} onClick={() => setDialog("pause")}>
         {paused ? "Turn on watch history" : "Pause watch history"}
       </Action>
-      <Action icon={<Icon name="settings" />} href="/unavailable">
+      <Action icon={<Icon name="settings" />} href="/myactivity/product/youtube">
         Manage all history
       </Action>
       <div className="mt-4 flex flex-col gap-2 border-t border-divider pt-4">
-        <Action icon={<Icon name="comment" />} href="/unavailable">
+        <Action icon={<Icon name="comment" />} href="/myactivity/page?page=youtube_comments">
           Comments
         </Action>
-        <Action icon={<Icon name="createPost" />} href="/unavailable">
+        <Action icon={<Icon name="createPost" />} href="/myactivity/page?page=youtube_posts_activity">
           Posts
         </Action>
-        <Action icon={<HistoryIcon name="liveChat" />} href="/unavailable">
+        <Action icon={<HistoryIcon name="liveChat" />} href="/myactivity/page?page=youtube_live_chat">
           Live chat
         </Action>
       </div>
