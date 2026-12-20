@@ -20,7 +20,7 @@ export async function guideSubscriptions(userId: string) {
          and v.published_at > strftime('%s', 'now') * 1000 - 7 * 86400000
          and not exists (select 1 from watch_history h where h.user_id = s.user_id and h.video_id = v.id)) fresh
      from subscriptions s join channels c on c.id = s.channel_id
-     where s.user_id = ? order by latest desc nulls last, c.name collate nocase`,
+     where s.user_id = ? and c.hidden_at is null order by latest desc nulls last, c.name collate nocase`,
     [userId],
   );
   return rows.map((r) => ({
@@ -53,7 +53,7 @@ export async function subscribedChannels(userId: string, sort: "relevant" | "act
   const { rows } = await run(
     `select c.id, c.handle, c.name, c.avatar_id, c.description, c.subscriber_count, c.verified, s.notify,
        (select max(v.published_at) from videos v where v.channel_id = c.id and ${PUBLIC}) latest
-     from subscriptions s join channels c on c.id = s.channel_id where s.user_id = ? order by ${order}`,
+     from subscriptions s join channels c on c.id = s.channel_id where s.user_id = ? and c.hidden_at is null order by ${order}`,
     [userId],
   );
   return rows.map((r) => ({

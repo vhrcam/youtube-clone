@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/[handle]">): Prom
 type Ctx = { channelId: string; viewerId: string | null; signedIn: boolean; now: number; own: boolean };
 
 async function FeaturedChannels({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
-  const channels = (await Promise.all((section.channelIds ?? []).map((id) => getChannel(id)))).filter((c) => c != null);
+  const channels = (await Promise.all((section.channelIds ?? []).map((id) => getChannel(id)))).filter((c) => c != null).filter((c) => !c.hidden);
   if (!channels.length) return null;
   const notify = await Promise.all(channels.map((c) => (ctx.viewerId ? subscription(ctx.viewerId, c.id) : null)));
   return (

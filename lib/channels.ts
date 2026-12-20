@@ -19,6 +19,7 @@ export type Channel = {
   country: string | null;
   createdAt: number;
   userId: string;
+  hidden: boolean;
 };
 
 async function load(where: string, value: string): Promise<Channel | null> {
@@ -46,6 +47,7 @@ async function load(where: string, value: string): Promise<Channel | null> {
     country: (r.country as string | null) ?? null,
     createdAt: Number(r.created_at),
     userId: r.user_id as string,
+    hidden: Boolean(r.hidden_at),
   };
 }
 

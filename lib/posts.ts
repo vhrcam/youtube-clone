@@ -81,14 +81,14 @@ export async function channelPosts(channelId: string, viewerId: string | null, {
 }
 
 export async function getPost(id: string, viewerId: string | null) {
-  const { rows } = await run(`select ${COLUMNS} from posts p join channels c on c.id = p.channel_id where p.id = ?`, [id]);
+  const { rows } = await run(`select ${COLUMNS} from posts p join channels c on c.id = p.channel_id where p.id = ? and (c.hidden_at is null or c.user_id = ?)`, [id, viewerId]);
   return (await hydrate(rows, viewerId))[0] ?? null;
 }
 
 export async function subscriptionPosts(userId: string, limit = 6) {
   const { rows } = await run(
     `select ${COLUMNS} from subscriptions s join posts p on p.channel_id = s.channel_id join channels c on c.id = p.channel_id
-     where s.user_id = ? order by p.created_at desc limit ?`,
+     where s.user_id = ? and c.hidden_at is null order by p.created_at desc limit ?`,
     [userId, limit],
   );
   return hydrate(rows, userId);
@@ -98,7 +98,7 @@ export async function categoryPosts(categories: string[], viewerId: string | nul
   if (!categories.length) return [];
   const { rows } = await run(
     `select ${COLUMNS} from posts p join channels c on c.id = p.channel_id
-     where p.channel_id in (select channel_id from videos where category in (${categories.map(() => "?").join(", ")}) and visibility = 'public' and status = 'ready')
+     where c.hidden_at is null and p.channel_id in (select channel_id from videos where category in (${categories.map(() => "?").join(", ")}) and visibility = 'public' and status = 'ready')
      order by p.created_at desc limit ?`,
     [...categories, limit],
   );

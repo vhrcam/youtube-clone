@@ -94,7 +94,7 @@ export async function searchChannels(q: string): Promise<ChannelResult[]> {
   const { rows } = await run(
     `select c.id, c.handle, c.name, c.avatar_id, c.description, c.subscriber_count, c.verified,
        (select count(*) from videos v where v.channel_id = c.id and ${PUBLIC}) videos
-     from channels c where ${conditions} order by c.subscriber_count desc limit 3`,
+     from channels c where c.hidden_at is null and ${conditions} order by c.subscriber_count desc limit 3`,
     args,
   );
   return rows
