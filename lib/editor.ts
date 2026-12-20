@@ -172,6 +172,6 @@ export async function sweepEdits() {
 export async function startEdit(id: string, keep: Range[] | null) {
   const { rows } = await run("update videos set edit_status = 'processing', edit_progress = 0 where id = ? and coalesce(edit_status, '') != 'processing' returning id", [id]);
   if (!rows.length) return false;
-  runJob(`edit:${id}`, () => applyEdit(id, keep));
+  runJob(`edit:${id}:${Date.now()}`, () => applyEdit(id, keep));
   return true;
 }
