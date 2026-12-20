@@ -120,6 +120,16 @@ export default function SettingsDialog() {
                   </Box>
                 </div>
                 <div>
+                  <h3 className="text-base font-medium">Hype</h3>
+                  <label className="mt-2 flex cursor-pointer items-start gap-3 text-[15px]">
+                    <input type="checkbox" checked={settings.hype} onChange={(e) => set({ hype: e.target.checked })} className="mt-1 size-[18px] shrink-0 accent-[#065fd4]" />
+                    <span>
+                      Allow viewers to hype your videos
+                      <span className="mt-0.5 block text-[13px] text-muted">Viewers can hype your eligible videos in their first 7 days to help them reach the Hype leaderboard.</span>
+                    </span>
+                  </label>
+                </div>
+                <div>
                   <h3 className="text-base font-medium">Other settings</h3>
                   <a href="/remove_content" target="_blank" rel="noreferrer" className="mt-2 inline-block text-[15px] text-blue hover:underline">
                     Remove YouTube Content

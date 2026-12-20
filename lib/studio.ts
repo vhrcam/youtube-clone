@@ -205,15 +205,16 @@ export type UploadDefaults = {
 
 export const NO_DEFAULTS: UploadDefaults = { title: "", description: "", tags: [], visibility: "private", category: "People & Blogs", license: "youtube", comments: "on" };
 
-export type ChannelSettings = { country: string | null; keywords: string; currency: string; uploadDefaults: UploadDefaults; community: Community };
+export type ChannelSettings = { country: string | null; keywords: string; currency: string; hype: boolean; uploadDefaults: UploadDefaults; community: Community };
 
 export async function channelSettings(channelId: string): Promise<ChannelSettings> {
-  const { rows } = await run("select country, keywords, currency, upload_defaults from channels where id = ?", [channelId]);
+  const { rows } = await run("select country, keywords, currency, hype_off, upload_defaults from channels where id = ?", [channelId]);
   const r = rows[0];
   return {
     country: (r?.country as string | null) ?? null,
     keywords: (r?.keywords as string | undefined) ?? "",
     currency: (r?.currency as string | undefined) ?? "USD",
+    hype: !r?.hype_off,
     uploadDefaults: { ...NO_DEFAULTS, ...(r?.upload_defaults ? (JSON.parse(r.upload_defaults as string) as Partial<UploadDefaults>) : {}) },
     community: await communityFor(channelId),
   };

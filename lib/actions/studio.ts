@@ -153,10 +153,11 @@ export async function saveSettings(s: ChannelSettings) {
     license: d.license === "cc" ? "cc" : "youtube",
     comments: ["on", "hold_some", "hold_all", "off"].includes(d.comments) ? d.comments : "on",
   };
-  await run("update channels set country = ?, keywords = ?, currency = ?, upload_defaults = ? where id = ?", [
+  await run("update channels set country = ?, keywords = ?, currency = ?, hype_off = ?, upload_defaults = ? where id = ?", [
     s.country?.slice(0, 80) || null,
     s.keywords.slice(0, 500),
     s.currency.slice(0, 3).toUpperCase(),
+    s.hype === false ? 1 : 0,
     JSON.stringify(defaults),
     me.channel.id,
   ]);
