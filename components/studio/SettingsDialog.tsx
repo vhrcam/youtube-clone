@@ -119,6 +119,12 @@ export default function SettingsDialog() {
                     <input value={settings.keywords} onChange={(e) => set({ keywords: e.target.value.slice(0, 500) })} placeholder="Enter keywords" className="mt-1 w-full bg-transparent text-[15px] outline-none" />
                   </Box>
                 </div>
+                <div>
+                  <h3 className="text-base font-medium">Other settings</h3>
+                  <a href="/remove_content" target="_blank" rel="noreferrer" className="mt-2 inline-block text-[15px] text-blue hover:underline">
+                    Remove YouTube Content
+                  </a>
+                </div>
               </section>
             ) : tab === "Upload defaults" && d ? (
               <section className="max-w-[640px]">
