@@ -22,9 +22,15 @@ export async function createPost(form: FormData): Promise<{ error: string } | { 
   const user = await me();
   if (!user.channel) return { error: "Create a channel to post" };
   const text = String(form.get("text") ?? "").trim().slice(0, 5000);
-  const options = (JSON.parse(String(form.get("poll") ?? "[]")) as string[]).map((o) => String(o).trim().slice(0, 65)).filter(Boolean);
+  const kept = (JSON.parse(String(form.get("poll") ?? "[]")) as string[]).map((o, i) => [String(o).trim().slice(0, 65), i] as const).filter(([o]) => o);
+  const options = kept.map(([o]) => o);
+  const quiz = form.get("answer") != null;
+  const answer = kept.findIndex(([, i]) => i === Number(form.get("answer")));
+  const explanation = String(form.get("explanation") ?? "").trim().slice(0, 350);
   const link = String(form.get("video") ?? "");
   const file = form.get("image");
+  if (quiz && (options.length < 2 || options.length > 4)) return { error: "Quizzes need 2 to 4 options" };
+  if (quiz && answer < 0) return { error: "Mark the correct answer" };
   if (options.length === 1 || options.length > 5) return { error: "Polls need 2 to 5 options" };
   if (options.length && !text) return { error: "Add a question for your poll" };
   let videoId: string | null = null;
@@ -42,7 +48,7 @@ export async function createPost(form: FormData): Promise<{ error: string } | { 
     text,
     image?.id ?? null,
     videoId,
-    options.length ? JSON.stringify({ options }) : null,
+    options.length ? JSON.stringify(quiz ? { options, answer, explanation } : { options }) : null,
     Date.now(),
   ]);
   const subs = await run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [user.channel.id]);
@@ -89,12 +95,17 @@ export async function reactToPost(id: string, value: 1 | -1 | 0) {
 export async function votePoll(id: string, option: number) {
   const user = await me();
   const { rows } = await run("select poll from posts where id = ?", [id]);
-  const poll = rows[0]?.poll ? (JSON.parse(rows[0].poll as string) as { options: string[] }) : null;
-  if (!poll || option < 0 || option >= poll.options.length) return;
+  const poll = rows[0]?.poll ? (JSON.parse(rows[0].poll as string) as { options: string[]; answer?: number; explanation?: string }) : null;
+  if (!poll || option < 0 || option >= poll.options.length) return null;
+  if (poll.answer != null) {
+    await run("insert or ignore into poll_votes (post_id, user_id, option, created_at) values (?, ?, ?, ?)", [id, user.id, option, Date.now()]);
+    return { answer: poll.answer, explanation: poll.explanation || null };
+  }
   await run("insert into poll_votes (post_id, user_id, option, created_at) values (?, ?, ?, ?) on conflict (post_id, user_id) do update set option = excluded.option", [
     id,
     user.id,
     option,
     Date.now(),
   ]);
+  return null;
 }

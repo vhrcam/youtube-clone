@@ -4,7 +4,7 @@ import { mediaUrl } from "./media";
 import type { ChannelRef } from "./session";
 import { videoCards, type VideoCard } from "./videos";
 
-export type PollState = { options: { text: string; votes: number }[]; total: number; mine: number | null };
+export type PollState = { options: { text: string; votes: number }[]; total: number; mine: number | null; quiz?: { answer: number | null; explanation: string | null } };
 
 export type Post = {
   id: string;
@@ -40,13 +40,17 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
     const id = r.id as string;
     let poll: PollState | null = null;
     if (r.poll) {
-      const stored = JSON.parse(r.poll as string) as { options: string[]; base?: number[] };
+      const stored = JSON.parse(r.poll as string) as { options: string[]; base?: number[]; answer?: number; explanation?: string };
       const options = stored.options.map((text, i) => ({
         text,
         votes: (stored.base?.[i] ?? 0) + Number(votes.rows.find((v) => v.post_id === id && Number(v.option) === i)?.n ?? 0),
       }));
       const vote = mine?.rows.find((v) => v.post_id === id);
       poll = { options, total: options.reduce((sum, o) => sum + o.votes, 0), mine: vote ? Number(vote.option) : null };
+      if (stored.answer != null) {
+        const reveal = Boolean(vote) || (viewerId != null && r.owner_id === viewerId);
+        poll.quiz = { answer: reveal ? stored.answer : null, explanation: reveal ? stored.explanation || null : null };
+      }
     }
     const reaction = Number(reactions?.rows.find((x) => x.post_id === id)?.value ?? 0) as Post["reaction"];
     return {
