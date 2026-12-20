@@ -18,6 +18,7 @@ export type PlayerVideo = {
   storyboard: Storyboard | null;
   captions: Caption[];
   chapters: Chapter[];
+  heat?: { values: number[]; peak: number | null } | null;
   start: number;
   captionsAlways?: boolean;
   next?: NextVideo | null;

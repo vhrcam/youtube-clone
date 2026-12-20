@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type Ref, useState } from "react";
+import { type CSSProperties, type Ref, useId, useState } from "react";
 import type { Chapter } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
 import type { Range, Storyboard } from "./store";
@@ -12,6 +12,7 @@ type Props = {
   chapters: Chapter[];
   storyboard: Storyboard | null;
   range?: Range | null;
+  heat?: { values: number[]; peak: number | null } | null;
   frameWidth: number;
   onScrub: (time: number | null) => void;
   onSeek: (time: number) => void;
@@ -19,8 +20,24 @@ type Props = {
 
 const fill = (start: number, length: number, v: string) => `calc(clamp(0, (var(${v}) - ${start}) / ${length}, 1) * 100%)`;
 
-export default function ProgressBar({ ref, time, duration, chapters, storyboard, range, frameWidth, onScrub, onSeek }: Props) {
+function heatPath(values: number[]) {
+  const y = (v: number) => (100 - v * 100).toFixed(1);
+  let d = `M 0,100 L 0,${y(values[0])}`;
+  let px = 0;
+  let py = values[0];
+  values.forEach((v, i) => {
+    const x = i * 10 + 5;
+    const mx = (px + x) / 2;
+    d += ` C ${mx},${y(py)} ${mx},${y(v)} ${x},${y(v)}`;
+    px = x;
+    py = v;
+  });
+  return `${d} L 1000,${y(py)} L 1000,100 Z`;
+}
+
+export default function ProgressBar({ ref, time, duration, chapters, storyboard, range, heat, frameWidth, onScrub, onSeek }: Props) {
   const [hover, setHover] = useState<{ x: number; width: number; time: number } | null>(null);
+  const clip = useId();
   const [dragging, setDragging] = useState(false);
   const d = duration || 1;
   const segments = chapters.length
@@ -37,6 +54,9 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
   const frame = hover && storyboard ? sprite(storyboard, hover.time, frameWidth) : null;
   const tipWidth = frame ? frameWidth : 0;
   const left = hover ? Math.min(Math.max(hover.x, tipWidth / 2), hover.width - tipWidth / 2) : 0;
+  const path = heat ? heatPath(heat.values) : "";
+  const replayed = Boolean(hover && heat?.peak != null && Math.abs((hover.time / d) * 100 - (heat.peak + 0.5)) <= 2);
+  const gap = (i: number) => (i === segments.length - 1 || chapters.length === 0 ? 0 : 4);
 
   return (
     <div
@@ -71,6 +91,28 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
       }}
     >
       <div className="absolute inset-x-0 -top-[5px] h-4" />
+      {heat && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[7px] h-10 opacity-0 transition-opacity duration-200 group-hover/bar:opacity-100">
+          {segments.map((s, i) => {
+            const x0 = (s.start / d) * 1000;
+            return (
+              <svg
+                key={s.start}
+                viewBox={`${x0} 0 ${(s.end / d) * 1000 - x0} 100`}
+                preserveAspectRatio="none"
+                className="absolute bottom-0 h-full"
+                style={{ left: `${(s.start / d) * 100}%`, width: `calc(${((s.end - s.start) / d) * 100}% - ${gap(i)}px)` }}
+              >
+                <clipPath id={`${clip}${i}`}>
+                  <rect x={0} y={0} width={hover ? (hover.time / d) * 1000 : 0} height={100} />
+                </clipPath>
+                <path d={path} fill="white" fillOpacity={0.3} />
+                <path d={path} fill="white" fillOpacity={0.35} clipPath={`url(#${clip}${i})`} />
+              </svg>
+            );
+          })}
+        </div>
+      )}
       {segments.map((s, i) => {
         const last = i === segments.length - 1;
         const hovered = hover && current === s;
@@ -80,7 +122,7 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
             className={`absolute top-px h-1 bg-[rgba(40,40,40,0.6)] transition-transform duration-100 ${i === 0 ? "rounded-l-[3px]" : ""} ${last ? "rounded-r-[3px]" : ""} ${hovered ? "scale-y-[2.25]" : ""}`}
             style={{
               left: `${(s.start / d) * 100}%`,
-              width: `calc(${((s.end - s.start) / d) * 100}% - ${last || chapters.length === 0 ? 0 : 4}px)`,
+              width: `calc(${((s.end - s.start) / d) * 100}% - ${gap(i)}px)`,
             }}
           >
             <div className="absolute inset-y-0 left-0 bg-white/40" style={{ width: fill(s.start, s.end - s.start, "--b") }} />
@@ -109,6 +151,7 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
           className="pointer-events-none absolute bottom-[49px] flex -translate-x-1/2 flex-col items-center gap-2.5"
           style={{ left }}
         >
+          {replayed && <span className="text-[13px] leading-[15px] font-medium [text-shadow:0_0_2px_rgba(0,0,0,0.5)]">Most replayed</span>}
           {frame && (
             <div
               className="rounded-lg border border-white bg-black bg-no-repeat"

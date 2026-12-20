@@ -9,6 +9,7 @@ import { hasReminder } from "@/lib/premieres";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 import { getVideo } from "@/lib/videos";
+import { mostReplayed } from "@/lib/watch";
 
 export async function generateMetadata({ params }: PageProps<"/embed/[id]">): Promise<Metadata> {
   const video = await getVideo((await params).id);
@@ -39,7 +40,11 @@ async function Embed({ params, searchParams }: PageProps<"/embed/[id]">) {
   if (!video || (video.status !== "ready" && !live)) return <Unavailable id={id} />;
   const now = await requestTime();
   const premiere = premiereState(video, now);
-  const [info, reminder] = await Promise.all([getChannel(video.channel.id), premiere && me && me.id !== video.ownerId ? hasReminder(me.id, video.id) : null]);
+  const [info, reminder, heat] = await Promise.all([
+    getChannel(video.channel.id),
+    premiere && me && me.id !== video.ownerId ? hasReminder(me.id, video.id) : null,
+    live || premiere || video.isShort ? null : mostReplayed(video.id, video.views),
+  ]);
   const start = Math.max(0, Math.floor(Number(query.start) || 0));
 
   return (
@@ -54,6 +59,7 @@ async function Embed({ params, searchParams }: PageProps<"/embed/[id]">) {
         storyboard: video.storyboard,
         captions: video.captions,
         chapters: parseChapters(video.description, video.duration),
+        heat,
         start: start < video.duration - 1 ? start : 0,
         live: live || undefined,
         watching: video.watching,

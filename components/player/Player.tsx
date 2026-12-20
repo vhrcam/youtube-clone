@@ -685,6 +685,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
               chapters={premiering ? [] : video.chapters}
               storyboard={video.storyboard}
               range={range}
+              heat={premiering || video.live ? null : video.heat}
               frameWidth={frameWidth}
               onScrub={(t) => {
                 const el = media.current!;

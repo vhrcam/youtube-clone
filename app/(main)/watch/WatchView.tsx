@@ -33,7 +33,7 @@ import { subscription } from "@/lib/subscriptions";
 import { videoProducts } from "@/lib/shopping";
 import { requestTime } from "@/lib/time";
 import { getVideo, type VideoCard } from "@/lib/videos";
-import { hasChatReplay, parseStart } from "@/lib/watch";
+import { hasChatReplay, mostReplayed, parseStart } from "@/lib/watch";
 
 export function WatchSkeleton() {
   return (
@@ -114,7 +114,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -128,6 +128,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     list === `RD${video.id}` || video.isShort ? null : mixCard(`RD${video.id}`, me?.id ?? null),
     endScreenFor(video.id, me?.id ?? null),
     cardsFor(video.id, me?.id ?? null),
+    video.isShort || liveNow || recording || premiere || video.liveAt != null ? null : mostReplayed(video.id, video.views),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -157,6 +158,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               storyboard: video.storyboard,
               captions: video.captions,
               chapters,
+              heat,
               start,
               captionsAlways: Boolean(me?.captionsAlways),
               live: liveNow || undefined,
