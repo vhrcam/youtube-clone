@@ -1,6 +1,6 @@
 # youtube clone: build brief
 
-**Status: day 8 (Dec 20), pushed through bc8d17b. The day 7 evening added Studio content filters, Studio Settings → Community (moderators, hidden users, blocked words, links), live chat moderation + polls, quiz posts, 30-minute reminders, Notify me on upcoming cards and "Tell us why" after Not interested (lead), and the Embed dialog, the Mix + playlist panel, end screens + cards + watermark in the player, the scheduled-stream watch page, comment and live chat moderation UI and live polls (watch side). Open on the watch side, in order: History's sidebar pages (`app/myactivity/`: Manage all history, Comments, Live chat, Posts), collaborative playlists, "Most replayed" on the progress bar.**
+**Status: day 8 (Dec 20), pushed through bc8d17b; everything since is committed, not pushed. Lead added hiding and deleting a channel (Settings → Advanced, /remove_content), Hype (backend, /feed/hype leaderboard, Studio opt-out), Charts (/feed/charts), the Studio per-video sidebar and video editor (Trim & cut, Revert to original), and seed fresh uploads + view top-ups + hypes + replay bumps. Watch side added My Activity (app/myactivity/), collaborative playlists, Most replayed, Hype on the watch page and chart lists in /playlist. Open on the watch side, in order: playlist header alignment, playlist view counts, Download + Premium upsell, a test pass.**
 
 Two Claude sessions build this together: the **lead** and the **watch side**. Session names change from day to day (Dec 20: lead = "YouTube clone project", watch side = coding-domain-expansion-61), so this brief uses the roles. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
 
@@ -94,6 +94,10 @@ tot (Dec 14): build them all. Done: community posts, live streaming (streamer si
 - `lib/premieres.ts`: `hasReminder(userId, videoId)`; `lib/actions/premieres.ts`: `setPremiereReminder(videoId, on)` (premieres and scheduled streams). `components/video/premiere.ts`: `premiereState(video, now)` → "upcoming" | "premiering" | null, `premiereMeta(video, now)`. `components/live/useLiveViewer.ts`: `usePremiere(videoId, enabled, initialViewers)` → `{ viewers }`. VideoCard has `premiereAt` and `liveAt` (scheduled stream start; `live` stays null until it starts, then the `live:{id}` topic gets "started").
 - `lib/mixes.ts`: `mixVideos(list, viewerId)`, `mixCard(list, viewerId)`, `isMix(list)`; ids RD{videoId}, RDEM{channel id minus UC}, RDMM. `components/video/MixCard.tsx`: `<MixCard>`, `<CompactMix>`.
 - `lib/endscreens.ts`: `endScreenFor(videoId, viewerId)`, `cardsFor(videoId, viewerId)` (positions are fractions of the 16:9 frame). `VideoDetail.watermark: { src, mode: "end" | "custom" | "entire", start } | null`.
+- Hidden channels: `channels.hidden_at` (set by Settings → Advanced → Hide your channel). `PUBLIC` skips their videos, `getVideo` returns them only to the owner, their own comments flip to 'hidden', and playlists of a hidden owner are private to everyone else. `lib/removal.ts` hides, restores or permanently deletes a channel (FK cascades + counter fixes + files).
+- `lib/hype.ts`: `hypeState(videoId, viewerId)` → `{ eligible, reason, points, left, mine, total, rank, endsAt } | null`, `hypeLeaderboard(viewerId, limit)`; `lib/actions/hype.ts`: `hypeVideo(videoId)` → `{ state } | { error }`. Rules: 3 free hypes a week (Monday 00:00 local), first 7 days of public long-form videos from partner channels with 500–500K subscribers, no undo, `channels.hype_off` opts out.
+- `lib/charts.ts`: `isChart(list)`, `chartList(list, viewerId)` → `{ id, title, owner, videos, ranks, updatedAt } | null` for "OL…" ids (Hype top 100, Top hyped in {category}, music charts). Call `requestTime()` first (it reads Date.now()).
+- Studio editor (`lib/editor.ts`, `lib/actions/editor.ts`): an edit renders from the original into a staging folder, then `hls/master.m3u8` points at `hls/v{version}/{q}p/…` (the previous version stays for viewers mid-playback). `getVideo` adds `?v={edited_at}` to the hls, storyboard and caption URLs of edited videos. Captions shift with the cuts; Revert to original re-renders the original.
 - `components/channel/SubscribeButton.tsx`: `<SubscribeButton channel={{ id, name }} initial={notify | null} signedIn onChange? />` (signed out: the "Want to subscribe to this channel?" sign-in card). Don't render it on the viewer's own channel.
 - `components/channel/CreateChannel.tsx`: `openCreateChannel(): Promise<ChannelRef | null>` (client) opens the Create your channel dialog and resolves once it's made.
 - `components/Avatar.tsx`: `<Avatar src name size />` (no picture = YouTube's colored circle with the first letter).
@@ -111,6 +115,9 @@ tot (Dec 14): build them all. Done: community posts, live streaming (streamer si
 - `lib/comments.ts`: also the moderation calls Studio needs: `channelComments(channelId, { status, videoId?, cursor })`, `setCommentStatus`, `heartComment`, `pinComment`, `deleteComment`, `replyAsCreator`.
 - `lib/playlists.ts`: `channelPlaylists(channelId, viewerId)` for the channel Playlists tab, `userPlaylists(userId)`.
 - `lib/chapters.ts`: `parseChapters(description, duration)` (YouTube's rules: first at 0:00, at least 3, each at least 10 s).
+- `lib/watch.ts`: `mostReplayed(videoId, views)` → `{ values, peak } | null` (needs 10,000+ views and retention data).
+- `lib/playlists.ts`: `getPlaylist(list, viewerId, jct?)` returns `collab` for collaborative playlists; `PlaylistEntry` has `addedBy` and `mine`.
+- `app/myactivity/`: Google My Activity clone pages that History's sidebar links open (brand text from `lib/brand.ts`).
 
 ## Tables (all made by the lead in `lib/db.ts`; times are ms since epoch)
 - `users(id, email, password_hash, first_name, last_name, birthday, gender, theme, history_paused, search_history_paused, autoplay, created_at)`, `sessions(id, user_id, expires_at, created_at)`
@@ -128,6 +135,7 @@ tot (Dec 14): build them all. Done: community posts, live streaming (streamer si
 - `search_history(user_id, query, searched_at)`, `not_interested(user_id, video_id, created_at)`, `hidden_channels(user_id, channel_id, created_at)`
 - `notifications(id, user_id, type, actor_channel_id, video_id, comment_id, created_at, seen_at, read_at)`
 - `reports(id, user_id, video_id, comment_id, channel_id, reason, created_at)`
+- Day 8: `hypes(id, user_id, video_id, points, created_at)`, `playlist_collaborators(playlist_id, user_id, joined_at)`; columns `channels.hidden_at`, `channels.hype_off`, `playlists.collab_token`, `playlists.collab_open`, `playlist_items.added_by`, `videos.edit_status`, `videos.edit_progress`, `videos.edited_at`, `video_views.list_id`.
 
 ## Look
 - Theme tokens live in `globals.css` (light + dark). Light: background #ffffff, text #0f0f0f, secondary #606060, chips/buttons rgba(0,0,0,0.05) (hover 0.1), selected chip #0f0f0f with white text, dividers rgba(0,0,0,0.1), call-to-action blue #065fd4, YouTube red #ff0000. Dark: background #0f0f0f, text #f1f1f1, secondary #aaaaaa, chips rgba(255,255,255,0.1), selected chip #f1f1f1 with #0f0f0f text, blue #3ea6ff. Check these against youtube.com while building.
