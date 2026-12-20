@@ -116,6 +116,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   if ((r.visibility === "private" || r.hidden_at) && r.owner_id !== viewerId) return null;
   const captions = await run("select lang, label, auto from captions where video_id = ? order by auto, label", [id]);
   const sb = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
+  const edit = r.edited_at == null ? "" : `?v=${Number(r.edited_at).toString(36)}`;
   return {
     ...toCard(r),
     description: r.description as string,
@@ -129,17 +130,17 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     width: Number(r.width),
     height: Number(r.height),
     qualities: JSON.parse(r.qualities as string) as number[],
-    hls: `/stream/${id}/master.m3u8`,
+    hls: `/stream/${id}/master.m3u8${edit}`,
     liveStartedAt: r.live_started_at == null ? null : Number(r.live_started_at),
     liveEndedAt: r.live_ended_at == null ? null : Number(r.live_ended_at),
     watermark: r.watermark_id
       ? { src: `/media/${r.watermark_id}`, mode: r.watermark_mode === "custom" || r.watermark_mode === "entire" ? r.watermark_mode : "end", start: Number(r.watermark_start) }
       : null,
-    storyboard: sb && { ...sb, url: `/stream/${id}/sb/{n}.jpg` },
+    storyboard: sb && { ...sb, url: `/stream/${id}/sb/{n}.jpg${edit}` },
     captions: captions.rows.map((c) => ({
       lang: c.lang as string,
       label: c.label as string,
-      url: `/stream/${id}/captions/${c.lang}.vtt`,
+      url: `/stream/${id}/captions/${c.lang}.vtt${edit}`,
       auto: Boolean(c.auto),
     })),
     category: r.category as string,
