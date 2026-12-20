@@ -69,9 +69,9 @@ async function YourData() {
             {me.channel && (
               <>
                 <Tile icon="yourVideos" count={d.videos} label="Videos" href="/studio/content" />
-                <Tile icon="comment" count={d.comments} label="Comments" />
+                <Tile icon="comment" count={d.comments} label="Comments" href="/myactivity/page?page=youtube_comments" />
                 <Tile icon="createPost" count={d.posts} label="Posts" href={`/@${me.channel.handle}/posts`} />
-                <Tile icon="live" count={d.chat} label="Live chat messages" />
+                <Tile icon="live" count={d.chat} label="Live chat messages" href="/myactivity/page?page=youtube_live_chat" />
               </>
             )}
           </div>
