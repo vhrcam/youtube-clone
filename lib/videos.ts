@@ -60,7 +60,7 @@ export const progressColumn = (viewerId: string | null | undefined) =>
        (select h.position from watch_history h where h.user_id = '${viewerId}' and h.video_id = v.id)`
     : "null reminder, null";
 
-export const PUBLIC = "v.visibility = 'public' and v.status = 'ready' and v.published_at <= strftime('%s', 'now') * 1000";
+export const PUBLIC = "v.visibility = 'public' and v.status = 'ready' and v.published_at <= strftime('%s', 'now') * 1000 and v.channel_id not in (select id from channels where hidden_at is not null)";
 
 export const thumbnailUrl = (id: string, version: unknown, size: "hq720" | "mqdefault" = "hq720") => `/vi/${id}/${size}.jpg?v=${version}`;
 
@@ -107,13 +107,13 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const { rows } = await run(
     `select v.*, ${progressColumn(viewerId)} position,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id,
-       c.watermark_id, c.watermark_mode, c.watermark_start
+       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
   const r = rows[0];
   if (!r) return null;
-  if (r.visibility === "private" && r.owner_id !== viewerId) return null;
+  if ((r.visibility === "private" || r.hidden_at) && r.owner_id !== viewerId) return null;
   const captions = await run("select lang, label, auto from captions where video_id = ? order by auto, label", [id]);
   const sb = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
   return {
