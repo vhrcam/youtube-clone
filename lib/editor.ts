@@ -1,0 +1,177 @@
+import "server-only";
+import { access, copyFile, cp, link, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { scanCopyright } from "./copyright";
+import { run } from "./db";
+import { UPLOADS, videoDir } from "./media";
+import { ffmpeg, fingerprint, probe, render, runJob } from "./transcode";
+
+export type Range = [number, number];
+export type EditState = { status: "idle" | "processing" | "failed"; progress: number; edited: boolean };
+
+const exists = (file: string) => access(file).then(() => true, () => false);
+
+export async function editState(videoId: string): Promise<EditState> {
+  const { rows } = await run("select edit_status, edit_progress, edited_at from videos where id = ?", [videoId]);
+  const r = rows[0];
+  return {
+    status: r?.edit_status === "processing" ? "processing" : r?.edit_status === "failed" ? "failed" : "idle",
+    progress: Number(r?.edit_progress ?? 0),
+    edited: r?.edited_at != null,
+  };
+}
+
+export function keepRanges(duration: number, trim: Range, cuts: Range[]): Range[] {
+  const [start, end] = [Math.max(0, trim[0]), Math.min(duration, trim[1])];
+  const holes = cuts
+    .map(([a, b]): Range => [Math.max(start, Math.min(a, b)), Math.min(end, Math.max(a, b))])
+    .filter(([a, b]) => b > a)
+    .sort((x, y) => x[0] - y[0]);
+  const keep: Range[] = [];
+  let at = start;
+  for (const [a, b] of holes) {
+    if (a > at) keep.push([at, a]);
+    at = Math.max(at, b);
+  }
+  if (end > at) keep.push([at, end]);
+  return keep.filter(([a, b]) => b - a >= 0.1);
+}
+
+async function originalSource(id: string) {
+  const dir = videoDir(id);
+  const saved = (await readdir(dir)).find((f) => f.startsWith("original"));
+  if (saved) return path.join(dir, saved);
+  const { rows } = await run("select file_name from videos where id = ?", [id]);
+  const name = rows[0]?.file_name as string | undefined;
+  const seed = path.join(UPLOADS, "seed");
+  const found = name ? ((await readdir(seed, { recursive: true }).catch(() => [])) as string[]).find((f) => path.basename(f) === name) : undefined;
+  for (const file of [path.join(dir, "source"), ...(found ? [path.join(seed, found)] : [])]) {
+    if (!(await exists(file))) continue;
+    const target = path.join(dir, `original${path.extname(file)}`);
+    await link(file, target).catch(() => copyFile(file, target));
+    return target;
+  }
+  const master = await readFile(path.join(dir, "hls", "master.m3u8"), "utf8");
+  const top = master.split("\n").find((l) => l && !l.startsWith("#"))!;
+  const target = path.join(dir, "original.mp4");
+  await ffmpeg(["-y", "-v", "error", "-i", path.join(dir, "hls", top), "-c", "copy", "-movflags", "+faststart", target], 0, () => {});
+  return target;
+}
+
+function cutArgs(source: string, keep: Range[], audio: boolean, out: string) {
+  const graph = keep
+    .map(([a, b], i) => `[0:v]trim=start=${a}:end=${b},setpts=PTS-STARTPTS[v${i}]${audio ? `;[0:a]atrim=start=${a}:end=${b},asetpts=PTS-STARTPTS[a${i}]` : ""}`)
+    .join(";");
+  const inputs = keep.map((_, i) => `[v${i}]${audio ? `[a${i}]` : ""}`).join("");
+  return [
+    "-y", "-v", "error", "-progress", "pipe:1", "-nostats", "-i", source,
+    "-filter_complex", `${graph};${inputs}concat=n=${keep.length}:v=1:a=${audio ? 1 : 0}[v]${audio ? "[a]" : ""}`,
+    "-map", "[v]", ...(audio ? ["-map", "[a]"] : []),
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+    ...(audio ? ["-c:a", "aac", "-b:a", "192k"] : []),
+    "-movflags", "+faststart", out,
+  ];
+}
+
+const stamp = (t: number) => {
+  const ms = Math.max(0, Math.round(t * 1000));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(ms / 3_600_000))}:${pad(Math.floor(ms / 60_000) % 60)}:${pad(Math.floor(ms / 1000) % 60)}.${String(ms % 1000).padStart(3, "0")}`;
+};
+const seconds = (s: string) => s.split(":").map(Number).reduce((a, n) => a * 60 + n, 0);
+
+function mapTime(t: number, keep: Range[]) {
+  let offset = 0;
+  for (const [a, b] of keep) {
+    if (t < a) return offset;
+    if (t <= b) return offset + t - a;
+    offset += b - a;
+  }
+  return offset;
+}
+
+async function shiftCaptions(dir: string, keep: Range[]) {
+  const folder = path.join(dir, "captions");
+  for (const file of (await readdir(folder).catch(() => [] as string[])).filter((f) => f.endsWith(".vtt"))) {
+    const text = await readFile(path.join(folder, file), "utf8");
+    const blocks = text.replace(/\r/g, "").split(/\n{2,}/).flatMap((block) => {
+      const m = /((?:\d+:)?\d{2}:\d{2}\.\d{3}) --> ((?:\d+:)?\d{2}:\d{2}\.\d{3})/.exec(block);
+      if (!m) return [block];
+      const [start, end] = [mapTime(seconds(m[1]), keep), mapTime(seconds(m[2]), keep)];
+      return end - start < 0.05 ? [] : [block.replace(m[0], `${stamp(start)} --> ${stamp(end)}`)];
+    });
+    await writeFile(path.join(folder, file), blocks.join("\n\n").trimEnd() + "\n");
+  }
+}
+
+async function applyEdit(id: string, keep: Range[] | null) {
+  const dir = videoDir(id);
+  const version = `v${Date.now().toString(36)}`;
+  const stage = path.join(dir, `stage-${version}`);
+  const progress = (p: number) => run("update videos set edit_progress = ? where id = ?", [Math.min(99, Math.round(p)), id]).catch(() => {});
+  try {
+    for (const entry of await readdir(dir)) if (entry.startsWith("stage-")) await rm(path.join(dir, entry), { recursive: true, force: true });
+    const original = await originalSource(id);
+    const edited = path.join(dir, "edited.mp4");
+    await mkdir(stage, { recursive: true });
+    let source = original;
+    if (keep) {
+      const current = (await exists(edited)) ? edited : original;
+      const info = await probe(current);
+      source = path.join(stage, "edited.mp4");
+      const total = keep.reduce((s, [a, b]) => s + b - a, 0);
+      await ffmpeg(cutArgs(current, keep, info.audio, source), total, (f) => progress(f * 40));
+    }
+    const { info, qualities, sheets, storyboard } = await render(source, stage, (p) => progress(keep ? 40 + p * 0.6 : p));
+    const previous = /^(v[\w]+)\//m.exec(await readFile(path.join(dir, "hls", "master.m3u8"), "utf8").catch(() => ""))?.[1] ?? null;
+    await rename(path.join(stage, "hls"), path.join(dir, "hls", version));
+    const master = (await readFile(path.join(dir, "hls", version, "master.m3u8"), "utf8")).replace(/^(?!#)(\S+)$/gm, `${version}/$1`);
+    await writeFile(path.join(dir, "hls", "master.next"), master);
+    await rename(path.join(dir, "hls", "master.next"), path.join(dir, "hls", "master.m3u8"));
+    for (const folder of ["sb", "thumbs"]) {
+      await rm(path.join(dir, folder), { recursive: true, force: true });
+      await rename(path.join(stage, folder), path.join(dir, folder));
+    }
+    const backup = path.join(dir, "captions-original");
+    if (keep) {
+      if (!(await exists(backup)) && (await exists(path.join(dir, "captions")))) await cp(path.join(dir, "captions"), backup, { recursive: true });
+      await shiftCaptions(dir, keep);
+      await rename(source, edited);
+    } else {
+      await rm(edited, { force: true });
+      if (await exists(backup)) {
+        await rm(path.join(dir, "captions"), { recursive: true, force: true });
+        await rename(backup, path.join(dir, "captions"));
+      }
+    }
+    for (const entry of await readdir(path.join(dir, "hls"))) {
+      const keepEntry = entry === "master.m3u8" || entry === version || (previous ? entry === previous : /^\d+p$/.test(entry));
+      if (!keepEntry) await rm(path.join(dir, "hls", entry), { recursive: true, force: true });
+    }
+    await rm(stage, { recursive: true, force: true });
+    await run(
+      `update videos set duration = ?, width = ?, height = ?, qualities = ?, storyboard = ?, edit_status = null, edit_progress = 100,
+         edited_at = ?, updated_at = ? where id = ?`,
+      [info.duration, info.width, info.height, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), keep ? Date.now() : null, Date.now(), id],
+    );
+    const lowest = Math.min(...qualities);
+    await fingerprint(id, lowest, `${version}/${lowest}p`)
+      .then(() => scanCopyright(id))
+      .catch((e) => console.error(`copyright scan ${id} failed:`, (e as Error).message));
+  } catch (e) {
+    console.error(`edit ${id} failed:`, (e as Error).message);
+    await rm(stage, { recursive: true, force: true });
+    await run("update videos set edit_status = 'failed', edit_progress = 0 where id = ?", [id]);
+  }
+}
+
+export async function sweepEdits() {
+  await run("update videos set edit_status = 'failed', edit_progress = 0 where edit_status = 'processing'");
+}
+
+export async function startEdit(id: string, keep: Range[] | null) {
+  const { rows } = await run("update videos set edit_status = 'processing', edit_progress = 0 where id = ? and coalesce(edit_status, '') != 'processing' returning id", [id]);
+  if (!rows.length) return false;
+  runJob(`edit:${id}`, () => applyEdit(id, keep));
+  return true;
+}

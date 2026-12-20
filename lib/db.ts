@@ -296,6 +296,9 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["playlists", "collab_open", "integer not null default 1"],
   ["playlist_items", "added_by", "text references users(id) on delete set null"],
   ["channels", "hype_off", "integer not null default 0"],
+  ["videos", "edit_status", "text"],
+  ["videos", "edit_progress", "integer not null default 0"],
+  ["videos", "edited_at", "integer"],
 ];
 
 async function addMissingColumns() {
