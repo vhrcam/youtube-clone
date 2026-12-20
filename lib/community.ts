@@ -34,16 +34,31 @@ export async function communityFor(channelId: string): Promise<Community> {
   };
 }
 
+const COMMENT_TARGETS = `select c.id, c.parent_id, c.video_id, c.post_id from comments c
+  left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id`;
+
 async function syncHidden(channelId: string, personId: string, hide: boolean) {
-  const [from, to] = hide ? ["published", "hidden"] : ["hidden", "published"];
+  if (!hide && (await run("select 1 from channels where id = ? and hidden_at is not null", [personId])).rows.length) return;
+  const { rows } = await run(`${COMMENT_TARGETS} where c.channel_id = ? and c.status = ? and coalesce(v.channel_id, p.channel_id) = ?`, [
+    personId,
+    hide ? "published" : "hidden",
+    channelId,
+  ]);
+  await flip(rows, hide ? "hidden" : "published");
+}
+
+export async function syncOwnComments(channelId: string, hide: boolean) {
   const { rows } = await run(
-    `select c.id, c.parent_id, c.video_id, c.post_id from comments c
-     left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
-     where c.channel_id = ? and c.status = ? and coalesce(v.channel_id, p.channel_id) = ?`,
-    [personId, from, channelId],
+    `${COMMENT_TARGETS} where c.channel_id = ? and c.status = ? and coalesce(v.channel_id, p.channel_id) != ?
+     and not exists (select 1 from channel_people cp where cp.channel_id = coalesce(v.channel_id, p.channel_id) and cp.person_id = c.channel_id and cp.role = 'hidden')`,
+    [channelId, hide ? "published" : "hidden", channelId],
   );
+  await flip(rows, hide ? "hidden" : "published");
+}
+
+async function flip(rows: Record<string, unknown>[], to: "published" | "hidden") {
   if (!rows.length) return;
-  const delta = hide ? -1 : 1;
+  const delta = to === "hidden" ? -1 : 1;
   const videos = new Map<string, number>();
   const posts = new Map<string, number>();
   const parents = new Map<string, number>();
@@ -96,12 +111,13 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function screenComment(channelId: string, authorChannelId: string, text: string): Promise<Screened> {
   if (authorChannelId === channelId) return "published";
-  const [{ rows: roles }, { rows }] = await Promise.all([
+  const [{ rows: roles }, { rows }, { rows: author }] = await Promise.all([
     run("select role from channel_people where channel_id = ? and person_id = ?", [channelId, authorChannelId]),
     run("select blocked_words, block_links from channels where id = ?", [channelId]),
+    run("select hidden_at from channels where id = ?", [authorChannelId]),
   ]);
   const has = (role: Role) => roles.some((r) => r.role === role);
-  if (has("hidden")) return "hidden";
+  if (has("hidden") || author[0]?.hidden_at) return "hidden";
   if (has("moderator") || has("approved")) return "published";
   const words = rows[0]?.blocked_words ? (JSON.parse(rows[0].blocked_words as string) as string[]) : [];
   if (words.some((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escape(w)}($|[^\\p{L}\\p{N}])`, "iu").test(text))) return "held";
