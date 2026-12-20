@@ -106,6 +106,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [fullscreen, setFullscreen] = useState(false);
   const [bezel, setBezel] = useState<{ key: number; icon?: ReactNode; text?: string } | null>(null);
   const [remaining, setRemaining] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(false);
   const [sleep, setSleep] = useState<Sleep>(null);
   const [stable, setStable] = useState(() => stored("player-stable-volume", true));
   const [boost, setBoost] = useState(() => stored("player-voice-boost", false));
@@ -466,6 +467,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   const captionFont = Math.max(12, size.h * 0.045) * CAPTION_SIZES[captionSize];
   const frameWidth = size.w >= 1300 ? 320 : size.w >= 640 ? 242 : 158;
+  const compact = size.w > 0 && size.w <= 525;
+  const ctl = compact ? "w-8" : "w-12";
   const tipFor = (e: React.PointerEvent) => {
     const button = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]");
     if (!button || !root.current) return setTip(null);
@@ -757,7 +760,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                   <Slider label="Volume" className="w-[52px]" value={muted ? 0 : volume} onChange={changeVolume} />
                 </div>
               </div>
-              {isLive || premiering ? (
+              {compact && controlsOpen ? null : isLive || premiering ? (
                 <button
                   disabled={atEdge}
                   data-tip={atEdge ? "" : "Skip ahead to live broadcast."}
@@ -780,7 +783,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                   {formatDuration(duration)}
                 </button>
               )}
-              {chapter >= 0 && (
+              {chapter >= 0 && !compact && (
                 <button
                   className="ml-2 flex h-10 min-w-0 items-center rounded-[28px] bg-black/30 pr-3 pl-4 text-[13px]"
                   onClick={() => window.dispatchEvent(new CustomEvent("yt:chapters"))}
@@ -790,75 +793,90 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                 </button>
               )}
             </div>
-            <div className="ml-3 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-1">
-              {!isLive && !premiering && !embed && (
-                <button
-                  aria-label={autoplay ? "Autoplay is on" : "Autoplay is off"}
-                  data-tip={autoplay ? "Autoplay is on" : "Autoplay is off"}
-                  className="grid h-10 w-12 place-items-center"
-                  onClick={() => {
-                    keep("player-autoplay", !autoplay);
-                    setAutoplay(!autoplay);
-                  }}
-                >
-                  <span className={`relative h-[18px] w-[30px] rounded-[9px] transition-colors ${autoplay ? "bg-white" : "bg-white/30"}`}>
-                    <span
-                      className={`absolute top-0 grid size-[18px] place-items-center rounded-full transition-transform ${autoplay ? "translate-x-3 bg-[#0f0f0f]" : "bg-[#717171]"}`}
+            <div className={`ml-3 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-1 ${compact && controlsOpen ? "gap-1" : ""}`}>
+              {compact && !controlsOpen ? (
+                <button aria-label="Expand" className="grid h-10 w-8 place-items-center" onClick={() => setControlsOpen(true)}>
+                  <I.ControlsChevronIcon className="size-8" />
+                </button>
+              ) : (
+                <>
+                  {compact && (
+                    <button aria-label="Close" className="grid h-10 w-8 place-items-center" onClick={() => setControlsOpen(false)}>
+                      <I.ControlsChevronIcon className="size-8 rotate-180" />
+                    </button>
+                  )}
+                  {!isLive && !premiering && !embed && !compact && (
+                    <button
+                      aria-label={autoplay ? "Autoplay is on" : "Autoplay is off"}
+                      data-tip={autoplay ? "Autoplay is on" : "Autoplay is off"}
+                      className="grid h-10 w-12 place-items-center"
+                      onClick={() => {
+                        keep("player-autoplay", !autoplay);
+                        setAutoplay(!autoplay);
+                      }}
                     >
-                      {autoplay ? <I.PlayIcon className="size-2.5" /> : <I.PauseIcon className="size-2.5" />}
-                    </span>
-                  </span>
-                </button>
+                      <span className={`relative h-[18px] w-[30px] rounded-[9px] transition-colors ${autoplay ? "bg-white" : "bg-white/30"}`}>
+                        <span
+                          className={`absolute top-0 grid size-[18px] place-items-center rounded-full transition-transform ${autoplay ? "translate-x-3 bg-[#0f0f0f]" : "bg-[#717171]"}`}
+                        >
+                          {autoplay ? <I.PlayIcon className="size-2.5" /> : <I.PauseIcon className="size-2.5" />}
+                        </span>
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    aria-label={video.captions.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
+                    aria-pressed={Boolean(caption)}
+                    data-tip={video.captions.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
+                    className={`relative grid h-10 ${ctl} place-items-center ${video.captions.length ? "" : "opacity-50"}`}
+                    onClick={toggleCaptions}
+                  >
+                    <I.CaptionsIcon className="size-6" />
+                    {caption && <span className="absolute bottom-[7px] left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-full bg-[#ff0033]" />}
+                  </button>
+                  {!(compact && size.w < 400) && (
+                    <button
+                      aria-label="Settings"
+                      data-tip={panel ? "" : "Settings"}
+                      className={`grid h-10 ${ctl} place-items-center`}
+                      onClick={() => setPanel(panel ? null : "main")}
+                    >
+                      <I.SettingsIcon className={`size-6 transition-transform duration-100 ${panel ? "rotate-[30deg]" : ""}`} />
+                    </button>
+                  )}
+                  {embed && (
+                    <a
+                      href={`/watch?v=${video.id}${time >= 1 ? `&t=${Math.floor(time)}` : ""}`}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label="Watch on YouTube"
+                      data-tip="Watch on YouTube"
+                      className="grid h-10 w-[79px] place-items-center"
+                      onClick={() => media.current?.pause()}
+                    >
+                      <Logo className="h-[18px] w-[67px] text-white [&>path:first-of-type]:fill-white [&>path:nth-of-type(2)]:fill-[#0f0f0f]" />
+                    </a>
+                  )}
+                  {!fullscreen && !embed && (
+                    <button
+                      aria-label={theater ? "Default view (t)" : "Theater mode (t)"}
+                      data-tip={theater ? "Default view (t)" : "Theater mode (t)"}
+                      className={`grid h-10 ${ctl} place-items-center`}
+                      onClick={() => setTheater(!theater)}
+                    >
+                      {theater ? <I.TheaterExitIcon className="size-6" /> : <I.TheaterIcon className="size-6" />}
+                    </button>
+                  )}
+                  <button
+                    aria-label={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
+                    data-tip={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
+                    className={`grid h-10 ${ctl} place-items-center`}
+                    onClick={toggleFullscreen}
+                  >
+                    {fullscreen ? <I.FullscreenExitIcon className="size-6" /> : <I.FullscreenIcon className="size-6" />}
+                  </button>
+                </>
               )}
-              <button
-                aria-label={video.captions.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
-                aria-pressed={Boolean(caption)}
-                data-tip={video.captions.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
-                className={`relative grid h-10 w-12 place-items-center ${video.captions.length ? "" : "opacity-50"}`}
-                onClick={toggleCaptions}
-              >
-                <I.CaptionsIcon className="size-6" />
-                {caption && <span className="absolute bottom-[7px] left-3.5 h-[3px] w-5 rounded-full bg-[#ff0033]" />}
-              </button>
-              <button
-                aria-label="Settings"
-                data-tip={panel ? "" : "Settings"}
-                className="grid h-10 w-12 place-items-center"
-                onClick={() => setPanel(panel ? null : "main")}
-              >
-                <I.SettingsIcon className={`size-6 transition-transform duration-100 ${panel ? "rotate-[30deg]" : ""}`} />
-              </button>
-              {embed && (
-                <a
-                  href={`/watch?v=${video.id}${time >= 1 ? `&t=${Math.floor(time)}` : ""}`}
-                  target="_blank"
-                  rel="noopener"
-                  aria-label="Watch on YouTube"
-                  data-tip="Watch on YouTube"
-                  className="grid h-10 w-[79px] place-items-center"
-                  onClick={() => media.current?.pause()}
-                >
-                  <Logo className="h-[18px] w-[67px] text-white [&>path:first-of-type]:fill-white [&>path:nth-of-type(2)]:fill-[#0f0f0f]" />
-                </a>
-              )}
-              {!fullscreen && !embed && (
-                <button
-                  aria-label={theater ? "Default view (t)" : "Theater mode (t)"}
-                  data-tip={theater ? "Default view (t)" : "Theater mode (t)"}
-                  className="grid h-10 w-12 place-items-center"
-                  onClick={() => setTheater(!theater)}
-                >
-                  {theater ? <I.TheaterExitIcon className="size-6" /> : <I.TheaterIcon className="size-6" />}
-                </button>
-              )}
-              <button
-                aria-label={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
-                data-tip={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
-                className="grid h-10 w-12 place-items-center"
-                onClick={toggleFullscreen}
-              >
-                {fullscreen ? <I.FullscreenExitIcon className="size-6" /> : <I.FullscreenIcon className="size-6" />}
-              </button>
             </div>
           </div>
         </div>
