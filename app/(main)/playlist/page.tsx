@@ -32,7 +32,7 @@ function Skeleton() {
 }
 
 async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">["searchParams"] }) {
-  const [{ list }, me] = await Promise.all([searchParams, viewer()]);
+  const [{ list, jct }, me] = await Promise.all([searchParams, viewer()]);
   if (typeof list === "string" && isMix(list))
     return (
       <div className="p-4 min-[1000px]:pl-[216px]">
@@ -41,7 +41,7 @@ async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">
         </div>
       </div>
     );
-  const playlist = typeof list === "string" ? await getPlaylist(list, me?.id ?? null) : null;
+  const playlist = typeof list === "string" ? await getPlaylist(list, me?.id ?? null, typeof jct === "string" ? jct : null) : null;
   if (!playlist) {
     return (
       <div className="px-6 pt-4">

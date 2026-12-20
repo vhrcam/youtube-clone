@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { ChannelName } from "@/components/video/VideoCard";
@@ -40,6 +41,7 @@ function EntryMenu({
   kind,
   title,
   own,
+  removable,
   signedIn,
   onRemove,
   onMove,
@@ -48,6 +50,7 @@ function EntryMenu({
   kind: PlaylistKind;
   title: string;
   own: boolean;
+  removable: boolean;
   signedIn: boolean;
   onRemove: () => void;
   onMove: (to: "top" | "bottom") => void;
@@ -77,7 +80,7 @@ function EntryMenu({
           <MenuItem icon={<Icon name="playlists" />} onClick={run(() => openSave(video.id))}>
             Save to playlist
           </MenuItem>
-          {own && (
+          {removable && (
             <MenuItem icon={<Icon name="trash" />} onClick={run(onRemove)}>
               Remove from {title}
             </MenuItem>
@@ -109,6 +112,8 @@ export default function PlaylistEntries({
   kind,
   title,
   own,
+  collab,
+  member,
   hidden,
   now,
   signedIn,
@@ -124,6 +129,8 @@ export default function PlaylistEntries({
   kind: PlaylistKind;
   title: string;
   own: boolean;
+  collab: boolean;
+  member: boolean;
   hidden: number;
   now: number;
   signedIn: boolean;
@@ -224,12 +231,18 @@ export default function PlaylistEntries({
                     <span className="ml-2">{formatAgoShort(video.publishedAt, now)}</span>
                   </p>
                 </div>
+                {collab && video.addedBy && (
+                  <span title={`Added by ${video.addedBy.name}`} className="mt-1.5 block w-fit">
+                    <Avatar src={video.addedBy.avatar} name={video.addedBy.name} size={20} />
+                  </span>
+                )}
               </div>
               <EntryMenu
                 video={video}
                 kind={kind}
                 title={title}
                 own={own}
+                removable={own || (member && video.mine)}
                 signedIn={signedIn}
                 onRemove={() => onRemove(video.id)}
                 onMove={(to) => onMove(video.id, to)}

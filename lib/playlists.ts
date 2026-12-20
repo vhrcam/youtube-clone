@@ -433,17 +433,18 @@ export async function savePlaylist(userId: string, id: string, on: boolean) {
 
 export async function setCollaborate(userId: string, id: string, on: boolean) {
   if (on) {
-    const { rowsAffected } = await run(
+    const { rows } = await run(
       `update playlists set collab_token = coalesce(collab_token, ?), collab_open = 1,
          visibility = case visibility when 'private' then 'unlisted' else visibility end, updated_at = ?
-       where id = ? and user_id = ? and kind = 'custom'`,
+       where id = ? and user_id = ? and kind = 'custom' returning collab_token, visibility`,
       [newId(), Date.now(), id, userId],
     );
-    return rowsAffected > 0;
+    return rows[0] ? { token: rows[0].collab_token as string, visibility: rows[0].visibility as Visibility } : null;
   }
   const { rowsAffected } = await run("update playlists set collab_token = null where id = ? and user_id = ? and kind = 'custom'", [id, userId]);
-  if (rowsAffected) await run("delete from playlist_collaborators where playlist_id = ?", [id]);
-  return rowsAffected > 0;
+  if (!rowsAffected) return null;
+  await run("delete from playlist_collaborators where playlist_id = ?", [id]);
+  return { token: null, visibility: null };
 }
 
 export async function setCollabOpen(userId: string, id: string, open: boolean) {

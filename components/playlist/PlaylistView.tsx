@@ -60,6 +60,8 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
         kind={playlist.kind}
         title={playlist.title}
         own={playlist.own}
+        collab={playlist.collab.on || playlist.collab.people.length > 0}
+        member={playlist.collab.member}
         hidden={playlist.hidden}
         now={now}
         signedIn={signedIn}
