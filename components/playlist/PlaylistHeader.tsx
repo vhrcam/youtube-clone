@@ -131,12 +131,11 @@ export default function PlaylistHeader({
   const people = playlist.collab.people;
   const collaborative = playlist.collab.on && people.length > 0;
 
-  const meta = [
-    "Playlist",
-    ...(editable || (custom && visibility === "public") ? [] : [VIS[visibility].label]),
-    count === 1 ? "1 video" : `${count} videos`,
-    ...(custom ? ["No views"] : []),
-  ];
+  const chart = playlist.kind === "chart";
+  const videos = count === 1 ? "1 video" : `${count} videos`;
+  const meta = chart
+    ? [videos, "No views", "Updated today"]
+    : ["Playlist", ...(editable || (custom && visibility === "public") ? [] : [VIS[visibility].label]), videos, ...(custom ? ["No views"] : [])];
 
   return (
     <>
@@ -172,29 +171,33 @@ export default function PlaylistHeader({
                 )}
               </div>
             )}
-            <div className="mt-3 flex items-center gap-2 text-xs leading-[18px]">
-              {collaborative ? (
-                <button aria-label="Collaborators" onClick={() => setDialog("collab")} className="flex shrink-0 items-center">
-                  {[playlist.owner, ...people].slice(0, 4).map((p, i) => (
-                    <span key={p.userId} style={{ background: playlist.color }} className={`rounded-full p-0.5 ${i ? "-ml-2.5" : "-ml-0.5"}`}>
-                      <Avatar src={p.avatar} name={p.name} size={24} />
-                    </span>
-                  ))}
-                </button>
-              ) : (
-                <Avatar src={playlist.owner.avatar} name={playlist.owner.name} size={24} />
-              )}
-              <span className="font-medium">
-                {playlist.owner.handle ? (
-                  <Link href={`/@${playlist.owner.handle}`} className="hover:underline">
-                    by {playlist.owner.name}
-                  </Link>
+            {chart ? (
+              playlist.owner.name && <p className="mt-3 text-xs leading-[18px] font-medium">{playlist.owner.name}</p>
+            ) : (
+              <div className="mt-3 flex items-center gap-2 text-xs leading-[18px]">
+                {collaborative ? (
+                  <button aria-label="Collaborators" onClick={() => setDialog("collab")} className="flex shrink-0 items-center">
+                    {[playlist.owner, ...people].slice(0, 4).map((p, i) => (
+                      <span key={p.userId} style={{ background: playlist.color }} className={`rounded-full p-0.5 ${i ? "-ml-2.5" : "-ml-0.5"}`}>
+                        <Avatar src={p.avatar} name={p.name} size={24} />
+                      </span>
+                    ))}
+                  </button>
                 ) : (
-                  <>by {playlist.owner.name}</>
+                  <Avatar src={playlist.owner.avatar} name={playlist.owner.name} size={24} />
                 )}
-                {collaborative && ` and ${people.length === 1 ? "1 collaborator" : `${people.length} collaborators`}`}
-              </span>
-            </div>
+                <span className="font-medium">
+                  {playlist.owner.handle ? (
+                    <Link href={`/@${playlist.owner.handle}`} className="hover:underline">
+                      by {playlist.owner.name}
+                    </Link>
+                  ) : (
+                    <>by {playlist.owner.name}</>
+                  )}
+                  {collaborative && ` and ${people.length === 1 ? "1 collaborator" : `${people.length} collaborators`}`}
+                </span>
+              </div>
+            )}
             <p className="mt-2 text-xs leading-[18px] text-white/70">{meta.join(" • ")}</p>
             {editable && (
               <div ref={visRef} className="relative mt-3">
@@ -269,7 +272,7 @@ export default function PlaylistHeader({
             )}
             <div className="mt-4 flex items-center gap-2">
               {play ? (
-                <Link href={play} className="flex h-10 w-[168px] items-center justify-center gap-1.5 rounded-full bg-white text-sm font-medium text-black hover:bg-white/90">
+                <Link href={play} className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-medium text-black hover:bg-white/90 ${chart ? "flex-1" : "w-[168px]"}`}>
                   <PlaylistIcon name="play" />
                   Play all
                 </Link>
@@ -289,15 +292,23 @@ export default function PlaylistHeader({
                   {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
                 </button>
               )}
-              {custom && visibility !== "private" && (
+              {chart && (
+                <button onClick={shuffle} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/10 text-sm font-medium hover:bg-white/20 active:bg-white/30">
+                  <PlaylistIcon name="shuffle" />
+                  Shuffle
+                </button>
+              )}
+              {((custom && visibility !== "private") || chart) && (
                 <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, first?.thumbnail ?? null, editable ? () => setDialog("collab") : undefined)} className={round}>
                   <ShareIcon className="size-6" />
                 </button>
               )}
               <div ref={moreRef} className="relative">
-                <button aria-label="More actions" onClick={() => setMenu(menu === "more" ? null : "more")} className={round}>
-                  <MoreVertIcon className="size-6" />
-                </button>
+                {!chart && (
+                  <button aria-label="More actions" onClick={() => setMenu(menu === "more" ? null : "more")} className={round}>
+                    <MoreVertIcon className="size-6" />
+                  </button>
+                )}
                 {menu === "more" && (
                   <MenuPanel className="top-11 left-0 w-max min-w-[200px] text-text">
                     <MenuItem

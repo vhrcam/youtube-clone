@@ -1,5 +1,6 @@
 import "server-only";
 import path from "node:path";
+import { chartList } from "./charts";
 import { batch, run } from "./db";
 import { newId, playlistId } from "./ids";
 import { mediaUrl, videoDir } from "./media";
@@ -9,7 +10,7 @@ export type Visibility = "public" | "unlisted" | "private";
 
 export type SaveOption = { id: string; title: string; visibility: Visibility; watchLater: boolean; saved: boolean; thumbnail: string | null };
 
-export type PlaylistKind = "custom" | "watch_later" | "liked";
+export type PlaylistKind = "custom" | "watch_later" | "liked" | "chart";
 
 export type PlaylistCard = {
   id: string;
@@ -228,7 +229,7 @@ export type Collab = { on: boolean; open: boolean; token: string | null; member:
 
 const NO_COLLAB: Collab = { on: false, open: false, token: null, member: false, invite: null, people: [] };
 
-export type PlaylistEntry = VideoCard & { addedAt: number; position: number; addedBy: Person | null; mine: boolean };
+export type PlaylistEntry = VideoCard & { addedAt: number; position: number; addedBy: Person | null; mine: boolean; badge?: string | null };
 
 const listId = (list: string, userId: string | null) => (list === "WL" ? (userId ? `WL${userId}` : null) : list);
 
@@ -473,4 +474,37 @@ export async function joinPlaylist(userId: string, id: string, token: string) {
     { sql: "insert or ignore into saved_playlists (user_id, playlist_id, saved_at) values (?, ?, ?)", args: [userId, id, now] },
   ]);
   return true;
+}
+
+export async function chartPlaylist(list: string, viewerId: string | null) {
+  const chart = await chartList(list, viewerId);
+  if (!chart) return null;
+  const first = chart.videos[0] ?? null;
+  const detail: PlaylistDetail = {
+    id: list,
+    dbId: list,
+    title: chart.title,
+    visibility: "public",
+    kind: "chart",
+    count: chart.videos.length,
+    thumbnail: first?.thumbnail ?? null,
+    firstVideo: first?.id ?? null,
+    updatedAt: chart.updatedAt,
+    description: "",
+    owner: { userId: "", name: chart.owner ?? "", handle: null, avatar: null },
+    own: false,
+    saved: false,
+    hidden: 0,
+    color: await thumbColor(first?.id ?? null),
+    collab: NO_COLLAB,
+  };
+  const entries: PlaylistEntry[] = chart.videos.map((v, i) => ({
+    ...v,
+    addedAt: chart.updatedAt,
+    position: i,
+    addedBy: null,
+    mine: false,
+    badge: chart.owner === null && chart.ranks[i] != null ? `#${chart.ranks[i]} hyped` : null,
+  }));
+  return { detail, entries };
 }

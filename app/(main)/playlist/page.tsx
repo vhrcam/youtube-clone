@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import PlaylistView from "@/components/playlist/PlaylistView";
+import { chartList, isChart } from "@/lib/charts";
 import { isMix } from "@/lib/mixes";
-import { getPlaylist, playlistEntries } from "@/lib/playlists";
+import { chartPlaylist, getPlaylist, playlistEntries } from "@/lib/playlists";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 
 export async function generateMetadata({ searchParams }: PageProps<"/playlist">): Promise<Metadata> {
   const { list } = await searchParams;
-  const playlist = typeof list === "string" ? await getPlaylist(list, (await viewer())?.id ?? null) : null;
+  const viewerId = (await viewer())?.id ?? null;
+  if (typeof list === "string" && isChart(list)) await requestTime();
+  const playlist = typeof list !== "string" ? null : isChart(list) ? await chartList(list, viewerId) : await getPlaylist(list, viewerId);
   return { title: playlist?.title ?? { absolute: "YouTube" } };
 }
 
@@ -41,7 +44,12 @@ async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">
         </div>
       </div>
     );
-  const playlist = typeof list === "string" ? await getPlaylist(list, me?.id ?? null, typeof jct === "string" ? jct : null) : null;
+  if (typeof list === "string" && isChart(list)) {
+    const now = await requestTime();
+    const chart = await chartPlaylist(list, me?.id ?? null);
+    if (chart) return <PlaylistView key={`${list}:${now}`} playlist={chart.detail} entries={chart.entries} now={now} signedIn={Boolean(me)} />;
+  }
+  const playlist = typeof list === "string" && !isChart(list) ? await getPlaylist(list, me?.id ?? null, typeof jct === "string" ? jct : null) : null;
   if (!playlist) {
     return (
       <div className="px-6 pt-4">

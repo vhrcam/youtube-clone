@@ -230,6 +230,7 @@ export default function PlaylistEntries({
                     {formatCount(video.views)}
                     <span className="ml-2">{formatAgoShort(video.publishedAt, now)}</span>
                   </p>
+                  {video.badge && <p className="font-medium">{video.badge}</p>}
                 </div>
                 {collab && video.addedBy && (
                   <span title={`Added by ${video.addedBy.name}`} className="mt-1.5 block w-fit">
