@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { AuthPage } from "@/components/auth/AuthCard";
+import RemoveContent from "@/components/auth/RemoveContent";
+import { run } from "@/lib/db";
+import { removalSummary } from "@/lib/removal";
+import { viewer } from "@/lib/session";
+
+export const metadata: Metadata = { title: { absolute: "Remove YouTube content" } };
+
+async function Flow() {
+  const me = await viewer();
+  if (!me) redirect("/signin?next=/remove_content");
+  if (!me.channel) redirect("/account_advanced");
+  const [summary, { rows }] = await Promise.all([removalSummary(me.channel.id, me.id), run("select hidden_at from channels where id = ?", [me.channel.id])]);
+  return <RemoveContent email={me.email} firstName={me.firstName} channel={me.channel} hidden={Boolean(rows[0]?.hidden_at)} summary={summary} />;
+}
+
+export default function RemoveContentPage() {
+  return (
+    <AuthPage>
+      <Suspense>
+        <Flow />
+      </Suspense>
+    </AuthPage>
+  );
+}

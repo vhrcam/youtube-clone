@@ -19,11 +19,11 @@ export function AuthPage({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AuthCard({ title, subtitle, children }: { title: React.ReactNode; subtitle?: React.ReactNode; children: React.ReactNode }) {
+export function AuthCard({ title, subtitle, logo, children }: { title: React.ReactNode; subtitle?: React.ReactNode; logo?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex min-h-[384px] flex-col gap-x-6 bg-white px-6 pt-6 pb-9 min-[600px]:rounded-[28px] min-[600px]:p-9 min-[840px]:flex-row dark:bg-[#131314] dark:min-[600px]:bg-[#1e1f20]">
       <div className="min-[840px]:w-1/2">
-        <PlayMark className="h-8 w-12" />
+        {logo ?? <PlayMark className="h-8 w-12" />}
         <h1 className="mt-6 text-[36px] leading-[44px] font-normal">{title}</h1>
         {subtitle && <div className="mt-4 text-base leading-6">{subtitle}</div>}
       </div>
