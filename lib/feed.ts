@@ -106,6 +106,7 @@ function strip(v: Ranked): VideoCard {
     watching: v.watching,
     premiereAt: v.premiereAt,
     liveAt: v.liveAt,
+    reminded: v.reminded,
   };
 }
 

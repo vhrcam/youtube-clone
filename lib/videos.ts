@@ -21,6 +21,7 @@ export type VideoCard = {
   watching?: number;
   premiereAt?: number | null;
   liveAt?: number | null;
+  reminded?: boolean;
 };
 
 export type VideoDetail = VideoCard & {
@@ -55,8 +56,9 @@ export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at
 
 export const progressColumn = (viewerId: string | null | undefined) =>
   viewerId && /^[0-9a-f-]{36}$/.test(viewerId)
-    ? `(select h.position from watch_history h where h.user_id = '${viewerId}' and h.video_id = v.id)`
-    : "null";
+    ? `(select 1 from premiere_reminders pr where pr.user_id = '${viewerId}' and pr.video_id = v.id) reminder,
+       (select h.position from watch_history h where h.user_id = '${viewerId}' and h.video_id = v.id)`
+    : "null reminder, null";
 
 export const PUBLIC = "v.visibility = 'public' and v.status = 'ready' and v.published_at <= strftime('%s', 'now') * 1000";
 
@@ -85,6 +87,7 @@ export function toCard(r: Row): VideoCard {
     watching: r.live === "live" || r.live === "upcoming" || r.premiere_at != null ? viewerCount(r.id as string) : 0,
     premiereAt: r.premiere_at == null ? null : Number(r.premiere_at),
     liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
+    reminded: r.reminder != null,
   };
 }
 
