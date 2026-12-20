@@ -64,6 +64,33 @@ export async function trackView(viewId: string, videoId: string, who: Watcher, b
   await batch(statements);
 }
 
+export type Heat = { values: number[]; peak: number | null };
+
+export const REPLAY_VIEWS = 10_000;
+
+function average(list: number[], at: number, radius: number) {
+  const from = Math.max(0, at - radius);
+  const to = Math.min(list.length - 1, at + radius);
+  let sum = 0;
+  for (let i = from; i <= to; i++) sum += list[i];
+  return sum / (to - from + 1);
+}
+
+export async function mostReplayed(videoId: string, views: number): Promise<Heat | null> {
+  if (views < REPLAY_VIEWS) return null;
+  const { rows } = await run("select bucket, count from retention where video_id = ?", [videoId]);
+  const counts = Array<number>(100).fill(0);
+  for (const r of rows) counts[Number(r.bucket)] = Number(r.count);
+  if (Math.max(...counts) < 100) return null;
+  const smooth = counts.map((_, b) => average(counts, b, 1));
+  const ratio = smooth.map((s, b) => s / (average(smooth, b, 8) || 1));
+  const top = Math.max(...ratio.slice(3));
+  return {
+    values: ratio.map((r) => Math.round(Math.min(1, Math.max(0.06, (r - 0.9) / Math.max(0.05, top - 0.9))) * 1000) / 1000),
+    peak: top >= 1.08 ? ratio.indexOf(top, 3) : null,
+  };
+}
+
 export async function hasChatReplay(videoId: string) {
   const { rows } = await run("select 1 from live_chat where video_id = ? limit 1", [videoId]);
   return rows.length > 0;
