@@ -9,6 +9,7 @@ import type { ReadableStream as WebStream } from "node:stream/web";
 import { promisify } from "node:util";
 import { channelId, newId } from "../lib/ids";
 import { batch, placeholders, run } from "../lib/db";
+import { FREE_HYPES, HYPE_DAYS, hypePoints } from "../lib/hype";
 import { audioFile, mediaFile, saveImage, UPLOADS } from "../lib/media";
 import { hashPassword } from "../lib/password";
 import { fingerprint, grabFrame, probe, processVideo, videoDir } from "../lib/transcode";
@@ -317,6 +318,40 @@ async function seedAnalytics(seeded: Set<string>) {
   console.log(`analytics: ${made} seeded views`);
 }
 
+async function seedHypes() {
+  const DAY = 86_400_000;
+  const now = Date.now();
+  const { rows: videos } = await run(
+    `select v.id, v.published_at, c.subscriber_count, c.user_id owner from videos v join channels c on c.id = v.channel_id
+     where v.visibility = 'public' and v.status = 'ready' and v.is_short = 0 and v.made_for_kids = 0 and v.age_restricted = 0 and v.live is null
+       and c.partner = 'partner' and c.subscriber_count between 500 and 500000 and c.hype_off = 0 and v.published_at > ?
+       and not exists (select 1 from hypes h where h.video_id = v.id)
+     order by v.published_at`,
+    [now - HYPE_DAYS * DAY],
+  );
+  if (!videos.length) return;
+  const { rows: people } = await run("select id from users where email like '%@example.com' and email != 'tot@example.com' order by email");
+  const used = new Map((await run("select user_id, count(*) n from hypes where created_at > ? group by user_id", [now - HYPE_DAYS * DAY])).rows.map((r) => [r.user_id as string, Number(r.n)]));
+  let made = 0;
+  for (const v of videos) {
+    const random = rng(`hype${v.id}`);
+    const published = Number(v.published_at);
+    const points = hypePoints(Number(v.subscriber_count));
+    const statements: { sql: string; args: (string | number)[] }[] = [];
+    for (const p of people) {
+      const id = p.id as string;
+      if (id === v.owner || random() < 0.45) continue;
+      const n = Math.min(1 + Math.floor(random() * 2), FREE_HYPES - (used.get(id) ?? 0));
+      for (let i = 0; i < n; i++)
+        statements.push({ sql: "insert into hypes (id, user_id, video_id, points, created_at) values (?, ?, ?, ?, ?)", args: [newId(), id, v.id as string, points, published + Math.floor(random() * (now - published))] });
+      if (n > 0) used.set(id, (used.get(id) ?? 0) + n);
+    }
+    if (statements.length) await batch(statements);
+    made += statements.length;
+  }
+  console.log(`hypes: ${made}`);
+}
+
 const TEE_COLORS = ["#1f2937", "#f5f5f0", "#7f1d1d", "#1e3a5f", "#3f4f3a", "#4b3f72", "#9a5b2e", "#2b2b2b"];
 
 async function seedShopping() {
@@ -517,6 +552,7 @@ async function main() {
   }
   console.log(`posts: ${POSTS.length}`);
   await seedAnalytics(seeded);
+  await seedHypes();
   await seedAudio();
   await seedShopping();
   await seedEndScreens();
