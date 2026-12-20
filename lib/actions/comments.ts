@@ -49,7 +49,8 @@ export async function updateComment(commentId: string, text: string) {
 }
 
 export async function removeComment(commentId: string) {
-  return deleteComment((await me()).id, commentId);
+  const user = await me();
+  return deleteComment(user.id, commentId, user.channel?.id ?? null);
 }
 
 export async function reactComment(commentId: string, value: 1 | -1 | 0) {

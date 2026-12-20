@@ -1,5 +1,6 @@
 import "server-only";
 import type { InStatement } from "@libsql/client";
+import { isModerator, screenComment } from "./community";
 import { batch, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
@@ -8,7 +9,7 @@ import type { ChannelRef } from "./session";
 import { thumbnailUrl } from "./videos";
 
 export type CommentSort = "top" | "newest";
-export type CommentStatus = "published" | "held" | "removed";
+export type CommentStatus = "published" | "held" | "hidden" | "removed";
 
 export type CommentItem = {
   id: string;
@@ -46,7 +47,7 @@ const COLUMNS = `c.id, c.parent_id, c.text, c.likes, c.reply_count, c.status, c.
   ch.id channel_id, ch.handle, ch.name channel_name, ch.avatar_id, ch.verified,
   (select r.value from comment_reactions r where r.comment_id = c.id and r.user_id = ?) reaction`;
 
-const VISIBLE = "(c.status = 'published' or (c.status = 'held' and c.channel_id = ?))";
+const VISIBLE = "(c.status = 'published' or (c.status in ('held', 'hidden') and c.channel_id = ?))";
 
 function toItem(r: Row): CommentItem {
   return {
@@ -65,7 +66,7 @@ function toItem(r: Row): CommentItem {
     reaction: Number(r.reaction ?? 0) as CommentItem["reaction"],
     pinned: r.pinned_at != null,
     hearted: r.hearted_at != null,
-    held: r.status === "held",
+    held: r.status === "held" || r.status === "hidden",
     createdAt: Number(r.created_at),
     edited: r.edited_at != null,
   };
@@ -165,12 +166,14 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
     }
   }
   const owner = author.id === video.channel_id;
-  const held = !owner && (video.comments === "hold_all" || (video.comments === "hold_some" && /https?:\/\/|www\./i.test(text)));
+  const screened = await screenComment(video.channel_id as string, author.id, text);
+  const status = owner ? "published" : screened === "hidden" ? "hidden" : screened === "held" || video.comments === "hold_all" || (video.comments === "hold_some" && /https?:\/\/|www\./i.test(text)) ? "held" : "published";
+  const held = status !== "published";
   const id = newId();
   const statements: InStatement[] = [
     {
       sql: `insert into comments (id, ${column(target)}, parent_id, channel_id, text, status, created_at) values (?, ?, ?, ?, ?, ?, ?)`,
-      args: [id, target.id, parentId, author.id, text, held ? "held" : "published", Date.now()],
+      args: [id, target.id, parentId, author.id, text, status, Date.now()],
     },
   ];
   if (!held) {
@@ -194,9 +197,9 @@ export async function editComment(userId: string, commentId: string, raw: string
   return text;
 }
 
-export async function deleteComment(userId: string, commentId: string) {
+export async function deleteComment(userId: string, commentId: string, channelId: string | null = null) {
   const c = await context(commentId);
-  if (!c || (c.author_user !== userId && c.owner_user !== userId)) return false;
+  if (!c || (c.author_user !== userId && c.owner_user !== userId && !(await isModerator(c.target_channel as string, channelId)))) return false;
   const { rows } = await run(
     `with recursive t(id, status) as (select id, status from comments where id = ?
        union all select c.id, c.status from comments c join t on c.parent_id = t.id)
