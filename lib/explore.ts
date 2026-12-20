@@ -39,7 +39,7 @@ async function videos(viewerId: string | null, q: Query, now: number): Promise<V
     args.push(q.live);
   }
   if (q.format) {
-    where.push("exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where i.video_id = v.id and p.format = ? and p.visibility = 'public')");
+    where.push("exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where i.video_id = v.id and p.format = ? and p.visibility = 'public' and p.user_id not in (select user_id from channels where hidden_at is not null))");
     args.push(q.format);
   }
   const order =
@@ -70,7 +70,7 @@ export async function formatPlaylists(
        (select count(*) ${items}) count,
        (select v.id || ':' || v.updated_at ${items} order by i.position limit 1) first
      from playlists p join channels c on c.user_id = p.user_id
-     where p.format = ? and p.visibility = 'public' and p.kind = 'custom'${channelId ? " and c.id = ?" : ""}
+     where p.format = ? and p.visibility = 'public' and p.kind = 'custom' and c.hidden_at is null${channelId ? " and c.id = ?" : ""}
      order by ${sort === "recent" ? "p.created_at desc" : "(select count(*) from video_views vv join playlist_items pi on pi.video_id = vv.video_id where pi.playlist_id = p.id and vv.created_at > ?) desc"}
      limit 24`,
     [format, ...(channelId ? [channelId] : []), ...(sort === "recent" ? [] : [now - 30 * 86_400_000])],

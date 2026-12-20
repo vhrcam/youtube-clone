@@ -157,7 +157,7 @@ async function playlistsById(ids: string[]) {
        (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC}) count,
        (select v.id from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC} order by i.position limit 1) first,
        (select v.updated_at from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC} order by i.position limit 1) first_version
-     from playlists p where p.id in (${placeholders(ids.length)}) and p.visibility = 'public'`,
+     from playlists p where p.id in (${placeholders(ids.length)}) and p.visibility = 'public' and p.user_id not in (select user_id from channels where hidden_at is not null)`,
     ids,
   );
   return new Map(
