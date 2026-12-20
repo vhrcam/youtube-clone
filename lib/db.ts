@@ -235,6 +235,12 @@ const TABLES = [
   `create table if not exists feedback (
     id text primary key, user_id text references users(id) on delete set null,
     text text not null, page text, created_at integer not null)`,
+
+  `create table if not exists playlist_collaborators (
+    playlist_id text not null references playlists(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    joined_at integer not null, primary key (playlist_id, user_id))`,
+  "create index if not exists playlist_collaborators_user on playlist_collaborators (user_id, joined_at)",
 ];
 
 const COLUMNS: [table: string, column: string, type: string][] = [
@@ -278,6 +284,9 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "reminder_sent", "integer not null default 0"],
   ["not_interested", "reason", "text"],
   ["channels", "hidden_at", "integer"],
+  ["playlists", "collab_token", "text"],
+  ["playlists", "collab_open", "integer not null default 1"],
+  ["playlist_items", "added_by", "text references users(id) on delete set null"],
 ];
 
 async function addMissingColumns() {
