@@ -34,23 +34,55 @@ export async function communityFor(channelId: string): Promise<Community> {
   };
 }
 
+async function syncHidden(channelId: string, personId: string, hide: boolean) {
+  const [from, to] = hide ? ["published", "hidden"] : ["hidden", "published"];
+  const { rows } = await run(
+    `select c.id, c.parent_id, c.video_id, c.post_id from comments c
+     left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
+     where c.channel_id = ? and c.status = ? and coalesce(v.channel_id, p.channel_id) = ?`,
+    [personId, from, channelId],
+  );
+  if (!rows.length) return;
+  const delta = hide ? -1 : 1;
+  const videos = new Map<string, number>();
+  const posts = new Map<string, number>();
+  const parents = new Map<string, number>();
+  const tally = (m: Map<string, number>, id: unknown) => m.set(id as string, (m.get(id as string) ?? 0) + delta);
+  for (const r of rows) {
+    tally(r.post_id ? posts : videos, r.post_id ?? r.video_id);
+    if (r.parent_id) tally(parents, r.parent_id);
+  }
+  const ids = rows.map((r) => r.id as string);
+  await batch([
+    { sql: `update comments set status = ?, pinned_at = case when ? = 'published' then pinned_at end where id in (${placeholders(ids.length)})`, args: [to, to, ...ids] },
+    ...[...videos].map(([id, n]) => ({ sql: "update videos set comment_count = max(0, comment_count + ?) where id = ?", args: [n, id] })),
+    ...[...posts].map(([id, n]) => ({ sql: "update posts set comment_count = max(0, comment_count + ?) where id = ?", args: [n, id] })),
+    ...[...parents].map(([id, n]) => ({ sql: "update comments set reply_count = max(0, reply_count + ?) where id = ?", args: [n, id] })),
+  ]);
+}
+
 export async function saveCommunity(channelId: string, c: Community) {
   const words = [...new Set(c.blockedWords.map((w) => w.trim().toLowerCase()).filter(Boolean))].slice(0, 500);
   const wanted = ROLES.flatMap(([role, key]) => (c[key] as Person[]).filter((p) => p.id !== channelId).map((p) => ({ role, id: p.id })));
   const ids = [...new Set(wanted.map((w) => w.id))];
   const known = new Set(ids.length ? (await run(`select id from channels where id in (${placeholders(ids.length)})`, ids)).rows.map((r) => r.id as string) : []);
+  const before = new Set((await run("select person_id from channel_people where channel_id = ? and role = 'hidden'", [channelId])).rows.map((r) => r.person_id as string));
+  const after = new Set(wanted.filter((w) => w.role === "hidden" && known.has(w.id)).map((w) => w.id));
   const now = Date.now();
   await batch([
     { sql: "update channels set blocked_words = ?, block_links = ? where id = ?", args: [JSON.stringify(words), c.blockLinks ? 1 : 0, channelId] },
     { sql: "delete from channel_people where channel_id = ?", args: [channelId] },
     ...wanted.filter((w) => known.has(w.id)).map((w) => ({ sql: "insert or ignore into channel_people (channel_id, person_id, role, created_at) values (?, ?, ?, ?)", args: [channelId, w.id, w.role, now] })),
   ]);
+  for (const id of after) if (!before.has(id)) await syncHidden(channelId, id, true);
+  for (const id of before) if (!after.has(id)) await syncHidden(channelId, id, false);
 }
 
 export async function setPerson(channelId: string, personId: string, role: Role, on: boolean) {
   if (personId === channelId) return;
   if (on) await run("insert or ignore into channel_people (channel_id, person_id, role, created_at) values (?, ?, ?, ?)", [channelId, personId, role, Date.now()]);
   else await run("delete from channel_people where channel_id = ? and person_id = ? and role = ?", [channelId, personId, role]);
+  if (role === "hidden") await syncHidden(channelId, personId, on);
 }
 
 export async function isModerator(channelId: string, personId: string | null | undefined) {
