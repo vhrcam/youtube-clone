@@ -27,6 +27,7 @@ export type SeedVideo = {
   tags: string[];
   category: string;
   published: string;
+  fresh?: number;
   views: number;
   likes: number;
   dislikes: number;
@@ -1340,6 +1341,100 @@ Conversation from NASA's Gravity Assist podcast. ${NASA_CREDIT}`,
     views: 18_355,
     likes: 902,
     dislikes: 6,
+  },
+  {
+    id: "8FJUX6oSKjU",
+    channel: "aboveearth",
+    source: { nasa: "jsc2024m000130_Expedition_71_International_Space_Station_Flyover_of_Hurricane_Beryl_240701", size: "medium" },
+    captions: true,
+    title: "Flying Over Hurricane Beryl From the Space Station",
+    description: `The space station's outside cameras looked straight down into Hurricane Beryl as it churned across the Caribbean in July 2024. You can see the eye, the spiral bands and how fast the station crosses the whole storm.
+
+${NASA_CREDIT}
+
+#Hurricane #Earth #ISS`,
+    tags: ["hurricane", "beryl", "iss", "earth", "weather", "space station", "storm"],
+    category: "Science & Technology",
+    published: "",
+    fresh: 2,
+    views: 41_208,
+    likes: 2_114,
+    dislikes: 17,
+  },
+  {
+    id: "nxpHMbEypzk",
+    channel: "aboveearth",
+    source: { nasa: "jsc2024m000174_Cameras_On_The_International_Space_Station_Capture_New_Views_Of_Hurricane_Milton-241009", size: "medium" },
+    captions: true,
+    title: "Hurricane Milton From Orbit, Pass by Pass",
+    description: `Several passes over Hurricane Milton in October 2024, stitched together from the space station's external cameras. Watch the eye tighten between passes.
+
+${NASA_CREDIT}
+
+#Hurricane #Earth #Weather`,
+    tags: ["hurricane", "milton", "iss", "earth", "weather", "storm", "orbit"],
+    category: "Science & Technology",
+    published: "",
+    fresh: 5,
+    views: 63_917,
+    likes: 3_046,
+    dislikes: 29,
+  },
+  {
+    id: "8P8X3iBjsqo",
+    channel: "redplanetfiles",
+    source: { nasa: "JPL-20231227-M2020f-0001-Perseverance Rover Zooms in on Ancient Mars River", size: "large" },
+    captions: true,
+    title: "Perseverance Zooms In on an Ancient Mars River",
+    description: `Perseverance looked across Jezero Crater at layered rock left behind by a fast-moving river billions of years ago. The mission team walks through what the layers say about water on early Mars.
+
+${NASA_CREDIT}
+
+#Mars #Perseverance #Space`,
+    tags: ["mars", "perseverance", "rover", "jezero", "river", "geology", "nasa"],
+    category: "Science & Technology",
+    published: "",
+    fresh: 1,
+    views: 18_402,
+    likes: 1_377,
+    dislikes: 9,
+  },
+  {
+    id: "XQFXVbPvUb0",
+    channel: "redplanetfiles",
+    source: { nasa: "JPL-20230516-M2020f-0002-Sounds of Mars NoVoiceOver", size: "medium" },
+    title: "What Mars Sounds Like (No Narration)",
+    description: `Perseverance carries microphones, so we can hear Mars: the wind, the rover's own wheels and the laser zapping rocks. Sound travels differently in the thin, cold air, and you can hear the difference.
+
+${NASA_CREDIT}
+
+#Mars #Sound #Perseverance`,
+    tags: ["mars", "sounds of mars", "perseverance", "microphone", "audio", "wind"],
+    category: "Science & Technology",
+    published: "",
+    fresh: 4,
+    views: 27_355,
+    likes: 1_920,
+    dislikes: 14,
+  },
+  {
+    id: "wZw_7Zxd5lY",
+    channel: "flightline",
+    source: { nasa: "NHQ20251231ARMD01", size: "large" },
+    captions: true,
+    title: "X-59 First Flight: The Team Looks Back",
+    description: `The people who built and flew NASA's X-59 quiet supersonic aircraft talk about getting it into the air for the first time, and what comes next for quieter sonic booms.
+
+${NASA_CREDIT}
+
+#X59 #Aviation #Supersonic`,
+    tags: ["x-59", "quesst", "supersonic", "aviation", "first flight", "nasa", "aircraft"],
+    category: "Science & Technology",
+    published: "",
+    fresh: 3,
+    views: 9_841,
+    likes: 806,
+    dislikes: 5,
   },
 ];
 

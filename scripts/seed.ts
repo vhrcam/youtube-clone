@@ -8,7 +8,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebStream } from "node:stream/web";
 import { promisify } from "node:util";
 import { channelId, newId } from "../lib/ids";
-import { batch, run } from "../lib/db";
+import { batch, placeholders, run } from "../lib/db";
 import { audioFile, mediaFile, saveImage, UPLOADS } from "../lib/media";
 import { hashPassword } from "../lib/password";
 import { fingerprint, grabFrame, probe, processVideo, videoDir } from "../lib/transcode";
@@ -24,6 +24,9 @@ const exec = promisify(execFile);
 const SOURCES = path.join(UPLOADS, "seed");
 const UA = { "User-Agent": "youtube-clone-seed/1.0 (local development)" };
 const exists = (file: string) => access(file).then(() => true, () => false);
+const SEED_START = Date.now();
+const freshDates = new Map<string, number>();
+const publishedAt = (v: SeedVideo) => (v.fresh == null ? Date.parse(v.published) : (freshDates.get(v.id) ?? SEED_START - v.fresh * 86_400_000));
 const slug = (s: string) => s.replace(/[^\w-]+/g, "_").slice(0, 90);
 
 const active = new Map<string, number>();
@@ -183,7 +186,7 @@ async function seedVideo(v: SeedVideo, channelIds: Map<string, string>) {
        dislikes = excluded.dislikes, published_at = excluded.published_at, updated_at = excluded.updated_at`,
     [
       v.id, channelIds.get(v.channel)!, v.title, v.description, v.category, JSON.stringify(v.tags), v.license === "cc" ? "cc" : "youtube",
-      v.views, v.likes, v.dislikes, Date.parse(v.published), Date.parse(v.published), now, path.basename(src),
+      v.views, v.likes, v.dislikes, publishedAt(v), publishedAt(v), now, path.basename(src),
     ],
   );
   const { rows } = await run("select status, qualities, fingerprint from videos where id = ?", [v.id]);
@@ -271,7 +274,7 @@ async function seedAnalytics(seeded: Set<string>) {
     const duration = Number(rows[0].duration) || 60;
     const random = rng(v.id);
     const short = Boolean(v.short);
-    const published = Date.parse(v.published);
+    const published = publishedAt(v);
     const perDay = Math.max(2, Math.min(70, Math.round(Math.log10(v.views + 10) ** 2.2)));
     const keep = (x: number) => (short ? 0.95 - 0.25 * x : Math.max(0.18, 0.78 * Math.exp(-1.6 * x) + 0.12 - 0.1 * x));
     const statements: { sql: string; args: (string | number | null)[] }[] = [];
@@ -398,6 +401,8 @@ async function seedAudio() {
 }
 
 async function main() {
+  const fresh = VIDEOS.filter((v) => v.fresh != null).map((v) => v.id);
+  for (const r of (await run(`select id, published_at from videos where id in (${placeholders(fresh.length)})`, fresh)).rows) freshDates.set(r.id as string, Number(r.published_at));
   const hash = await hashPassword(PASSWORD);
   const channelIds = new Map<string, string>();
   for (const c of CHANNELS) {
@@ -451,7 +456,7 @@ async function main() {
   console.log(`videos: ${VIDEOS.length}, subscriptions: ${subs.length}`);
 
   let sent = 0;
-  for (const v of VIDEOS.filter((v) => seeded.has(v.id) && Date.now() - Date.parse(v.published) < 60 * 86_400_000)) {
+  for (const v of VIDEOS.filter((v) => seeded.has(v.id) && Date.now() - publishedAt(v) < 60 * 86_400_000)) {
     const channel = channelIds.get(v.channel)!;
     const { rows: subscribers } = await run(
       `select s.user_id from subscriptions s join channels c on c.id = s.channel_id
@@ -461,7 +466,7 @@ async function main() {
     );
     for (const s of subscribers) {
       await run("insert into notifications (id, user_id, type, actor_channel_id, video_id, created_at) values (?, ?, 'upload', ?, ?, ?)", [
-        newId(), s.user_id, channel, v.id, Date.parse(v.published),
+        newId(), s.user_id, channel, v.id, publishedAt(v),
       ]);
       sent++;
     }
