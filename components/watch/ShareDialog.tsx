@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PlaylistIcon } from "@/components/playlist/icons";
 import { toast } from "@/components/Toast";
 import { shareInfo } from "@/lib/actions/watch";
 import { formatDuration } from "@/lib/format";
@@ -41,7 +42,7 @@ export default function ShareDialog({
   videoId?: string;
   short?: boolean;
   clip?: { id: string; title: string };
-  playlist?: { id: string; title: string; thumbnail: string | null };
+  playlist?: { id: string; title: string; thumbnail: string | null; invite?: () => void };
   start?: number;
   onClose: () => void;
 }) {
@@ -108,6 +109,20 @@ export default function ShareDialog({
       <CloseButton onClick={onClose} />
       <div className="relative mt-[9px]">
         <div ref={row} onScroll={measure} className="no-scrollbar flex gap-2 overflow-x-auto px-6">
+          {playlist?.invite && (
+            <button
+              className="flex min-h-[93px] w-[70px] shrink-0 flex-col items-center rounded-[3px] pt-[5px]"
+              onClick={() => {
+                onClose();
+                playlist.invite?.();
+              }}
+            >
+              <span className="grid size-[60px] place-items-center rounded-full bg-chip">
+                <PlaylistIcon name="personAdd" className="size-7" />
+              </span>
+              <span className="mt-2 w-[68px] text-center text-xs leading-[18px]">Invite collaborators</span>
+            </button>
+          )}
           {embeddable && (
             <button className="flex h-[93px] w-[70px] shrink-0 flex-col items-center rounded-[3px] pt-[5px]" onClick={() => setEmbed(true)}>
               <span className="block size-[60px] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: SHARE_ICONS.Embed }} />

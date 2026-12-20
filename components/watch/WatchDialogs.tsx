@@ -9,7 +9,7 @@ import { SignInModal } from "./Modal";
 import SaveDialog from "./SaveDialog";
 import ShareDialog from "./ShareDialog";
 
-type Share = { videoId?: string; start?: number; short?: boolean; playlist?: { id: string; title: string; thumbnail: string | null }; clip?: { id: string; title: string } };
+type Share = { videoId?: string; start?: number; short?: boolean; playlist?: { id: string; title: string; thumbnail: string | null; invite?: () => void }; clip?: { id: string; title: string } };
 
 async function watchLater(videoId: string, on: boolean, showSignIn: () => void) {
   const result = await setWatchLater(videoId, on);
