@@ -113,7 +113,7 @@ function encodeArgs(source: string, dir: string, p: Probe) {
   return { args, qualities: rungs.map((r) => r.p), storyboard: sb };
 }
 
-function ffmpeg(args: string[], duration: number, onProgress: (fraction: number) => void) {
+export function ffmpeg(args: string[], duration: number, onProgress: (fraction: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const child = spawn(FFMPEG, args, { stdio: ["ignore", "pipe", "pipe"] });
     let errors = "";
@@ -142,8 +142,8 @@ export async function grabFrame(source: string, at: number) {
   return stdout;
 }
 
-export async function fingerprint(id: string, lowest: number) {
-  const input = path.join(videoDir(id), "hls", `${lowest}p`, "index.m3u8");
+export async function fingerprint(id: string, lowest: number, rung = `${lowest}p`) {
+  const input = path.join(videoDir(id), "hls", rung, "index.m3u8");
   const { stdout } = await exec(
     FFMPEG,
     ["-v", "error", "-i", input, "-vf", "fps=1,scale=9:8:flags=area,format=gray", "-f", "rawvideo", "pipe:1"],
@@ -175,30 +175,37 @@ export async function writeThumbnail(input: Buffer, dir: string, name: string, v
   await base.clone().resize(w / 4, h / 4, { fit: "cover" }).jpeg({ quality: 80, mozjpeg: true }).toFile(path.join(dir, "thumbs", `${name}_mq.jpg`));
 }
 
+export async function render(source: string, dir: string, onProgress?: (percent: number) => void) {
+  const info = await probe(source);
+  await rm(path.join(dir, "hls"), { recursive: true, force: true });
+  await rm(path.join(dir, "sb"), { recursive: true, force: true });
+  await mkdir(path.join(dir, "sb"), { recursive: true });
+  const { args, qualities, storyboard } = encodeArgs(source, dir, info);
+  for (const q of qualities) await mkdir(path.join(dir, "hls", `${q}p`), { recursive: true });
+  for (let i = 0; i < 3; i++) {
+    const at = info.duration * [0.25, 0.5, 0.75][i];
+    await writeThumbnail(await grabFrame(source, at), dir, `auto${i + 1}`, info.height > info.width);
+  }
+  let last = 0;
+  await ffmpeg(args, info.duration, (f) => {
+    const percent = Math.floor(f * 100);
+    if (percent === last) return;
+    last = percent;
+    onProgress?.(percent);
+  });
+  const sheets = (await readdir(path.join(dir, "sb"))).filter((f) => f.endsWith(".jpg")).length;
+  return { info, qualities, sheets, storyboard };
+}
+
 export async function processVideo(id: string, source = path.join(videoDir(id), "source"), onProgress?: (percent: number) => void) {
   const dir = videoDir(id);
   await run("update videos set status = 'processing', progress = 0, error = null, updated_at = ? where id = ?", [Date.now(), id]);
   try {
-    const info = await probe(source);
-    const short = isShort(info);
-    await rm(path.join(dir, "hls"), { recursive: true, force: true });
-    await rm(path.join(dir, "sb"), { recursive: true, force: true });
-    await mkdir(path.join(dir, "sb"), { recursive: true });
-    const { args, qualities, storyboard } = encodeArgs(source, dir, info);
-    for (const q of qualities) await mkdir(path.join(dir, "hls", `${q}p`), { recursive: true });
-    for (let i = 0; i < 3; i++) {
-      const at = info.duration * [0.25, 0.5, 0.75][i];
-      await writeThumbnail(await grabFrame(source, at), dir, `auto${i + 1}`, info.height > info.width);
-    }
-    let last = 0;
-    await ffmpeg(args, info.duration, (f) => {
-      const percent = Math.floor(f * 100);
-      if (percent === last) return;
-      last = percent;
+    const { info, qualities, sheets, storyboard } = await render(source, dir, (percent) => {
       onProgress?.(percent);
       run("update videos set progress = ? where id = ?", [percent, id]).catch(() => {});
     });
-    const sheets = (await readdir(path.join(dir, "sb"))).filter((f) => f.endsWith(".jpg")).length;
+    const short = isShort(info);
     await run(
       `update videos set status = 'ready', progress = 100, duration = ?, width = ?, height = ?, is_short = ?,
          qualities = ?, storyboard = ?, updated_at = ? where id = ?`,
@@ -216,6 +223,16 @@ export async function processVideo(id: string, source = path.join(videoDir(id), 
 type Queue = { chain: Promise<unknown>; pending: Set<string> };
 const g = globalThis as typeof globalThis & { __ytQueue?: Queue };
 const queue = (g.__ytQueue ??= { chain: Promise.resolve(), pending: new Set() });
+
+export function runJob(key: string, job: () => Promise<unknown>) {
+  if (queue.pending.has(key)) return false;
+  queue.pending.add(key);
+  queue.chain = queue.chain
+    .then(job)
+    .catch((e) => console.error(`job ${key} failed:`, (e as Error).message))
+    .finally(() => queue.pending.delete(key));
+  return true;
+}
 
 export function enqueue(id: string, after?: (id: string) => Promise<unknown>) {
   if (queue.pending.has(id)) return;
