@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import CopyText from "@/components/settings/CopyText";
+import HideChannel from "@/components/settings/HideChannel";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
+import { run } from "@/lib/db";
 import { viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Advanced settings" };
@@ -11,6 +13,7 @@ export const metadata: Metadata = { title: "Advanced settings" };
 async function Advanced() {
   const me = await viewer();
   if (!me) return <SignedOutPrompt icon="settings" title="Manage your channel" text="Sign in to see advanced settings" next="/account_advanced" />;
+  const hidden = me.channel ? Boolean((await run("select hidden_at from channels where id = ?", [me.channel.id])).rows[0]?.hidden_at) : false;
   return (
     <SettingsShell active="advanced" title="Advanced settings" subtitle="Set up YouTube exactly how you want it">
       <Section title="Manage YouTube channel">
@@ -35,11 +38,21 @@ async function Advanced() {
           <p className="text-sm text-muted">You don&apos;t have a channel yet.</p>
         )}
       </Section>
-      <Section title="Delete channel" text="Deleting your channel removes your videos, comments, messages, playlists and history.">
-        <Link href="/unavailable" className="text-sm text-blue hover:underline">
-          Delete channel
-        </Link>
-      </Section>
+      {me.channel && (
+        <Section
+          title={hidden ? "Restore channel" : "Hide channel"}
+          text={hidden ? "Your channel is hidden. Only you can see your channel name, handle and profile picture." : "Hide your channel, videos, playlists and posts from search and other users. You can restore it at any time."}
+        >
+          <HideChannel hidden={hidden} />
+        </Section>
+      )}
+      {me.channel && (
+        <Section title="Delete channel" text="Deleting your channel removes your videos, comments, messages, playlists and history. It won't close your Google Account.">
+          <Link href="/remove_content" className="text-sm text-blue hover:underline">
+            Delete channel
+          </Link>
+        </Section>
+      )}
     </SettingsShell>
   );
 }
