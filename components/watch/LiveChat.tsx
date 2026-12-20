@@ -7,7 +7,7 @@ import Avatar from "@/components/Avatar";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
-import { useLiveChat, type LiveChatMessage } from "@/components/live/useLiveViewer";
+import { useLiveChat, type LiveChatMessage, type LivePoll } from "@/components/live/useLiveViewer";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { usePremiereClock } from "@/components/player/premiere";
 import { liveStore, mediaTime } from "@/components/player/store";
@@ -28,6 +28,49 @@ const SORTS = [
 ] as const;
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+function PollBanner({ poll, onVote }: { poll: LivePoll; onVote: (option: number) => void }) {
+  const [open, setOpen] = useState(!poll.ended);
+  const results = poll.ended || poll.mine !== null;
+  const pct = (i: number) => (poll.total ? Math.round((poll.counts[i] / poll.total) * 100) : 0);
+  return (
+    <div className="shrink-0 border-b border-divider px-4 pt-2 pb-3">
+      <div className="flex items-center gap-2 text-[13px] leading-4 text-muted">
+        <Icon name="poll" size={20} />
+        <span className="flex-1">{poll.ended ? "Poll ended" : "Poll"}</span>
+        <button aria-label={open ? "Collapse" : "Expand"} className="grid size-8 place-items-center rounded-full hover:bg-chip-hover" onClick={() => setOpen(!open)}>
+          <Icon name={open ? "chevronUp" : "chevronDown"} />
+        </button>
+      </div>
+      <p className={`text-sm leading-5 font-medium ${open ? "mt-1" : "truncate"}`}>{poll.question}</p>
+      {open && (
+        <>
+          <div className="mt-3 space-y-2">
+            {poll.options.map((option, i) =>
+              results ? (
+                <div key={i} className="relative h-9 overflow-hidden rounded-lg bg-chip">
+                  <div className="absolute inset-y-0 left-0 bg-chip-hover transition-[width] duration-500" style={{ width: `${pct(i)}%` }} />
+                  <div className={`relative flex h-full items-center gap-2 px-3 text-sm ${poll.mine === i ? "font-medium" : ""}`}>
+                    <span className="min-w-0 flex-1 truncate">{option}</span>
+                    {poll.mine === i && <Icon name="check" size={20} />}
+                    <span className="tabular-nums">{pct(i)}%</span>
+                  </div>
+                </div>
+              ) : (
+                <button key={i} className="block h-9 w-full truncate rounded-lg border border-divider px-3 text-left text-sm hover:bg-chip-hover" onClick={() => onVote(i)}>
+                  {option}
+                </button>
+              ),
+            )}
+          </div>
+          <p className="mt-2 text-xs leading-[18px] text-muted">
+            {poll.total.toLocaleString("en-US")} {poll.total === 1 ? "vote" : "votes"}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
 
 type Moderate = (op: "remove" | "timeout" | "hide", m: Message) => void;
 
@@ -95,6 +138,7 @@ function ChatPanel({
   footer,
   moderate,
   selfId,
+  banner,
 }: {
   messages: Message[];
   ownerId: string;
@@ -103,6 +147,7 @@ function ChatPanel({
   footer: ReactNode;
   moderate?: Moderate;
   selfId?: string | null;
+  banner?: ReactNode;
 }) {
   const [sort, setSort] = useState<"top" | "live">("top");
   const [menu, setMenu] = useState<"sort" | "more" | null>(null);
@@ -192,6 +237,7 @@ function ChatPanel({
         )}
       </div>
 
+      {!participants && banner}
       <div className="relative min-h-0 flex-1">
         <div
           ref={list}
@@ -254,7 +300,7 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const endedHere = live?.id === videoId && live.status === "ended";
   const over = ended || endedHere;
-  const { messages, send, settings } = useLiveChat(videoId, !endedHere);
+  const { messages, send, settings, poll, vote } = useLiveChat(videoId, !endedHere);
   const [moderator, setModerator] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [text, setText] = useState("");
@@ -403,6 +449,19 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
         </>
       }
       moderate={moderator && !over ? moderate : undefined}
+      banner={
+        poll && (
+          <PollBanner
+            key={`${poll.id}:${poll.ended}`}
+            poll={poll}
+            onVote={(option) =>
+              void vote(option).then((r) => {
+                if ("error" in r && r.error) toast(r.error);
+              })
+            }
+          />
+        )
+      }
       selfId={channel?.id ?? null}
     />
   );
