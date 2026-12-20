@@ -29,9 +29,11 @@ export const VISIBLE = `v.status = 'ready' and (v.visibility = 'unlisted'
   or (v.visibility = 'public' and v.published_at <= strftime('%s', 'now') * 1000)
   or v.channel_id = (select oc.id from channels oc where oc.user_id = (select id from me)))`;
 
+const SHOWN = "(c.hidden_at is null or p.user_id = (select id from me))";
+
 const CARD_SQL = (where: string, order: string, join = "") => `
   with me (id) as (select ?)
-  select p.id, p.title, p.visibility, p.kind, p.updated_at,
+  select p.id, p.title, p.visibility, p.kind, p.updated_at, c.hidden_at,
     (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${VISIBLE}) count,
     (select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
       where i.playlist_id = p.id and ${VISIBLE} order by i.position limit 1) first,
@@ -64,7 +66,7 @@ function toPlaylistCard(r: Record<string, unknown>): PlaylistCard {
 
 export async function channelPlaylists(channelId: string, viewerId: string | null, { sort = "added" }: { sort?: "added" | "updated" } = {}) {
   const { rows } = await run(
-    CARD_SQL("c.id = ? and p.kind = 'custom' and p.visibility = 'public'", sort === "updated" ? "p.updated_at desc" : "p.created_at desc"),
+    CARD_SQL(`c.id = ? and p.kind = 'custom' and p.visibility = 'public' and ${SHOWN}`, sort === "updated" ? "p.updated_at desc" : "p.created_at desc"),
     [viewerId, channelId],
   );
   return rows.map(toPlaylistCard).filter((p) => p.count > 0);
@@ -78,7 +80,7 @@ export async function userPlaylists(userId: string) {
 export async function savedPlaylists(userId: string, viewerId: string | null, { publicOnly = false }: { publicOnly?: boolean } = {}) {
   const shown = publicOnly ? "p.visibility = 'public'" : "(p.visibility != 'private' or p.user_id = (select id from me))";
   const { rows } = await run(
-    CARD_SQL(`s.user_id = ? and p.kind = 'custom' and ${shown}`, "s.saved_at desc", "join saved_playlists s on s.playlist_id = p.id"),
+    CARD_SQL(`s.user_id = ? and p.kind = 'custom' and ${shown} and ${SHOWN}`, "s.saved_at desc", "join saved_playlists s on s.playlist_id = p.id"),
     [viewerId, userId],
   );
   return rows.map(toPlaylistCard);
@@ -266,7 +268,7 @@ export async function getPlaylist(list: string, viewerId: string | null): Promis
   if (!id) return null;
   const { rows } = await run(CARD_SQL("p.id = ?", "p.id"), [viewerId, id]);
   const r = rows[0];
-  if (!r || (r.visibility === "private" && r.user_id !== viewerId)) return null;
+  if (!r || ((r.visibility === "private" || r.hidden_at != null) && r.user_id !== viewerId)) return null;
   const card = toPlaylistCard(r);
   return {
     ...card,
@@ -356,7 +358,8 @@ export async function savePlaylist(userId: string, id: string, on: boolean) {
   }
   const { rowsAffected } = await run(
     `insert or ignore into saved_playlists (user_id, playlist_id, saved_at)
-     select ?, p.id, ? from playlists p where p.id = ? and p.kind = 'custom' and p.visibility != 'private' and p.user_id != ?`,
+     select ?, p.id, ? from playlists p where p.id = ? and p.kind = 'custom' and p.visibility != 'private' and p.user_id != ?
+       and not exists (select 1 from channels hc where hc.user_id = p.user_id and hc.hidden_at is not null)`,
     [userId, Date.now(), id, userId],
   );
   return rowsAffected > 0;
