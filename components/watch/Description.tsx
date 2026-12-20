@@ -35,7 +35,7 @@ function Watching({ videoId, initial, label = "watching now" }: { videoId: strin
 
 function Started({ at, duration, now }: { at: number; duration: number; now: number }) {
   const { now: clock } = usePremiereClock(at, duration, now);
-  return <span className="mr-2">Premiere in progress. Started {formatAgo(at, clock)}</span>;
+  return <span className="mr-2">Premiere in progress. Started {clock - at < 60_000 ? "less than 1 minute ago" : formatAgo(at, clock)}</span>;
 }
 
 const TOKEN = /(https?:\/\/[^\s]+)|(?<![\w:/])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\w:])|(?<![\w/])(#[\p{L}\p{N}_]+)|(?<![\w/])(@[\w.-]+)/gu;

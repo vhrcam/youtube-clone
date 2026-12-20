@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { premiereState } from "@/components/video/premiere";
 
-export const COUNTDOWN = 120_000;
-
 export function usePremiereClock(at: number | null | undefined, duration: number, initial: number | (() => number), every = 1000) {
   const [now, setNow] = useState(initial);
   const phase = at == null ? null : premiereState({ premiereAt: at, duration }, now);

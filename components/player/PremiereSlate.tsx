@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
-import { formatDuration } from "@/lib/format";
 import { setPremiereReminder } from "@/lib/actions/premieres";
-import { COUNTDOWN, premieresIn, premiereWhen } from "./premiere";
+import { premieresIn, premiereWhen } from "./premiere";
 
 type Props = { videoId: string; at: number; now: number; reminder: boolean | null; stream: string | null; size: { w: number; h: number }; mini: boolean };
 
@@ -24,16 +23,15 @@ export default function PremiereSlate({ videoId, at, now, reminder: initial, str
     }
   };
 
-  if (left <= COUNTDOWN && !stream)
-    return (
-      <div className="absolute inset-0 grid place-items-center bg-black/55">
-        <span className="font-medium tabular-nums" style={{ fontSize: Math.max(28, size.h * 0.2), lineHeight: 1 }}>
-          {formatDuration(Math.ceil(left / 1000))}
-        </span>
-      </div>
-    );
-
-  const text = stream ? (left > 0 ? `Live in ${premieresIn(left)}` : `Waiting for ${stream}…`) : `Premieres in ${premieresIn(left)}`;
+  const text = stream
+    ? left > 0
+      ? `Live in ${premieresIn(left)}`
+      : `Waiting for ${stream}…`
+    : left <= 60_000
+      ? "Premiere will begin shortly"
+      : left < 120_000
+        ? "Premieres in 60 seconds"
+        : `Premieres in ${premieresIn(left)}`;
 
   return (
     <div className="absolute bottom-3 left-3 flex items-center rounded-xl bg-[rgba(40,40,40,0.6)] px-1.5" style={{ fontSize: base }}>
