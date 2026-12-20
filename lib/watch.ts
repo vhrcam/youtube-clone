@@ -23,15 +23,24 @@ const history = (userId: string, videoId: string, position: number, at?: number)
   args: [userId, videoId, position, at ?? Date.now()],
 });
 
-export async function startView(videoId: string, who: Watcher, source: string, position: number) {
-  const { rows } = await run("select is_short from videos where id = ? and status = 'ready'", [videoId]);
+async function viewList(list: string | null, videoId: string, userId: string | null) {
+  if (!list || !/^[\w-]{2,64}$/.test(list)) return null;
+  if (list === "LL" || list.startsWith("RD") || list.startsWith("OL")) return list;
+  const id = list === "WL" ? (userId ? `WL${userId}` : null) : list;
+  if (!id) return null;
+  const { rows } = await run("select 1 from playlist_items where playlist_id = ? and video_id = ?", [id, videoId]);
+  return rows.length ? id : null;
+}
+
+export async function startView(videoId: string, who: Watcher, source: string, position: number, list: string | null = null) {
+  const [{ rows }, listId] = await Promise.all([run("select is_short from videos where id = ? and status = 'ready'", [videoId]), viewList(list, videoId, who.userId)]);
   if (!rows[0]) return null;
   const id = newId();
   const now = Date.now();
   const statements: InStatement[] = [
     {
-      sql: "insert into video_views (id, video_id, user_id, viewer, source, watch_seconds, created_at) values (?, ?, ?, ?, ?, 0, ?)",
-      args: [id, videoId, who.userId, who.userId ? null : who.viewer, SOURCES.includes(source) ? source : "direct", now],
+      sql: "insert into video_views (id, video_id, user_id, viewer, source, list_id, watch_seconds, created_at) values (?, ?, ?, ?, ?, ?, 0, ?)",
+      args: [id, videoId, who.userId, who.userId ? null : who.viewer, SOURCES.includes(source) ? source : "direct", listId, now],
     },
   ];
   if (rows[0].is_short) statements.push({ sql: "update videos set views = views + 1 where id = ?", args: [videoId] });

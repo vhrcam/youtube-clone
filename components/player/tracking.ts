@@ -26,6 +26,8 @@ function source() {
   return "browse";
 }
 
+const list = () => (location.pathname === "/watch" || location.pathname.startsWith("/embed/") ? new URLSearchParams(location.search).get("list") : null);
+
 const post = (body: object, beacon = false) => {
   const data = JSON.stringify(body);
   if (beacon) navigator.sendBeacon("/api/watch", new Blob([data], { type: "application/json" }));
@@ -65,7 +67,7 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
       since = performance.now();
       if (view || starting) return;
       starting = true;
-      post({ type: "start", v: videoId, source: from ?? source(), t: el.currentTime, anon })
+      post({ type: "start", v: videoId, source: from ?? source(), list: list(), t: el.currentTime, anon })
         ?.then((r) => (r.ok ? r.json() : null))
         .then((d: { view: string | null } | null) => (view = d?.view ?? null))
         .catch(() => {})
