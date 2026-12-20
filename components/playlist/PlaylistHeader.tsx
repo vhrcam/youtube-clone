@@ -12,6 +12,7 @@ import { MoreVertIcon, PlayTriangleIcon, SaveFilledIcon, SaveIcon, ShareIcon, Ed
 import Modal, { Confirm, SignInModal } from "@/components/watch/Modal";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { editPlaylist, joinCollaboration, removePlaylist, removeWatchedVideos, setPlaylistSaved } from "@/lib/actions/playlists";
+import { formatFullViews } from "@/lib/format";
 import type { PlaylistDetail, Visibility } from "@/lib/playlists";
 import CollaborateDialog from "./CollaborateDialog";
 import { PlaylistIcon } from "./icons";
@@ -133,9 +134,10 @@ export default function PlaylistHeader({
 
   const chart = playlist.kind === "chart";
   const videos = count === 1 ? "1 video" : `${count} videos`;
+  const views = playlist.views ? formatFullViews(playlist.views) : "No views";
   const meta = chart
-    ? [videos, "No views", "Updated today"]
-    : ["Playlist", ...(editable || (custom && visibility === "public") ? [] : [VIS[visibility].label]), videos, ...(custom ? ["No views"] : [])];
+    ? [videos, views, "Updated today"]
+    : ["Playlist", ...(editable || (custom && visibility === "public") ? [] : [VIS[visibility].label]), videos, ...(custom ? [views] : [])];
 
   return (
     <>

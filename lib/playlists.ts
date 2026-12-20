@@ -221,6 +221,7 @@ export type PlaylistDetail = Omit<PlaylistCard, "owner"> & {
   hidden: number;
   color: string;
   collab: Collab;
+  views: number;
 };
 
 export type Person = { userId: string; name: string; handle: string | null; avatar: string | null };
@@ -228,6 +229,13 @@ export type Person = { userId: string; name: string; handle: string | null; avat
 export type Collab = { on: boolean; open: boolean; token: string | null; member: boolean; invite: "valid" | "invalid" | null; people: Person[] };
 
 const NO_COLLAB: Collab = { on: false, open: false, token: null, member: false, invite: null, people: [] };
+
+const COUNTED = "(v.is_short = 1 or w.watch_seconds >= case when v.duration > 0 then min(30, v.duration * 0.9) else 30 end)";
+
+export async function playlistViews(id: string) {
+  const { rows } = await run(`select count(*) n from video_views w join videos v on v.id = w.video_id where w.list_id = ? and ${COUNTED}`, [id]);
+  return Number(rows[0].n);
+}
 
 export type PlaylistEntry = VideoCard & { addedAt: number; position: number; addedBy: Person | null; mine: boolean; badge?: string | null };
 
@@ -300,6 +308,7 @@ export async function getPlaylist(list: string, viewerId: string | null, jct: st
       hidden: Number(total.rows[0].n) - card.count,
       color: await thumbColor(card.firstVideo),
       collab: NO_COLLAB,
+      views: 0,
     };
   }
   const id = listId(list, viewerId);
@@ -311,7 +320,7 @@ export async function getPlaylist(list: string, viewerId: string | null, jct: st
   const own = r.user_id === viewerId;
   const on = r.collab_token != null;
   const open = Boolean(Number(r.collab_open));
-  const people = on ? await collaboratorsOf(id) : [];
+  const [people, views, color] = await Promise.all([on ? collaboratorsOf(id) : [], card.kind === "custom" ? playlistViews(id) : 0, thumbColor(card.firstVideo)]);
   const member = people.some((p) => p.userId === viewerId);
   return {
     ...card,
@@ -321,7 +330,8 @@ export async function getPlaylist(list: string, viewerId: string | null, jct: st
     own,
     saved: Boolean(r.saved_by_me),
     hidden: Number(r.total) - card.count,
-    color: await thumbColor(card.firstVideo),
+    color,
+    views,
     collab: {
       on,
       open,
@@ -497,6 +507,7 @@ export async function chartPlaylist(list: string, viewerId: string | null) {
     hidden: 0,
     color: await thumbColor(first?.id ?? null),
     collab: NO_COLLAB,
+    views: await playlistViews(list),
   };
   const entries: PlaylistEntry[] = chart.videos.map((v, i) => ({
     ...v,
