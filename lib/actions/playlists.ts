@@ -5,12 +5,16 @@ import {
   createPlaylist,
   deletePlaylist,
   isSaved,
+  joinPlaylist,
   moveEntry,
+  removeCollaborator,
   removeEntry,
   removeFromPlaylist,
   removeWatched,
   savePlaylist,
   saveOptions,
+  setCollabOpen,
+  setCollaborate,
   updatePlaylist,
   VISIBILITIES,
   watchLaterId,
@@ -104,4 +108,20 @@ export async function setPlaylistSaved(id: string, on: boolean) {
   const user = await viewer();
   if (!user) return null;
   return (await savePlaylist(user.id, id, on === true)) ? { saved: on === true } : null;
+}
+
+export async function setCollaboration(id: string, on: boolean) {
+  return setCollaborate((await me()).id, String(id), on === true);
+}
+
+export async function setNewCollaborators(id: string, open: boolean) {
+  return setCollabOpen((await me()).id, String(id), open === true);
+}
+
+export async function dropCollaborator(id: string, userId: string) {
+  return removeCollaborator((await me()).id, String(id), String(userId));
+}
+
+export async function joinCollaboration(id: string, token: string) {
+  return joinPlaylist((await me()).id, String(id), String(token));
 }
