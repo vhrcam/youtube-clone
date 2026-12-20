@@ -350,6 +350,7 @@ function setup() {
     await db.batch(TABLES, "write");
     await commentsOnPosts();
     await addMissingColumns();
+    await db.batch(["create index if not exists video_views_list on video_views (list_id) where list_id is not null"], "write");
   })();
   return ready;
 }
