@@ -318,6 +318,11 @@ async function seedAnalytics(seeded: Set<string>) {
     const random = rng(`${r.user_id}${r.channel_id}`);
     await run("update subscriptions set created_at = ? where user_id = ? and channel_id = ?", [Date.now() - Math.floor(random() * 90 * 86_400_000), r.user_id, r.channel_id]);
   }
+  await run(
+    `update video_views set list_id = (select pi.playlist_id from playlist_items pi join playlists p on p.id = pi.playlist_id
+       where pi.video_id = video_views.video_id and p.visibility = 'public' order by pi.playlist_id limit 1)
+     where viewer = 'seed' and source = 'playlist' and list_id is null`,
+  );
   console.log(`analytics: ${made} seeded views`);
 }
 
