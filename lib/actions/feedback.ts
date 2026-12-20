@@ -18,6 +18,11 @@ export async function undoNotInterested(videoId: string) {
   await run("delete from not_interested where user_id = ? and video_id = ?", [await me(), videoId]);
 }
 
+export async function notInterestedReason(videoId: string, reasons: string[]) {
+  const allowed = reasons.filter((r) => r === "watched" || r === "dislike");
+  await run("update not_interested set reason = ? where user_id = ? and video_id = ?", [allowed.join(",") || null, await me(), videoId]);
+}
+
 export async function hideChannel(channelId: string) {
   await run("insert or ignore into hidden_channels (user_id, channel_id, created_at) values (?, ?, ?)", [await me(), channelId, Date.now()]);
 }

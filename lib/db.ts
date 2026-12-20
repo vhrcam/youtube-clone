@@ -276,6 +276,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "chat_slow", "integer not null default 0"],
   ["videos", "chat_subscribers", "integer not null default 0"],
   ["videos", "reminder_sent", "integer not null default 0"],
+  ["not_interested", "reason", "text"],
 ];
 
 async function addMissingColumns() {
