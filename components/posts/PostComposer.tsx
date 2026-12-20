@@ -12,6 +12,9 @@ export default function PostComposer({ channel }: { channel: { name: string; ava
   const [text, setText] = useState("");
   const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const [poll, setPoll] = useState<string[] | null>(null);
+  const [quiz, setQuiz] = useState(false);
+  const [answer, setAnswer] = useState(0);
+  const [explanation, setExplanation] = useState("");
   const [video, setVideo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -21,6 +24,9 @@ export default function PostComposer({ channel }: { channel: { name: string; ava
     setText("");
     setImage(null);
     setPoll(null);
+    setQuiz(false);
+    setAnswer(0);
+    setExplanation("");
     setVideo(null);
     setError(null);
   };
@@ -31,6 +37,10 @@ export default function PostComposer({ channel }: { channel: { name: string; ava
       form.set("text", text);
       if (image) form.set("image", image.file);
       if (poll) form.set("poll", JSON.stringify(poll));
+      if (poll && quiz) {
+        form.set("answer", String(answer));
+        form.set("explanation", explanation);
+      }
       if (video) form.set("video", video);
       const result = await createPost(form);
       if ("error" in result) return setError(result.error);
@@ -70,6 +80,9 @@ export default function PostComposer({ channel }: { channel: { name: string; ava
         <div className="mt-2 max-w-[560px] space-y-2">
           {poll.map((o, i) => (
             <div key={i} className="flex items-center gap-2">
+              {quiz && (
+                <input type="radio" name="answer" checked={answer === i} onChange={() => setAnswer(i)} aria-label={`Mark option ${i + 1} as the correct answer`} title="Correct answer" className="size-5 shrink-0 accent-[#2ba640]" />
+              )}
               <input
                 value={o}
                 onChange={(e) => setPoll(poll.map((x, j) => (j === i ? e.target.value.slice(0, 65) : x)))}
@@ -77,20 +90,41 @@ export default function PostComposer({ channel }: { channel: { name: string; ava
                 className="h-10 flex-1 rounded-lg border border-divider bg-transparent px-3 text-sm outline-none focus:border-text"
               />
               {poll.length > 2 && (
-                <button aria-label="Remove option" onClick={() => setPoll(poll.filter((_, j) => j !== i))} className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
+                <button
+                  aria-label="Remove option"
+                  onClick={() => {
+                    setPoll(poll.filter((_, j) => j !== i));
+                    if (answer >= i && answer > 0) setAnswer(answer - 1);
+                  }}
+                  className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
                   <Icon name="close" size={18} />
                 </button>
               )}
             </div>
           ))}
+          {quiz && (
+            <textarea
+              value={explanation}
+              onChange={(e) => setExplanation(e.target.value.slice(0, 350))}
+              rows={2}
+              placeholder="Explain why the answer is correct (optional)"
+              className="w-full resize-none rounded-lg border border-divider bg-transparent p-3 text-sm outline-none focus:border-text"
+            />
+          )}
           <div className="flex gap-2">
-            {poll.length < 5 && (
+            {poll.length < (quiz ? 4 : 5) && (
               <button onClick={() => setPoll([...poll, ""])} className="h-9 rounded-full px-3 text-sm font-medium text-blue hover:bg-blue-hover">
                 Add option
               </button>
             )}
-            <button onClick={() => setPoll(null)} className="h-9 rounded-full px-3 text-sm font-medium hover:bg-hover">
-              Remove poll
+            <button
+              onClick={() => {
+                setPoll(null);
+                setQuiz(false);
+              }}
+              className="h-9 rounded-full px-3 text-sm font-medium hover:bg-hover"
+            >
+              {quiz ? "Remove quiz" : "Remove poll"}
             </button>
           </div>
         </div>
@@ -124,8 +158,29 @@ export default function PostComposer({ channel }: { channel: { name: string; ava
             }}
           />
         </label>
-        <button aria-label="Add poll" title="Poll" disabled={Boolean(image || video != null)} onClick={() => setPoll(poll ?? ["", ""])} className={attach}>
+        <button
+          aria-label="Add poll"
+          title="Poll"
+          disabled={Boolean(image || video != null)}
+          onClick={() => {
+            setPoll(poll ?? ["", ""]);
+            setQuiz(false);
+          }}
+          className={attach}
+        >
           <Icon name="poll" />
+        </button>
+        <button
+          aria-label="Add quiz"
+          title="Quiz"
+          disabled={Boolean(image || video != null)}
+          onClick={() => {
+            setPoll((poll ?? ["", ""]).slice(0, 4));
+            setQuiz(true);
+          }}
+          className={attach}
+        >
+          <Icon name="help" />
         </button>
         <button aria-label="Add video" title="Video" disabled={Boolean(image || poll)} onClick={() => setVideo(video ?? "")} className={attach}>
           <Icon name="yourVideos" />
