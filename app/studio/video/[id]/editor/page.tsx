@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import VideoEditor from "@/components/studio/VideoEditor";
+import { audioLibrary } from "@/lib/audio";
 import { editState } from "@/lib/editor";
 import { viewer } from "@/lib/session";
 import { getVideo } from "@/lib/videos";
@@ -22,6 +23,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
       key={video.hls}
       video={{ id, duration: video.duration, hls: video.hls, storyboard: video.storyboard, blocked }}
       initial={await editState(id)}
+      tracks={(await audioLibrary(me.id)).map(({ id, kind, title, artist, genre, duration, attribution, url }) => ({ id, kind, title, artist, genre, duration, attribution, url }))}
     />
   );
 }

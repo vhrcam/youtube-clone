@@ -11,6 +11,73 @@ import type { Storyboard } from "@/lib/videos";
 import { clock, ClockField, PlayButton, useHls } from "./EditorParts";
 
 type Video = { id: string; duration: number; hls: string; storyboard: Storyboard | null; blocked: string | null };
+export type EditorTrack = { id: string; kind: "music" | "sfx"; title: string; artist: string | null; genre: string | null; duration: number; attribution: string | null; url: string };
+type Lane = { start: number; length: number; title: string };
+
+function AudioPicker({ tracks, onAdd, onClose }: { tracks: EditorTrack[]; onAdd: (t: EditorTrack) => void; onClose: () => void }) {
+  const [kind, setKind] = useState<EditorTrack["kind"]>("music");
+  const [playing, setPlaying] = useState<string | null>(null);
+  const player = useRef<HTMLAudioElement>(null);
+  const toggle = (t: EditorTrack) => {
+    const a = player.current;
+    if (!a) return;
+    if (playing === t.id) {
+      a.pause();
+      setPlaying(null);
+    } else {
+      a.src = t.url;
+      a.play().catch(() => {});
+      setPlaying(t.id);
+    }
+  };
+  return (
+    <div role="dialog" aria-label="Audio" className="fixed top-16 right-0 bottom-0 z-40 flex w-[min(400px,100%)] flex-col border-l border-studio-border bg-studio-card shadow-xl">
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-studio-border pr-2 pl-4">
+        <h2 className="flex-1 text-base font-medium">Audio</h2>
+        <button aria-label="Close" onClick={onClose} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="flex gap-2 px-4 py-3">
+        {(["music", "sfx"] as const).map((k) => (
+          <button
+            key={k}
+            onClick={() => setKind(k)}
+            className={`h-8 rounded-lg px-3 text-sm font-medium ${k === kind ? "bg-[#0f0f0f] text-white dark:bg-[#f1f1f1] dark:text-[#0f0f0f]" : "bg-chip hover:bg-chip-hover"}`}
+          >
+            {k === "music" ? "Music" : "Sound effects"}
+          </button>
+        ))}
+      </div>
+      <div className="flex-1 overflow-y-auto pb-4">
+        {tracks
+          .filter((t) => t.kind === kind)
+          .map((t) => (
+            <div key={t.id} className="flex items-center gap-3 px-4 py-2 hover:bg-hover">
+              <button onClick={() => toggle(t)} aria-label={playing === t.id ? "Pause" : "Play"} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip hover:bg-chip-hover">
+                <Icon name={playing === t.id ? "pause" : "playSmall"} size={20} />
+              </button>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm">{t.title}</p>
+                <p className="truncate text-xs text-muted">{[t.artist, t.genre].filter(Boolean).join(" • ")}</p>
+              </div>
+              <span className="text-xs text-muted tabular-nums">{clock(t.duration)}</span>
+              <button
+                onClick={() => {
+                  player.current?.pause();
+                  onAdd(t);
+                }}
+                className="h-8 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover"
+              >
+                Add
+              </button>
+            </div>
+          ))}
+      </div>
+      <audio ref={player} onEnded={() => setPlaying(null)} />
+    </div>
+  );
+}
 
 function keptLength(duration: number, removed: Range[]) {
   let at = 0;
@@ -35,6 +102,8 @@ function Timeline({
   onSeek,
   onTrim,
   onCut,
+  audio,
+  onAudio,
 }: {
   duration: number;
   storyboard: Storyboard | null;
@@ -45,6 +114,8 @@ function Timeline({
   onSeek: (t: number) => void;
   onTrim: (r: Range) => void;
   onCut: (i: number, r: Range) => void;
+  audio: Lane | null;
+  onAudio: (start: number) => void;
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -64,9 +135,11 @@ function Timeline({
     e.preventDefault();
     const [kind, n, edge] = ((e.target as HTMLElement).dataset.drag ?? "seek").split(":");
     const i = Number(n);
+    const grab = kind === "audio" && audio ? at(e.clientX) - audio.start : 0;
     const move = (t: number) => {
       if (kind === "trim") onTrim(edge === "start" ? [Math.min(t, trim[1] - 1), trim[1]] : [trim[0], Math.max(t, trim[0] + 1)]);
       else if (kind === "cut") onCut(i, edge === "start" ? [Math.min(t, cuts[i][1] - 0.5), cuts[i][1]] : [cuts[i][0], Math.max(t, cuts[i][0] + 0.5)]);
+      else if (kind === "audio") onAudio(Math.min(Math.max(0, t - grab), duration - 0.5));
       else onSeek(t);
     };
     move(at(e.clientX));
@@ -134,11 +207,23 @@ function Timeline({
         )}
         <span className="pointer-events-none absolute inset-y-0 z-20 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_2px_rgba(0,0,0,0.8)]" style={{ left: x(time) }} />
       </div>
+      {audio && (
+        <div onPointerDown={start} className="relative mt-1 h-7 cursor-pointer touch-none rounded bg-hover select-none">
+          <span
+            data-drag="audio"
+            className="absolute inset-y-0 flex cursor-grab items-center gap-1 overflow-hidden rounded bg-[#5e35b1] px-2 text-xs font-medium whitespace-nowrap text-white"
+            style={{ left: x(audio.start), width: Math.max(4, x(Math.min(duration, audio.start + audio.length)) - x(audio.start)) }}
+          >
+            <Icon name="music" size={16} className="pointer-events-none shrink-0" />
+            <span className="pointer-events-none truncate">{audio.title}</span>
+          </span>
+        </div>
+      )}
     </div>
   );
 }
 
-export default function VideoEditor({ video, initial }: { video: Video; initial: EditState }) {
+export default function VideoEditor({ video, initial, tracks }: { video: Video; initial: EditState; tracks: EditorTrack[] }) {
   const router = useRouter();
   const ref = useRef<HTMLVideoElement>(null);
   useHls(ref, video.hls, 0);
@@ -151,11 +236,14 @@ export default function VideoEditor({ video, initial }: { video: Video; initial:
   const [state, setState] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [reverting, setReverting] = useState(false);
+  const [audio, setAudio] = useState<{ track: EditorTrack; start: number; mix: number } | null>(null);
+  const [picking, setPicking] = useState(false);
+  const sound = useRef<HTMLAudioElement>(null);
   const removed = useMemo(
     () => [...(trim[0] > 0 ? [[0, trim[0]] as Range] : []), ...cuts, ...(trim[1] < duration ? [[trim[1], duration] as Range] : [])].sort((a, b) => a[0] - b[0]),
     [trim, cuts, duration],
   );
-  const dirty = removed.some(([a, b]) => b - a > 0.05);
+  const dirty = removed.some(([a, b]) => b - a > 0.05) || Boolean(audio);
   const length = keptLength(duration, removed);
   const processing = state.status === "processing";
   const locked = processing || Boolean(video.blocked);
@@ -189,15 +277,33 @@ export default function VideoEditor({ video, initial }: { video: Video; initial:
       else v.currentTime = hole[1];
     }
     setTime(v.currentTime);
+    syncSound();
+  };
+  const syncSound = () => {
+    const v = ref.current;
+    const a = sound.current;
+    if (!v) return;
+    v.volume = audio ? Math.min(1, 2 * (1 - audio.mix)) : 1;
+    if (!a || !audio) return;
+    a.volume = Math.min(1, 2 * audio.mix);
+    const offset = v.currentTime - audio.start;
+    if (v.paused || offset < 0 || offset >= audio.track.duration) {
+      if (!a.paused) a.pause();
+      return;
+    }
+    if (Math.abs(a.currentTime - offset) > 0.3) a.currentTime = offset;
+    if (a.paused) a.play().catch(() => {});
   };
   const reset = () => {
     setTrim([0, duration]);
     setCuts([]);
     setTrimming(false);
+    setAudio(null);
   };
+  const copy = (text: string) => navigator.clipboard.writeText(text).then(() => toast("Copied to clipboard"));
   const save = async () => {
     setSaving(true);
-    const res = await saveVideoEdit(video.id, trim, cuts);
+    const res = await saveVideoEdit(video.id, trim, cuts, audio && { track: audio.track.id, start: audio.start, mix: audio.mix });
     setSaving(false);
     if (res.error) return toast(res.error);
     if (res.state) setState(res.state);
@@ -259,8 +365,14 @@ export default function VideoEditor({ video, initial }: { video: Video; initial:
             playsInline
             onTimeUpdate={onTime}
             onSeeked={onTime}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
+            onPlay={() => {
+              setPlaying(true);
+              syncSound();
+            }}
+            onPause={() => {
+              setPlaying(false);
+              syncSound();
+            }}
             className="absolute inset-0 size-full object-contain"
           />
         </div>
@@ -269,7 +381,7 @@ export default function VideoEditor({ video, initial }: { video: Video; initial:
           <span className="text-sm tabular-nums">
             {clock(time)} / {clock(duration)}
           </span>
-          {dirty && <span className="ml-auto text-[13px] text-muted">New length: {clock(length)}</span>}
+          {length < duration - 0.05 && <span className="ml-auto text-[13px] text-muted">New length: {clock(length)}</span>}
         </div>
       </div>
       <div className="mt-6 rounded-lg border border-studio-border bg-studio-card">
@@ -304,10 +416,16 @@ export default function VideoEditor({ video, initial }: { video: Video; initial:
               </button>
             </>
           ) : (
-            <button disabled={locked} onClick={() => setTrimming(true)} className={button}>
-              <Icon name="clip" size={20} />
-              Trim &amp; cut
-            </button>
+            <>
+              <button disabled={locked} onClick={() => setTrimming(true)} className={button}>
+                <Icon name="clip" size={20} />
+                Trim &amp; cut
+              </button>
+              <button disabled={locked} onClick={() => setPicking(true)} className={button}>
+                <Icon name="music" size={20} />
+                Audio
+              </button>
+            </>
           )}
         </div>
         <Timeline
@@ -320,7 +438,41 @@ export default function VideoEditor({ video, initial }: { video: Video; initial:
           onSeek={seek}
           onTrim={setTrim}
           onCut={(i, r) => setCuts(cuts.map((c, j) => (j === i ? r : c)))}
+          audio={audio && { start: audio.start, length: audio.track.duration, title: audio.track.title }}
+          onAudio={(start) => audio && setAudio({ ...audio, start })}
         />
+        {audio && (
+          <div className="flex flex-wrap items-center gap-4 border-t border-studio-border px-4 py-3 text-sm">
+            <Icon name="music" className="text-muted" />
+            <span className="min-w-0 flex-1 truncate">{audio.track.title}</span>
+            <label className="flex items-center gap-2">
+              <span className="text-muted">Mix level</span>
+              <span className="text-xs text-muted">Video</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(audio.mix * 100)}
+                onChange={(e) => setAudio({ ...audio, mix: Number(e.target.value) / 100 })}
+                className="w-40 accent-[#065fd4]"
+              />
+              <span className="text-xs text-muted">Music</span>
+            </label>
+            <button aria-label="Remove track" onClick={() => setAudio(null)} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+              <Icon name="trash" className="text-muted" />
+            </button>
+          </div>
+        )}
+        {audio?.track.attribution && (
+          <div className="border-t border-studio-border px-4 py-3 text-[13px]">
+            <p className="font-medium">This track requires attribution</p>
+            <p className="mt-1 text-muted">Copy and paste this into your video&apos;s description:</p>
+            <p className="mt-2 rounded bg-hover p-2 text-xs whitespace-pre-line">{audio.track.attribution}</p>
+            <button onClick={() => copy(audio.track.attribution!)} className="mt-2 h-8 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+              Copy
+            </button>
+          </div>
+        )}
         {trimming && (
           <div className="grid gap-3 border-t border-studio-border px-4 py-4 sm:grid-cols-2">
             <ClockField label="Start" value={trim[0]} min={0} max={trim[1] - 1} onChange={(t) => setTrim([t, trim[1]])} />
@@ -340,6 +492,17 @@ export default function VideoEditor({ video, initial }: { video: Video; initial:
           </div>
         )}
       </div>
+      <audio ref={sound} src={audio?.track.url} preload="auto" />
+      {picking && (
+        <AudioPicker
+          tracks={tracks}
+          onClose={() => setPicking(false)}
+          onAdd={(track) => {
+            setAudio({ track, start: Math.min(time, Math.max(0, duration - 1)), mix: 0.5 });
+            setPicking(false);
+          }}
+        />
+      )}
       {reverting && (
         <Confirm title="Revert to original?" action="Revert" onConfirm={revert} onClose={() => setReverting(false)}>
           <p>This undoes every change you saved in the editor. Your video will be processed again and stays available in its current form until that&apos;s done.</p>
