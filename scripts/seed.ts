@@ -269,8 +269,8 @@ async function seedAnalytics(seeded: Set<string>) {
   let made = 0;
   for (const v of VIDEOS) {
     if (!seeded.has(v.id)) continue;
-    const { rows } = await run("select count(*) n, (select duration from videos where id = ?) duration from video_views where video_id = ? and viewer = 'seed'", [v.id, v.id]);
-    if (Number(rows[0].n) > 0) continue;
+    const { rows } = await run("select max(created_at) last, (select duration from videos where id = ?) duration from video_views where video_id = ? and viewer = 'seed'", [v.id, v.id]);
+    const last = rows[0].last == null ? null : Number(rows[0].last);
     const duration = Number(rows[0].duration) || 60;
     const random = rng(v.id);
     const short = Boolean(v.short);
@@ -281,7 +281,7 @@ async function seedAnalytics(seeded: Set<string>) {
     let total = 0;
     for (let d = 59; d >= 0; d--) {
       const dayStart = Math.floor((now - d * DAY) / DAY) * DAY;
-      if (dayStart + DAY < published) continue;
+      if (dayStart + DAY < published || (last != null && dayStart <= last)) continue;
       const age = Math.max(0, (dayStart - published) / DAY);
       const boost = age < 7 ? 3 - age * 0.3 : 1;
       const weekly = 1 + 0.25 * Math.sin((dayStart / DAY) * ((2 * Math.PI) / 7));
@@ -299,13 +299,15 @@ async function seedAnalytics(seeded: Set<string>) {
         total++;
       }
     }
+    if (!statements.length) continue;
     for (let i = 0; i < statements.length; i += 500) await batch(statements.slice(i, i + 500));
+    made += total;
+    total = Number((await run("select count(*) n from video_views where video_id = ? and viewer = 'seed'", [v.id])).rows[0].n);
     const buckets = Array.from({ length: 100 }, (_, b) => ({
       sql: "insert into retention (video_id, bucket, count) values (?, ?, ?) on conflict (video_id, bucket) do update set count = excluded.count",
       args: [v.id, b, Math.round(total * keep(b / 100) * (0.97 + random() * 0.06) * (b === 0 ? 1 / keep(0) : 1))] as (string | number)[],
     }));
     await batch(buckets);
-    made += total;
   }
   const people = await run("select s.user_id, s.channel_id from subscriptions s join users u on u.id = s.user_id where u.email != 'tot@example.com' and s.created_at > ?", [Date.now() - 86_400_000]);
   for (const r of people.rows) {
