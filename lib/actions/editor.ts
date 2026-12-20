@@ -1,7 +1,7 @@
 "use server";
 
 import { run } from "../db";
-import { editState, keepRanges, startEdit, type Range } from "../editor";
+import { editState, keepRanges, startEdit, type AudioMix, type Range } from "../editor";
 import { viewer } from "../session";
 
 async function ownVideo(videoId: string) {
@@ -11,14 +11,20 @@ async function ownVideo(videoId: string) {
   return rows[0] ? { duration: Number(rows[0].duration), ready: rows[0].status === "ready" } : null;
 }
 
-export async function saveVideoEdit(videoId: string, trim: Range, cuts: Range[]) {
+export async function saveVideoEdit(videoId: string, trim: Range, cuts: Range[], audio: AudioMix | null = null) {
   const video = await ownVideo(videoId);
   if (!video) return { error: "This video isn't available" };
   if (!video.ready) return { error: "Wait for your video to finish processing" };
   const keep = keepRanges(video.duration, trim, cuts);
   if (keep.reduce((s, [a, b]) => s + b - a, 0) < 1) return { error: "Your video needs to be at least 1 second long" };
-  if (keep.length === 1 && keep[0][0] < 0.05 && keep[0][1] > video.duration - 0.05) return { error: "There are no changes to save" };
-  if (!(await startEdit(videoId, keep))) return { error: "Your last changes are still processing" };
+  const whole = keep.length === 1 && keep[0][0] < 0.05 && keep[0][1] > video.duration - 0.05;
+  if (audio) {
+    const { rows } = await run("select 1 from audio_tracks where id = ?", [audio.track]);
+    if (!rows.length) return { error: "That track isn't in the Audio Library" };
+    audio = { track: audio.track, start: Math.min(Math.max(0, audio.start), video.duration - 0.5), mix: Math.min(1, Math.max(0, audio.mix)) };
+  }
+  if (whole && !audio) return { error: "There are no changes to save" };
+  if (!(await startEdit(videoId, { keep: whole ? null : keep, audio }))) return { error: "Your last changes are still processing" };
   return { state: await editState(videoId) };
 }
 

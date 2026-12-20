@@ -3,10 +3,12 @@ import { access, copyFile, cp, link, mkdir, readdir, readFile, rename, rm, write
 import path from "node:path";
 import { scanCopyright } from "./copyright";
 import { run } from "./db";
-import { UPLOADS, videoDir } from "./media";
-import { ffmpeg, fingerprint, probe, render, runJob } from "./transcode";
+import { audioFile, UPLOADS, videoDir } from "./media";
+import { ffmpeg, fingerprint, probe, render, runJob, type Probe } from "./transcode";
 
 export type Range = [number, number];
+export type AudioMix = { track: string; start: number; mix: number };
+export type Edit = { keep: Range[] | null; audio: AudioMix | null };
 export type EditState = { status: "idle" | "processing" | "failed"; progress: number; edited: boolean };
 
 const exists = (file: string) => access(file).then(() => true, () => false);
@@ -73,6 +75,19 @@ function cutArgs(source: string, keep: Range[], audio: boolean, out: string) {
   ];
 }
 
+function mixArgs(input: string, a: AudioMix, info: Probe, out: string) {
+  const ms = Math.round(a.start * 1000);
+  const track = `[1:a]adelay=${ms}:all=1,volume=${Math.min(1, 2 * a.mix).toFixed(2)}`;
+  const graph = info.audio
+    ? `${track}[t];[0:a]volume=${Math.min(1, 2 * (1 - a.mix)).toFixed(2)}[o];[o][t]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]`
+    : `${track},apad[a]`;
+  return [
+    "-y", "-v", "error", "-progress", "pipe:1", "-nostats", "-i", input, "-i", audioFile(a.track),
+    "-filter_complex", graph, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+    ...(info.audio ? [] : ["-t", String(info.duration)]), "-movflags", "+faststart", out,
+  ];
+}
+
 const stamp = (t: number) => {
   const ms = Math.max(0, Math.round(t * 1000));
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -104,7 +119,7 @@ async function shiftCaptions(dir: string, keep: Range[]) {
   }
 }
 
-async function applyEdit(id: string, keep: Range[] | null) {
+async function applyEdit(id: string, edit: Edit | null) {
   const dir = videoDir(id);
   const version = `v${Date.now().toString(36)}`;
   const stage = path.join(dir, `stage-${version}`);
@@ -115,14 +130,24 @@ async function applyEdit(id: string, keep: Range[] | null) {
     const edited = path.join(dir, "edited.mp4");
     await mkdir(stage, { recursive: true });
     let source = original;
-    if (keep) {
-      const current = (await exists(edited)) ? edited : original;
-      const info = await probe(current);
-      source = path.join(stage, "edited.mp4");
-      const total = keep.reduce((s, [a, b]) => s + b - a, 0);
-      await ffmpeg(cutArgs(current, keep, info.audio, source), total, (f) => progress(f * 40));
+    if (edit) {
+      source = (await exists(edited)) ? edited : original;
+      const share = 40 / ((edit.keep ? 1 : 0) + (edit.audio ? 1 : 0));
+      if (edit.keep) {
+        const out = path.join(stage, edit.audio ? "cut.mp4" : "edited.mp4");
+        const total = edit.keep.reduce((s, [a, b]) => s + b - a, 0);
+        await ffmpeg(cutArgs(source, edit.keep, (await probe(source)).audio, out), total, (f) => progress(f * share));
+        source = out;
+      }
+      if (edit.audio) {
+        const out = path.join(stage, "edited.mp4");
+        const info = await probe(source);
+        const audio = edit.keep ? { ...edit.audio, start: mapTime(edit.audio.start, edit.keep) } : edit.audio;
+        await ffmpeg(mixArgs(source, audio, info, out), info.duration, (f) => progress(40 - share + f * share));
+        source = out;
+      }
     }
-    const { info, qualities, sheets, storyboard } = await render(source, stage, (p) => progress(keep ? 40 + p * 0.6 : p));
+    const { info, qualities, sheets, storyboard } = await render(source, stage, (p) => progress(edit ? 40 + p * 0.6 : p));
     const previous = /^(v[\w]+)\//m.exec(await readFile(path.join(dir, "hls", "master.m3u8"), "utf8").catch(() => ""))?.[1] ?? null;
     await rename(path.join(stage, "hls"), path.join(dir, "hls", version));
     const master = (await readFile(path.join(dir, "hls", version, "master.m3u8"), "utf8")).replace(/^(?!#)(\S+)$/gm, `${version}/$1`);
@@ -133,9 +158,11 @@ async function applyEdit(id: string, keep: Range[] | null) {
       await rename(path.join(stage, folder), path.join(dir, folder));
     }
     const backup = path.join(dir, "captions-original");
-    if (keep) {
-      if (!(await exists(backup)) && (await exists(path.join(dir, "captions")))) await cp(path.join(dir, "captions"), backup, { recursive: true });
-      await shiftCaptions(dir, keep);
+    if (edit) {
+      if (edit.keep) {
+        if (!(await exists(backup)) && (await exists(path.join(dir, "captions")))) await cp(path.join(dir, "captions"), backup, { recursive: true });
+        await shiftCaptions(dir, edit.keep);
+      }
       await rename(source, edited);
     } else {
       await rm(edited, { force: true });
@@ -152,7 +179,7 @@ async function applyEdit(id: string, keep: Range[] | null) {
     await run(
       `update videos set duration = ?, width = ?, height = ?, qualities = ?, storyboard = ?, edit_status = null, edit_progress = 100,
          edited_at = ?, updated_at = ? where id = ?`,
-      [info.duration, info.width, info.height, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), keep ? Date.now() : null, Date.now(), id],
+      [info.duration, info.width, info.height, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), edit ? Date.now() : null, Date.now(), id],
     );
     const lowest = Math.min(...qualities);
     await fingerprint(id, lowest, `${version}/${lowest}p`)
@@ -169,9 +196,9 @@ export async function sweepEdits() {
   await run("update videos set edit_status = 'failed', edit_progress = 0 where edit_status = 'processing'");
 }
 
-export async function startEdit(id: string, keep: Range[] | null) {
+export async function startEdit(id: string, edit: Edit | null) {
   const { rows } = await run("update videos set edit_status = 'processing', edit_progress = 0 where id = ? and coalesce(edit_status, '') != 'processing' returning id", [id]);
   if (!rows.length) return false;
-  runJob(`edit:${id}:${Date.now()}`, () => applyEdit(id, keep));
+  runJob(`edit:${id}:${Date.now()}`, () => applyEdit(id, edit));
   return true;
 }
