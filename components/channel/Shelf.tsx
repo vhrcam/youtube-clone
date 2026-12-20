@@ -10,12 +10,14 @@ export default function Shelf({
   itemClass = "w-[251px]",
   playAll,
   icon,
+  href,
 }: {
   title: string;
   items: React.ReactNode[];
   itemClass?: string;
   playAll?: string;
   icon?: React.ReactNode;
+  href?: string;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -45,6 +47,11 @@ export default function Shelf({
           <Link href={playAll} className="ml-2 flex h-9 items-center gap-1.5 rounded-full pr-4 pl-3 text-sm font-medium hover:bg-hover">
             <Icon name="playSmall" size={20} />
             Play all
+          </Link>
+        )}
+        {href && (
+          <Link href={href} className="ml-auto flex h-9 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
+            View all
           </Link>
         )}
       </div>
