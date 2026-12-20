@@ -162,7 +162,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               live: liveNow || undefined,
               watching: video.watching,
               products: products.length,
-              premiere: premiere ? { at: video.premiereAt!, reminder } : undefined,
+              premiere: video.liveAt != null ? { at: video.liveAt, reminder, stream: true } : premiere ? { at: video.premiereAt!, reminder } : undefined,
               watermark: video.watermark
                 ? {
                     src: video.watermark.src,
@@ -190,7 +190,9 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         )
       }
       chat={
-        premiere ? (
+        video.liveAt != null ? (
+          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} />
+        ) : premiere ? (
           <PremiereChat
             key={video.id}
             videoId={video.id}
@@ -255,7 +257,13 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             transcript={video.captions.length > 0}
             channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers }}
             live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}
-            premiere={video.premiereAt != null ? { videoId: video.id, at: video.premiereAt, duration: video.duration, watching: video.watching ?? 0 } : undefined}
+            premiere={
+              video.liveAt != null
+                ? { videoId: video.id, at: video.liveAt, duration: 0, watching: video.watching ?? 0, stream: true }
+                : video.premiereAt != null
+                  ? { videoId: video.id, at: video.premiereAt, duration: video.duration, watching: video.watching ?? 0 }
+                  : undefined
+            }
           />
           <ProductShelf products={products} />
         </div>

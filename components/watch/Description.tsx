@@ -20,7 +20,7 @@ type Props = {
   transcript: boolean;
   channel: { handle: string; name: string; avatar: string | null; subscribers: number };
   live?: { state: "live" | "ended"; videoId: string; startedAt: number; watching: number };
-  premiere?: { videoId: string; at: number; duration: number; watching: number };
+  premiere?: { videoId: string; at: number; duration: number; watching: number; stream?: boolean };
 };
 
 function Watching({ videoId, initial, label = "watching now" }: { videoId: string; initial: number; label?: string }) {
@@ -106,7 +106,12 @@ export default function Description(p: Props) {
       onClick={() => !open && setOpen(true)}
     >
       <div className="font-medium">
-        {p.premiere && phase ? (
+        {p.premiere?.stream ? (
+          <>
+            <Watching videoId={p.premiere.videoId} initial={p.premiere.watching} label="waiting" />
+            <span className="mr-2">Scheduled for {formatDate(p.premiere.at)}</span>
+          </>
+        ) : p.premiere && phase ? (
           <>
             <Watching videoId={p.premiere.videoId} initial={p.premiere.watching} label={phase === "upcoming" ? "waiting" : "watching now"} />
             {phase === "upcoming" ? (

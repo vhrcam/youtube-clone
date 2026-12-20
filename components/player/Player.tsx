@@ -7,6 +7,7 @@ import { chapterAt } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import Logo from "@/components/Logo";
+import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveViewer, usePremiere } from "@/components/live/useLiveViewer";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { toast } from "@/components/Toast";
@@ -131,10 +132,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const liveOver = isLive && (stream.status === "ended" || stream.status === "error");
   const premiereAt = video.premiere?.at ?? null;
   const { now: clock, phase } = usePremiereClock(premiereAt, video.duration, Date.now, 500);
-  const held = phase === "upcoming";
-  const premiering = phase === "premiering";
+  const scheduled = Boolean(video.premiere?.stream);
+  const held = scheduled || phase === "upcoming";
+  const premiering = !scheduled && phase === "premiering";
   const edge = premiereAt == null ? 0 : Math.min(video.duration, Math.max(0, (clock - premiereAt) / 1000));
-  const presence = usePremiere(video.id, phase !== null, video.watching ?? 0);
+  const presence = usePremiere(video.id, held || premiering, video.watching ?? 0);
+  useLiveEvents([`live:${video.id}`], (event) => event === "started" && router.refresh(), scheduled);
   const atEdge = isLive ? playing : playing && edge - time < 4;
   const embedMuted = Boolean(embed?.muted);
   const show = !mini && !liveOver && !held && embed?.controls !== false && (active || !playing || overControls || panel !== null || scrubbing);
@@ -187,10 +190,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   useEffect(() => {
     if (isLive) setLive({ id: video.id, status: stream.status, viewers: stream.viewers });
-    else if (phase) setLive({ id: video.id, status: "live", viewers: presence.viewers });
-  }, [isLive, phase, video.id, stream.status, stream.viewers, presence.viewers]);
+    else if (held || premiering) setLive({ id: video.id, status: "live", viewers: presence.viewers });
+  }, [isLive, held, premiering, video.id, stream.status, stream.viewers, presence.viewers]);
 
-  const present = isLive || phase !== null;
+  const present = isLive || held || premiering;
   useEffect(() => {
     if (present) return () => setLive(null);
   }, [present]);
@@ -573,7 +576,15 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       )}
 
       {held && premiereAt != null && (
-        <PremiereSlate videoId={video.id} at={premiereAt} now={clock} reminder={video.premiere!.reminder} size={size} mini={mini} />
+        <PremiereSlate
+          videoId={video.id}
+          at={premiereAt}
+          now={clock}
+          reminder={video.premiere!.reminder}
+          stream={scheduled ? video.channel.name : null}
+          size={size}
+          mini={mini}
+        />
       )}
 
       {waiting && !ended && !liveOver && !held && (

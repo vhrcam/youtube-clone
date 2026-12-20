@@ -24,7 +24,7 @@ export type PlayerVideo = {
   live?: boolean;
   watching?: number;
   products?: number;
-  premiere?: { at: number; reminder: boolean | null };
+  premiere?: { at: number; reminder: boolean | null; stream?: boolean };
   endscreen?: EndScreenData;
   watermark?: WatermarkData;
 };
