@@ -47,7 +47,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
               href={item.href}
               onClick={onClose}
               className={`flex h-14 items-center gap-4 rounded-r-full pl-6 text-sm font-medium ${
-                path === item.href ? "bg-[#d3e3fd] text-[#041e49] dark:bg-[#004a77] dark:text-[#c2e7ff]" : "hover:bg-[#444746]/[.08] dark:hover:bg-[#c4c7c5]/[.08]"
+                path === item.href || (path === "/myactivity/page" && item.href === "/myactivity/more-activity") ? "bg-[#d3e3fd] text-[#041e49] dark:bg-[#004a77] dark:text-[#c2e7ff]" : "hover:bg-[#444746]/[.08] dark:hover:bg-[#c4c7c5]/[.08]"
               }`}
             >
               <Icon name={item.icon} />
