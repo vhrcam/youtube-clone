@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { accountTokens, activateToken, endSession, setThemeCookie, tokenFor } from "../auth";
 import { run } from "../db";
+import { checkPassword } from "../password";
+import { deleteChannel, hideChannel, restoreChannel } from "../removal";
 import { RESTRICTED_COOKIE } from "../restricted";
 import { viewer } from "../session";
 
@@ -37,4 +39,31 @@ export async function setRestrictedMode(on: boolean) {
 export async function setLocation(code: string) {
   if (!/^[A-Z]{2}$/.test(code)) return;
   (await cookies()).set("gl", code, { sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+}
+
+export async function setChannelHidden(hide: boolean) {
+  const me = await viewer();
+  if (!me?.channel) return { error: "You don't have a channel" };
+  if (hide) await hideChannel(me.channel.id);
+  else await restoreChannel(me.channel.id);
+  return { ok: true as const };
+}
+
+async function passwordMatches(userId: string, password: string) {
+  const { rows } = await run("select password_hash from users where id = ?", [userId]);
+  return Boolean(rows[0]) && (await checkPassword(password, rows[0].password_hash as string));
+}
+
+export async function verifyPassword(password: string) {
+  const me = await viewer();
+  return Boolean(me) && (await passwordMatches(me!.id, password));
+}
+
+export async function removeContent(password: string, mode: "hide" | "delete") {
+  const me = await viewer();
+  if (!me?.channel) return { error: "You don't have a channel" };
+  if (!(await passwordMatches(me.id, password))) return { error: "Your session ended. Verify it's you again." };
+  if (mode === "hide") await hideChannel(me.channel.id);
+  else await deleteChannel(me.channel.id, me.id);
+  return { ok: true as const };
 }
