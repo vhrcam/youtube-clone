@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
 import { usePremiereClock } from "@/components/player/premiere";
 import { sprite } from "@/components/player/ProgressBar";
 import { liveStore, seekTo, type Storyboard } from "@/components/player/store";
 import type { Chapter } from "@/lib/chapters";
-import { formatAgo, formatAgoShort, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
+import { formatAgo, formatAgoShort, formatCount, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
+import type { HypeState } from "@/lib/hype";
+import { HypeIcon } from "./icons";
 
 type Props = {
   views: number;
@@ -21,7 +23,49 @@ type Props = {
   channel: { handle: string; name: string; avatar: string | null; subscribers: number };
   live?: { state: "live" | "ended"; videoId: string; startedAt: number; watching: number };
   premiere?: { videoId: string; at: number; duration: number; watching: number; stream?: boolean };
+  hype?: { videoId: string; state: HypeState } | null;
 };
+
+function HypePoints({ videoId, initial }: { videoId: string; initial: HypeState }) {
+  const [state, setState] = useState(initial);
+  useEffect(() => {
+    const onHyped = (e: Event) => {
+      const detail = (e as CustomEvent<{ videoId: string; state: HypeState }>).detail;
+      if (detail.videoId === videoId) setState(detail.state);
+    };
+    window.addEventListener("yt:hyped", onHyped);
+    return () => window.removeEventListener("yt:hyped", onHyped);
+  }, [videoId]);
+  if (!state.total) return null;
+  const points = `${formatCount(state.total)} hype points`;
+  return (
+    <>
+      {state.rank && (
+        <span className="mr-2 inline-flex items-center gap-0.5 align-bottom text-muted">
+          <HypeIcon className="size-5" />#{state.rank} hyped
+        </span>
+      )}
+      {state.eligible ? (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            window.dispatchEvent(new CustomEvent("yt:hype-open", { detail: { videoId } }));
+          }}
+          className="mr-2 font-medium text-muted"
+        >
+          {points}
+        </button>
+      ) : (
+        <span className="mr-2 text-muted">{points}</span>
+      )}
+      {state.mine > 0 && (
+        <Link href="/feed/hype" onClick={(e) => e.stopPropagation()} className="mr-2 text-blue">
+          Leaderboard
+        </Link>
+      )}
+    </>
+  );
+}
 
 function Watching({ videoId, initial, label = "watching now" }: { videoId: string; initial: number; label?: string }) {
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
@@ -148,6 +192,7 @@ export default function Description(p: Props) {
             <span className="mr-2">{formatAgoShort(p.publishedAt, p.now)}</span>
           </>
         )}
+        {p.hype && <HypePoints videoId={p.hype.videoId} initial={p.hype.state} />}
         {hashtags.map((h) => (
           <Link key={h} href={`/hashtag/${encodeURIComponent(h.slice(1).toLowerCase())}`} className="mr-1 text-blue" onClick={(e) => e.stopPropagation()}>
             {h}

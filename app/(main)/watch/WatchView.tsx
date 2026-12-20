@@ -22,6 +22,7 @@ import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
 import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
+import { hypeState } from "@/lib/hype";
 import { hasReminder } from "@/lib/premieres";
 import { isMix, mixCard, mixVideos } from "@/lib/mixes";
 import { getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
@@ -114,7 +115,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -129,6 +130,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     endScreenFor(video.id, me?.id ?? null),
     cardsFor(video.id, me?.id ?? null),
     video.isShort || liveNow || recording || premiere || video.liveAt != null ? null : mostReplayed(video.id, video.views),
+    hypeState(video.id, me?.id ?? null),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -245,7 +247,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             </div>
             <div className="flex items-center gap-2">
               <LikeButtons videoId={video.id} likes={video.likes} showLikes={video.showLikes} initial={reaction} signedIn={Boolean(me)} />
-              <Actions videoId={video.id} saved={saved} signedIn={Boolean(me)} transcript={video.captions.length > 0} clip={Boolean(me) && clippable} />
+              <Actions videoId={video.id} saved={saved} signedIn={Boolean(me)} transcript={video.captions.length > 0} clip={Boolean(me) && clippable} channel={channel.name} hype={hype} />
             </div>
           </div>
           <Description
@@ -266,6 +268,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                   ? { videoId: video.id, at: video.premiereAt, duration: video.duration, watching: video.watching ?? 0 }
                   : undefined
             }
+            hype={hype ? { videoId: video.id, state: hype } : null}
           />
           <ProductShelf products={products} />
         </div>

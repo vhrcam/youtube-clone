@@ -5,17 +5,23 @@ import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { openReport } from "@/components/shell/ReportDialog";
 import SignInCard from "@/components/SignInCard";
+import type { HypeState } from "@/lib/hype";
 import { openClip, openSave, openShare } from "./events";
-import { MoreIcon, SaveFilledIcon, SaveIcon, ShareIcon } from "./icons";
+import HypeDialog from "./HypeDialog";
+import { HypeIcon, MoreIcon, SaveFilledIcon, SaveIcon, ShareIcon } from "./icons";
+import { SignInModal } from "./Modal";
 
 const pill = "flex h-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-medium hover:bg-chip-hover active:bg-press";
 
-type Props = { videoId: string; saved: boolean; signedIn: boolean; transcript: boolean; clip: boolean };
+type Props = { videoId: string; saved: boolean; signedIn: boolean; transcript: boolean; clip: boolean; channel: string; hype: HypeState | null };
 
-export default function Actions({ videoId, saved: initialSaved, signedIn, transcript, clip }: Props) {
+export default function Actions({ videoId, saved: initialSaved, signedIn, transcript, clip, channel, hype: initialHype }: Props) {
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState(false);
   const [saved, setSaved] = useState(initialSaved);
+  const [hype, setHype] = useState(initialHype);
+  const [hyping, setHyping] = useState(false);
+  const canHype = Boolean(hype?.eligible) && hype?.reason !== "You can't hype your own video";
   const close = useCallback(() => setOpen(false), []);
   const closeCard = useCallback(() => setCard(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
@@ -26,8 +32,21 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
       const detail = (e as CustomEvent<{ videoId: string; saved: boolean }>).detail;
       if (detail.videoId === videoId) setSaved(detail.saved);
     };
+    const onHyped = (e: Event) => {
+      const detail = (e as CustomEvent<{ videoId: string; state: HypeState }>).detail;
+      if (detail.videoId === videoId) setHype(detail.state);
+    };
+    const onOpenHype = (e: Event) => {
+      if ((e as CustomEvent<{ videoId: string }>).detail.videoId === videoId) setHyping(true);
+    };
     window.addEventListener("yt:saved", onSaved);
-    return () => window.removeEventListener("yt:saved", onSaved);
+    window.addEventListener("yt:hyped", onHyped);
+    window.addEventListener("yt:hype-open", onOpenHype);
+    return () => {
+      window.removeEventListener("yt:saved", onSaved);
+      window.removeEventListener("yt:hyped", onHyped);
+      window.removeEventListener("yt:hype-open", onOpenHype);
+    };
   }, [videoId]);
 
   return (
@@ -57,6 +76,17 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
         </button>
         {open && (
           <MenuPanel className="top-11 right-0 w-max min-w-[200px]">
+            {canHype && (
+              <MenuItem
+                icon={<HypeIcon className="size-6" />}
+                onClick={() => {
+                  close();
+                  setHyping(true);
+                }}
+              >
+                Hype
+              </MenuItem>
+            )}
             {clip && (
               <MenuItem
                 icon={<Icon name="clip" />}
@@ -91,6 +121,8 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
           </MenuPanel>
         )}
       </div>
+      {hyping && hype && signedIn && <HypeDialog videoId={videoId} channel={channel} initial={hype} onClose={() => setHyping(false)} />}
+      {hyping && !signedIn && <SignInModal title="Want to hype this video?" text="Sign in to hype this video." onClose={() => setHyping(false)} />}
     </>
   );
 }
