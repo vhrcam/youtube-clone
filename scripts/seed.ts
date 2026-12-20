@@ -300,13 +300,16 @@ async function seedAnalytics(seeded: Set<string>) {
         total++;
       }
     }
-    if (!statements.length) continue;
     for (let i = 0; i < statements.length; i += 500) await batch(statements.slice(i, i + 500));
     made += total;
     total = Number((await run("select count(*) n from video_views where video_id = ? and viewer = 'seed'", [v.id])).rows[0].n);
+    if (!total) continue;
+    const shape = rng(`replay${v.id}`);
+    const bumps = short ? [] : Array.from({ length: 1 + Math.floor(shape() * 3) }, () => ({ at: 0.08 + shape() * 0.84, size: 0.2 + shape() * 0.4, width: 0.012 + shape() * 0.02 }));
+    const replay = (x: number) => 1 + bumps.reduce((s, p) => s + p.size * Math.exp(-(((x - p.at) / p.width) ** 2) / 2), 0);
     const buckets = Array.from({ length: 100 }, (_, b) => ({
       sql: "insert into retention (video_id, bucket, count) values (?, ?, ?) on conflict (video_id, bucket) do update set count = excluded.count",
-      args: [v.id, b, Math.round(total * keep(b / 100) * (0.97 + random() * 0.06) * (b === 0 ? 1 / keep(0) : 1))] as (string | number)[],
+      args: [v.id, b, Math.round(total * keep(b / 100) * replay(b / 100) * (0.97 + random() * 0.06) * (b === 0 ? 1 / keep(0) : 1))] as (string | number)[],
     }));
     await batch(buckets);
   }
