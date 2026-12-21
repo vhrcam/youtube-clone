@@ -43,6 +43,12 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
         thumb: v.thumb as string,
         visibility: v.visibility as "public",
         memberLevel: v.member_levels ? (JSON.parse(v.member_levels as string) as string[])[0] : null,
+        paidPromotion: Boolean(v.paid_promotion),
+        altered: Boolean(v.altered),
+        embeddable: v.embeddable == null ? true : Boolean(v.embeddable),
+        notifySubscribers: v.notify_subscribers == null ? true : Boolean(v.notify_subscribers),
+        commentsSort: v.comments_sort === "newest" ? "newest" : "top",
+        showLikes: v.show_likes == null ? true : Boolean(v.show_likes),
         scheduledAt: v.scheduled_at == null ? null : Number(v.scheduled_at),
       }}
       thumbnails={thumbs}

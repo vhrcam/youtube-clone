@@ -27,6 +27,15 @@ export function Radio({ checked, onChange, label, help }: { checked: boolean; on
   );
 }
 
+function Check({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="mt-2 flex cursor-pointer items-start gap-3 text-[15px]">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-blue" />
+      {label}
+    </label>
+  );
+}
+
 export default function DetailsForm({
   value,
   onChange,
@@ -107,6 +116,20 @@ export default function DetailsForm({
       </button>
       {more && (
         <div className="space-y-6">
+          <section>
+            <h3 className="text-[15px] font-medium">Paid promotion</h3>
+            <p className="mt-1 text-[13px] text-muted">If you accepted anything of value from a third party to make your video, you must let us know.</p>
+            <Check checked={Boolean(value.paidPromotion)} onChange={(v) => set("paidPromotion", v)} label="My video contains paid promotion like a product placement, sponsorship, or endorsement" />
+          </section>
+          <section>
+            <h3 className="text-[15px] font-medium">Altered content</h3>
+            <p className="mt-1 text-[13px] text-muted">
+              Do any of the following describe your content? Makes a real person appear to say or do something they didn&apos;t say or do; alters footage of a real event or
+              place; generates a realistic-looking scene that didn&apos;t actually occur.
+            </p>
+            <Radio checked={Boolean(value.altered)} onChange={() => set("altered", true)} label="Yes" />
+            <Radio checked={!value.altered} onChange={() => set("altered", false)} label="No" />
+          </section>
           <Box label="Tags">
             <input
               value={value.tags.join(", ")}
@@ -128,6 +151,8 @@ export default function DetailsForm({
             <h3 className="text-[15px] font-medium">License</h3>
             <Radio checked={value.license === "youtube"} onChange={() => set("license", "youtube")} label="Standard YouTube License" />
             <Radio checked={value.license === "cc"} onChange={() => set("license", "cc")} label="Creative Commons - Attribution" />
+            <Check checked={value.embeddable !== false} onChange={(v) => set("embeddable", v)} label="Allow embedding" />
+            <Check checked={value.notifySubscribers !== false} onChange={(v) => set("notifySubscribers", v)} label="Publish to subscriptions feed and notify subscribers" />
           </section>
           <section>
             <h3 className="text-[15px] font-medium">Comments</h3>
@@ -135,6 +160,19 @@ export default function DetailsForm({
             <Radio checked={value.comments === "hold_some"} onChange={() => set("comments", "hold_some")} label="Hold potentially inappropriate comments for review" />
             <Radio checked={value.comments === "hold_all"} onChange={() => set("comments", "hold_all")} label="Hold all comments for review" />
             <Radio checked={value.comments === "off"} onChange={() => set("comments", "off")} label="Off" />
+            <div className="mt-3 max-w-[240px]">
+              <Box label="Sort by">
+                <select value={value.commentsSort ?? "top"} onChange={(e) => set("commentsSort", e.target.value as "top" | "newest")} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+                  <option value="top" className="bg-studio-card">
+                    Top
+                  </option>
+                  <option value="newest" className="bg-studio-card">
+                    Newest
+                  </option>
+                </select>
+              </Box>
+            </div>
+            <Check checked={value.showLikes !== false} onChange={(v) => set("showLikes", v)} label="Show how many viewers like this video" />
           </section>
         </div>
       )}
