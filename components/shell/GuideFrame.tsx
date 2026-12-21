@@ -27,6 +27,7 @@ const YOU: Entry[] = [
   { label: "Your videos", href: "/studio/content", icon: "yourVideos" },
   { label: "Watch later", href: "/playlist?list=WL", icon: "watchLater" },
   { label: "Liked videos", href: "/playlist?list=LL", icon: "liked" },
+  { label: "Downloads", href: "/feed/downloads", icon: "download" },
 ];
 
 const EXPLORE: Entry[] = DESTINATIONS.map((d) => ({ label: d.name, href: d.path, icon: d.icon }));
