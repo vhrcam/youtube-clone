@@ -39,6 +39,12 @@ export type Details = {
   memberLevel?: string | null;
   scheduledAt?: number | null;
   premiere?: boolean;
+  paidPromotion?: boolean;
+  altered?: boolean;
+  embeddable?: boolean;
+  notifySubscribers?: boolean;
+  commentsSort?: "top" | "newest";
+  showLikes?: boolean;
 };
 
 export async function saveDetails(id: string, d: Details) {
@@ -77,6 +83,16 @@ export async function saveDetails(id: string, d: Details) {
       id,
     ],
   );
+  const flag = (v: boolean | undefined, current: unknown) => (v === undefined ? Number(current) : v ? 1 : 0);
+  await run("update videos set paid_promotion = ?, altered = ?, embeddable = ?, notify_subscribers = ?, comments_sort = ?, show_likes = ? where id = ?", [
+    flag(d.paidPromotion, video.paid_promotion),
+    flag(d.altered, video.altered),
+    flag(d.embeddable, video.embeddable),
+    flag(d.notifySubscribers, video.notify_subscribers),
+    d.commentsSort === "newest" || d.commentsSort === "top" ? d.commentsSort : (video.comments_sort as string),
+    flag(d.showLikes, video.show_likes),
+    id,
+  ]);
   await indexVideo(id);
   if (visibility === "public" || visibility === "members") await publishIfReady(id);
   if (scheduled) startScheduler();
