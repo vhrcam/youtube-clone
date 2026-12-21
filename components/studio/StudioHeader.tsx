@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Icon } from "@/components/icons";
+import { openHelp } from "@/components/shell/HelpPanel";
 import { PlayMark } from "@/components/Logo";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import AccountMenu from "@/components/shell/AccountMenu";
@@ -43,9 +44,9 @@ export default function StudioHeader({
         <Icon name="search" className="text-muted" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search across your channel" aria-label="Search across your channel" className="h-full flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted" />
       </form>
-      <Link href="/studio/unavailable" aria-label="Help" className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover md:ml-0">
+      <button onClick={openHelp} aria-label="Help" className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover md:ml-0">
         <Icon name="help" />
-      </Link>
+      </button>
       <div ref={ref} className="relative shrink-0">
         <button onClick={() => setOpen(!open)} aria-label="Create" className="flex h-9 items-center gap-2 rounded-sm border border-studio-border px-2 text-sm font-medium uppercase hover:bg-hover sm:pr-4 sm:pl-3">
           <Icon name="add" className="text-[#cc0000]" />

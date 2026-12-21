@@ -9,6 +9,7 @@ import { PlayMark } from "@/components/Logo";
 import { COPYRIGHT } from "@/lib/brand";
 import { DESTINATIONS } from "@/lib/destinations";
 import { openFeedback } from "./FeedbackPanel";
+import { openHelp } from "./HelpPanel";
 import { MastheadStartClient } from "./MastheadStartClient";
 import { noGuidePage, useShell } from "./ShellProvider";
 
@@ -42,7 +43,7 @@ const MORE = [
 const HELP: Entry[] = [
   { label: "Settings", href: "/account", icon: "settings" },
   { label: "Report history", href: "/reporthistory", icon: "flag" },
-  { label: "Help", href: "/unavailable", icon: "help" },
+  { label: "Help", href: "/unavailable", icon: "help", onClick: openHelp },
   { label: "Send feedback", href: "/unavailable", icon: "feedback", onClick: openFeedback },
 ];
 

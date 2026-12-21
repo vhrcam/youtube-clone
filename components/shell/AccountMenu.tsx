@@ -13,6 +13,7 @@ import { regionName, regionsByName } from "@/lib/regions";
 import type { SignedInAccount } from "@/lib/session";
 import { useLocationCode } from "./CountryCode";
 import { openFeedback } from "./FeedbackPanel";
+import { openHelp } from "./HelpPanel";
 import { openShortcuts } from "./ShortcutsDialog";
 
 type Me = { name: string; avatar: string | null; handle: string | null; theme: "device" | "dark" | "light" };
@@ -166,7 +167,13 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
             Settings
           </MenuItem>
           <MenuDivider />
-          <MenuItem href={later} icon={<Icon name="help" />}>
+          <MenuItem
+            icon={<Icon name="help" />}
+            onClick={() => {
+              close();
+              openHelp();
+            }}
+          >
             Help
           </MenuItem>
           <MenuItem
