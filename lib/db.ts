@@ -254,6 +254,35 @@ const TABLES = [
     video_id text not null references videos(id) on delete cascade,
     track_id text not null references audio_tracks(id) on delete cascade,
     start real not null default 0, created_at integer not null, primary key (video_id, track_id))`,
+
+  `create table if not exists purchases (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    kind text not null, item text not null, amount integer not null, currency text not null default 'USD',
+    channel_id text references channels(id) on delete set null, video_id text references videos(id) on delete set null,
+    created_at integer not null)`,
+  "create index if not exists purchases_user on purchases (user_id, created_at)",
+  "create index if not exists purchases_channel on purchases (channel_id, created_at)",
+
+  `create table if not exists membership_levels (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    name text not null, price integer not null, perks text not null default '[]',
+    image_id text references media(id) on delete set null, position integer not null default 0, created_at integer not null)`,
+  "create index if not exists membership_levels_channel on membership_levels (channel_id, position)",
+  `create table if not exists memberships (
+    user_id text not null references users(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    level_id text not null references membership_levels(id) on delete cascade,
+    started_at integer not null, renews_at integer not null, cancelled_at integer,
+    primary key (user_id, channel_id))`,
+  "create index if not exists memberships_channel on memberships (channel_id, started_at)",
+  `create table if not exists member_badges (
+    channel_id text not null references channels(id) on delete cascade,
+    months integer not null, image_id text not null references media(id) on delete cascade,
+    primary key (channel_id, months))`,
+  `create table if not exists channel_emoji (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    name text not null, image_id text not null references media(id) on delete cascade,
+    created_at integer not null, unique (channel_id, name))`,
 ];
 
 const COLUMNS: [table: string, column: string, type: string][] = [
@@ -305,6 +334,19 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "edit_progress", "integer not null default 0"],
   ["videos", "edited_at", "integer"],
   ["video_views", "list_id", "text"],
+  ["users", "premium_plan", "text"],
+  ["users", "premium_until", "integer"],
+  ["users", "premium_renews", "integer not null default 0"],
+  ["users", "premium_trial_used", "integer not null default 0"],
+  ["channels", "memberships_on", "integer not null default 0"],
+  ["channels", "super_chat_on", "integer not null default 0"],
+  ["channels", "super_stickers_on", "integer not null default 0"],
+  ["channels", "super_thanks_on", "integer not null default 0"],
+  ["comments", "super_amount", "integer"],
+  ["live_chat", "kind", "text not null default 'text'"],
+  ["live_chat", "amount", "integer"],
+  ["live_chat", "sticker", "text"],
+  ["posts", "members_only", "integer not null default 0"],
 ];
 
 async function addMissingColumns() {
