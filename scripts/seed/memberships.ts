@@ -40,6 +40,13 @@ const LEVELS: Record<string, SeedLevel[]> = {
   ],
 };
 
+const MEMBERS_ONLY: Record<string, string> = {
+  "3O2FoyNgAtc": "deepfield-level-2",
+  gtIYO4dwVSq: "spacedesk-level-2",
+  U6uvUBuzz1m: "freeplay-level-2",
+  cgkG14Wmqzk: "openmovienight-level-2",
+};
+
 const MONTHS_AGO = [0.2, 0.6, 1.4, 2.3, 4, 7.5, 13, 26, 40];
 
 const unit = (key: string) => createHash("sha256").update(key).digest().readUInt32BE(0) / 2 ** 32;
@@ -88,5 +95,7 @@ export async function seedMemberships() {
       );
     }
   }
+  for (const [video, level] of Object.entries(MEMBERS_ONLY))
+    await run("update videos set visibility = 'members', member_levels = ? where id = ? and visibility = 'public'", [JSON.stringify([level]), video]);
   console.log(`memberships: ${channels.length} channels, ${made} new members`);
 }
