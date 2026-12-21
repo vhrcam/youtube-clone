@@ -36,10 +36,10 @@ export default function DownloadDialog({ onClose }: { onClose: () => void }) {
         </ul>
       </div>
       <div className="flex justify-end gap-2 px-6 pt-6 pb-4">
-        <Link href="/unavailable" onClick={onClose} className="flex h-9 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
+        <Link href="/premium" onClick={onClose} className="flex h-9 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
           Get {BRAND} Premium
         </Link>
-        <Link href="/unavailable" onClick={onClose} className="flex h-9 items-center rounded-full bg-[#065fd4] px-4 text-sm font-medium text-white hover:bg-[#0556bf] dark:bg-[#3ea6ff] dark:text-[#0f0f0f] dark:hover:bg-[#65b8ff]">
+        <Link href="/premium" onClick={onClose} className="flex h-9 items-center rounded-full bg-[#065fd4] px-4 text-sm font-medium text-white hover:bg-[#0556bf] dark:bg-[#3ea6ff] dark:text-[#0f0f0f] dark:hover:bg-[#65b8ff]">
           Try it free
         </Link>
       </div>
