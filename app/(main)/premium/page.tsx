@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import { Roboto_Condensed } from "next/font/google";
 import Link from "next/link";
+import { cache, Suspense } from "react";
 import { Icon } from "@/components/icons";
 import Logo from "@/components/Logo";
+import PremiumButton, { IndividualChoice, type PremiumAccess } from "@/components/premium/PremiumButton";
 import { BRAND } from "@/lib/brand";
+import type { PremiumPlanId } from "@/lib/premium";
+import { premiumState } from "@/lib/purchases";
+import { viewer } from "@/lib/session";
 
 const condensed = Roboto_Condensed({ subsets: ["latin"], weight: ["700"] });
 
 export const metadata: Metadata = { title: `${BRAND} Premium` };
 
-const TRY = "Try 1 month for $0";
 const head = `${condensed.className} font-bold tracking-tight`;
 const restrictions = (
   <Link href="/unavailable" className="text-[#065fd4] dark:text-[#3ea6ff]">
@@ -29,17 +33,27 @@ const STUDENT = svg("M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4
 const CHECK = svg("M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z");
 const CROSS = svg("M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z");
 
-function Cta({ light = false, wide = false }: { light?: boolean; wide?: boolean }) {
+const access = cache(async (): Promise<PremiumAccess> => {
+  const me = await viewer();
+  if (!me) return "signedOut";
+  if (me.premium) return "member";
+  return (await premiumState(me.id))?.trialUsed ? "paid" : "trial";
+});
+
+async function Access({ plan, light, wide, link }: { plan: PremiumPlanId; light?: boolean; wide?: boolean; link?: boolean }) {
+  return <PremiumButton plan={plan} access={await access()} light={light} wide={wide} link={link} />;
+}
+
+function Cta({ plan = "individual", light = false, wide = false, link = false }: { plan?: PremiumPlanId; light?: boolean; wide?: boolean; link?: boolean }) {
   return (
-    <Link
-      href="/unavailable"
-      className={`flex h-12 items-center justify-center rounded-full px-5 text-lg font-medium ${wide ? "w-full" : "w-fit"} ${
-        light ? "bg-[#def1ff] text-[#065fd4] hover:bg-[#cbe7ff] dark:bg-[#263850] dark:text-[#3ea6ff]" : "bg-[#065fd4] text-white hover:bg-[#0556bf] dark:bg-[#3ea6ff] dark:text-[#0f0f0f]"
-      }`}
-    >
-      {TRY}
-    </Link>
+    <Suspense fallback={<PremiumButton plan={plan} access="signedOut" light={light} wide={wide} link={link} />}>
+      <Access plan={plan} light={light} wide={wide} link={link} />
+    </Suspense>
   );
+}
+
+async function Individual({ monthly, annual }: { monthly: React.ReactNode; annual: React.ReactNode }) {
+  return <IndividualChoice access={await access()} monthly={monthly} annual={annual} />;
 }
 
 function Plan({ icon, name, children }: { icon: React.ReactNode; name: string; children: React.ReactNode }) {
@@ -124,17 +138,20 @@ export default function Premium() {
         <h2 className={`${head} text-[56px] leading-tight`}>Join over 150 million Premium members</h2>
         <div className="mt-16 grid gap-8 text-left md:grid-cols-3">
           <Plan icon={<Icon name="account" />} name="Individual">
-            <label className="flex cursor-pointer gap-3 border-b border-black/20 dark:border-white/20">
-              <input type="radio" name="individual" defaultChecked className="mt-[38px] size-5 accent-[#065fd4]" />
-              <Price period="Monthly" price="$15.99/month" line="1-month trial for $0" note={<>Free trial for eligible new members only. {restrictions}</>} />
-            </label>
-            <label className="flex cursor-pointer gap-3">
-              <input type="radio" name="individual" className="mt-[38px] size-5 accent-[#065fd4]" />
-              <Price period="Annual" price="12 months for $159.99" line="Save 15% vs. monthly plan" note={<>Doesn&apos;t automatically renew. {restrictions}</>} />
-            </label>
-            <div className="mt-auto pt-4">
-              <Cta wide />
-            </div>
+            <Suspense
+              fallback={
+                <IndividualChoice
+                  access="signedOut"
+                  monthly={<Price period="Monthly" price="$15.99/month" line="1-month trial for $0" note={<>Free trial for eligible new members only. {restrictions}</>} />}
+                  annual={<Price period="Annual" price="12 months for $159.99" line="Save 15% vs. monthly plan" note={<>Doesn&apos;t automatically renew. {restrictions}</>} />}
+                />
+              }
+            >
+              <Individual
+                monthly={<Price period="Monthly" price="$15.99/month" line="1-month trial for $0" note={<>Free trial for eligible new members only. {restrictions}</>} />}
+                annual={<Price period="Annual" price="12 months for $159.99" line="Save 15% vs. monthly plan" note={<>Doesn&apos;t automatically renew. {restrictions}</>} />}
+              />
+            </Suspense>
           </Plan>
           <Plan icon={FAMILY} name="Family">
             <Price
@@ -144,7 +161,7 @@ export default function Premium() {
               note={<>Add up to 5 family members (ages 13+) in your household. Free trial for eligible new members only. {restrictions}</>}
             />
             <div className="mt-auto pt-4">
-              <Cta light wide />
+              <Cta plan="family" light wide />
             </div>
           </Plan>
           <Plan icon={STUDENT} name="Student">
@@ -155,7 +172,7 @@ export default function Premium() {
               note={<>Eligible students only. Annual verification required. Free trial for eligible new members only. {restrictions}</>}
             />
             <div className="mt-auto pt-4">
-              <Cta light wide />
+              <Cta plan="student" light wide />
             </div>
           </Plan>
         </div>
@@ -187,7 +204,7 @@ export default function Premium() {
                 Learn more.
               </Link>
             </p>
-            <Cta light wide />
+            <Cta plan="lite" light wide />
           </Plan>
           <p className="mt-6 text-center text-xs text-[#606060] dark:text-[#aaa]">*44% cheaper than the Premium Monthly Individual plan</p>
         </div>
@@ -215,18 +232,18 @@ export default function Premium() {
                 <th className="px-4 pb-6 text-center">
                   <span className="block text-xl font-medium">YouTube</span>
                 </th>
-                {[
-                  ["Premium Lite", "$8.99/mo"],
-                  ["Premium", "$15.99/mo"],
-                ].map(([name, price]) => (
+                {(
+                  [
+                    ["Premium Lite", "$8.99/mo", "lite"],
+                    ["Premium", "$15.99/mo", "individual"],
+                  ] as const
+                ).map(([name, price, plan]) => (
                   <th key={name} className="px-4 pb-6 text-center font-normal">
                     <span className="inline-block rounded-full bg-[#def1ff] px-2 text-xs font-medium text-[#065fd4] dark:bg-[#263850] dark:text-[#3ea6ff]">New</span>
                     <span className={`${head} mt-2 block text-2xl`}>{name}</span>
                     <span className="block text-lg">{price}</span>
                     <span className="block text-xs text-[#606060] dark:text-[#aaa]">Cancel anytime</span>
-                    <Link href="/unavailable" className="mt-3 inline-block text-sm font-medium text-[#065fd4] dark:text-[#3ea6ff]">
-                      1 month for $0
-                    </Link>
+                    <Cta plan={plan} link />
                   </th>
                 ))}
               </tr>
