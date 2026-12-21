@@ -7,22 +7,22 @@ import { openReport } from "@/components/shell/ReportDialog";
 import SignInCard from "@/components/SignInCard";
 import type { HypeState } from "@/lib/hype";
 import { openClip, openSave, openShare } from "./events";
-import DownloadDialog from "./DownloadDialog";
+import { type DownloadProp, useDownloader } from "./DownloadButton";
 import HypeDialog from "./HypeDialog";
-import { DownloadIcon, HypeIcon, MoreIcon, SaveFilledIcon, SaveIcon, ShareIcon } from "./icons";
+import { HypeIcon, MoreIcon, SaveFilledIcon, SaveIcon, ShareIcon } from "./icons";
 import { SignInModal } from "./Modal";
 
 const pill = "flex h-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-medium hover:bg-chip-hover active:bg-press";
 
-type Props = { videoId: string; saved: boolean; signedIn: boolean; transcript: boolean; clip: boolean; channel: string; hype: HypeState | null };
+type Props = { videoId: string; saved: boolean; signedIn: boolean; transcript: boolean; clip: boolean; channel: string; hype: HypeState | null; download: DownloadProp | null };
 
-export default function Actions({ videoId, saved: initialSaved, signedIn, transcript, clip, channel, hype: initialHype }: Props) {
+export default function Actions({ videoId, saved: initialSaved, signedIn, transcript, clip, channel, hype: initialHype, download }: Props) {
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState(false);
   const [saved, setSaved] = useState(initialSaved);
   const [hype, setHype] = useState(initialHype);
   const [hyping, setHyping] = useState(false);
-  const [download, setDownload] = useState(false);
+  const dl = useDownloader(signedIn ? download : null);
   const canHype = Boolean(hype?.eligible) && hype?.reason !== "You can't hype your own video";
   const close = useCallback(() => setOpen(false), []);
   const closeCard = useCallback(() => setCard(false), []);
@@ -61,14 +61,14 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
         <ShareIcon className="size-6" />
         <span className="ml-1.5 hidden @min-[1000px]:inline">Share</span>
       </button>
-      {signedIn && (
+      {signedIn && download && (
         <button
-          aria-label="Download"
+          aria-label={dl.label}
           className={`${pill} w-10 @min-[1000px]:w-auto @min-[1000px]:pr-4 @min-[1000px]:pl-3 @max-[400px]:hidden`}
-          onClick={() => setDownload(true)}
+          onClick={() => void dl.click()}
         >
-          <DownloadIcon className="size-6" />
-          <span className="ml-1.5 hidden @min-[1000px]:inline">Download</span>
+          {dl.icon}
+          <span className="ml-1.5 hidden tabular-nums @min-[1000px]:inline">{dl.label}</span>
         </button>
       )}
       <div ref={cardRef} className={`relative ${signedIn ? "@max-[400px]:hidden" : ""}`}>
@@ -90,15 +90,17 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
           <MenuPanel className="top-11 right-0 w-max min-w-[200px]">
             {signedIn && (
               <div className="@min-[400px]:hidden">
-                <MenuItem
-                  icon={<DownloadIcon className="size-6" />}
-                  onClick={() => {
-                    close();
-                    setDownload(true);
-                  }}
-                >
-                  Download
-                </MenuItem>
+                {download && (
+                  <MenuItem
+                    icon={dl.icon}
+                    onClick={() => {
+                      close();
+                      void dl.click();
+                    }}
+                  >
+                    {dl.label}
+                  </MenuItem>
+                )}
                 <MenuItem
                   icon={saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
                   onClick={() => {
@@ -155,7 +157,7 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
           </MenuPanel>
         )}
       </div>
-      {download && <DownloadDialog onClose={() => setDownload(false)} />}
+      {dl.node}
       {hyping && hype && signedIn && <HypeDialog videoId={videoId} channel={channel} initial={hype} onClose={() => setHyping(false)} />}
       {hyping && !signedIn && <SignInModal title="Want to hype this video?" text="Sign in to hype this video." onClose={() => setHyping(false)} />}
     </>

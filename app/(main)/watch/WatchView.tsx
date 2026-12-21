@@ -145,6 +145,8 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const start = clip ? clip.start : parseStart(t) || (position > 5 && position < video.duration - 20 ? position : 0);
   const clippable = !video.isShort && !video.madeForKids && !liveNow && !recording && !premiere && video.duration >= 5;
   const channel = video.channel;
+  const downloadable = !liveNow && !recording && !premiere && video.liveAt == null;
+  const offline = me?.premium && downloadable && !(me.premiumPlan === "lite" && video.category === "Music") ? me.id : null;
 
   return (
     <WatchLayout
@@ -168,6 +170,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               heat,
               start,
               captionsAlways: Boolean(me?.captionsAlways),
+              offline: offline ?? undefined,
               live: liveNow || undefined,
               watching: video.watching,
               products: products.length,
@@ -252,7 +255,31 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             </div>
             <div className="flex items-center gap-2">
               <LikeButtons videoId={video.id} likes={video.likes} showLikes={video.showLikes} initial={reaction} signedIn={Boolean(me)} />
-              <Actions videoId={video.id} saved={saved} signedIn={Boolean(me)} transcript={video.captions.length > 0} clip={Boolean(me) && clippable} channel={channel.name} hype={hype} />
+              <Actions
+                videoId={video.id}
+                saved={saved}
+                signedIn={Boolean(me)}
+                transcript={video.captions.length > 0}
+                clip={Boolean(me) && clippable}
+                channel={channel.name}
+                hype={hype}
+                download={
+                  downloadable
+                    ? {
+                        user: offline,
+                        video: {
+                          id: video.id,
+                          title: video.title,
+                          duration: video.duration,
+                          views: video.views,
+                          publishedAt: video.publishedAt,
+                          thumbnail: video.thumbnail,
+                          channel: { id: channel.id, name: channel.name, handle: channel.handle, avatar: channel.avatar, verified: channel.verified },
+                        },
+                      }
+                    : null
+                }
+              />
             </div>
           </div>
           <Description
