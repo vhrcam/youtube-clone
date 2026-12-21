@@ -17,6 +17,7 @@ import { indexVideo } from "../lib/videos";
 import { EFFECTS, TRACKS } from "./seed/audio";
 import { seedChannelHomes } from "./seed/channelHome";
 import { seedEndScreens } from "./seed/endscreens";
+import { seedAutoCaptions } from "./seed/captions";
 import { seedMemberships } from "./seed/memberships";
 import { seedSearches } from "./seed/searches";
 import { seedWatermarks } from "./seed/watermarks";
@@ -570,6 +571,7 @@ async function main() {
   await seedWatermarks();
   await seedMemberships();
   await seedSearches();
+  await seedAutoCaptions();
   if (skipped.length) console.log(`skipped ${skipped.length} videos, run the seed again later to add them`);
 }
 
