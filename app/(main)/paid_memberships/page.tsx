@@ -4,8 +4,11 @@ import { Icon, type IconName } from "@/components/icons";
 import { PlayMark } from "@/components/Logo";
 import MembershipCard, { type MembershipView } from "@/components/premium/MembershipCard";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
+import Avatar from "@/components/Avatar";
+import { setMembershipRenewal } from "@/lib/actions/memberships";
 import { setPremiumRenewal } from "@/lib/actions/premium";
 import { BRAND } from "@/lib/brand";
+import { userMemberships } from "@/lib/memberships";
 import { PREMIUM_PLANS } from "@/lib/premium";
 import { premiumState } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
@@ -28,8 +31,8 @@ function Empty({ icon, title, text }: { icon: IconName; title: string; text: str
 async function Purchases() {
   const me = await viewer();
   if (!me) return <SignedOutPrompt icon="purchases" title="See your purchases and memberships" text="Sign in to see the memberships and content you've bought" next="/paid_memberships" />;
-  const premium = await premiumState(me.id);
-  const memberships: MembershipView[] = [];
+  const [premium, channels] = await Promise.all([premiumState(me.id), userMemberships(me.id)]);
+  const memberships: (MembershipView & { channelId?: string })[] = [];
   if (premium?.active) {
     const info = PREMIUM_PLANS[premium.plan];
     memberships.push({
@@ -44,13 +47,27 @@ async function Purchases() {
       href: "/premium",
     });
   }
+  for (const m of channels) {
+    memberships.push({
+      name: m.channel.name,
+      label: `Channel membership • ${m.level}`,
+      art: <Avatar src={m.channel.avatar} name={m.channel.name} size={48} />,
+      price: `${formatMoney(m.price)}/month`,
+      until: m.renewsAt,
+      renews: m.renews,
+      trial: false,
+      fixed: false,
+      href: `/@${m.channel.handle}`,
+      channelId: m.channelId,
+    });
+  }
   return (
     <div className="mx-auto max-w-[760px] px-6 pt-8 pb-16">
       <h1 className="text-[28px] leading-9">Purchases and memberships</h1>
       <h2 className="mt-8 text-xl">Memberships</h2>
       <div className="mt-4 space-y-3">
         {memberships.length ? (
-          memberships.map((m) => <MembershipCard key={m.name} m={m} setRenewal={setPremiumRenewal} />)
+          memberships.map((m) => <MembershipCard key={m.channelId ?? "premium"} m={m} setRenewal={m.channelId ? setMembershipRenewal.bind(null, m.channelId) : setPremiumRenewal} />)
         ) : (
           <Empty icon="community" title="No memberships" text="Channel memberships you join show up here, with their perks and renewal dates." />
         )}
