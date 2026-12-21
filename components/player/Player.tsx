@@ -7,6 +7,7 @@ import { chapterAt } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import Logo from "@/components/Logo";
+import { BRAND } from "@/lib/brand";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveViewer, usePremiere } from "@/components/live/useLiveViewer";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
@@ -122,6 +123,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [loop, setLoop] = useState(Boolean(embed?.loop));
   const [nerds, setNerds] = useState(false);
   const [burst, setBurst] = useState<{ key: number; amount: number } | null>(null);
+  const [enhanced, setEnhanced] = useState(false);
   const [cpn] = useState(newCpn);
   const born = useRef(0);
   const lastActive = useRef(0);
@@ -921,8 +923,22 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           level={level}
           autoHeight={autoHeight}
           setLevel={(index) => {
+            setEnhanced(false);
             setLevel(index);
             if (hls.current) hls.current.currentLevel = index;
+          }}
+          premium={!isLive && !premiering ? (video.premium ?? null) : null}
+          enhanced={enhanced}
+          setEnhanced={() => {
+            if (video.premium !== "on") {
+              toast(`Get ${BRAND} Premium to watch in 1080p Premium`, { action: { label: "Get Premium", onClick: () => router.push("/premium") } });
+              return;
+            }
+            const top = levels.find((l) => l.height === 1080);
+            if (!top) return;
+            setEnhanced(true);
+            setLevel(top.index);
+            if (hls.current) hls.current.currentLevel = top.index;
           }}
           rate={rate}
           setRate={changeRate}

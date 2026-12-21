@@ -31,6 +31,9 @@ type Props = {
   ambient: boolean | null;
   setAmbient: (on: boolean) => void;
   live?: boolean;
+  premium: "on" | "upsell" | null;
+  enhanced: boolean;
+  setEnhanced: (on: boolean) => void;
 };
 
 const SPEEDS = [1, 1.25, 1.5, 2];
@@ -90,6 +93,8 @@ export default function SettingsMenu(p: Props) {
             <Item icon={<I.QualityIcon />} label="Quality" onClick={() => p.setPanel("quality")} more>
               {p.level === -1 ? (
                 <>Auto {p.autoHeight > 0 && <>({qualityLabel(p.autoHeight)})</>}</>
+              ) : p.enhanced ? (
+                "1080p Premium"
               ) : (
                 <Quality height={p.levels.find((l) => l.index === p.level)?.height ?? 0} />
               )}
@@ -138,8 +143,14 @@ export default function SettingsMenu(p: Props) {
         <div className="w-[251px]">
           <Header title="Quality" back={() => p.setPanel("main")} />
           <div className="p-2">
+            {p.premium && p.levels.some((l) => l.height === 1080) && (
+              <Choice checked={p.enhanced} onClick={() => (p.setEnhanced(true), close())}>
+                <div>1080p Premium</div>
+                <div className="text-xs leading-4 text-white/70">Enhanced bitrate</div>
+              </Choice>
+            )}
             {p.levels.map((l) => (
-              <Choice key={l.index} checked={p.level === l.index} onClick={() => (p.setLevel(l.index), close())}>
+              <Choice key={l.index} checked={p.level === l.index && !p.enhanced} onClick={() => (p.setLevel(l.index), close())}>
                 <Quality height={l.height} />
               </Choice>
             ))}

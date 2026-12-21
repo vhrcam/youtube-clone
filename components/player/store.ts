@@ -29,6 +29,7 @@ export type PlayerVideo = {
   endscreen?: EndScreenData;
   watermark?: WatermarkData;
   offline?: string;
+  premium?: "on" | "upsell";
 };
 
 export type Range = { start: number; end: number };

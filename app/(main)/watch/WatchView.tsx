@@ -187,6 +187,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               start,
               captionsAlways: Boolean(me?.captionsAlways),
               offline: offline ?? undefined,
+              premium: me && video.height === 1080 && !video.isShort && downloadable ? (me.premium ? "on" : "upsell") : undefined,
               live: liveNow || undefined,
               watching: video.watching,
               products: products.length,
