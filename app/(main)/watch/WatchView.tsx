@@ -27,6 +27,7 @@ import { hypeState } from "@/lib/hype";
 import { hasReminder } from "@/lib/premieres";
 import { isMix, mixCard, mixVideos } from "@/lib/mixes";
 import { getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
+import { channelSupers } from "@/lib/purchases";
 import { formatSubscribers } from "@/lib/format";
 import { videoReaction } from "@/lib/reactions";
 import { restrictedMode } from "@/lib/restricted";
@@ -120,7 +121,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -136,6 +137,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     cardsFor(video.id, me?.id ?? null),
     video.isShort || liveNow || recording || premiere || video.liveAt != null ? null : mostReplayed(video.id, video.views),
     hypeState(video.id, me?.id ?? null),
+    channelSupers(video.channel.id),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -146,6 +148,10 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const clippable = !video.isShort && !video.madeForKids && !liveNow && !recording && !premiere && video.duration >= 5;
   const channel = video.channel;
   const downloadable = !liveNow && !recording && !premiere && video.liveAt == null;
+  const thanks =
+    me && supers.thanks && downloadable && me.channel?.id !== channel.id && video.commentsMode !== "off"
+      ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
+      : null;
   const offline = me?.premium && downloadable && !(me.premiumPlan === "lite" && video.category === "Music") ? me.id : null;
 
   return (
@@ -263,6 +269,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                 clip={Boolean(me) && clippable}
                 channel={channel.name}
                 hype={hype}
+                thanks={thanks}
                 download={
                   downloadable
                     ? {

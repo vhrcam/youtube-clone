@@ -105,6 +105,17 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   }, [channel, owner.id]);
 
   useEffect(() => {
+    const onThanks = (e: Event) => {
+      const { videoId: id, item } = (e as CustomEvent<{ videoId: string; item: CommentItem }>).detail;
+      if (target.kind !== "video" || target.id !== id) return;
+      setItems((list) => (list ? [item, ...list.filter((c) => c.id !== item.id)] : list));
+      setCount((c) => c + 1);
+    };
+    window.addEventListener("yt:super-thanks", onThanks);
+    return () => window.removeEventListener("yt:super-thanks", onThanks);
+  }, [target]);
+
+  useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setVisible(true), { rootMargin: "400px" });
     observer.observe(root.current!);
     return () => observer.disconnect();
