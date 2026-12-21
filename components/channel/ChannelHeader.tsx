@@ -96,8 +96,8 @@ export default function ChannelHeader({
               </>
             ) : (
               <>
-                <SubscribeButton channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={signedIn} />
-                {join && <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={signedIn} member={join.member} />}
+                <SubscribeButton channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={signedIn} size="lg" />
+                {join && <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={signedIn} member={join.member} size="lg" />}
               </>
             )}
           </div>
