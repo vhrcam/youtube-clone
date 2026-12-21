@@ -24,6 +24,7 @@ export type CommentItem = {
   held: boolean;
   createdAt: number;
   edited: boolean;
+  superAmount: number | null;
 };
 
 export type Reader = { userId: string | null; channelId: string | null };
@@ -43,7 +44,7 @@ type Row = Record<string, unknown>;
 const PAGE = 20;
 const REPLY_PAGE = 10;
 
-const COLUMNS = `c.id, c.parent_id, c.text, c.likes, c.reply_count, c.status, c.pinned_at, c.hearted_at, c.created_at, c.edited_at,
+const COLUMNS = `c.id, c.parent_id, c.text, c.likes, c.reply_count, c.status, c.pinned_at, c.hearted_at, c.created_at, c.edited_at, c.super_amount,
   ch.id channel_id, ch.handle, ch.name channel_name, ch.avatar_id, ch.verified,
   (select r.value from comment_reactions r where r.comment_id = c.id and r.user_id = ?) reaction`;
 
@@ -69,6 +70,7 @@ function toItem(r: Row): CommentItem {
     held: r.status === "held" || r.status === "hidden",
     createdAt: Number(r.created_at),
     edited: r.edited_at != null,
+    superAmount: r.super_amount == null ? null : Number(r.super_amount),
   };
 }
 
@@ -142,9 +144,9 @@ async function notifyMentions(text: string, actor: string, target: Target, comme
   }
 }
 
-export async function addComment(author: ChannelRef, viewerId: string, target: Target, raw: string, parentId: string | null = null) {
+export async function addComment(author: ChannelRef, viewerId: string, target: Target, raw: string, parentId: string | null = null, amount: number | null = null) {
   let text = raw.trim().slice(0, 10000);
-  if (!text) return null;
+  if (!text && !amount) return null;
   const { rows } = await run(
     target.kind === "post"
       ? "select 'on' comments, p.channel_id, o.user_id owner from posts p join channels o on o.id = p.channel_id where p.id = ?"
@@ -172,8 +174,8 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
   const id = newId();
   const statements: InStatement[] = [
     {
-      sql: `insert into comments (id, ${column(target)}, parent_id, channel_id, text, status, created_at) values (?, ?, ?, ?, ?, ?, ?)`,
-      args: [id, target.id, parentId, author.id, text, status, Date.now()],
+      sql: `insert into comments (id, ${column(target)}, parent_id, channel_id, text, status, super_amount, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [id, target.id, parentId, author.id, text, status, amount, Date.now()],
     },
   ];
   if (!held) {
