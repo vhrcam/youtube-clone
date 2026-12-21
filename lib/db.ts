@@ -249,6 +249,11 @@ const TABLES = [
   "create index if not exists hypes_video on hypes (video_id, created_at)",
   "create index if not exists hypes_user on hypes (user_id, created_at)",
   "create index if not exists hypes_time on hypes (created_at)",
+
+  `create table if not exists video_music (
+    video_id text not null references videos(id) on delete cascade,
+    track_id text not null references audio_tracks(id) on delete cascade,
+    start real not null default 0, created_at integer not null, primary key (video_id, track_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, type: string][] = [

@@ -213,6 +213,8 @@ async function applyEdit(id: string, edit: Edit | null) {
          edited_at = ?, updated_at = ? where id = ?`,
       [info.duration, info.width, info.height, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), edit ? Date.now() : null, Date.now(), id],
     );
+    if (!edit) await run("delete from video_music where video_id = ?", [id]);
+    else if (edit.audio) await run("insert or replace into video_music (video_id, track_id, start, created_at) values (?, ?, ?, ?)", [id, edit.audio.track, edit.audio.start, Date.now()]);
     const lowest = Math.min(...qualities);
     await fingerprint(id, lowest, `${version}/${lowest}p`)
       .then(() => scanCopyright(id))

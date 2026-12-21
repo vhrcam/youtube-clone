@@ -25,6 +25,7 @@ export type VideoCard = {
 };
 
 export type VideoDetail = VideoCard & {
+  music: { id: string; title: string; artist: string | null }[];
   description: string;
   likes: number;
   dislikes: number;
@@ -114,7 +115,10 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const r = rows[0];
   if (!r) return null;
   if ((r.visibility === "private" || r.hidden_at) && r.owner_id !== viewerId) return null;
-  const captions = await run("select lang, label, auto from captions where video_id = ? order by auto, label", [id]);
+  const [captions, music] = await Promise.all([
+    run("select lang, label, auto from captions where video_id = ? order by auto, label", [id]),
+    run("select t.id, t.title, t.artist from video_music m join audio_tracks t on t.id = m.track_id where m.video_id = ? order by m.created_at", [id]),
+  ]);
   const sb = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
   const edit = r.edited_at == null ? "" : `?v=${Number(r.edited_at).toString(36)}`;
   return {
@@ -137,6 +141,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
       ? { src: `/media/${r.watermark_id}`, mode: r.watermark_mode === "custom" || r.watermark_mode === "entire" ? r.watermark_mode : "end", start: Number(r.watermark_start) }
       : null,
     storyboard: sb && { ...sb, url: `/stream/${id}/sb/{n}.jpg${edit}` },
+    music: music.rows.map((m) => ({ id: m.id as string, title: m.title as string, artist: (m.artist as string | null) ?? null })),
     captions: captions.rows.map((c) => ({
       lang: c.lang as string,
       label: c.label as string,
