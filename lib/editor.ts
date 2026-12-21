@@ -8,7 +8,8 @@ import { ffmpeg, fingerprint, probe, render, runJob, type Probe } from "./transc
 
 export type Range = [number, number];
 export type AudioMix = { track: string; start: number; mix: number };
-export type Edit = { keep: Range[] | null; audio: AudioMix | null };
+export type Blur = { box: [number, number, number, number]; start: number; end: number };
+export type Edit = { keep: Range[] | null; audio: AudioMix | null; blurs?: Blur[] | null };
 export type EditState = { status: "idle" | "processing" | "failed"; progress: number; edited: boolean };
 
 const exists = (file: string) => access(file).then(() => true, () => false);
@@ -75,6 +76,23 @@ function cutArgs(source: string, keep: Range[], audio: boolean, out: string) {
   ];
 }
 
+function blurArgs(input: string, blurs: Blur[], info: Probe, out: string) {
+  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+  const parts = blurs.map(({ box: [x, y, w, h] }) => {
+    const [cw, ch] = [even(info.width * w), even(info.height * h)];
+    return { cw, ch, cx: Math.min(info.width - cw, even(info.width * x)), cy: Math.min(info.height - ch, even(info.height * y)), r: Math.max(2, Math.floor(Math.min(cw, ch) / 8)) };
+  });
+  const split = `[0:v]split=${blurs.length + 1}[base]${blurs.map((_, i) => `[s${i}]`).join("")}`;
+  const crops = parts.map((p, i) => `[s${i}]crop=${p.cw}:${p.ch}:${p.cx}:${p.cy},boxblur=${p.r}:3[b${i}]`);
+  const overlays = parts.map((p, i) => `[${i ? `o${i}` : "base"}][b${i}]overlay=${p.cx}:${p.cy}:enable='between(t,${blurs[i].start.toFixed(3)},${blurs[i].end.toFixed(3)})'${i === parts.length - 1 ? "[v]" : `[o${i + 1}]`}`);
+  return [
+    "-y", "-v", "error", "-progress", "pipe:1", "-nostats", "-i", input,
+    "-filter_complex", [split, ...crops, ...overlays].join(";"),
+    "-map", "[v]", ...(info.audio ? ["-map", "0:a", "-c:a", "copy"] : []),
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out,
+  ];
+}
+
 function mixArgs(input: string, a: AudioMix, info: Probe, out: string) {
   const ms = Math.round(a.start * 1000);
   const track = `[1:a]adelay=${ms}:all=1,volume=${Math.min(1, 2 * a.mix).toFixed(2)}`;
@@ -132,18 +150,32 @@ async function applyEdit(id: string, edit: Edit | null) {
     let source = original;
     if (edit) {
       source = (await exists(edited)) ? edited : original;
-      const share = 40 / ((edit.keep ? 1 : 0) + (edit.audio ? 1 : 0));
+      const map = (t: number) => (edit.keep ? mapTime(t, edit.keep) : t);
+      const blurs = (edit.blurs ?? []).map((b) => ({ ...b, start: map(b.start), end: map(b.end) })).filter((b) => b.end - b.start > 0.05);
+      const steps = [edit.keep, blurs.length, edit.audio].filter(Boolean).length;
+      const share = 40 / steps;
+      let step = 0;
+      const last = (n: number) => n === steps - 1;
       if (edit.keep) {
-        const out = path.join(stage, edit.audio ? "cut.mp4" : "edited.mp4");
+        const out = path.join(stage, last(step) ? "edited.mp4" : "cut.mp4");
         const total = edit.keep.reduce((s, [a, b]) => s + b - a, 0);
         await ffmpeg(cutArgs(source, edit.keep, (await probe(source)).audio, out), total, (f) => progress(f * share));
         source = out;
+        step++;
+      }
+      if (blurs.length) {
+        const out = path.join(stage, last(step) ? "edited.mp4" : "blurred.mp4");
+        const info = await probe(source);
+        const at = step;
+        await ffmpeg(blurArgs(source, blurs, info, out), info.duration, (f) => progress((at + f) * share));
+        source = out;
+        step++;
       }
       if (edit.audio) {
         const out = path.join(stage, "edited.mp4");
         const info = await probe(source);
-        const audio = edit.keep ? { ...edit.audio, start: mapTime(edit.audio.start, edit.keep) } : edit.audio;
-        await ffmpeg(mixArgs(source, audio, info, out), info.duration, (f) => progress(40 - share + f * share));
+        const at = step;
+        await ffmpeg(mixArgs(source, { ...edit.audio, start: map(edit.audio.start) }, info, out), info.duration, (f) => progress((at + f) * share));
         source = out;
       }
     }

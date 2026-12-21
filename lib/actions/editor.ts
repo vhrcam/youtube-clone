@@ -1,7 +1,7 @@
 "use server";
 
 import { run } from "../db";
-import { editState, keepRanges, startEdit, type AudioMix, type Range } from "../editor";
+import { editState, keepRanges, startEdit, type AudioMix, type Blur, type Range } from "../editor";
 import { viewer } from "../session";
 
 async function ownVideo(videoId: string) {
@@ -11,7 +11,7 @@ async function ownVideo(videoId: string) {
   return rows[0] ? { duration: Number(rows[0].duration), ready: rows[0].status === "ready" } : null;
 }
 
-export async function saveVideoEdit(videoId: string, trim: Range, cuts: Range[], audio: AudioMix | null = null) {
+export async function saveVideoEdit(videoId: string, trim: Range, cuts: Range[], audio: AudioMix | null = null, blurs: Blur[] = []) {
   const video = await ownVideo(videoId);
   if (!video) return { error: "This video isn't available" };
   if (!video.ready) return { error: "Wait for your video to finish processing" };
@@ -23,8 +23,15 @@ export async function saveVideoEdit(videoId: string, trim: Range, cuts: Range[],
     if (!rows.length) return { error: "That track isn't in the Audio Library" };
     audio = { track: audio.track, start: Math.min(Math.max(0, audio.start), video.duration - 0.5), mix: Math.min(1, Math.max(0, audio.mix)) };
   }
-  if (whole && !audio) return { error: "There are no changes to save" };
-  if (!(await startEdit(videoId, { keep: whole ? null : keep, audio }))) return { error: "Your last changes are still processing" };
+  const clamp = (n: number) => Math.min(1, Math.max(0, Number(n) || 0));
+  const boxes = blurs.slice(0, 10).flatMap(({ box, start, end }): Blur[] => {
+    const [x, y] = [clamp(box[0]), clamp(box[1])];
+    const [w, h] = [Math.min(clamp(box[2]), 1 - x), Math.min(clamp(box[3]), 1 - y)];
+    const [a, b] = [Math.max(0, Number(start) || 0), Math.min(video.duration, Number(end) || 0)];
+    return w >= 0.02 && h >= 0.02 && b - a >= 0.1 ? [{ box: [x, y, w, h], start: a, end: b }] : [];
+  });
+  if (whole && !audio && !boxes.length) return { error: "There are no changes to save" };
+  if (!(await startEdit(videoId, { keep: whole ? null : keep, audio, blurs: boxes }))) return { error: "Your last changes are still processing" };
   return { state: await editState(videoId) };
 }
 
