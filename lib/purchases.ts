@@ -48,3 +48,9 @@ export async function channelRevenue(channelId: string, since: number, until: nu
     total: parts.membership + parts.super_chat + parts.super_sticker + parts.super_thanks,
   };
 }
+
+export async function channelSupers(channelId: string) {
+  const { rows } = await run("select super_chat_on, super_stickers_on, super_thanks_on from channels where id = ?", [channelId]);
+  const r = rows[0];
+  return { chat: Boolean(r?.super_chat_on), stickers: Boolean(r?.super_stickers_on), thanks: Boolean(r?.super_thanks_on) };
+}
