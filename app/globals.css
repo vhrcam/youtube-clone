@@ -145,7 +145,8 @@ button {
   }
 }
 
-html #content.has-guide:has(.watch:not([style*="display: none"], [style*="display: none"] .watch)) {
+html #content.has-guide:has(.watch:not([style*="display: none"], [style*="display: none"] .watch)),
+html #content.has-guide:has(.no-guide:not([style*="display: none"], [style*="display: none"] .no-guide)) {
   padding-left: 0;
 }
 
