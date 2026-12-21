@@ -128,8 +128,8 @@ export async function deleteVideo(id: string) {
 
 export async function deleteCaptions(id: string, lang: string) {
   await mine(id);
-  await run("delete from captions where video_id = ? and lang = ?", [id, lang]);
-  await rm(path.join(videoDir(id), "captions", `${lang.replace(/[^a-z-]/g, "")}.vtt`), { force: true });
+  const { rows } = await run("delete from captions where video_id = ? and lang = ? returning path", [id, lang]);
+  for (const r of rows) await rm(path.join(videoDir(id), "captions", path.basename(r.path as string)), { force: true });
   return { ok: true as const };
 }
 
