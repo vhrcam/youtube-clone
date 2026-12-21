@@ -176,3 +176,16 @@ export async function joinState(channelId: string, viewerId: string | null | und
   if (!(await membershipsOpen(channelId))) return null;
   return { member: Boolean(await membership(viewerId, channelId)) };
 }
+
+export async function recognitionShelf(channelId: string, viewerId: string | null | undefined) {
+  const now = await requestTime();
+  const { rows: on } = await run("select recognition_on from channels where id = ?", [channelId]);
+  if (!on[0]?.recognition_on) return null;
+  const { rows } = await run(
+    `select a.id, a.name, a.handle, a.avatar_id, m.user_id = ? mine from memberships m join channels a on a.user_id = m.user_id
+     where m.channel_id = ? and ${ACTIVE} and a.hidden_at is null order by mine desc, random()`,
+    [viewerId ?? "", channelId, now],
+  );
+  if (rows.length < 8) return null;
+  return rows.slice(0, 14).map((r) => ({ id: r.id as string, name: r.name as string, handle: r.handle as string, avatar: mediaUrl(r.avatar_id as string | null) }));
+}
