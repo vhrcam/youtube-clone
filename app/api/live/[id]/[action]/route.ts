@@ -2,7 +2,7 @@ import { isModerator, screenComment, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
 import { addViewer, publish, removeViewer } from "@/lib/live";
 import { addChat, chatTickers, currentPoll, endPoll, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, startPoll, timedOutUntil, timeoutUser, votePoll } from "@/lib/livestream";
-import { giftMemberships, milestoneChat } from "@/lib/memberships";
+import { giftMemberships, membership, milestoneChat } from "@/lib/memberships";
 import { premiereWindow } from "@/lib/premieres";
 import { channelSupers, recordPurchase } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
@@ -19,7 +19,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
   return Response.json({
     messages: await recentChat(id),
     tickers: await chatTickers(id),
-    settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers) },
+    settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers), membersOnly: Boolean(video.chat_members) },
     poll: await currentPoll(id, me?.id),
   });
 }
@@ -38,6 +38,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     channelId?: string;
     slow?: number;
     subscribersOnly?: boolean;
+    membersOnly?: boolean;
     question?: string;
     options?: string[];
     end?: boolean;
@@ -109,6 +110,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     if (!(await isModerator(owner, me.channel.id))) {
       const wait = timedOutUntil(id, me.channel.id);
       if (wait) return bad(`You've been put in a timeout. You can chat again in ${Math.ceil(wait / 60_000)} minute${wait > 60_000 ? "s" : ""}.`, 403);
+      if (video.chat_members && !(await membership(me.id, owner))) return bad("Members-only mode is on. Join this channel to chat.", 403);
       if (video.chat_subscribers) {
         const { rows } = await run("select 1 from subscriptions where user_id = ? and channel_id = ?", [me.id, owner]);
         if (!rows.length) return bad("Subscribers-only mode is on. Subscribe to this channel to chat.", 403);
@@ -165,7 +167,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     const me = await viewer();
     const owner = video.channel_id as string;
     if (!me?.channel || !(await isModerator(owner, me.channel.id))) return bad("Only the channel and its moderators can do that", 403);
-    if (action === "settings") return Response.json({ settings: await setChatSettings(id, { slow: Number(body.slow) || 0, subscribersOnly: Boolean(body.subscribersOnly) }) });
+    if (action === "settings")
+      return Response.json({ settings: await setChatSettings(id, { slow: Number(body.slow) || 0, subscribersOnly: Boolean(body.subscribersOnly), membersOnly: Boolean(body.membersOnly) }) });
     const target = typeof body.channelId === "string" ? body.channelId : "";
     if (body.op === "remove" && typeof body.messageId === "string") await removeChat(id, [body.messageId]);
     else if (body.op === "timeout" && target && target !== owner) {

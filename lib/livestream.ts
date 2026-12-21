@@ -64,7 +64,7 @@ export async function startStream(channelId: string, title: string, description:
 
 export async function liveVideo(id: string) {
   const { rows } = await run(
-    `select v.id, v.live, v.visibility, v.premiere_at, v.duration, v.chat_slow, v.chat_subscribers, c.user_id, c.id channel_id
+    `select v.id, v.live, v.visibility, v.premiere_at, v.duration, v.chat_slow, v.chat_subscribers, v.chat_members, c.user_id, c.id channel_id
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
@@ -117,7 +117,7 @@ export async function addChat(videoIdValue: string, channel: { id: string; handl
   return message;
 }
 
-export type ChatSettings = { slow: number; subscribersOnly: boolean };
+export type ChatSettings = { slow: number; subscribersOnly: boolean; membersOnly?: boolean };
 export const SLOW_OPTIONS = [0, 5, 10, 30, 60, 120, 300];
 
 const g = globalThis as typeof globalThis & { __ytTimeouts?: Map<string, number> };
@@ -137,8 +137,8 @@ export async function removeUserChat(videoIdValue: string, channelId: string) {
 }
 
 export async function setChatSettings(videoIdValue: string, s: ChatSettings) {
-  const settings = { slow: SLOW_OPTIONS.includes(s.slow) ? s.slow : 0, subscribersOnly: Boolean(s.subscribersOnly) };
-  await run("update videos set chat_slow = ?, chat_subscribers = ? where id = ?", [settings.slow, settings.subscribersOnly ? 1 : 0, videoIdValue]);
+  const settings = { slow: SLOW_OPTIONS.includes(s.slow) ? s.slow : 0, subscribersOnly: Boolean(s.subscribersOnly), membersOnly: Boolean(s.membersOnly) };
+  await run("update videos set chat_slow = ?, chat_subscribers = ?, chat_members = ? where id = ?", [settings.slow, settings.subscribersOnly ? 1 : 0, settings.membersOnly ? 1 : 0, videoIdValue]);
   publish(`live:${videoIdValue}`, "chatSettings", settings);
   return settings;
 }

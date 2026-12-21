@@ -70,7 +70,7 @@ export function useLiveViewer(videoId: string, enabled = true, initialViewers = 
   return { stream, status, viewers };
 }
 
-export type LiveChatSettings = { slow: number; subscribersOnly: boolean };
+export type LiveChatSettings = { slow: number; subscribersOnly: boolean; membersOnly?: boolean };
 export type LivePoll = { id: string; question: string; options: string[]; counts: number[]; total: number; ended: boolean; mine: number | null };
 
 export function useLiveChat(videoId: string, enabled = true) {
