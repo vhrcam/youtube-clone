@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import CreateChannelHost from "@/components/channel/CreateChannel";
 import PlayerHost from "@/components/player/PlayerHost";
+import CheckoutHost from "@/components/purchase/Checkout";
 import FeedbackPanel from "@/components/shell/FeedbackPanel";
 import Guide from "@/components/shell/Guide";
 import Masthead from "@/components/shell/Masthead";
@@ -14,6 +15,10 @@ import { viewer } from "@/lib/session";
 
 async function Report() {
   return <ReportDialog signedIn={Boolean(await viewer())} />;
+}
+
+async function Checkout() {
+  return <CheckoutHost email={(await viewer())?.email ?? null} />;
 }
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
@@ -30,6 +35,9 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
       <ShortcutsDialog />
       <Suspense>
         <Report />
+      </Suspense>
+      <Suspense>
+        <Checkout />
       </Suspense>
       <ProductDialog />
       <FeedbackPanel />
