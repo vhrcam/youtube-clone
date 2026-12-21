@@ -1,0 +1,245 @@
+"use client";
+
+import { type ReactNode, useState } from "react";
+import Avatar from "@/components/Avatar";
+import { Icon } from "@/components/icons";
+import type { LiveChatMessage } from "@/components/live/useLiveViewer";
+import { openCheckout } from "@/components/purchase/Checkout";
+import { formatMoney, SUPER_CHAT_TIERS, superTier } from "@/lib/supers";
+import { STICKERS, stickerById } from "./stickers";
+
+export function MemberBadge({ badge }: { badge?: LiveChatMessage["badge"] }) {
+  if (!badge) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={badge.url} alt={badge.label} title={badge.label} className="inline-block size-4 shrink-0 align-[-3px]" />;
+}
+
+const pinLabel = (ms: number) => {
+  const minutes = Math.round(ms / 60_000);
+  return minutes < 60 ? `${minutes} minutes` : minutes === 60 ? "1 hour" : `${minutes / 60} hours`;
+};
+
+export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNode }) {
+  const name = (
+    <>
+      {stamp}
+      <span className="truncate">@{m.author.handle}</span>
+      <MemberBadge badge={m.badge} />
+    </>
+  );
+  if (m.kind === "member") {
+    return (
+      <div className="flex items-center gap-4 rounded bg-[#0f9d58] px-4 py-2 text-white">
+        <Avatar src={m.author.avatar} name={m.author.name} size={40} />
+        <div className="min-w-0">
+          <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70">{name}</div>
+          <div className="text-sm leading-5 break-words">{m.text}</div>
+        </div>
+      </div>
+    );
+  }
+  const tier = superTier(m.amount ?? 0);
+  if (m.kind === "super_sticker") {
+    const sticker = stickerById(m.sticker);
+    return (
+      <div className="flex items-center gap-4 rounded px-4 py-2" style={{ background: tier.body, color: tier.text }}>
+        <Avatar src={m.author.avatar} name={m.author.name} size={40} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1 text-[13px] leading-4 font-medium" style={{ color: tier.name }}>
+            {name}
+          </div>
+          <div className="text-sm leading-5 font-bold">{formatMoney(m.amount ?? 0)}</div>
+        </div>
+        {sticker && (
+          <span role="img" aria-label={sticker.label} className="text-[44px] leading-[56px]">
+            {sticker.emoji}
+          </span>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="overflow-hidden rounded" style={{ color: tier.text }}>
+      <div className="flex items-center gap-4 px-4 py-2" style={{ background: tier.header }}>
+        <Avatar src={m.author.avatar} name={m.author.name} size={40} />
+        <div className="min-w-0">
+          <div className="flex items-center gap-1 text-[13px] leading-4 font-medium" style={{ color: tier.name }}>
+            {name}
+          </div>
+          <div className="text-sm leading-5 font-bold">{formatMoney(m.amount ?? 0)}</div>
+        </div>
+      </div>
+      {m.text && (
+        <div className="px-4 py-2 text-sm leading-5 break-words" style={{ background: tier.body }}>
+          {m.text}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Tickers({ items, now }: { items: LiveChatMessage[]; now: number }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const live = items.filter((m) => m.createdAt + superTier(m.amount ?? 0).pin > now).reverse();
+  const shown = live.find((m) => m.id === open);
+  if (!live.length) return null;
+  return (
+    <div className="relative z-10 shrink-0 border-b border-divider">
+      <div className="flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+        {live.map((m) => {
+          const tier = superTier(m.amount ?? 0);
+          const left = Math.max(0, Math.min(1, (m.createdAt + tier.pin - now) / tier.pin)) * 100;
+          return (
+            <button
+              key={m.id}
+              aria-label={`${formatMoney(m.amount ?? 0)} Super Chat from @${m.author.handle}`}
+              className="flex h-8 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-[13px] leading-4 font-medium"
+              style={{ background: `linear-gradient(90deg, ${tier.body} ${left}%, ${tier.header} ${left}%)`, color: tier.text }}
+              onClick={() => setOpen(open === m.id ? null : m.id)}
+            >
+              <Avatar src={m.author.avatar} name={m.author.name} size={24} />
+              {formatMoney(m.amount ?? 0)}
+            </button>
+          );
+        })}
+      </div>
+      {shown && (
+        <div className="absolute inset-x-0 top-full bg-bg px-4 pt-2 pb-3 shadow-[0_4px_8px_rgba(0,0,0,0.15)]">
+          <PaidMessage m={shown} />
+          <button aria-label="Close" className="absolute top-3 right-5 grid size-8 place-items-center rounded-full" style={{ color: superTier(shown.amount ?? 0).text }} onClick={() => setOpen(null)}>
+            <Icon name="close" size={20} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type Paid = { amount: number; sticker?: string };
+
+export function SuperPanel({
+  channelName,
+  me,
+  supers,
+  onClose,
+  onSend,
+}: {
+  channelName: string;
+  me: { name: string; handle: string; avatar: string | null };
+  supers: { chat: boolean; stickers: boolean };
+  onClose: () => void;
+  onSend: (text: string, paid: Paid) => Promise<boolean>;
+}) {
+  const [tab, setTab] = useState<"chat" | "stickers">(supers.chat ? "chat" : "stickers");
+  const [index, setIndex] = useState(2);
+  const [text, setText] = useState("");
+  const [sticker, setSticker] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const picked = stickerById(sticker ?? undefined);
+  const amount = tab === "chat" ? SUPER_CHAT_TIERS[index].min : (picked?.price ?? 0);
+  const tier = superTier(amount || 100);
+  const message = text.slice(0, tier.chars);
+
+  const buy = async () => {
+    if (tab === "stickers" && !picked) return;
+    setBusy(true);
+    const paid = await openCheckout({ title: tab === "chat" ? "Super Chat" : "Super Sticker", detail: channelName, price: amount });
+    if (paid && (await onSend(tab === "chat" ? message.trim() : "", tab === "chat" ? { amount } : { amount, sticker: picked!.id }))) return onClose();
+    setBusy(false);
+  };
+
+  const tabClass = (on: boolean) => `h-12 px-3 text-sm font-medium ${on ? "border-b-2 border-text" : "text-muted hover:text-text"}`;
+
+  return (
+    <div className="flex flex-col">
+      <div className="flex h-12 items-center border-b border-divider pr-1 pl-3">
+        {supers.chat && (
+          <button className={tabClass(tab === "chat")} onClick={() => setTab("chat")}>
+            Super Chat
+          </button>
+        )}
+        {supers.stickers && (
+          <button className={tabClass(tab === "stickers")} onClick={() => setTab("stickers")}>
+            Super Stickers
+          </button>
+        )}
+        <div className="flex-1" />
+        <button aria-label="Close" className="grid size-10 place-items-center rounded-full hover:bg-chip-hover" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
+      {tab === "chat" ? (
+        <div className="px-4 pt-3">
+          <div className="overflow-hidden rounded" style={{ color: tier.text }}>
+            <div className="flex items-center gap-4 px-4 py-2 transition-colors" style={{ background: tier.header }}>
+              <Avatar src={me.avatar} name={me.name} size={40} />
+              <div className="min-w-0">
+                <div className="truncate text-[13px] leading-4 font-medium" style={{ color: tier.name }}>
+                  @{me.handle}
+                </div>
+                <div className="text-sm leading-5 font-bold tabular-nums">{formatMoney(amount)}</div>
+              </div>
+            </div>
+            <div className="px-4 py-2 transition-colors" style={{ background: tier.body }}>
+              <input
+                aria-label="Super Chat message"
+                value={message}
+                maxLength={tier.chars}
+                disabled={!tier.chars}
+                placeholder={tier.chars ? "Chat..." : "Send $2.00 or more to add a message"}
+                onChange={(e) => setText(e.target.value)}
+                className="w-full bg-transparent text-sm leading-5 outline-none placeholder:text-current placeholder:opacity-60"
+              />
+              {tier.chars > 0 && (
+                <div className="text-right text-xs leading-4 tabular-nums opacity-70">
+                  {message.length}/{tier.chars}
+                </div>
+              )}
+            </div>
+          </div>
+          <input
+            type="range"
+            aria-label="Amount"
+            min={0}
+            max={SUPER_CHAT_TIERS.length - 1}
+            step={1}
+            value={index}
+            onChange={(e) => setIndex(Number(e.target.value))}
+            className="mt-4 w-full"
+            style={{ accentColor: tier.body }}
+          />
+          <p className="mt-1 text-xs leading-[18px] text-muted">
+            {tier.pin ? `Pinned at the top of chat for ${pinLabel(tier.pin)}` : "Highlighted in chat"}
+            {" • "}
+            {tier.chars ? `Up to ${tier.chars} characters` : "No message"}
+          </p>
+        </div>
+      ) : (
+        <div className="grid max-h-[232px] grid-cols-4 gap-1 overflow-y-auto px-3 pt-3">
+          {STICKERS.map((s) => (
+            <button
+              key={s.id}
+              aria-label={`${s.label}, ${formatMoney(s.price)}`}
+              aria-pressed={sticker === s.id}
+              className={`flex flex-col items-center rounded-lg py-1.5 hover:bg-chip ${sticker === s.id ? "bg-chip-hover" : ""}`}
+              onClick={() => setSticker(s.id)}
+            >
+              <span className="text-[36px] leading-[48px]">{s.emoji}</span>
+              <span className="text-xs leading-4 text-muted">{formatMoney(s.price)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center justify-end gap-3 px-4 py-3">
+        {tab === "stickers" && picked && <span className="text-sm font-medium tabular-nums">{formatMoney(picked.price)}</span>}
+        <button
+          disabled={busy || (tab === "stickers" && !picked)}
+          onClick={buy}
+          className="h-9 rounded-full bg-[#065fd4] px-4 text-sm font-medium text-white hover:bg-[#0556bf] disabled:opacity-50 dark:bg-[#3ea6ff] dark:text-[#0f0f0f] dark:hover:bg-[#65b8ff]"
+        >
+          Buy and send
+        </button>
+      </div>
+    </div>
+  );
+}

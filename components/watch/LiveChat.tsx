@@ -14,9 +14,12 @@ import { liveStore, mediaTime } from "@/components/player/store";
 import { toast } from "@/components/Toast";
 import { canModerate } from "@/lib/actions/community";
 import { formatDuration } from "@/lib/format";
-import { ArrowDownIcon, ChevronDownIcon, EmojiIcon, MoreVertIcon, SendIcon } from "./icons";
+import { ArrowDownIcon, ChevronDownIcon, EmojiIcon, MoreVertIcon, SendIcon, SuperChatIcon } from "./icons";
+import { MemberBadge, PaidMessage, SuperPanel, Tickers } from "./Supers";
 
 type Me = { signedIn: boolean; channel: { id: string; handle: string; name: string; avatar: string | null } | null };
+
+type Supers = { chat: boolean; stickers: boolean; channel: string };
 
 type Message = LiveChatMessage & { offset?: number };
 
@@ -109,14 +112,28 @@ function ModMenu({ m, owner, self, onModerate }: { m: Message; owner: boolean; s
 }
 
 function Row({ m, owner, stamps, actions }: { m: Message; owner: boolean; stamps: boolean; actions?: ReactNode }) {
+  const stamp = stamps && <span className="mr-2 text-[11px] font-normal opacity-80">{m.offset == null ? clock(m.createdAt) : formatDuration(m.offset)}</span>;
+  if (m.kind && m.kind !== "text") {
+    return (
+      <div className="group/row relative px-6 py-1">
+        {actions}
+        <PaidMessage m={m} stamp={stamp} />
+      </div>
+    );
+  }
   return (
     <div className="group/row relative flex items-start px-6 py-1 text-[13px] leading-4">
       {actions}
       <Avatar src={m.author.avatar} name={m.author.name} size={24} className="shrink-0" />
       <div className="ml-4 min-w-0 py-1 break-words">
         {stamps && <span className="mr-2 text-[11px] text-muted">{m.offset == null ? clock(m.createdAt) : formatDuration(m.offset)}</span>}
-        <span className={`mr-2 font-medium ${owner ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : "text-muted"}`}>@{m.author.handle}</span>
-        <span>{m.text}</span>
+        <span className={`font-medium ${owner ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : m.badge ? "text-[#2ba640]" : "text-muted"}`}>@{m.author.handle}</span>
+        {m.badge && (
+          <span className="ml-1">
+            <MemberBadge badge={m.badge} />
+          </span>
+        )}
+        <span className="ml-2">{m.text}</span>
       </div>
     </div>
   );
@@ -139,6 +156,7 @@ function ChatPanel({
   moderate,
   selfId,
   banner,
+  ticker,
 }: {
   messages: Message[];
   ownerId: string;
@@ -148,6 +166,7 @@ function ChatPanel({
   moderate?: Moderate;
   selfId?: string | null;
   banner?: ReactNode;
+  ticker?: ReactNode;
 }) {
   const [sort, setSort] = useState<"top" | "live">("top");
   const [menu, setMenu] = useState<"sort" | "more" | null>(null);
@@ -237,6 +256,7 @@ function ChatPanel({
         )}
       </div>
 
+      {!participants && ticker}
       {!participants && banner}
       <div className="relative min-h-0 flex-1">
         <div
@@ -295,12 +315,14 @@ function ChatPanel({
   );
 }
 
-export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: string; ownerId: string; ended: boolean; me: Me }) {
+export default function LiveChat({ videoId, ownerId, ended, me, supers }: { videoId: string; ownerId: string; ended: boolean; me: Me; supers?: Supers }) {
   const router = useRouter();
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const endedHere = live?.id === videoId && live.status === "ended";
   const over = ended || endedHere;
-  const { messages, send, settings, poll, vote } = useLiveChat(videoId, !endedHere);
+  const { messages, send, settings, poll, vote, tickers } = useLiveChat(videoId, !endedHere);
+  const [paying, setPaying] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const [moderator, setModerator] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [text, setText] = useState("");
@@ -309,6 +331,13 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
   const input = useRef<HTMLInputElement>(null);
 
   useLiveEvents([`live:${videoId}`], (event) => event === "replay" && router.refresh(), over);
+
+  const ticking = tickers.length > 0;
+  useEffect(() => {
+    if (!ticking) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [ticking]);
 
   useEffect(() => {
     if (!channel) return;
@@ -360,6 +389,18 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
     }
   };
 
+  const canPay = Boolean(supers && (supers.chat || supers.stickers) && channel?.id !== ownerId);
+
+  const openPay = async () => {
+    if (!channel) {
+      const made = await openCreateChannel();
+      if (!made) return;
+      setChannel(made);
+    }
+    setEmoji(false);
+    setPaying(true);
+  };
+
   const addEmoji = (e: string) => {
     const el = input.current;
     const at = el?.selectionStart ?? text.length;
@@ -383,6 +424,21 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
         Sign in to chat
       </Link>
     </div>
+  ) : paying && supers && channel ? (
+    <SuperPanel
+      channelName={supers.channel}
+      me={{ name: channel.name, handle: channel.handle, avatar: channel.avatar }}
+      supers={supers}
+      onClose={() => setPaying(false)}
+      onSend={async (value, paid) => {
+        const result = await send(value, paid);
+        if ("error" in result && result.error) {
+          toast(result.error);
+          return false;
+        }
+        return true;
+      }}
+    />
   ) : (
     <form
       className="px-6 pt-4 pb-2"
@@ -422,6 +478,11 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
         >
           <EmojiIcon className="size-6" />
         </button>
+        {canPay && (
+          <button type="button" aria-label="Show your support" title="Show your support" className="grid size-10 place-items-center rounded-full text-muted hover:bg-chip-hover" onClick={() => void openPay()}>
+            <SuperChatIcon className="size-6" />
+          </button>
+        )}
         <div className="flex-1" />
         <span className="mr-2 text-xs text-muted tabular-nums">{text.length}/200</span>
         <button
@@ -463,6 +524,7 @@ export default function LiveChat({ videoId, ownerId, ended, me }: { videoId: str
         )
       }
       selfId={channel?.id ?? null}
+      ticker={!over && <Tickers items={tickers} now={now} />}
     />
   );
 }
@@ -506,7 +568,23 @@ export function ChatReplay({ videoId, ownerId }: { videoId: string; ownerId: str
   return <ChatPanel messages={all.slice(Math.max(0, end - 200), end)} ownerId={ownerId} replay onClose={() => setHidden(true)} footer={null} />;
 }
 
-export function PremiereChat({ videoId, ownerId, at, duration, now, me }: { videoId: string; ownerId: string; at: number; duration: number; now: number; me: Me }) {
+export function PremiereChat({
+  videoId,
+  ownerId,
+  at,
+  duration,
+  now,
+  me,
+  supers,
+}: {
+  videoId: string;
+  ownerId: string;
+  at: number;
+  duration: number;
+  now: number;
+  me: Me;
+  supers?: Supers;
+}) {
   const { phase } = usePremiereClock(at, duration, now, 5000);
-  return phase ? <LiveChat videoId={videoId} ownerId={ownerId} ended={false} me={me} /> : <ChatReplay videoId={videoId} ownerId={ownerId} />;
+  return phase ? <LiveChat videoId={videoId} ownerId={ownerId} ended={false} me={me} supers={supers} /> : <ChatReplay videoId={videoId} ownerId={ownerId} />;
 }

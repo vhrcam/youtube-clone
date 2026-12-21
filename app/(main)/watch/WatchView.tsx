@@ -152,6 +152,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     me && supers.thanks && downloadable && me.channel?.id !== channel.id && video.commentsMode !== "off"
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
       : null;
+  const chatSupers = { chat: supers.chat, stickers: supers.stickers, channel: channel.name };
   const offline = me?.premium && downloadable && !(me.premiumPlan === "lite" && video.category === "Music") ? me.id : null;
 
   return (
@@ -209,7 +210,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
       chat={
         video.liveAt != null ? (
-          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} />
+          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} />
         ) : premiere ? (
           <PremiereChat
             key={video.id}
@@ -219,9 +220,10 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             duration={video.duration}
             now={now}
             me={{ signedIn: Boolean(me), channel: me?.channel ?? null }}
+            supers={chatSupers}
           />
         ) : liveNow || recording ? (
-          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} />
+          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} />
         ) : replayChat ? (
           <ChatReplay key={video.id} videoId={video.id} ownerId={channel.id} />
         ) : undefined
