@@ -2,7 +2,9 @@
 
 import { addComment, commentPath, commentReplies, deleteComment, editComment, heartComment, pinComment, reactToComment, threadComments, type CommentSort, type Target } from "../comments";
 import { getPost } from "../posts";
+import { channelSupers, recordPurchase } from "../purchases";
 import { viewer, type Viewer } from "../session";
+import { SUPER_THANKS } from "../supers";
 import { getVideo } from "../videos";
 
 const reader = (me: Viewer | null) => ({ userId: me?.id ?? null, channelId: me?.channel?.id ?? null });
@@ -64,4 +66,16 @@ export async function heart(commentId: string, on: boolean) {
 
 export async function pin(commentId: string, on: boolean) {
   return pinComment((await me()).id, commentId, on);
+}
+
+export async function buySuperThanks(videoId: string, amount: number, text: string) {
+  const user = await me();
+  if (!user.channel) return { needsChannel: true as const };
+  if (!SUPER_THANKS.includes(amount) || typeof text !== "string") return { error: "Something went wrong. Try again later." };
+  const video = await getVideo(videoId, user.id);
+  if (!video || video.status !== "ready" || video.live === "live" || video.commentsMode === "off" || video.ownerId === user.id) return { error: "Super Thanks isn't available for this video." };
+  if (!(await channelSupers(video.channel.id)).thanks) return { error: "Super Thanks isn't available for this video." };
+  await recordPurchase({ userId: user.id, kind: "super_thanks", item: "Super Thanks", amount, channelId: video.channel.id, videoId: video.id });
+  const item = await addComment(user.channel, user.id, { kind: "video", id: video.id }, text, null, amount);
+  return item ? { item } : { error: "Your comment couldn't be posted." };
 }
