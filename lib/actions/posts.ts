@@ -3,6 +3,7 @@
 import { batch, run } from "../db";
 import { newId } from "../ids";
 import { saveUpload } from "../media";
+import { membershipsOpen } from "../memberships";
 import { notify } from "../notifications";
 import { viewer } from "../session";
 
@@ -11,6 +12,15 @@ async function me() {
   if (!user) throw new Error("Sign in first");
   return user;
 }
+
+const lockedFor = async (postId: string, userId: string) => {
+  const { rows } = await run(
+    `select 1 from posts p join channels c on c.id = p.channel_id where p.id = ? and p.members_only = 1 and c.user_id != ?
+       and not exists (select 1 from memberships m where m.user_id = ? and m.channel_id = p.channel_id and (m.cancelled_at is null or m.renews_at > ?))`,
+    [postId, userId, userId, Date.now()],
+  );
+  return rows.length > 0;
+};
 
 const videoIdFrom = (raw: string) => {
   const text = raw.trim();
@@ -41,8 +51,9 @@ export async function createPost(form: FormData): Promise<{ error: string } | { 
   }
   const image = file instanceof File && file.size ? await saveUpload(file, user.id, { width: 1600, height: 1600 }) : null;
   if (!text && !image && !videoId) return { error: "Write something to post" };
+  const membersOnly = form.get("membersOnly") === "1" && (await membershipsOpen(user.channel.id));
   const id = newId();
-  await run("insert into posts (id, channel_id, text, image_id, video_id, poll, created_at) values (?, ?, ?, ?, ?, ?, ?)", [
+  await run("insert into posts (id, channel_id, text, image_id, video_id, poll, created_at, members_only) values (?, ?, ?, ?, ?, ?, ?, ?)", [
     id,
     user.channel.id,
     text,
@@ -50,8 +61,11 @@ export async function createPost(form: FormData): Promise<{ error: string } | { 
     videoId,
     options.length ? JSON.stringify(quiz ? { options, answer, explanation } : { options }) : null,
     Date.now(),
+    membersOnly ? 1 : 0,
   ]);
-  const subs = await run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [user.channel.id]);
+  const subs = membersOnly
+    ? await run("select user_id from memberships where channel_id = ? and (cancelled_at is null or renews_at > ?)", [user.channel.id, Date.now()])
+    : await run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [user.channel.id]);
   for (const s of subs.rows) await notify({ userId: s.user_id as string, type: "post", actorChannelId: user.channel.id, postId: id });
   return { id };
 }
@@ -77,6 +91,7 @@ export async function deletePost(id: string) {
 
 export async function reactToPost(id: string, value: 1 | -1 | 0) {
   const user = await me();
+  if (await lockedFor(id, user.id)) return;
   const { rows } = await run("select value from post_reactions where post_id = ? and user_id = ?", [id, user.id]);
   const old = Number(rows[0]?.value ?? 0);
   if (old === value) return;
@@ -94,6 +109,7 @@ export async function reactToPost(id: string, value: 1 | -1 | 0) {
 
 export async function votePoll(id: string, option: number) {
   const user = await me();
+  if (await lockedFor(id, user.id)) return null;
   const { rows } = await run("select poll from posts where id = ?", [id]);
   const poll = rows[0]?.poll ? (JSON.parse(rows[0].poll as string) as { options: string[]; answer?: number; explanation?: string }) : null;
   if (!poll || option < 0 || option >= poll.options.length) return null;
