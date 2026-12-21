@@ -44,10 +44,16 @@ async function End() {
   );
 }
 
+async function Start() {
+  return <MastheadStartClient premium={Boolean((await viewer())?.premium)} />;
+}
+
 export default function Masthead() {
   return (
     <header id="masthead" className="fixed inset-x-0 top-0 z-[2000] flex h-14 items-center justify-between gap-4 bg-bg px-4 text-text">
-      <MastheadStartClient />
+      <Suspense fallback={<MastheadStartClient />}>
+        <Start />
+      </Suspense>
       <div className="hidden min-w-0 flex-[0_1_732px] items-center min-[657px]:flex">
         <Suspense fallback={<div className="ml-8 h-10 flex-1 rounded-full border border-input-border" />}>
           <SearchBox />

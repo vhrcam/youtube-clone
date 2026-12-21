@@ -1,3 +1,7 @@
+import { Roboto_Condensed } from "next/font/google";
+
+const condensed = Roboto_Condensed({ subsets: ["latin"], weight: ["700"] });
+
 const WORDMARK = [
   "M37.1384 18.8999V13.4399L40.6084 2.09994H38.0184L36.6984 7.24994C36.3984 8.42994 36.1284 9.65994 35.9284 10.7999H35.7684C35.6584 9.79994 35.3384 8.48994 35.0184 7.22994L33.7384 2.09994H31.1484L34.5684 13.4399V18.8999H37.1384Z",
   "M44.1003 6.29994C41.0703 6.29994 40.0303 8.04994 40.0303 11.8199V13.6099C40.0303 16.9899 40.6803 19.1099 44.0403 19.1099C47.3503 19.1099 48.0603 17.0899 48.0603 13.6099V11.8199C48.0603 8.44994 47.3803 6.29994 44.1003 6.29994ZM45.3903 14.7199C45.3903 16.3599 45.1003 17.3899 44.0503 17.3899C43.0203 17.3899 42.7303 16.3499 42.7303 14.7199V10.6799C42.7303 9.27994 42.9303 8.02994 44.0503 8.02994C45.2303 8.02994 45.3903 9.34994 45.3903 10.6799V14.7199Z",
@@ -50,5 +54,14 @@ export default function Logo({ className = "h-5 w-[93px]" }: { className?: strin
         ))}
       </g>
     </svg>
+  );
+}
+
+export function PremiumLogo() {
+  return (
+    <span className="flex h-5 items-end">
+      <Logo />
+      <span className={`${condensed.className} -mb-[3px] ml-[3px] text-[19px] leading-none font-bold tracking-[-0.4px]`}>Premium</span>
+    </span>
   );
 }

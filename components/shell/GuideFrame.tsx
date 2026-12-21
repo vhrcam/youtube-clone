@@ -191,7 +191,7 @@ function MiniGuide() {
   );
 }
 
-export default function GuideFrame({ signedIn, subs, hasClips = false }: { signedIn: boolean; subs: Sub[]; hasClips?: boolean }) {
+export default function GuideFrame({ signedIn, premium = false, subs, hasClips = false }: { signedIn: boolean; premium?: boolean; subs: Sub[]; hasClips?: boolean }) {
   const { drawerAt, setDrawer } = useShell();
   const pathname = usePathname();
   const noGuide = noGuidePage(pathname);
@@ -211,7 +211,7 @@ export default function GuideFrame({ signedIn, subs, hasClips = false }: { signe
           <div className="fixed inset-0 z-[2050] bg-black/50" onClick={() => setDrawer(false)} />
           <aside className="fixed top-0 bottom-0 left-0 z-[2060] flex w-60 flex-col bg-bg">
             <div className="flex h-14 shrink-0 items-center px-4">
-              <MastheadStartClient />
+              <MastheadStartClient premium={premium} />
             </div>
             <div className="flex-1 overflow-y-auto">
               <Panel signedIn={signedIn} subs={subs} hasClips={hasClips} />

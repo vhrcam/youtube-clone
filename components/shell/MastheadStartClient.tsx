@@ -1,14 +1,19 @@
 import Link from "next/link";
-import Logo from "@/components/Logo";
+import Logo, { PremiumLogo } from "@/components/Logo";
 import CountryCode from "./CountryCode";
 import { GuideButton } from "./ShellProvider";
 
-export function MastheadStartClient() {
+export function MastheadStartClient({ premium = false }: { premium?: boolean }) {
   return (
     <div className="flex shrink-0 items-center">
       <GuideButton />
-      <Link href="/" aria-label="YouTube Home" title="YouTube Home" className="relative flex h-14 items-center pt-[18px] pr-[14px] pb-[18px] pl-4">
-        <Logo />
+      <Link
+        href="/"
+        aria-label={premium ? "YouTube Premium Home" : "YouTube Home"}
+        title={premium ? "YouTube Premium Home" : "YouTube Home"}
+        className="relative flex h-14 items-center pt-[18px] pr-[14px] pb-[18px] pl-4"
+      >
+        {premium ? <PremiumLogo /> : <Logo />}
         <CountryCode />
       </Link>
     </div>
