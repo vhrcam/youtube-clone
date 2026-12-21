@@ -6,7 +6,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { openCheckout } from "@/components/purchase/Checkout";
 import { toast } from "@/components/Toast";
-import { joinChannel, membershipOffer } from "@/lib/actions/memberships";
+import { joinChannel, membershipOffer, setAllowGifts } from "@/lib/actions/memberships";
 import { formatMoney } from "@/lib/supers";
 
 type Offer = NonNullable<Awaited<ReturnType<typeof membershipOffer>>>;
@@ -134,6 +134,28 @@ export default function JoinDialogHost() {
                 );
               })}
             </div>
+            {offer.signedIn && !offer.own && (
+              <div className="flex items-center gap-4 border-b border-divider px-6 py-3">
+                <div className="flex-1">
+                  <p className="text-sm font-medium">Allow gifts</p>
+                  <p className="text-xs text-muted">Receive gift memberships from channels you&apos;re subscribed to</p>
+                </div>
+                <button
+                  role="switch"
+                  aria-checked={offer.allowGifts}
+                  aria-label="Allow gifts"
+                  onClick={async () => {
+                    const on = !offer.allowGifts;
+                    setOffer({ ...offer, allowGifts: on });
+                    await setAllowGifts(on);
+                    toast(on ? "You can now receive gift memberships" : "You won't receive gift memberships");
+                  }}
+                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${offer.allowGifts ? "bg-[#065fd4] dark:bg-[#3ea6ff]" : "bg-black/30 dark:bg-white/30"}`}
+                >
+                  <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${offer.allowGifts ? "left-[18px]" : "left-0.5"}`} />
+                </button>
+              </div>
+            )}
             <p className="px-6 py-4 text-xs leading-[18px] text-muted">Recurring payment. Cancel anytime. Creator may update perks. Restrictions apply.</p>
           </>
         )}

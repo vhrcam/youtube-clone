@@ -16,6 +16,7 @@ export async function membershipOffer(channelId: string) {
   const c = rows[0];
   if (!c || !(await membershipsOpen(channelId))) return null;
   const mine = await membership(me?.id, channelId);
+  const gifts = me ? (await run("select allow_gifts from users where id = ?", [me.id])).rows[0]?.allow_gifts : 0;
   return {
     channel: { id: channelId, name: c.name as string, handle: c.handle as string, avatar: mediaUrl(c.avatar_id as string | null), banner: mediaUrl(c.banner_id as string | null) },
     levels: await channelLevels(channelId),
@@ -23,6 +24,7 @@ export async function membershipOffer(channelId: string) {
     member: mine ? { levelId: mine.levelId, level: mine.level, since: mine.since, months: mine.months } : null,
     own: me?.id === c.user_id,
     signedIn: Boolean(me),
+    allowGifts: Boolean(gifts),
   };
 }
 
@@ -65,5 +67,12 @@ export async function setMembershipRenewal(channelId: string, renews: boolean) {
   if (!me) return { error: "Sign in to continue" };
   await run("update memberships set cancelled_at = ? where user_id = ? and channel_id = ? and renews_at > ?", [renews ? null : Date.now(), me.id, channelId, Date.now()]);
   refresh();
+  return { ok: true as const };
+}
+
+export async function setAllowGifts(on: boolean) {
+  const me = await viewer();
+  if (!me) return { error: "Sign in to continue" };
+  await run("update users set allow_gifts = ? where id = ?", [on ? 1 : 0, me.id]);
   return { ok: true as const };
 }
