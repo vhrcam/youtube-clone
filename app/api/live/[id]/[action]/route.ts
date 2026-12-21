@@ -1,9 +1,11 @@
 import { isModerator, screenComment, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
 import { addViewer, publish, removeViewer } from "@/lib/live";
-import { addChat, currentPoll, endPoll, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, startPoll, timedOutUntil, timeoutUser, votePoll } from "@/lib/livestream";
+import { addChat, chatTickers, currentPoll, endPoll, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, startPoll, timedOutUntil, timeoutUser, votePoll } from "@/lib/livestream";
 import { premiereWindow } from "@/lib/premieres";
+import { channelSupers, recordPurchase } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
+import { formatMoney, SUPER_MAX, SUPER_MIN, superTier } from "@/lib/supers";
 
 const bad = (message: string, status = 400) => Response.json({ error: message }, { status });
 
@@ -15,6 +17,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
   const me = await viewer();
   return Response.json({
     messages: await recentChat(id),
+    tickers: await chatTickers(id),
     settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers) },
     poll: await currentPoll(id, me?.id),
   });
@@ -39,6 +42,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     end?: boolean;
     pollId?: string;
     option?: number;
+    amount?: number;
+    sticker?: string;
   };
   const peerId = typeof body.peerId === "string" && /^[\w-]{8,64}$/.test(body.peerId) ? body.peerId : null;
 
@@ -84,8 +89,17 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     if (!me.channel) return bad("Create a channel to chat", 403);
     if (video.live !== "live" && video.live !== "upcoming" && !premiereWindow(video, Date.now())) return bad("Chat is disabled for this live stream", 410);
     const text = String(body.text ?? "").trim();
-    if (!text) return bad("Say something");
+    const amount = body.amount == null ? null : Math.round(Number(body.amount));
+    const sticker = typeof body.sticker === "string" && /^[\w-]{1,40}$/.test(body.sticker) ? body.sticker : null;
+    if (!text && amount == null) return bad("Say something");
     const owner = video.channel_id as string;
+    if (amount != null) {
+      if (!Number.isFinite(amount) || amount < SUPER_MIN || amount > SUPER_MAX) return bad(`Choose an amount from ${formatMoney(SUPER_MIN)} to ${formatMoney(SUPER_MAX)}`);
+      const supers = await channelSupers(owner);
+      if (!(sticker ? supers.stickers : supers.chat)) return bad(`${sticker ? "Super Stickers aren't" : "Super Chat isn't"} available on this live stream`, 403);
+      const chars = superTier(amount).chars;
+      if (!sticker && text.length > chars) return bad(chars ? `At ${formatMoney(amount)} your message can be up to ${chars} characters` : `Send ${formatMoney(200)} or more to add a message`);
+    }
     if (!(await isModerator(owner, me.channel.id))) {
       const wait = timedOutUntil(id, me.channel.id);
       if (wait) return bad(`You've been put in a timeout. You can chat again in ${Math.ceil(wait / 60_000)} minute${wait > 60_000 ? "s" : ""}.`, 403);
@@ -93,16 +107,21 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
         const { rows } = await run("select 1 from subscriptions where user_id = ? and channel_id = ?", [me.id, owner]);
         if (!rows.length) return bad("Subscribers-only mode is on. Subscribe to this channel to chat.", 403);
       }
-      const slow = Number(video.chat_slow);
+      const slow = amount == null ? Number(video.chat_slow) : 0;
       if (slow) {
         const { rows } = await run("select max(created_at) last from live_chat where video_id = ? and channel_id = ?", [id, me.channel.id]);
         const left = Number(rows[0]?.last ?? 0) + slow * 1000 - Date.now();
         if (left > 0) return bad(`Slow mode is on. You can send another message in ${Math.ceil(left / 1000)} seconds.`, 429);
       }
     }
-    if ((await screenComment(video.channel_id as string, me.channel.id, text)) !== "published")
+    if (text && (await screenComment(video.channel_id as string, me.channel.id, text)) !== "published") {
+      if (amount != null) return bad("Your message can't be sent in this chat", 403);
       return Response.json({ message: { id: crypto.randomUUID(), text: text.slice(0, 200), createdAt: Date.now(), author: me.channel }, held: true });
-    return Response.json({ message: await addChat(id, me.channel, text) });
+    }
+    if (amount == null) return Response.json({ message: await addChat(id, me.channel, text) });
+    const kind = sticker ? "super_sticker" : "super_chat";
+    await recordPurchase({ userId: me.id, kind, item: sticker ? "Super Sticker" : "Super Chat", amount, channelId: owner, videoId: id });
+    return Response.json({ message: await addChat(id, me.channel, text, { kind, amount, sticker }) });
   }
 
   if (action === "vote") {
