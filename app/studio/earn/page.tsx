@@ -174,7 +174,7 @@ const tenure = (months: number) => {
 
 async function Memberships({ channelId }: { channelId: string }) {
   const [{ rows }, levels, badges, emoji, members] = await Promise.all([
-    run("select memberships_on from channels where id = ?", [channelId]),
+    run("select memberships_on, recognition_on from channels where id = ?", [channelId]),
     channelLevels(channelId),
     channelBadges(channelId),
     channelEmoji(channelId),
@@ -184,6 +184,7 @@ async function Memberships({ channelId }: { channelId: string }) {
   return (
     <MembershipsTab
       on={Boolean(rows[0]?.memberships_on)}
+      recognition={Boolean(rows[0]?.recognition_on)}
       levels={levels.map((l) => ({ id: l.id, name: l.name, price: l.price, perks: l.perks, members: count(l.id) }))}
       badges={badges}
       emoji={emoji}

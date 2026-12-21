@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
-import { addEmoji, deleteEmoji, deleteLevel, resetBadge, saveLevel, setMembershipsOn, uploadBadge } from "@/lib/actions/earn";
+import { addEmoji, deleteEmoji, deleteLevel, resetBadge, saveLevel, setMembershipsOn, setRecognition, uploadBadge } from "@/lib/actions/earn";
 import { formatDate } from "@/lib/format";
 import { formatMoney, LEVEL_PRICES } from "@/lib/supers";
 
@@ -97,7 +97,23 @@ function Upload({ label, onFile }: { label: string; onFile: (form: FormData) => 
   );
 }
 
-export default function MembershipsTab({ on, levels, badges, emoji, members, monthly }: { on: boolean; levels: Level[]; badges: Badge[]; emoji: { id: string; name: string; url: string }[]; members: Member[]; monthly: number }) {
+export default function MembershipsTab({
+  on,
+  recognition,
+  levels,
+  badges,
+  emoji,
+  members,
+  monthly,
+}: {
+  on: boolean;
+  recognition: boolean;
+  levels: Level[];
+  badges: Badge[];
+  emoji: { id: string; name: string; url: string }[];
+  members: Member[];
+  monthly: number;
+}) {
   const [editing, setEditing] = useState<Partial<Level> | null>(null);
   const [emojiName, setEmojiName] = useState("");
   return (
@@ -221,6 +237,22 @@ export default function MembershipsTab({ on, levels, badges, emoji, members, mon
           ))}
           {!emoji.length && <li className="text-[13px] text-muted">No custom emoji yet.</li>}
         </ul>
+      </section>
+
+      <section className={`${card} flex items-center gap-6 px-6 py-5`}>
+        <div className="flex-1">
+          <h2 className="text-xl font-medium">Member recognition shelf</h2>
+          <p className="mt-1 text-[13px] text-muted">Show a rotating set of your members&apos; pictures on your channel&apos;s Home tab once you have 8 or more members.</p>
+        </div>
+        <button
+          role="switch"
+          aria-checked={recognition}
+          aria-label="Member recognition shelf"
+          onClick={async () => done(await setRecognition(!recognition), recognition ? "Recognition shelf turned off" : "Recognition shelf turned on")}
+          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${recognition ? "bg-blue" : "bg-black/30 dark:bg-white/30"}`}
+        >
+          <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${recognition ? "left-[18px]" : "left-0.5"}`} />
+        </button>
       </section>
 
       <section className={`${card} px-6 py-5`}>
