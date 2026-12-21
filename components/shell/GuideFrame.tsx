@@ -32,7 +32,7 @@ const YOU: Entry[] = [
 const EXPLORE: Entry[] = DESTINATIONS.map((d) => ({ label: d.name, href: d.path, icon: d.icon }));
 
 const MORE = [
-  { label: "YouTube Premium", href: "/unavailable" },
+  { label: "YouTube Premium", href: "/premium" },
   { label: "YouTube Studio", href: "/studio" },
   { label: "YouTube Music", href: "/unavailable" },
   { label: "YouTube Kids", href: "/unavailable" },

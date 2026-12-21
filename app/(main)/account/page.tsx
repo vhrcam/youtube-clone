@@ -55,7 +55,7 @@ async function Account() {
             <span className="w-40 shrink-0">Membership</span>
             <span>
               No membership |{" "}
-              <Link href="/unavailable" className={link}>
+              <Link href="/premium" className={link}>
                 Get YouTube Premium
               </Link>
             </span>
