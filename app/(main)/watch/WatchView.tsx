@@ -239,7 +239,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               now={now}
             />
           )}
-          {products.length > 0 && <ProductsPanel key={video.id} videoId={video.id} products={products} />}
+          {products.length > 0 && <ProductsPanel key={`products-${video.id}`} videoId={video.id} products={products} />}
         </>
       }
       info={
