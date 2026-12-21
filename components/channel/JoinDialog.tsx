@@ -1,0 +1,137 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Avatar from "@/components/Avatar";
+import { Icon } from "@/components/icons";
+import { openCheckout } from "@/components/purchase/Checkout";
+import { toast } from "@/components/Toast";
+import { joinChannel, membershipOffer } from "@/lib/actions/memberships";
+import { formatMoney } from "@/lib/supers";
+
+type Offer = NonNullable<Awaited<ReturnType<typeof membershipOffer>>>;
+
+export const openJoin = (channelId: string) => window.dispatchEvent(new CustomEvent<string>("yt:join", { detail: channelId }));
+
+const CHECK = (
+  <svg viewBox="0 0 24 24" className="mt-0.5 size-5 shrink-0 text-muted" fill="currentColor" aria-hidden>
+    <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+  </svg>
+);
+
+function Perks({ items }: { items: string[] }) {
+  return (
+    <ul className="mt-3 space-y-2">
+      {items.map((p) => (
+        <li key={p} className="flex gap-3 text-sm leading-5">
+          {CHECK}
+          {p}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function JoinDialogHost() {
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [joined, setJoined] = useState<string | null>(null);
+
+  useEffect(() => {
+    const open = async (e: Event) => {
+      const next = await membershipOffer((e as CustomEvent<string>).detail);
+      if (!next) return toast("Memberships aren't available for this channel");
+      setJoined(null);
+      setOffer(next);
+    };
+    window.addEventListener("yt:join", open);
+    return () => window.removeEventListener("yt:join", open);
+  }, []);
+
+  useEffect(() => {
+    if (!offer) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !busy && setOffer(null);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [offer, busy]);
+
+  if (!offer) return null;
+  const close = () => !busy && setOffer(null);
+
+  const join = async (levelId: string) => {
+    const level = offer.levels.find((l) => l.id === levelId)!;
+    setBusy(levelId);
+    const ok = await openCheckout({ title: "Channel membership", detail: `${offer.channel.name} • ${level.name}`, price: level.price, recurring: "month", button: "Join" });
+    const res = ok ? await joinChannel(offer.channel.id, levelId) : null;
+    setBusy(null);
+    if (!res) return;
+    if ("error" in res) return toast(res.error);
+    setJoined(res.level);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={close}>
+      <div role="dialog" aria-label={`Join ${offer.channel.name}`} className="flex max-h-[calc(100vh-32px)] w-[600px] max-w-full flex-col overflow-hidden rounded-xl bg-menu" onClick={(e) => e.stopPropagation()}>
+        {joined ? (
+          <div className="flex flex-col items-center px-6 pt-10 pb-6 text-center">
+            <Avatar src={offer.channel.avatar} name={offer.channel.name} size={72} />
+            <h2 className="mt-5 text-2xl leading-8 font-semibold">Welcome to {offer.channel.name}!</h2>
+            <p className="mt-2 text-sm text-muted">You&apos;re now a member at {joined}. Your perks are ready to use.</p>
+            <div className="w-full max-w-[420px] text-left">
+              <Perks items={[...offer.basePerks, ...(offer.levels.find((l) => l.name === joined)?.perks ?? [])]} />
+            </div>
+            <button onClick={() => setOffer(null)} className="mt-8 h-9 self-end rounded-full bg-cta px-4 text-sm font-medium text-cta-text">
+              Got it
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-start gap-4 px-6 pt-6 pb-4">
+              <Avatar src={offer.channel.avatar} name={offer.channel.name} size={48} />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-xl leading-7 font-semibold">{offer.member ? "Your membership" : "Join this channel"}</h2>
+                <p className="text-sm text-muted">{offer.member ? `${offer.channel.name} • ${offer.member.level}` : `Get access to membership perks from ${offer.channel.name}`}</p>
+              </div>
+              <button onClick={close} aria-label="Close" className="-mt-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
+                <Icon name="close" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto border-y border-divider">
+              {offer.levels.map((level, i) => {
+                const current = offer.member?.levelId === level.id;
+                return (
+                  <div key={level.id} className={`px-6 py-5 ${i ? "border-t border-divider" : ""}`}>
+                    <div className="flex items-center gap-4">
+                      {level.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={level.image} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+                      ) : (
+                        <Avatar src={offer.channel.avatar} name={offer.channel.name} size={40} />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-medium">{level.name}</p>
+                        <p className="text-sm text-muted">{formatMoney(level.price)}/month</p>
+                      </div>
+                      {offer.own ? null : current ? (
+                        <span className="flex h-9 items-center rounded-full bg-chip px-4 text-sm font-medium">Current level</span>
+                      ) : (
+                        <button
+                          onClick={() => join(level.id)}
+                          disabled={Boolean(busy)}
+                          className="h-9 shrink-0 rounded-full bg-[#065fd4] px-4 text-sm font-medium text-white hover:bg-[#0556bf] disabled:opacity-60 dark:bg-[#3ea6ff] dark:text-[#0f0f0f]"
+                        >
+                          {offer.member ? "Change" : "Join"}
+                        </button>
+                      )}
+                    </div>
+                    <Perks items={i ? ["All previous perks", ...level.perks] : [...offer.basePerks, ...level.perks]} />
+                  </div>
+                );
+              })}
+            </div>
+            <p className="px-6 py-4 text-xs leading-[18px] text-muted">Recurring payment. Cancel anytime. Creator may update perks. Restrictions apply.</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
