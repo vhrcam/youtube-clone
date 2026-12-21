@@ -3,9 +3,11 @@ import { Suspense } from "react";
 import Chips from "@/components/home/Chips";
 import { Icon } from "@/components/icons";
 import ChannelResult from "@/components/search/ChannelResult";
+import AlsoWatched from "@/components/search/AlsoWatched";
 import SearchFilters from "@/components/search/SearchFilters";
 import { ShortsCard } from "@/components/video/VideoCard";
 import VideoListItem from "@/components/video/VideoListItem";
+import { relatedVideos } from "@/lib/feed";
 import { searchChannels, searchVideos, type SearchFilters as Filters } from "@/lib/search";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
@@ -20,6 +22,8 @@ export async function generateMetadata({ searchParams }: PageProps<"/results">):
   const q = one((await searchParams).search_query);
   return { title: q || "YouTube" };
 }
+
+const hasFilters = (f: Filters) => Boolean(f.type || f.date || f.duration || f.features?.length || f.sort === "popularity");
 
 function filtersFrom(params: Params): Filters & { unsupported: boolean } {
   const type = one(params.type);
@@ -82,6 +86,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
   );
 
   const rows = videos.map((v) => <VideoListItem key={v.id} video={v} now={now} signedIn={signedIn} description={v.description} badges={v.badges} moments={v.moments} />);
+  const shown = new Set([...videos, ...shorts].map((v) => v.id));
+  const also = chip === "All" && !hasFilters(filters) && videos[0] ? (await relatedVideos(videos[0].id, me?.id ?? null, { limit: 16 })).items.filter((v) => !shown.has(v.id) && !v.isShort).slice(0, 8) : [];
+  const item = (v: (typeof also)[number]) => <VideoListItem key={v.id} video={v} now={now} signedIn={signedIn} />;
+  if (also.length >= 3) rows.splice(Math.min(5, rows.length), 0, <AlsoWatched key="also" first={also.slice(0, 4).map(item)} rest={also.length > 4 ? also.slice(4).map(item) : null} />);
   if (shelf) rows.splice(Math.min(3, rows.length), 0, shelf);
 
   return (
