@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import EmptyChannel from "@/components/channel/EmptyChannel";
+import MemberShelf from "@/components/channel/MemberShelf";
 import Shelf from "@/components/channel/Shelf";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import { Icon } from "@/components/icons";
@@ -12,6 +13,7 @@ import PlaylistCard from "@/components/video/PlaylistCard";
 import Thumbnail from "@/components/video/Thumbnail";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
 import { homeLayout } from "@/lib/channelHome";
+import { joinState, recognitionShelf } from "@/lib/memberships";
 import { channelVideos, getChannel } from "@/lib/channels";
 import { formatAgo, formatSubscribers, formatViews } from "@/lib/format";
 import { SECTION_LABEL, type HomeSection } from "@/lib/homeSections";
@@ -143,8 +145,10 @@ async function Home({ params }: { params: PageProps<"/[handle]">["params"] }) {
   const spotlight = subscribed ? layout.featured : layout.trailer;
   const [hasVideos] = await Promise.all([channelVideos(channel.id, { viewerId: null, limit: 1 }), channelVideos(channel.id, { viewerId: null, shorts: true, limit: 1 })]).then((r) => [r.some((x) => x.length)]);
   if (!hasVideos) return <EmptyChannel own={own} />;
+  const [shelf, join] = await Promise.all([recognitionShelf(channel.id, me?.id), own ? null : joinState(channel.id, me?.id)]);
   return (
     <div>
+      {shelf && <MemberShelf channel={{ id: channel.id, name: channel.name }} members={shelf} join={join} signedIn={Boolean(me)} />}
       {spotlight && <Spotlight id={spotlight} ctx={ctx} hideWatched={subscribed && !own} />}
       {layout.sections.map((s, i) => (
         <Section key={`${s.type}-${i}`} section={s} ctx={ctx} />
