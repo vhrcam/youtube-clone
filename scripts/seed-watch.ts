@@ -4,7 +4,7 @@ const db = createClient({ url: process.env.DATABASE_URL || "file:local.db" });
 
 const PEOPLE = ["avathompson", "diegoramos", "ethanbrooks", "graceliu", "hanakim", "jordanellis", "lenafischer", "liamoconnor", "marcusbell", "mayachen", "noahpatel", "owengallagher", "priyaraman", "samrivera", "sofiaalvarez", "zoemartin"];
 
-type Line = [at: number, who: string, text: string];
+type Line = [at: number, who: string, text: string, amount?: number];
 
 const CHATS: Record<string, Line[]> = {
   "Flying Over Hurricane Franklin: Live View From the ISS": [
@@ -31,6 +31,9 @@ const CHATS: Record<string, Line[]> = {
     [470, "graceliu", "the terminator line!! 🌅"],
     [510, "noahpatel", "thanks for streaming this"],
     [540, "owner", "Thanks for watching, everyone. Full pass is up as a replay."],
+    [96, "hanakim", "Sending love from Seoul, thank you for streaming this 💙", 500],
+    [262, "marcusbell", "", 100],
+    [455, "priyaraman", "Coffee's on me for the next pass ☕", 200],
   ],
   "Live From the Vim Concert: Ghanaian Musicians Jam Session": [
     [3, "owner", "Late set from the Vim Concert in Accra, no setlist tonight 🥁"],
@@ -48,6 +51,8 @@ const CHATS: Record<string, Line[]> = {
     [198, "owengallagher", "can we get a full album please"],
     [222, "mayachen", "best 4 minutes of my week"],
     [250, "owner", "Thank you all for being here! More sets coming soon."],
+    [130, "sofiaalvarez", "This band deserves a world tour. Thank you for streaming!", 1000],
+    [205, "noahpatel", "Ghana to the world 🇬🇭🔥", 2000],
   ],
   "Beethoven: String Trio in G Major, Op. 9 No. 1 (Live Recital)": [
     [5, "owner", "Welcome! The trio is tuning, Adagio starts in a moment."],
@@ -65,12 +70,97 @@ const CHATS: Record<string, Line[]> = {
     [430, "jordanellis", "👏👏👏"],
     [480, "mayachen", "bravo!"],
     [515, "owner", "Thank you for listening with us tonight."],
+    [240, "lenafischer", "Bravo to all three of them, what a performance.", 500],
   ],
 };
 
+type Note = [hoursAgo: number, who: string, text: string, likes: number, amount?: number];
+
+const COMMENTS: Record<string, Note[]> = {
+  "Big Buck Bunny: Full Animated Short (HD)": [
+    [310, "graceliu", "Every time I rewatch this I notice something new in the background. The butterfly scene still gets me.", 1240],
+    [120, "diegoramos", "Blender made this in 2008 and it still looks great. Thank you for keeping these open movies easy to find.", 318, 499],
+    [96, "hanakim", "the three bullies get exactly what they deserve 😂", 902],
+    [30, "noahpatel", "Showing this to my kids tonight, they loved Sintel last week.", 87, 199],
+    [6, "owengallagher", "The fur still holds up so well", 45],
+  ],
+  "Sintel: Full Short Film (Blender Foundation)": [
+    [400, "lenafischer", "That ending. I was not ready.", 2100],
+    [150, "marcusbell", "The score alone is worth it. Thank you for uploading the full film in HD.", 260, 999],
+    [72, "sofiaalvarez", "Scales 🐉💔", 640],
+    [20, "priyaraman", "I watch this every year and cry every year", 410],
+  ],
+  "Artemis II Liftoff in Slow Motion: Causeway Camera (4K)": [
+    [200, "ethanbrooks", "The shock diamonds in slow motion are unreal.", 780],
+    [90, "mayachen", "Watched this launch from the causeway in person. This brought it all back. Thank you Orbit Daily!", 512, 4999],
+    [48, "liamoconnor", "Four people on top of that. Incredible.", 330],
+    [12, "zoemartin", "The sound in this clip is perfect", 120, 199],
+  ],
+  "Touchdown on Mars: Perseverance Landing in 60 Seconds": [
+    [500, "samrivera", "Seven minutes of terror in 60 seconds. Great edit.", 1500],
+    [140, "jordanellis", "Still the coolest landing footage ever recorded. Thanks for putting it together.", 220, 499],
+    [26, "avathompson", "the dust kicking up under the sky crane 😮", 610],
+  ],
+  "Earth From the Space Station: 3 Minutes of Calm": [
+    [260, "hanakim", "I put this on when I can't sleep. Thank you for this.", 980, 199],
+    [110, "graceliu", "No music, no talking, just Earth. Perfect.", 455],
+    [8, "diegoramos", "the city lights at the end", 140],
+  ],
+  "Minetest: The First Five Minutes in a Brand-New World": [
+    [180, "owengallagher", "Didn't know Minetest looked this good now", 230],
+    [60, "liamoconnor", "Your seed picks are always so good. Here's to the next world!", 96, 999],
+    [14, "zoemartin", "first five minutes and already found a cave, classic", 180],
+  ],
+};
+
+async function seedComments(channels: Map<string, string>, users: Map<string, string>) {
+  const now = Date.now();
+  let added = 0;
+  for (const [title, notes] of Object.entries(COMMENTS)) {
+    const video = (await db.execute("select id, channel_id, published_at from videos where title = ? and status = 'ready'", [title])).rows[0];
+    if (!video) {
+      console.log(`skip: ${title} isn't seeded yet`);
+      continue;
+    }
+    for (const [i, [hours, who, text, likes, amount]] of notes.entries()) {
+      const channel = channels.get(who);
+      if (!channel) continue;
+      const id = `cm${video.id}${i}`;
+      const at = Math.max(Number(video.published_at) + 3600_000, now - hours * 3600_000);
+      const r = await db.execute("insert or ignore into comments (id, video_id, channel_id, text, likes, status, super_amount, created_at) values (?, ?, ?, ?, ?, 'published', ?, ?)", [
+        id,
+        video.id,
+        channel,
+        text,
+        likes,
+        amount ?? null,
+        at,
+      ]);
+      if (!r.rowsAffected) continue;
+      added++;
+      await db.execute("update videos set comment_count = comment_count + 1 where id = ?", [video.id]);
+      if (amount) {
+        await db.execute("insert or ignore into purchases (id, user_id, kind, item, amount, currency, channel_id, video_id, created_at) values (?, ?, 'super_thanks', 'Super Thanks', ?, 'USD', ?, ?, ?)", [
+          `p${id}`,
+          users.get(who)!,
+          amount,
+          video.channel_id,
+          video.id,
+          at,
+        ]);
+      }
+    }
+  }
+  console.log(`comments: ${added} added`);
+}
+
 async function main() {
   const channels = new Map<string, string>();
-  for (const r of (await db.execute(`select id, handle from channels where handle in (${PEOPLE.map(() => "?").join(", ")})`, PEOPLE)).rows) channels.set(r.handle as string, r.id as string);
+  const users = new Map<string, string>();
+  for (const r of (await db.execute(`select id, handle, user_id from channels where handle in (${PEOPLE.map(() => "?").join(", ")})`, PEOPLE)).rows) {
+    channels.set(r.handle as string, r.id as string);
+    users.set(r.handle as string, r.user_id as string);
+  }
 
   let added = 0;
   for (const [title, lines] of Object.entries(CHATS)) {
@@ -80,20 +170,34 @@ async function main() {
       continue;
     }
     const start = Number(video.live_started_at);
-    for (const [i, [at, who, text]] of lines.entries()) {
+    for (const [i, [at, who, text, amount]] of lines.entries()) {
       const channel = who === "owner" ? (video.channel_id as string) : channels.get(who);
       if (!channel || at > Number(video.duration)) continue;
-      const r = await db.execute("insert or ignore into live_chat (id, video_id, channel_id, text, created_at) values (?, ?, ?, ?, ?)", [
-        `sc${video.id}${i}`,
+      const id = `sc${video.id}${i}`;
+      const r = await db.execute("insert or ignore into live_chat (id, video_id, channel_id, text, kind, amount, created_at) values (?, ?, ?, ?, ?, ?, ?)", [
+        id,
         video.id,
         channel,
         text,
+        amount ? "super_chat" : "text",
+        amount ?? null,
         start + at * 1000,
       ]);
       added += r.rowsAffected;
+      if (amount && r.rowsAffected) {
+        await db.execute("insert or ignore into purchases (id, user_id, kind, item, amount, currency, channel_id, video_id, created_at) values (?, ?, 'super_chat', 'Super Chat', ?, 'USD', ?, ?, ?)", [
+          `p${id}`,
+          users.get(who)!,
+          amount,
+          video.channel_id,
+          video.id,
+          start + at * 1000,
+        ]);
+      }
     }
   }
   console.log(`live chat: ${added} messages added`);
+  await seedComments(channels, users);
 }
 
 void main();
