@@ -357,7 +357,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const toggleCaptions = () => {
     if (!video.captions.length) return;
     const last = stored<string | null>("player-captions-last", null);
-    const next = caption ? null : (video.captions.find((c) => c.lang === last) ?? video.captions[0]).lang;
+    const next = caption ? null : (video.captions.find((c) => c.lang === last) ?? video.captions.find((c) => !c.auto) ?? video.captions[0]).lang;
     if (caption) keep("player-captions-last", caption);
     chooseCaption(next);
     flash(undefined, next ? `${video.captions.find((c) => c.lang === next)!.label}` : "Subtitles/closed captions off");
