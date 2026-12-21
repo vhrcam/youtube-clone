@@ -11,6 +11,8 @@ import ClipPanel from "@/components/watch/ClipPanel";
 import Description from "@/components/watch/Description";
 import { VerifiedIcon } from "@/components/watch/icons";
 import LikeButtons from "@/components/watch/LikeButtons";
+import MembersGate from "@/components/watch/MembersGate";
+import MembersOnly from "@/components/video/MembersOnly";
 import { premiereState } from "@/components/video/premiere";
 import LiveChat, { ChatReplay, PremiereChat } from "@/components/watch/LiveChat";
 import PlaylistPanel, { type PanelList } from "@/components/watch/PlaylistPanel";
@@ -148,9 +150,9 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const chapters = parseChapters(video.description, video.duration);
   const position = video.progress != null ? video.progress * video.duration : 0;
   const start = clip ? clip.start : parseStart(t) || (position > 5 && position < video.duration - 20 ? position : 0);
-  const clippable = !video.isShort && !video.madeForKids && !liveNow && !recording && !premiere && video.duration >= 5;
+  const clippable = !video.locked && !video.isShort && !video.madeForKids && !liveNow && !recording && !premiere && video.duration >= 5;
   const channel = video.channel;
-  const downloadable = !liveNow && !recording && !premiere && video.liveAt == null;
+  const downloadable = !liveNow && !recording && !premiere && video.liveAt == null && !video.locked;
   const thanks =
     me && supers.thanks && downloadable && me.channel?.id !== channel.id && video.commentsMode !== "off"
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
@@ -162,7 +164,9 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     <WatchLayout
       wide={wide}
       player={
-        recording ? (
+        video.locked ? (
+          <MembersGate thumbnail={video.thumbnail} channel={{ name: channel.name, avatar: channel.avatar }} />
+        ) : recording ? (
           <div className="w-slot grid place-items-center px-6 text-center text-lg leading-[26px] text-white">This live event has ended.</div>
         ) : (
           <PlayerSlot
@@ -248,6 +252,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       info={
         <div className="@container">
           <h1 className="mt-3 text-xl leading-7 font-bold break-words">{video.title}</h1>
+          {video.membersOnly && <MembersOnly className="mt-1" />}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <div className="flex min-w-0 items-center">
               <Link href={`/@${channel.handle}`} className="shrink-0">
@@ -331,15 +336,17 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         </>
       }
       comments={
-        <Comments
-          key={video.id}
-          videoId={video.id}
-          count={video.commentCount}
-          mode={video.commentsMode}
-          owner={channel}
-          me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
-          restricted={restricted}
-        />
+        video.locked ? null : (
+          <Comments
+            key={video.id}
+            videoId={video.id}
+            count={video.commentCount}
+            mode={video.commentsMode}
+            owner={channel}
+            me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
+            restricted={restricted}
+          />
+        )
       }
     />
   );
