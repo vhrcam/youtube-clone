@@ -2,6 +2,7 @@ import "server-only";
 import { placeholders, run } from "./db";
 import { newId } from "./ids";
 import { publish } from "./live";
+import { notify } from "./notifications";
 import { mediaUrl } from "./media";
 import { addMonths } from "./premium";
 import { recordPurchase } from "./purchases";
@@ -241,6 +242,7 @@ export async function giftMemberships(videoId: string, gifter: { userId: string;
          cancelled_at = excluded.cancelled_at, gifted_by = excluded.gifted_by`,
       [p.id as string, channelId, level.id, now, addMonths(now, 1), now, gifter.userId],
     );
+    await notify({ userId: p.id as string, type: "membership_gift", actorChannelId: gifter.channel.id, videoId });
     if (p.channel_id)
       await say({ id: p.channel_id as string, handle: p.handle as string, name: p.name as string, avatar: mediaUrl(p.avatar_id as string | null) }, "gift_received", `received a gift membership by ${gifter.channel.name}`, { giftedBy: gifter.channel.name });
   }

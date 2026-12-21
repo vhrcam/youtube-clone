@@ -39,6 +39,8 @@ function message(n: NotificationItem) {
       return `${who} asked to remove your video "${n.video?.title ?? ""}" for copyright. It will be taken down in 7 days unless you delete it first.`;
     case "copyright_removed":
       return `Your video "${n.video?.title ?? ""}" was removed because of a copyright removal request from ${who}.`;
+    case "membership_gift":
+      return `${who} gifted you a channel membership. Enjoy your member perks for 1 month!`;
     case "video_comment":
       return n.post ? `${handle} commented on your post: ${quote}` : `${handle} commented: ${quote}`;
     default:

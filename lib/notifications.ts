@@ -4,7 +4,7 @@ import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { thumbnailUrl } from "./videos";
 
-export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon";
+export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift";
 
 export async function notify({
   userId,
