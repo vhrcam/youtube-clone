@@ -3,11 +3,19 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
 import { ApplyButton, NotifyButton } from "@/components/studio/EarnActions";
+import EarnTabs, { type EarnTab } from "@/components/studio/EarnTabs";
+import MembershipsTab from "@/components/studio/MembershipsTab";
+import SupersTab from "@/components/studio/SupersTab";
 import NoChannel from "@/components/studio/NoChannel";
+import { run } from "@/lib/db";
 import { formatCount } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
+import { channelBadges, channelEmoji, channelLevels, channelMembers } from "@/lib/memberships";
+import { channelRevenue, channelSupers } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
 import { productCount } from "@/lib/shopping";
 import { earnProgress, eligible, type EarnProgress, TIERS } from "@/lib/studio";
+import { CREATOR_SHARE } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel monetization" };
@@ -87,13 +95,15 @@ function Tier({ p, tier, title, text, children }: { p: EarnProgress; tier: keyof
   );
 }
 
-function Partner({ products }: { products: number }) {
+const MANAGE: Record<string, string> = { Shopping: "/studio/shopping", "Channel memberships": "/studio/earn?tab=memberships", Supers: "/studio/earn?tab=supers" };
+
+function Partner({ products, memberships, supers }: { products: number; memberships: boolean; supers: boolean }) {
   const ways: [React.ComponentProps<typeof Icon>["name"], string, string, boolean][] = [
     ["yourVideos", "Watch Page ads", "Earn from ads shown before, during and after your videos", true],
     ["shorts", "Shorts Feed ads", "Earn from ads shown between Shorts in the Shorts feed", true],
     ["purchases", "YouTube Premium", "Earn when Premium members watch your content", true],
-    ["community", "Channel memberships", "Offer perks to viewers who join your channel", false],
-    ["liked", "Supers", "Let viewers buy Super Chat, Super Stickers and Super Thanks", false],
+    ["community", "Channel memberships", "Offer perks to viewers who join your channel", memberships],
+    ["liked", "Supers", "Let viewers buy Super Chat, Super Stickers and Super Thanks", supers],
     ["shopping", "Shopping", products ? `${products} product${products === 1 ? "" : "s"} in your store` : "Tag products in your videos and set up your store", products > 0],
   ];
   return (
@@ -118,8 +128,8 @@ function Partner({ products }: { products: number }) {
                 <p className="text-[13px] text-muted">{text}</p>
               </div>
               <span className={`text-[13px] ${on ? "font-medium" : "text-muted"}`}>{on ? "On" : "Not set up"}</span>
-              {title === "Shopping" && (
-                <Link href="/studio/shopping" className="ml-2 flex h-9 items-center rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+              {MANAGE[title] && (
+                <Link href={MANAGE[title]} className="ml-2 flex h-9 items-center rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
                   {on ? "Manage" : "Set up"}
                 </Link>
               )}
@@ -152,17 +162,96 @@ function Review() {
   );
 }
 
-async function Earn() {
-  const [me, now] = await Promise.all([viewer(), requestTime()]);
+const DAY = 86_400_000;
+
+const tenure = (months: number) => {
+  if (months < 1) return "Less than a month";
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const part = (n: number, unit: string) => (n ? `${n} ${unit}${n === 1 ? "" : "s"}` : "");
+  return [part(years, "year"), part(rest, "month")].filter(Boolean).join(" ");
+};
+
+async function Memberships({ channelId }: { channelId: string }) {
+  const [{ rows }, levels, badges, emoji, members] = await Promise.all([
+    run("select memberships_on from channels where id = ?", [channelId]),
+    channelLevels(channelId),
+    channelBadges(channelId),
+    channelEmoji(channelId),
+    channelMembers(channelId),
+  ]);
+  const count = (id: string) => members.filter((m) => m.levelId === id).length;
+  return (
+    <MembershipsTab
+      on={Boolean(rows[0]?.memberships_on)}
+      levels={levels.map((l) => ({ id: l.id, name: l.name, price: l.price, perks: l.perks, members: count(l.id) }))}
+      badges={badges}
+      emoji={emoji}
+      members={members.map((m) => ({ name: m.name, handle: m.handle, avatar: m.avatar, level: m.level, label: tenure(m.months), since: m.since, renewsAt: m.renewsAt, renews: m.renews }))}
+      monthly={Math.round(members.filter((m) => m.renews).reduce((sum, m) => sum + m.price, 0) * CREATOR_SHARE)}
+    />
+  );
+}
+
+async function Supers({ channelId, now }: { channelId: string; now: number }) {
+  const [supers, revenue, { rows }] = await Promise.all([
+    channelSupers(channelId),
+    channelRevenue(channelId, now - 28 * DAY, now),
+    run(
+      `select p.kind, p.amount, p.created_at, u.first_name, u.last_name, c.name channel_name, c.avatar_id, v.id video_id, v.title
+       from purchases p join users u on u.id = p.user_id left join channels c on c.user_id = p.user_id left join videos v on v.id = p.video_id
+       where p.channel_id = ? and p.kind in ('super_chat', 'super_sticker', 'super_thanks') order by p.created_at desc limit 20`,
+      [channelId],
+    ),
+  ]);
+  return (
+    <SupersTab
+      initial={supers}
+      totals={[
+        { label: "Super Chat", amount: revenue.super_chat, count: revenue.counts.super_chat },
+        { label: "Super Stickers", amount: revenue.super_sticker, count: revenue.counts.super_sticker },
+        { label: "Super Thanks", amount: revenue.super_thanks, count: revenue.counts.super_thanks },
+        { label: "Memberships", amount: revenue.membership, count: revenue.counts.membership },
+      ]}
+      recent={rows.map((r) => ({
+        kind: r.kind as string,
+        amount: Number(r.amount),
+        name: (r.channel_name as string | null) ?? [r.first_name, r.last_name].filter(Boolean).join(" "),
+        avatar: mediaUrl(r.avatar_id as string | null),
+        video: r.video_id ? { id: r.video_id as string, title: r.title as string } : null,
+        at: Number(r.created_at),
+      }))}
+    />
+  );
+}
+
+async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">["searchParams"] }) {
+  const [me, now, { tab }] = await Promise.all([viewer(), requestTime(), searchParams]);
   if (!me?.channel) return <NoChannel />;
   const p = await earnProgress(me.channel.id, now);
   const fan = eligible(p, "fan");
+  const active: EarnTab = tab === "memberships" || tab === "supers" ? tab : "overview";
+  if (p.status === "partner" && active !== "overview") {
+    return (
+      <div className="px-8 pt-6 pb-10">
+        <h1 className="text-[25px] font-medium">Earn</h1>
+        <EarnTabs active={active} />
+        {active === "memberships" ? <Memberships channelId={me.channel.id} /> : <Supers channelId={me.channel.id} now={now} />}
+      </div>
+    );
+  }
+  const flags = p.status === "partner" ? (await run("select memberships_on, super_chat_on, super_stickers_on, super_thanks_on from channels where id = ?", [me.channel.id])).rows[0] : null;
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[25px] font-medium">Earn</h1>
+      {p.status === "partner" && <EarnTabs active="overview" />}
       <div className="mt-6 flex max-w-[1040px] flex-col gap-6">
         {p.status === "partner" ? (
-          <Partner products={await productCount(me.channel.id)} />
+          <Partner
+            products={await productCount(me.channel.id)}
+            memberships={Boolean(flags?.memberships_on)}
+            supers={Boolean(flags?.super_chat_on || flags?.super_stickers_on || flags?.super_thanks_on)}
+          />
         ) : (
           <>
             {p.status === "review" ? (
@@ -197,10 +286,10 @@ async function Earn() {
   );
 }
 
-export default function StudioEarn() {
+export default function StudioEarn({ searchParams }: PageProps<"/studio/earn">) {
   return (
     <Suspense>
-      <Earn />
+      <Earn searchParams={searchParams} />
     </Suspense>
   );
 }
