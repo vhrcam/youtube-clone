@@ -245,7 +245,7 @@ function Timeline({
   );
 }
 
-export default function VideoEditor({ video, initial, tracks }: { video: Video; initial: EditState; tracks: EditorTrack[] }) {
+export default function VideoEditor({ video, initial, tracks, children }: { video: Video; initial: EditState; tracks: EditorTrack[]; children?: React.ReactNode }) {
   const router = useRouter();
   const ref = useRef<HTMLVideoElement>(null);
   useHls(ref, video.hls, 0);
@@ -581,6 +581,7 @@ export default function VideoEditor({ video, initial, tracks }: { video: Video; 
           </div>
         )}
       </div>
+      {children && <div className="mt-6 grid gap-3 sm:grid-cols-2">{children}</div>}
       <audio ref={sound} src={audio?.track.url} preload="auto" />
       {picking && (
         <AudioPicker
