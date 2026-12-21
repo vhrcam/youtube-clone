@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
@@ -32,6 +33,7 @@ function Perks({ items }: { items: string[] }) {
 }
 
 export default function JoinDialogHost() {
+  const router = useRouter();
   const [offer, setOffer] = useState<Offer | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [joined, setJoined] = useState<string | null>(null);
@@ -58,6 +60,10 @@ export default function JoinDialogHost() {
   const close = () => !busy && setOffer(null);
 
   const join = async (levelId: string) => {
+    if (!offer.signedIn) {
+      setOffer(null);
+      return router.push(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`);
+    }
     const level = offer.levels.find((l) => l.id === levelId)!;
     setBusy(levelId);
     const ok = await openCheckout({ title: "Channel membership", detail: `${offer.channel.name} • ${level.name}`, price: level.price, recurring: "month", button: "Join" });
