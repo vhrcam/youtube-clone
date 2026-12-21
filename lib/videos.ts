@@ -3,6 +3,7 @@ import { run } from "./db";
 import { videoId } from "./ids";
 import { viewerCount } from "./live";
 import { mediaUrl } from "./media";
+import { canWatchMembersOnly } from "./memberships";
 import type { ChannelRef } from "./session";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
@@ -22,6 +23,7 @@ export type VideoCard = {
   premiereAt?: number | null;
   liveAt?: number | null;
   reminded?: boolean;
+  membersOnly?: boolean;
 };
 
 export type VideoDetail = VideoCard & {
@@ -48,11 +50,13 @@ export type VideoDetail = VideoCard & {
   liveStartedAt: number | null;
   liveEndedAt: number | null;
   watermark: { src: string; mode: "end" | "custom" | "entire"; start: number } | null;
+  membersOnly: boolean;
+  locked: boolean;
 };
 
 type Row = Record<string, unknown>;
 
-export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at, v.live_scheduled_at,
+export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at, v.live_scheduled_at, v.visibility,
   c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified`;
 
 export const progressColumn = (viewerId: string | null | undefined) =>
@@ -62,6 +66,7 @@ export const progressColumn = (viewerId: string | null | undefined) =>
     : "null reminder, null";
 
 export const PUBLIC = "v.visibility = 'public' and v.status = 'ready' and v.published_at <= strftime('%s', 'now') * 1000 and v.channel_id not in (select id from channels where hidden_at is not null)";
+export const LISTED = PUBLIC.replace("v.visibility = 'public'", "v.visibility in ('public', 'members')");
 
 export const thumbnailUrl = (id: string, version: unknown, size: "hq720" | "mqdefault" = "hq720") => `/vi/${id}/${size}.jpg?v=${version}`;
 
@@ -89,6 +94,7 @@ export function toCard(r: Row): VideoCard {
     premiereAt: r.premiere_at == null ? null : Number(r.premiere_at),
     liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
     reminded: r.reminder != null,
+    ...(r.visibility === "members" ? { membersOnly: true } : {}),
   };
 }
 
@@ -129,7 +135,9 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     commentCount: Number(r.comment_count),
     commentsMode: r.comments as VideoDetail["commentsMode"],
     showLikes: Boolean(r.show_likes),
-    visibility: r.visibility as VideoDetail["visibility"],
+    visibility: (r.visibility === "members" ? "public" : r.visibility) as VideoDetail["visibility"],
+    membersOnly: r.visibility === "members",
+    locked: r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId)),
     status: r.status as VideoDetail["status"],
     width: Number(r.width),
     height: Number(r.height),

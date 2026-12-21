@@ -17,7 +17,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/stream/[id]/[...pat
     return new Response("Not found", { status: 404 });
   }
   const type = TYPES[path.extname(parts[parts.length - 1])];
-  const access = type && (await streamAccess(id));
+  const access = type && (await streamAccess(id, true));
   if (!access) return new Response("Not found", { status: 404 });
   const rel = parts[0] === "sb" || parts[0] === "captions" ? parts : ["hls", ...parts];
   const body = await readFile(path.join(videoDir(id), ...rel)).catch(() => null);
