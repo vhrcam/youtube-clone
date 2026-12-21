@@ -4,6 +4,7 @@ import ChannelHeader from "@/components/channel/ChannelHeader";
 import ChannelTabs from "@/components/channel/ChannelTabs";
 import { channelCounts } from "@/lib/channels";
 import { destinationByChannel } from "@/lib/destinations";
+import { joinState } from "@/lib/memberships";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
 import { channelFromParam } from "./data";
@@ -15,6 +16,8 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
   const topic = destinationByChannel(channel.id);
   if (topic) redirect(topic.path);
   const [me, counts] = await Promise.all([viewer(), channelCounts(channel.id)]);
+  const own = me?.id === channel.userId;
+  const join = own ? null : await joinState(channel.id, me?.id);
   const tabs = [
     { label: "Home", path: "" },
     ...(counts.videos ? [{ label: "Videos", path: "/videos" }] : []),
@@ -28,7 +31,7 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
   ];
   return (
     <>
-      <ChannelHeader channel={channel} own={me?.id === channel.userId} notify={await subscription(me?.id, channel.id)} signedIn={Boolean(me)} />
+      <ChannelHeader channel={channel} own={own} notify={await subscription(me?.id, channel.id)} signedIn={Boolean(me)} join={join} />
       <ChannelTabs handle={channel.handle} tabs={tabs} />
     </>
   );

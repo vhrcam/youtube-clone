@@ -5,6 +5,7 @@ import type { Channel } from "@/lib/channels";
 import { formatCount, formatDate, formatSubscribers } from "@/lib/format";
 import type { Notify } from "@/lib/subscriptions";
 import AboutDialog, { type About } from "./AboutDialog";
+import JoinButton from "./JoinButton";
 import SubscribeButton from "./SubscribeButton";
 
 const host = (url: string) => {
@@ -17,7 +18,19 @@ const host = (url: string) => {
 
 export const videoCountLabel = (n: number) => (n === 1 ? "1 video" : `${formatCount(n)} videos`);
 
-export default function ChannelHeader({ channel, own, notify, signedIn }: { channel: Channel; own: boolean; notify: Notify | null; signedIn: boolean }) {
+export default function ChannelHeader({
+  channel,
+  own,
+  notify,
+  signedIn,
+  join = null,
+}: {
+  channel: Channel;
+  own: boolean;
+  notify: Notify | null;
+  signedIn: boolean;
+  join?: { member: boolean } | null;
+}) {
   const about: About = {
     id: channel.id,
     name: channel.name,
@@ -82,7 +95,10 @@ export default function ChannelHeader({ channel, own, notify, signedIn }: { chan
                 </Link>
               </>
             ) : (
-              <SubscribeButton channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={signedIn} />
+              <>
+                <SubscribeButton channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={signedIn} />
+                {join && <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={signedIn} member={join.member} />}
+              </>
             )}
           </div>
         </div>
