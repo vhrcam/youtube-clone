@@ -28,6 +28,7 @@ export type PlayerVideo = {
   premiere?: { at: number; reminder: boolean | null; stream?: boolean };
   endscreen?: EndScreenData;
   watermark?: WatermarkData;
+  offline?: string;
 };
 
 export type Range = { start: number; end: number };

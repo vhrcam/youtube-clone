@@ -11,6 +11,7 @@ import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveViewer, usePremiere } from "@/components/live/useLiveViewer";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { toast } from "@/components/Toast";
+import { offlineSource, storedFile } from "@/components/watch/downloads";
 import { openProducts, openShare } from "@/components/watch/events";
 import { parseVtt, type Cue } from "./captions";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
@@ -157,8 +158,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     if (video.live || held) return () => setMedia(null);
     const behind = premiereAt == null ? -1 : (Date.now() - premiereAt) / 1000;
     const start = behind >= 0 && behind < video.duration ? behind : video.start > 0 && video.start < video.duration - 5 ? video.start : 0;
-    import("hls.js").then(({ default: Hls }) => {
-      if (cancelled) return;
+    let local: Awaited<ReturnType<typeof offlineSource>> = null;
+    Promise.all([import("hls.js"), video.offline ? offlineSource(video.offline, video.id).catch(() => null) : null]).then(([{ default: Hls }, stored]) => {
+      local = stored;
+      if (cancelled) return local?.revoke();
       if (Hls.isSupported()) {
         instance = new Hls({ startPosition: start });
         hls.current = instance;
@@ -166,7 +169,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           setLevels(data.levels.map((l, index) => ({ height: l.height, index })).sort((a, b) => b.height - a.height)),
         );
         instance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setAutoHeight(instance?.levels[data.level]?.height ?? 0));
-        instance.loadSource(video.hls);
+        instance.loadSource(local?.url ?? video.hls);
         instance.attachMedia(el);
       } else {
         el.src = video.hls;
@@ -177,10 +180,11 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     return () => {
       cancelled = true;
       instance?.destroy();
+      local?.revoke();
       hls.current = null;
       setMedia(null);
     };
-  }, [video.hls, video.start, video.duration, video.live, held, premiereAt, embedMuted]);
+  }, [video.hls, video.id, video.offline, video.start, video.duration, video.live, held, premiereAt, embedMuted]);
 
   useEffect(() => {
     const el = media.current;
@@ -220,13 +224,13 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     const track = video.captions.find((c) => c.lang === caption);
     if (!track) return;
     let live = true;
-    fetch(track.url)
-      .then((r) => r.text())
+    (video.offline ? storedFile(video.offline, video.id, `captions/${track.lang}`).catch(() => null) : Promise.resolve(null))
+      .then((blob) => blob?.text() ?? fetch(track.url).then((r) => r.text()))
       .then((text) => live && setCues(parseVtt(text)));
     return () => {
       live = false;
     };
-  }, [caption, video.captions]);
+  }, [caption, video.captions, video.offline, video.id]);
 
   useEffect(() => {
     const el = media.current;
