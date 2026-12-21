@@ -23,7 +23,7 @@ export const monthsBetween = (since: number, now: number) => {
 };
 
 export type Level = { id: string; name: string; price: number; perks: string[]; image: string | null; position: number };
-export type Membership = { channelId: string; levelId: string; level: string; position: number; price: number; since: number; renewsAt: number; renews: boolean; months: number };
+export type Membership = { channelId: string; levelId: string; level: string; position: number; price: number; since: number; renewsAt: number; renews: boolean; months: number; giftedBy: string | null };
 export type MemberBadge = { url: string; label: string; months: number; level: string };
 
 const toLevel = (r: Record<string, unknown>): Level => ({
@@ -79,9 +79,11 @@ const toMembership = (r: Record<string, unknown>, now: number): Membership => ({
   renewsAt: Number(r.renews_at),
   renews: r.cancelled_at == null,
   months: monthsBetween(Number(r.started_at), now),
+  giftedBy: (r.gifter_name as string | null) ?? null,
 });
 
-const MEMBERSHIP_COLUMNS = "m.channel_id, m.level_id, m.started_at, m.renews_at, m.cancelled_at, l.name, l.position, l.price";
+const MEMBERSHIP_COLUMNS = `m.channel_id, m.level_id, m.started_at, m.renews_at, m.cancelled_at, l.name, l.position, l.price,
+  (select coalesce(gc.name, gu.first_name || ' ' || gu.last_name) from users gu left join channels gc on gc.user_id = gu.id where gu.id = m.gifted_by) gifter_name`;
 
 export async function membership(userId: string | null | undefined, channelId: string): Promise<Membership | null> {
   if (!userId) return null;

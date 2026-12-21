@@ -50,13 +50,13 @@ async function Purchases() {
   for (const m of channels) {
     memberships.push({
       name: m.channel.name,
-      label: `Channel membership • ${m.level}`,
+      label: m.giftedBy ? `Gift membership from ${m.giftedBy} • ${m.level}` : `Channel membership • ${m.level}`,
       art: <Avatar src={m.channel.avatar} name={m.channel.name} size={48} />,
-      price: `${formatMoney(m.price)}/month`,
+      price: m.giftedBy ? "Free for 1 month" : `${formatMoney(m.price)}/month`,
       until: m.renewsAt,
       renews: m.renews,
       trial: false,
-      fixed: false,
+      fixed: Boolean(m.giftedBy),
       href: `/@${m.channel.handle}`,
       channelId: m.channelId,
     });
