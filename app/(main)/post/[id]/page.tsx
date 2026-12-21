@@ -4,6 +4,7 @@ import Comments from "@/components/comments/Comments";
 import PostCard from "@/components/posts/PostCard";
 import Unavailable from "@/components/Unavailable";
 import { formatAgo } from "@/lib/format";
+import { channelEmoji, membership } from "@/lib/memberships";
 import { getPost } from "@/lib/posts";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -17,12 +18,19 @@ async function PostPage({ params }: { params: PageProps<"/post/[id]">["params"] 
   const [{ id }, me, now] = await Promise.all([params, viewer(), requestTime()]);
   const post = await getPost(id, me?.id ?? null);
   if (!post) return <Unavailable />;
+  const [emoji, member] = await Promise.all([channelEmoji(post.channel.id), me?.id === post.ownerId ? true : membership(me?.id, post.channel.id).then(Boolean)]);
   return (
     <div className="mx-auto max-w-[852px] px-6 pt-6 pb-16">
       <PostCard post={post} ago={formatAgo(post.createdAt, now)} signedIn={Boolean(me)} own={me?.id === post.ownerId} standalone />
       {!post.locked && (
         <section id="comments" className="mt-6">
-          <Comments postId={post.id} count={post.commentCount} owner={post.channel} me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }} />
+          <Comments
+            postId={post.id}
+            count={post.commentCount}
+            owner={post.channel}
+            me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
+            emoji={{ channelId: post.channel.id, channel: { name: post.channel.name, avatar: post.channel.avatar }, list: emoji, member }}
+          />
         </section>
       )}
     </div>
