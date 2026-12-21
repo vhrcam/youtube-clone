@@ -71,6 +71,16 @@ function graphFor(el: HTMLMediaElement) {
 
 export type Embed = { controls: boolean; privacy: boolean; muted: boolean; loop: boolean; channel: EmbedChannel };
 
+function nextJump(heat: PlayerVideo["heat"], time: number, duration: number) {
+  if (!heat || !duration) return null;
+  const v = heat.values;
+  for (let i = Math.max(1, Math.floor((time / duration) * v.length) + 1); i < v.length - 1; i++) {
+    const at = (i / v.length) * duration;
+    if (v[i] >= 0.6 && v[i - 1] < 0.6 && at - time >= 5) return at;
+  }
+  return null;
+}
+
 export default function Player({ video, mini, embed }: { video: PlayerVideo; mini: boolean; embed?: Embed }) {
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
@@ -148,6 +158,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const embedMuted = Boolean(embed?.muted);
   const show = !mini && !liveOver && !held && embed?.controls !== false && (active || !playing || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
+  const jumpTo = video.jump && !mini && !embed ? nextJump(video.heat, time, duration) : null;
 
   useViewTracking(media, video.id, isLive ? 0 : video.duration, undefined, embed?.privacy ? cpn : undefined);
   const lines = caption ? cues.filter((c) => c.start <= time && time < c.end) : [];
@@ -395,7 +406,11 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     if (embed && /^[tTiI]$/.test(k)) return;
     if (premiering && (k === "<" || k === ">")) return;
     let handled = true;
-    if (e.shiftKey && (k === "N" || k === "P")) {
+    const jump = e.altKey && k === "ArrowRight" && video.jump ? nextJump(video.heat, el.currentTime, end) : null;
+    if (jump != null) {
+      seek(jump);
+      flash(undefined, "Jump ahead");
+    } else if (e.shiftKey && (k === "N" || k === "P")) {
       if (!stepQueue(k === "N" ? 1 : -1, router.push)) {
         const to = k === "N" ? (listNav ? listNav.next : video.next ? `/watch?v=${video.next.id}` : null) : listNav?.prev;
         if (to) router.push(to);
@@ -697,6 +712,22 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           }}
           onPointerOver={tipFor}
         >
+          {jumpTo != null && overControls && (
+            <div className="absolute bottom-full left-1/2 -translate-x-1/2 pb-2">
+              <button
+                className="flex h-9 items-center gap-1 rounded-full bg-black/60 pr-4 pl-3 text-sm font-medium whitespace-nowrap hover:bg-black/80"
+                onClick={() => {
+                  seek(jumpTo);
+                  flash(undefined, "Jump ahead");
+                }}
+              >
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="m5 6 6 6-6 6M13 6l6 6-6 6" />
+                </svg>
+                Jump ahead
+              </button>
+            </div>
+          )}
           {!isLive && (
             <ProgressBar
               ref={bar}

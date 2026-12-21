@@ -30,6 +30,7 @@ export type PlayerVideo = {
   watermark?: WatermarkData;
   offline?: string;
   premium?: "on" | "upsell";
+  jump?: boolean;
 };
 
 export type Range = { start: number; end: number };
