@@ -1,0 +1,117 @@
+export type HelpArticle = { id: string; title: string; intro: string; steps?: string[]; notes?: string[] };
+
+export const HELP: HelpArticle[] = [
+  {
+    id: "upload",
+    title: "Upload videos to YouTube",
+    intro: "Upload a video from YouTube Studio. Videos are processed into several qualities after the upload finishes.",
+    steps: [
+      "Select Create, then Upload video.",
+      "Drag a video file into the dialog or select files.",
+      "Add a title, description and thumbnail on the Details step.",
+      "Add end screens and cards on the Video elements step if you want them.",
+      "Choose Private, Unlisted, Members only or Public on the Visibility step, or schedule the video.",
+      "Select Publish or Save.",
+    ],
+    notes: ["Vertical videos up to 3 minutes long become Shorts.", "English captions are generated automatically after processing."],
+  },
+  {
+    id: "channel",
+    title: "Create a YouTube channel",
+    intro: "You need a channel to upload, comment, create public playlists, go live or join live chat.",
+    steps: ["Select your profile picture, then Create a channel.", "Add a picture, a name and a handle.", "Select Create channel."],
+  },
+  {
+    id: "visibility",
+    title: "Change a video's privacy settings",
+    intro: "Every video has a visibility setting that controls who can find and watch it.",
+    steps: ["Go to YouTube Studio, then Content.", "Select the video's title.", "Under Visibility, choose an option, then select Save."],
+    notes: [
+      "Public: everyone can find and watch it.",
+      "Unlisted: anyone with the link can watch it.",
+      "Members only: only your channel members can watch it. Available when memberships are on.",
+      "Private: only you can watch it.",
+    ],
+  },
+  {
+    id: "premium-downloads",
+    title: "Download videos with YouTube Premium",
+    intro: "Premium members can download videos to watch offline in this browser.",
+    steps: ["Open a video and select Download under the player.", "Pick a quality.", "Find your videos on the Downloads page in the guide."],
+    notes: ["Premium Lite doesn't include downloads for music videos.", "Choose a default quality in Settings, then Downloads."],
+  },
+  {
+    id: "premium-cancel",
+    title: "Cancel your YouTube Premium membership",
+    intro: "You keep your benefits until the end of the billing period.",
+    steps: [
+      "Select your profile picture, then Purchases and memberships.",
+      "Next to YouTube Premium, select Manage membership.",
+      "Select Deactivate, then Continue to cancel.",
+      "Choose a reason, select Next, then Yes, cancel.",
+    ],
+    notes: ["To keep your membership, open the same page and select Resume membership before it ends."],
+  },
+  {
+    id: "memberships",
+    title: "Become a channel member",
+    intro: "Channel members pay monthly to get perks like loyalty badges, custom emoji and members-only videos and posts.",
+    steps: ["Go to the channel or one of its videos.", "Select Join.", "Pick a level and select Join, then complete the purchase."],
+    notes: [
+      "Manage or cancel memberships in Purchases and memberships.",
+      "Turn on Allow gifts in the Join dialog to receive gift memberships during live streams.",
+    ],
+  },
+  {
+    id: "supers",
+    title: "Support creators with Super Chat, Super Stickers and Super Thanks",
+    intro: "Supers let you buy a highlighted message or animation to show your support.",
+    notes: [
+      "Super Chat and Super Stickers: during a live stream or Premiere, select the $ button in live chat.",
+      "Super Thanks: on a video, select Thanks under the player, pick an amount and add an optional comment.",
+      "Higher amounts stay pinned at the top of chat for longer.",
+    ],
+  },
+  {
+    id: "restricted",
+    title: "Turn Restricted Mode on or off",
+    intro: "Restricted Mode hides videos that may contain mature content and hides comments on videos.",
+    steps: ["Select your profile picture.", "Select Restricted Mode.", "Turn Activate Restricted Mode on or off."],
+  },
+  {
+    id: "history",
+    title: "Manage your watch and search history",
+    intro: "Your history helps you find videos again and improves recommendations.",
+    steps: ["Select History in the guide.", "Remove single videos with the X, or select Clear all watch history.", "Select Pause watch history to stop saving new videos."],
+    notes: ["Search history, comments and live chat messages are in My Activity."],
+  },
+  {
+    id: "captions",
+    title: "Use captions",
+    intro: "Most videos have captions, including English (auto-generated) captions made by speech recognition.",
+    steps: ["Select CC in the player, or press C.", "Choose a language in Settings, then Subtitles/CC."],
+    notes: ["Creators can upload captions or edit automatic captions in YouTube Studio, then Subtitles."],
+  },
+  {
+    id: "live",
+    title: "Go live on YouTube",
+    intro: "Stream from your webcam in YouTube Studio.",
+    steps: ["Select Create, then Go live.", "Add a title, description and category.", "Select Go live, or schedule the stream for later."],
+    notes: ["Moderate live chat from the control room: slow mode, subscribers-only and members-only chat, timeouts and polls."],
+  },
+  {
+    id: "shortcuts",
+    title: "Keyboard shortcuts",
+    intro: "Press Shift + ? to see every keyboard shortcut.",
+    notes: ["K or Space: play and pause", "J and L: back and forward 10 seconds", "F: full screen", "T: theater mode", "I: miniplayer", "C: captions"],
+  },
+  {
+    id: "report",
+    title: "Report inappropriate content",
+    intro: "Report videos, comments, posts and channels that break the Community Guidelines.",
+    steps: ["Select More (⋮) next to the content.", "Select Report.", "Choose a reason and select Report."],
+    notes: ["See what you've reported in Report history."],
+  },
+];
+
+export const POPULAR = ["upload", "premium-cancel", "memberships", "visibility", "history", "captions"];
