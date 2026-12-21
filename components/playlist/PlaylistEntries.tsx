@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { ChannelName } from "@/components/video/VideoCard";
+import MembersOnly from "@/components/video/MembersOnly";
 import Thumbnail from "@/components/video/Thumbnail";
 import { addToQueue, openSave, openShare, saveToWatchLater } from "@/components/watch/events";
 import { SortIcon } from "@/components/watch/icons";
@@ -231,6 +232,7 @@ export default function PlaylistEntries({
                     <span className="ml-2">{formatAgoShort(video.publishedAt, now)}</span>
                   </p>
                   {video.badge && <p className="font-medium">{video.badge}</p>}
+                  {video.membersOnly && <MembersOnly className="mt-1" />}
                 </div>
                 {collab && video.addedBy && (
                   <span title={`Added by ${video.addedBy.name}`} className="mt-1.5 block w-fit">
