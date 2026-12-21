@@ -19,14 +19,19 @@ export type Viewer = {
   autoplay: boolean;
   captionsAlways: boolean;
   inlinePlayback: boolean;
+  premium: boolean;
+  premiumPlan: PremiumPlan | null;
   channel: ChannelRef | null;
 };
+
+export type PremiumPlan = "individual" | "annual" | "family" | "student" | "lite";
 
 export const viewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const { rows } = await run(
     `select u.id, u.email, u.first_name, u.last_name, u.theme, u.history_paused, u.autoplay, u.captions_always, u.inline_playback,
+       case when u.premium_plan is not null and (u.premium_renews = 1 or u.premium_until > strftime('%s', 'now') * 1000) then u.premium_plan end premium_plan,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified
      from sessions s join users u on u.id = s.user_id left join channels c on c.user_id = u.id
      where s.id = ? and s.expires_at > strftime('%s', 'now') * 1000`,
@@ -47,6 +52,8 @@ export const viewer = cache(async (): Promise<Viewer | null> => {
     autoplay: Boolean(r.autoplay),
     captionsAlways: Boolean(r.captions_always),
     inlinePlayback: Boolean(r.inline_playback),
+    premium: Boolean(r.premium_plan),
+    premiumPlan: (r.premium_plan as PremiumPlan | null) ?? null,
     channel: r.channel_id
       ? {
           id: r.channel_id as string,
