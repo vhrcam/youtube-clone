@@ -6,8 +6,11 @@ import AudienceReport from "@/components/studio/AudienceReport";
 import ContentReport from "@/components/studio/ContentReport";
 import MetricTabs from "@/components/studio/MetricTabs";
 import NoChannel from "@/components/studio/NoChannel";
+import RevenueReport from "@/components/studio/RevenueReport";
 import { audience, contentTable, daily, realtime, topContent, totals, trafficSources, viewerHours } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
+import { run } from "@/lib/db";
+import { channelRevenue, dailyRevenue, topEarning } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 
@@ -56,10 +59,34 @@ async function Overview({ channelId, now }: { channelId: string; now: number }) 
   );
 }
 
+async function Revenue({ channelId, now }: { channelId: string; now: number }) {
+  const [series, before, current, top] = await Promise.all([
+    dailyRevenue(channelId, 28, now),
+    channelRevenue(channelId, now - 56 * DAY, now - 28 * DAY),
+    channelRevenue(channelId, now - 28 * DAY, now),
+    topEarning(channelId, now - 28 * DAY),
+  ]);
+  const supers = (r: typeof before) => (r.super_chat + r.super_sticker + r.super_thanks) / 100;
+  return (
+    <RevenueReport
+      series={{ ...series, labels: series.labels.map(shortDate) }}
+      previous={{ total: before.total / 100, memberships: before.membership / 100, supers: supers(before) }}
+      sources={[
+        { label: "Memberships", amount: current.membership },
+        { label: "Super Chat", amount: current.super_chat },
+        { label: "Super Stickers", amount: current.super_sticker },
+        { label: "Super Thanks", amount: current.super_thanks },
+      ]}
+      top={top}
+    />
+  );
+}
+
 async function Analytics({ searchParams }: { searchParams: PageProps<"/studio/analytics">["searchParams"] }) {
   const [me, now, params] = await Promise.all([viewer(), requestTime(), searchParams]);
   if (!me?.channel) return <NoChannel />;
-  const tab = params.tab === "content" || params.tab === "audience" ? params.tab : "overview";
+  const partner = (await run("select partner from channels where id = ?", [me.channel.id])).rows[0]?.partner === "partner";
+  const tab = params.tab === "content" || params.tab === "audience" || (partner && params.tab === "revenue") ? params.tab : "overview";
   const from = now - 28 * DAY;
   return (
     <div className="px-8 pt-6 pb-10">
@@ -69,8 +96,9 @@ async function Analytics({ searchParams }: { searchParams: PageProps<"/studio/an
           {shortDate(now - 27 * DAY)} – {shortDate(now)} · Last 28 days
         </span>
       </div>
-      <AnalyticsTabs active={tab} />
+      <AnalyticsTabs active={tab} revenue={partner} />
       {tab === "overview" && <Overview channelId={me.channel.id} now={now} />}
+      {tab === "revenue" && <Revenue channelId={me.channel.id} now={now} />}
       {tab === "content" && (
         <div className="mt-6">
           <ContentReport rows={await contentTable(me.channel.id, from)} />
