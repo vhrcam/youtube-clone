@@ -23,6 +23,7 @@ import {
   VerifiedIcon,
 } from "@/components/watch/icons";
 import Modal from "@/components/watch/Modal";
+import { MemberBadge } from "@/components/watch/Supers";
 import { heart, loadReplies, pin, postComment, reactComment, removeComment, updateComment } from "@/lib/actions/comments";
 import { hideCommentAuthor } from "@/lib/actions/community";
 import type { CommentItem } from "@/lib/comments";
@@ -218,6 +219,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
               @{author.handle}
             </Link>
             {author.verified && <VerifiedIcon className="size-3 shrink-0 text-muted" />}
+            <MemberBadge badge={item.badge} />
             <Link href={env.link(item)} className="shrink-0 text-muted hover:text-text">
               {formatAgo(item.createdAt, env.now)}
               {item.edited && " (edited)"}

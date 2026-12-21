@@ -4,6 +4,7 @@ import { isModerator, screenComment } from "./community";
 import { batch, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
+import { memberBadges } from "./memberships";
 import { notify } from "./notifications";
 import type { ChannelRef } from "./session";
 import { thumbnailUrl } from "./videos";
@@ -25,6 +26,7 @@ export type CommentItem = {
   createdAt: number;
   edited: boolean;
   superAmount: number | null;
+  badge?: { url: string; label: string };
 };
 
 export type Reader = { userId: string | null; channelId: string | null };
@@ -74,8 +76,23 @@ function toItem(r: Row): CommentItem {
   };
 }
 
-const page = (rows: Row[], size: number, start: number) => ({
-  items: rows.slice(0, size).map(toItem),
+async function withBadges<T extends CommentItem>(items: T[]): Promise<T[]> {
+  if (!items.length) return items;
+  const { rows } = await run(
+    "select coalesce(v.channel_id, p.channel_id) owner from comments c left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id where c.id = ?",
+    [items[0].id],
+  );
+  const owner = rows[0]?.owner as string | undefined;
+  if (!owner) return items;
+  const badges = await memberBadges(owner, items.map((c) => c.author.id));
+  return items.map((c) => {
+    const b = badges[c.author.id];
+    return b ? { ...c, badge: { url: b.url, label: b.label } } : c;
+  });
+}
+
+const page = async (rows: Row[], size: number, start: number) => ({
+  items: await withBadges(rows.slice(0, size).map(toItem)),
   next: rows.length > size ? String(start + size) : null,
 });
 
@@ -114,12 +131,12 @@ export async function commentPath(target: Target, linked: string, reader: Reader
     path.unshift(item);
     id = item.parentId;
   }
-  return id ? [] : path;
+  return id ? [] : withBadges(path);
 }
 
 async function getComment(id: string, reader: Reader) {
   const { rows } = await run(`select ${COLUMNS} from comments c join channels ch on ch.id = c.channel_id where c.id = ?`, [reader.userId, id]);
-  return rows[0] ? toItem(rows[0]) : null;
+  return rows[0] ? ((await withBadges([toItem(rows[0])]))[0] ?? null) : null;
 }
 
 async function context(commentId: string) {
