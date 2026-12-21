@@ -7,9 +7,10 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { createPost } from "@/lib/actions/posts";
 
-export default function PostComposer({ channel }: { channel: { name: string; avatar: string | null } }) {
+export default function PostComposer({ channel, members = false }: { channel: { name: string; avatar: string | null }; members?: boolean }) {
   const router = useRouter();
   const [text, setText] = useState("");
+  const [membersOnly, setMembersOnly] = useState(false);
   const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const [poll, setPoll] = useState<string[] | null>(null);
   const [quiz, setQuiz] = useState(false);
@@ -42,6 +43,7 @@ export default function PostComposer({ channel }: { channel: { name: string; ava
         form.set("explanation", explanation);
       }
       if (video) form.set("video", video);
+      if (membersOnly) form.set("membersOnly", "1");
       const result = await createPost(form);
       if ("error" in result) return setError(result.error);
       reset();
@@ -57,7 +59,21 @@ export default function PostComposer({ channel }: { channel: { name: string; ava
         <Avatar src={channel.avatar} name={channel.name} size={40} />
         <div>
           <p className="text-[13px] font-medium">{channel.name}</p>
-          <p className="text-xs text-muted">Visibility: Public</p>
+          {members ? (
+            <label className="flex items-center gap-1 text-xs text-muted">
+              Visibility:
+              <select value={membersOnly ? "members" : "public"} onChange={(e) => setMembersOnly(e.target.value === "members")} className="bg-transparent font-medium text-text outline-none">
+                <option value="public" className="bg-menu">
+                  Public
+                </option>
+                <option value="members" className="bg-menu">
+                  Members only
+                </option>
+              </select>
+            </label>
+          ) : (
+            <p className="text-xs text-muted">Visibility: Public</p>
+          )}
         </div>
       </div>
       <textarea

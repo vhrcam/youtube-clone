@@ -5,6 +5,7 @@ import PostCard from "@/components/posts/PostCard";
 import PostComposer from "@/components/posts/PostComposer";
 import Unavailable from "@/components/Unavailable";
 import { formatAgo } from "@/lib/format";
+import { membershipsOpen } from "@/lib/memberships";
 import { channelPosts } from "@/lib/posts";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -23,7 +24,7 @@ async function Posts({ params, searchParams }: PageProps<"/[handle]/posts">) {
   const { items, next } = await channelPosts(channel.id, me?.id ?? null, { cursor: typeof cursor === "string" ? cursor : null });
   return (
     <div className="max-w-[852px] space-y-4 pt-6">
-      {own && me?.channel && <PostComposer channel={me.channel} />}
+      {own && me?.channel && <PostComposer channel={me.channel} members={await membershipsOpen(channel.id)} />}
       {items.length ? (
         items.map((p) => <PostCard key={p.id} post={p} ago={formatAgo(p.createdAt, now)} signedIn={Boolean(me)} own={own} />)
       ) : (
