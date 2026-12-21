@@ -104,7 +104,7 @@ export async function addEmoji(form: FormData) {
   if (image === "big") return { error: "Emoji must be under 1 MB" };
   if (!image) return { error: "Choose an image" };
   const { rows } = await run("select count(*) n, sum(name = ?) taken from channel_emoji where channel_id = ?", [name, p.channelId]);
-  if (Number(rows[0].taken)) return { error: `You already have :${name}:` };
+  if (Number(rows[0].taken)) return { error: `You already have :_${name}:` };
   if (Number(rows[0].n) >= 50) return { error: "You can have up to 50 custom emoji" };
   const media = await saveImage(image, p.userId, { width: 72, height: 72, cover: true, alpha: true }, "emoji");
   await run("insert into channel_emoji (id, channel_id, name, image_id, created_at) values (?, ?, ?, ?, ?)", [newId(), p.channelId, name, media.id, Date.now()]);

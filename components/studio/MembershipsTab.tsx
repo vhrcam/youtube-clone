@@ -204,7 +204,7 @@ export default function MembershipsTab({
 
       <section className={`${card} px-6 py-5`}>
         <h2 className="text-xl font-medium">Custom emoji</h2>
-        <p className="mt-1 text-[13px] text-muted">Members can use these in comments and live chat by typing :name:.</p>
+        <p className="mt-1 text-[13px] text-muted">Members can use these in comments and live chat by typing :_name:.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <input
             value={emojiName}
@@ -217,7 +217,7 @@ export default function MembershipsTab({
             onFile={async (form) => {
               form.set("name", emojiName);
               const res = await addEmoji(form);
-              done(res, `Added :${emojiName}:`);
+              done(res, `Added :_${emojiName}:`);
               if ("ok" in res) setEmojiName("");
             }}
           />
@@ -226,11 +226,11 @@ export default function MembershipsTab({
           {emoji.map((e) => (
             <li key={e.id} className="group relative flex w-24 flex-col items-center gap-1 rounded-lg border border-studio-border px-2 py-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={e.url} alt={`:${e.name}:`} className="size-10" />
-              <span className="max-w-full truncate text-xs text-muted">:{e.name}:</span>
+              <img src={e.url} alt={`:_${e.name}:`} className="size-10" />
+              <span className="max-w-full truncate text-xs text-muted">:_{e.name}:</span>
               <button
                 onClick={async () => done(await deleteEmoji(e.id), "Emoji deleted")}
-                aria-label={`Delete :${e.name}:`}
+                aria-label={`Delete :_${e.name}:`}
                 className="absolute top-1 right-1 hidden size-6 items-center justify-center rounded-full bg-studio-card group-hover:flex hover:bg-hover"
               >
                 <Icon name="close" size={16} />
