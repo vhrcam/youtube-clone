@@ -6,11 +6,13 @@ import AudienceReport from "@/components/studio/AudienceReport";
 import ContentReport from "@/components/studio/ContentReport";
 import MetricTabs from "@/components/studio/MetricTabs";
 import NoChannel from "@/components/studio/NoChannel";
+import ResearchReport from "@/components/studio/ResearchReport";
 import RevenueReport from "@/components/studio/RevenueReport";
 import { audience, contentTable, daily, realtime, topContent, totals, trafficSources, viewerHours } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
 import { run } from "@/lib/db";
 import { channelRevenue, dailyRevenue, topEarning } from "@/lib/purchases";
+import { searchTrends } from "@/lib/research";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 
@@ -82,11 +84,21 @@ async function Revenue({ channelId, now }: { channelId: string; now: number }) {
   );
 }
 
+async function Research({ channelId, now, q }: { channelId: string; now: number; q: string }) {
+  const since = now - 28 * DAY;
+  const [viewers, everyone, related] = await Promise.all([
+    q ? [] : searchTrends({ since, channelId }),
+    q ? [] : searchTrends({ since }),
+    q ? searchTrends({ since, q, limit: 25 }) : [],
+  ]);
+  return <ResearchReport q={q} viewers={viewers} everyone={everyone} related={related} />;
+}
+
 async function Analytics({ searchParams }: { searchParams: PageProps<"/studio/analytics">["searchParams"] }) {
   const [me, now, params] = await Promise.all([viewer(), requestTime(), searchParams]);
   if (!me?.channel) return <NoChannel />;
   const partner = (await run("select partner from channels where id = ?", [me.channel.id])).rows[0]?.partner === "partner";
-  const tab = params.tab === "content" || params.tab === "audience" || (partner && params.tab === "revenue") ? params.tab : "overview";
+  const tab = params.tab === "content" || params.tab === "audience" || params.tab === "research" || (partner && params.tab === "revenue") ? params.tab : "overview";
   const from = now - 28 * DAY;
   return (
     <div className="px-8 pt-6 pb-10">
@@ -99,6 +111,7 @@ async function Analytics({ searchParams }: { searchParams: PageProps<"/studio/an
       <AnalyticsTabs active={tab} revenue={partner} />
       {tab === "overview" && <Overview channelId={me.channel.id} now={now} />}
       {tab === "revenue" && <Revenue channelId={me.channel.id} now={now} />}
+      {tab === "research" && <Research channelId={me.channel.id} now={now} q={typeof params.q === "string" ? params.q.trim().slice(0, 100) : ""} />}
       {tab === "content" && (
         <div className="mt-6">
           <ContentReport rows={await contentTable(me.channel.id, from)} />
