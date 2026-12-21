@@ -22,8 +22,9 @@ export const SUPER_CHAT_TIERS: SuperTier[] = [
 
 export const SUPER_MIN = 100;
 export const SUPER_MAX = 50000;
-export const SUPER_THANKS = [200, 500, 1000, 5000];
+export const SUPER_THANKS = [199, 499, 999, 4999];
 export const CREATOR_SHARE = 0.7;
+export const LEVEL_PRICES = [99, 199, 299, 399, 499, 599, 799, 999, 1499, 1999, 2499, 4999, 9999];
 
 export const superTier = (cents: number) => SUPER_CHAT_TIERS.findLast((t) => cents >= t.min) ?? SUPER_CHAT_TIERS[0];
 
