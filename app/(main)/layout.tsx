@@ -4,6 +4,7 @@ import JoinDialogHost from "@/components/channel/JoinDialog";
 import PlayerHost from "@/components/player/PlayerHost";
 import CheckoutHost from "@/components/purchase/Checkout";
 import FeedbackPanel from "@/components/shell/FeedbackPanel";
+import HelpPanel from "@/components/shell/HelpPanel";
 import Guide from "@/components/shell/Guide";
 import Masthead from "@/components/shell/Masthead";
 import ReportDialog from "@/components/shell/ReportDialog";
@@ -43,6 +44,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
       </Suspense>
       <ProductDialog />
       <FeedbackPanel />
+      <HelpPanel />
       <Toaster />
     </ShellProvider>
   );

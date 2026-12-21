@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import CreateChannelHost from "@/components/channel/CreateChannel";
 import FeedbackPanel from "@/components/shell/FeedbackPanel";
+import HelpPanel from "@/components/shell/HelpPanel";
 import StudioHeader from "@/components/studio/StudioHeader";
 import SettingsDialog from "@/components/studio/SettingsDialog";
 import StudioNav from "@/components/studio/StudioNav";
@@ -45,6 +46,7 @@ export default function StudioLayout({ children }: LayoutProps<"/studio">) {
       <CreateChannelHost />
       <SettingsDialog />
       <FeedbackPanel />
+      <HelpPanel />
       <Toaster />
     </div>
   );
