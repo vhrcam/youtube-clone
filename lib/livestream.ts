@@ -4,6 +4,8 @@ import { run } from "./db";
 import { newId, videoId } from "./ids";
 import { videoDir } from "./media";
 import { clearViewers, hasHost, publish, viewerCount } from "./live";
+import { memberBadges } from "./memberships";
+import { superTier } from "./supers";
 import { notify } from "./notifications";
 import { writeThumbnail } from "./transcode";
 import { indexVideo } from "./videos";
@@ -81,9 +83,35 @@ export async function endStream(id: string) {
   publish(`broadcast:${id}`, "ended", {});
 }
 
-export async function addChat(videoIdValue: string, channel: { id: string; handle: string; name: string; avatar: string | null }, text: string) {
-  const message = { id: newId(), text: text.trim().slice(0, 200), createdAt: Date.now(), author: channel };
-  await run("insert into live_chat (id, video_id, channel_id, text, created_at) values (?, ?, ?, ?, ?)", [message.id, videoIdValue, channel.id, message.text, message.createdAt]);
+export type ChatExtra = { kind: "super_chat" | "super_sticker"; amount: number; sticker: string | null };
+
+const badgeOf = async (videoIdValue: string, authorId: string) => {
+  const { rows } = await run("select channel_id from videos where id = ?", [videoIdValue]);
+  const badge = rows[0] ? (await memberBadges(rows[0].channel_id as string, [authorId]))[authorId] : undefined;
+  return badge ? { url: badge.url, label: badge.label } : undefined;
+};
+
+export async function addChat(videoIdValue: string, channel: { id: string; handle: string; name: string; avatar: string | null }, text: string, extra?: ChatExtra) {
+  const message = {
+    id: newId(),
+    text: text.trim().slice(0, extra ? 350 : 200),
+    createdAt: Date.now(),
+    author: channel,
+    kind: extra?.kind ?? ("text" as const),
+    amount: extra?.amount,
+    sticker: extra?.sticker ?? undefined,
+    badge: await badgeOf(videoIdValue, channel.id),
+  };
+  await run("insert into live_chat (id, video_id, channel_id, text, created_at, kind, amount, sticker) values (?, ?, ?, ?, ?, ?, ?, ?)", [
+    message.id,
+    videoIdValue,
+    channel.id,
+    message.text,
+    message.createdAt,
+    message.kind,
+    extra?.amount ?? null,
+    extra?.sticker ?? null,
+  ]);
   publish(`live:${videoIdValue}`, "chat", message);
   return message;
 }
@@ -161,18 +189,35 @@ export async function votePoll(videoIdValue: string, pollId: string, userId: str
   return pollState(pollId, userId);
 }
 
-export async function recentChat(videoIdValue: string) {
+const chatRows = async (videoIdValue: string, where: string, args: (string | number)[], limit: number) => {
   const { rows } = await run(
-    `select m.id, m.text, m.created_at, c.id channel_id, c.handle, c.name, c.avatar_id from live_chat m join channels c on c.id = m.channel_id
-     where m.video_id = ? order by m.created_at desc limit 100`,
-    [videoIdValue],
+    `select m.id, m.text, m.created_at, m.kind, m.amount, m.sticker, c.id channel_id, c.handle, c.name, c.avatar_id, v.channel_id owner
+     from live_chat m join channels c on c.id = m.channel_id join videos v on v.id = m.video_id
+     where m.video_id = ?${where} order by m.created_at desc limit ${limit}`,
+    [videoIdValue, ...args],
   );
-  return rows.reverse().map((r) => ({
-    id: r.id as string,
-    text: r.text as string,
-    createdAt: Number(r.created_at),
-    author: { id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) },
-  }));
+  const badges = rows.length ? await memberBadges(rows[0].owner as string, rows.map((r) => r.channel_id as string)) : {};
+  return rows.reverse().map((r) => {
+    const badge = badges[r.channel_id as string];
+    return {
+      id: r.id as string,
+      text: r.text as string,
+      createdAt: Number(r.created_at),
+      author: { id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) },
+      kind: (r.kind as "text" | "super_chat" | "super_sticker" | "member") ?? "text",
+      amount: r.amount == null ? undefined : Number(r.amount),
+      sticker: (r.sticker as string | null) ?? undefined,
+      badge: badge ? { url: badge.url, label: badge.label } : undefined,
+    };
+  });
+};
+
+export const recentChat = (videoIdValue: string) => chatRows(videoIdValue, "", [], 100);
+
+export async function chatTickers(videoIdValue: string) {
+  const now = Date.now();
+  const supers = await chatRows(videoIdValue, " and m.amount >= 500 and m.created_at > ?", [now - 5 * 3_600_000], 50);
+  return supers.filter((m) => m.createdAt + superTier(m.amount ?? 0).pin > now);
 }
 
 export async function abandonStream(id: string) {
