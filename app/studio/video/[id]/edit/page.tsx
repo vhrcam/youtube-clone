@@ -7,6 +7,7 @@ import VideoExtras from "@/components/studio/VideoExtras";
 import VideoProducts from "@/components/studio/VideoProducts";
 import { run } from "@/lib/db";
 import { cardsFor, getCards, getEndScreen } from "@/lib/endscreens";
+import { channelLevels, membershipsOpen } from "@/lib/memberships";
 import { viewer } from "@/lib/session";
 import { channelProducts, videoProducts } from "@/lib/shopping";
 import { ownedVideo } from "@/lib/studio";
@@ -23,7 +24,8 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
   const { rows } = await run("select partner from channels where id = ?", [v.channel_id]);
   const partner = rows[0]?.partner === "partner";
   const files = await readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[]);
-  const [endScreen, cards, shownCards] = await Promise.all([getEndScreen(id), getCards(id), cardsFor(id, me.id)]);
+  const [endScreen, cards, shownCards, open] = await Promise.all([getEndScreen(id), getCards(id), cardsFor(id, me.id), membershipsOpen(v.channel_id as string)]);
+  const levels = open ? (await channelLevels(v.channel_id as string)).map((l) => ({ id: l.id, name: l.name })) : null;
   const titles = Object.fromEntries(shownCards.map((c) => [c.target, c.video?.title ?? c.playlist?.title ?? c.channel?.name ?? ""]));
   const thumbs = ["auto1", "auto2", "auto3"].filter((t) => files.includes(`${t}.jpg`)).map((key) => ({ key, url: `/api/upload/${id}/thumb/${key}?v=${v.updated_at}` }));
   return (
@@ -40,6 +42,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
         license: v.license as "youtube",
         thumb: v.thumb as string,
         visibility: v.visibility as "public",
+        memberLevel: v.member_levels ? (JSON.parse(v.member_levels as string) as string[])[0] : null,
         scheduledAt: v.scheduled_at == null ? null : Number(v.scheduled_at),
       }}
       thumbnails={thumbs}
@@ -48,6 +51,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
       fileName={(v.file_name as string) ?? ""}
       qualities={JSON.parse(v.qualities as string)}
       preview={thumbnailUrl(id, v.updated_at)}
+      levels={levels}
       extras={
         v.is_short ? null : (
           <VideoExtras videoId={id} duration={Number(v.duration)} hls={`/stream/${id}/master.m3u8`} endScreen={endScreen} cards={cards} titles={titles} />

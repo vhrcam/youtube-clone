@@ -18,6 +18,7 @@ export default function EditVideo({
   preview,
   extras,
   shopping,
+  levels = null,
 }: {
   id: string;
   initial: Details;
@@ -29,6 +30,7 @@ export default function EditVideo({
   preview: string;
   extras?: React.ReactNode;
   shopping?: React.ReactNode;
+  levels?: { id: string; name: string }[] | null;
 }) {
   const router = useRouter();
   const [details, setDetails] = useState(initial);
@@ -112,10 +114,29 @@ export default function EditVideo({
             >
               <option value="private" className="bg-studio-card">Private</option>
               <option value="unlisted" className="bg-studio-card">Unlisted</option>
+              {levels && (
+                <option value="members" className="bg-studio-card">
+                  Members only
+                </option>
+              )}
               <option value="public" className="bg-studio-card">Public</option>
               <option value="scheduled" className="bg-studio-card">Scheduled</option>
             </select>
           </Box>
+          {levels && levels.length > 1 && details.visibility === "members" && (
+            <Box label="Available to">
+              <select value={details.memberLevel ?? ""} onChange={(e) => setDetails({ ...details, memberLevel: e.target.value || null })} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+                <option value="" className="bg-studio-card">
+                  All levels
+                </option>
+                {levels.slice(1).map((l) => (
+                  <option key={l.id} value={l.id} className="bg-studio-card">
+                    {l.name} and above
+                  </option>
+                ))}
+              </select>
+            </Box>
+          )}
           {extras}
           {shopping}
           <a href={vertical ? `/shorts/${id}` : link} target="_blank" rel="noreferrer" className="flex h-9 w-fit items-center gap-2 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">

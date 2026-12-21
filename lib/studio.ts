@@ -10,7 +10,7 @@ import { thumbnailUrl } from "./videos";
 export async function publishIfReady(id: string) {
   const now = Date.now();
   const { rows } = await run(
-    `update videos set published_at = ?, scheduled_at = null where id = ? and status = 'ready' and visibility = 'public'
+    `update videos set published_at = ?, scheduled_at = null where id = ? and status = 'ready' and visibility in ('public', 'members')
        and published_at is null and (scheduled_at is null or scheduled_at <= ?) returning id`,
     [now, id, now],
   );

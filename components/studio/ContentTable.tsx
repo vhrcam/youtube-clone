@@ -27,6 +27,7 @@ const VISIBILITY: Record<string, [IconName, string]> = {
   public: ["public", "Public"],
   unlisted: ["unlisted", "Unlisted"],
   private: ["lock", "Private"],
+  members: ["community", "Members only"],
   scheduled: ["scheduled", "Scheduled"],
 };
 

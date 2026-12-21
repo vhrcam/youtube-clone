@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { CATEGORIES } from "../categories";
 import { saveCommunity } from "../community";
 import { removedBy } from "../copyright";
+import { channelLevels, membershipsOpen } from "../memberships";
 import { INSTANT_COUNTDOWN } from "../premieres";
 import { run } from "../db";
 import { createPlaylist } from "../playlists";
@@ -34,7 +35,8 @@ export type Details = {
   comments: "on" | "hold_some" | "hold_all" | "off";
   license: "youtube" | "cc";
   thumb: string;
-  visibility?: "public" | "unlisted" | "private";
+  visibility?: "public" | "unlisted" | "private" | "members";
+  memberLevel?: string | null;
   scheduledAt?: number | null;
   premiere?: boolean;
 };
@@ -48,13 +50,16 @@ export async function saveDetails(id: string, d: Details) {
   const removed = Boolean(await removedBy(id));
   const now = Date.now();
   const premiereAt = d.premiere && !removed ? (d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : now + INSTANT_COUNTDOWN) : null;
-  const visibility = removed ? "private" : premiereAt ? "public" : (d.visibility ?? (video.visibility as string));
+  const wanted = removed ? "private" : premiereAt ? "public" : (d.visibility ?? (video.visibility as string));
+  const levels = wanted === "members" && (await membershipsOpen(video.channel_id as string)) ? await channelLevels(video.channel_id as string) : null;
+  const visibility = wanted === "members" && !levels ? "private" : wanted;
+  const memberLevels = levels && d.memberLevel && levels.some((l) => l.id === d.memberLevel) ? JSON.stringify([d.memberLevel]) : null;
   const scheduled = !premiereAt && visibility === "private" && d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : null;
   if (premiereAt) await run("update videos set premiere_at = ?, premiere_notified = 0, reminder_sent = 0 where id = ?", [premiereAt, id]);
   else if (d.premiere === false && Number(video.premiere_at ?? 0) > now) await run("update videos set premiere_at = null where id = ?", [id]);
   await run(
     `update videos set title = ?, description = ?, tags = ?, category = ?, made_for_kids = ?, age_restricted = ?, comments = ?,
-       license = ?, thumb = ?, visibility = ?, scheduled_at = ?, updated_at = ? where id = ?`,
+       license = ?, thumb = ?, visibility = ?, member_levels = ?, scheduled_at = ?, updated_at = ? where id = ?`,
     [
       title,
       d.description.slice(0, 5000),
@@ -65,14 +70,15 @@ export async function saveDetails(id: string, d: Details) {
       ["on", "hold_some", "hold_all", "off"].includes(d.comments) ? d.comments : "on",
       d.license === "cc" ? "cc" : "youtube",
       thumb,
-      ["public", "unlisted", "private"].includes(visibility) ? visibility : "private",
+      ["public", "unlisted", "private", "members"].includes(visibility) ? visibility : "private",
+      memberLevels,
       scheduled,
       Date.now(),
       id,
     ],
   );
   await indexVideo(id);
-  if (visibility === "public") await publishIfReady(id);
+  if (visibility === "public" || visibility === "members") await publishIfReady(id);
   if (scheduled) startScheduler();
   return { ok: true as const };
 }
