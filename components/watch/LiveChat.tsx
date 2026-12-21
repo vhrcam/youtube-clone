@@ -16,11 +16,14 @@ import { canModerate } from "@/lib/actions/community";
 import { formatDuration } from "@/lib/format";
 import { ArrowDownIcon, ChevronDownIcon, EmojiIcon, MoreVertIcon, SendIcon, SuperChatIcon } from "./icons";
 import { EmojiContext, EmojiPicker, type EmojiSet, EmojiText } from "./emoji";
-import { MemberBadge, PaidMessage, SuperPanel, Tickers } from "./Supers";
+import JoinButton from "@/components/channel/JoinButton";
+import { MemberBadge, MilestonePanel, milestoneLabel, PaidMessage, SuperPanel, Tickers } from "./Supers";
 
 type Me = { signedIn: boolean; channel: { id: string; handle: string; name: string; avatar: string | null } | null };
 
 type Supers = { chat: boolean; stickers: boolean; channel: string };
+
+export type ChatMembership = { member: boolean; gift: { price: number; level: string } | null; milestone: { months: number } | null };
 
 type Message = LiveChatMessage & { offset?: number };
 
@@ -341,6 +344,7 @@ export default function LiveChat({
   me,
   supers,
   emojiSet,
+  membership,
 }: {
   videoId: string;
   ownerId: string;
@@ -348,13 +352,16 @@ export default function LiveChat({
   me: Me;
   supers?: Supers;
   emojiSet?: EmojiSet;
+  membership?: ChatMembership;
 }) {
   const router = useRouter();
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const endedHere = live?.id === videoId && live.status === "ended";
   const over = ended || endedHere;
-  const { messages, send, settings, poll, vote, tickers } = useLiveChat(videoId, !endedHere);
+  const { messages, send, settings, poll, vote, tickers, gift } = useLiveChat(videoId, !endedHere);
   const [paying, setPaying] = useState(false);
+  const [milestone, setMilestone] = useState(false);
+  const [celebrated, setCelebrated] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [moderator, setModerator] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -393,7 +400,7 @@ export default function LiveChat({
     if (op === "hide") toast("User hidden from channel");
   };
 
-  const modes = [settings.subscribersOnly && "Subscribers-only mode", settings.slow > 0 && `Slow mode is on. Send a message every ${settings.slow} seconds.`].filter(Boolean) as string[];
+  const modes = [settings.membersOnly && "Members-only mode", settings.subscribersOnly && "Subscribers-only mode", settings.slow > 0 && `Slow mode is on. Send a message every ${settings.slow} seconds.`].filter(Boolean) as string[];
   const notice = modes.length > 0 && !over && (
     <div className="flex items-start gap-3 border-b border-divider px-6 py-2 text-[13px] leading-4 text-muted">
       <Icon name="info" size={20} className="shrink-0" />
@@ -422,7 +429,8 @@ export default function LiveChat({
     }
   };
 
-  const canPay = Boolean(supers && (supers.chat || supers.stickers) && channel?.id !== ownerId);
+  const canPay = Boolean(supers && (supers.chat || supers.stickers || membership?.gift) && channel?.id !== ownerId);
+  const locked = Boolean(settings.membersOnly && !membership?.member && !moderator && channel?.id !== ownerId);
 
   const openPay = async () => {
     if (!channel) {
@@ -462,6 +470,7 @@ export default function LiveChat({
       channelName={supers.channel}
       me={{ name: channel.name, handle: channel.handle, avatar: channel.avatar }}
       supers={supers}
+      gift={membership?.gift ?? null}
       onClose={() => setPaying(false)}
       onSend={async (value, paid) => {
         const result = await send(value, paid);
@@ -471,7 +480,36 @@ export default function LiveChat({
         }
         return true;
       }}
+      onGift={async (count) => {
+        const result = await gift(count);
+        if ("error" in result) {
+          toast(result.error ?? "Something went wrong. Try again later.");
+          return false;
+        }
+        toast(`Sent ${result.sent} gift ${result.sent === 1 ? "membership" : "memberships"}`);
+        return true;
+      }}
     />
+  ) : milestone && membership?.milestone && channel ? (
+    <MilestonePanel
+      months={membership.milestone.months}
+      me={{ name: channel.name, handle: channel.handle, avatar: channel.avatar }}
+      onClose={() => setMilestone(false)}
+      onSend={async (value) => {
+        const result = await send(value, { milestone: true });
+        if ("error" in result && result.error) {
+          toast(result.error);
+          return false;
+        }
+        setCelebrated(true);
+        return true;
+      }}
+    />
+  ) : locked ? (
+    <div className="flex flex-col items-center gap-3 px-6 py-4 text-center">
+      <p className="text-[13px] leading-4 text-muted">Members-only mode is on. Join this channel to chat.</p>
+      <JoinButton channel={{ id: ownerId, name: supers?.channel ?? "" }} signedIn member={false} />
+    </div>
   ) : (
     <form
       className="px-6 pt-4 pb-2"
@@ -481,6 +519,18 @@ export default function LiveChat({
       }}
     >
       {emoji && <EmojiPicker className="absolute inset-x-0 bottom-full border-t border-divider bg-bg p-3" onPick={addEmoji} />}
+      {membership?.milestone && !celebrated && (
+        <button
+          type="button"
+          className="mb-3 flex h-8 items-center rounded-full bg-[#0f9d58] px-3 text-xs font-medium text-white hover:bg-[#0a8043]"
+          onClick={() => {
+            setEmoji(false);
+            setMilestone(true);
+          }}
+        >
+          {milestoneLabel(membership.milestone.months)} · Send a Member Milestone Chat
+        </button>
+      )}
       <div className="flex items-center gap-4">
         <Avatar src={channel?.avatar ?? null} name={channel?.name ?? "?"} size={24} />
         <span className="text-[13px] leading-4 font-medium text-muted">{channel ? `@${channel.handle}` : "Create a channel to chat"}</span>
@@ -608,6 +658,7 @@ export function PremiereChat({
   me,
   supers,
   emojiSet,
+  membership,
 }: {
   videoId: string;
   ownerId: string;
@@ -617,10 +668,11 @@ export function PremiereChat({
   me: Me;
   supers?: Supers;
   emojiSet?: EmojiSet;
+  membership?: ChatMembership;
 }) {
   const { phase } = usePremiereClock(at, duration, now, 5000);
   return phase ? (
-    <LiveChat videoId={videoId} ownerId={ownerId} ended={false} me={me} supers={supers} emojiSet={emojiSet} />
+    <LiveChat videoId={videoId} ownerId={ownerId} ended={false} me={me} supers={supers} emojiSet={emojiSet} membership={membership} />
   ) : (
     <ChatReplay videoId={videoId} ownerId={ownerId} emojiSet={emojiSet} />
   );

@@ -18,6 +18,7 @@ export function MemberBadge({ badge }: { badge?: LiveChatMessage["badge"] }) {
 
 export const milestoneLabel = (months: number) => `Member for ${months} ${months === 1 ? "month" : "months"}`;
 
+const GIFTS = [5, 10, 20];
 
 const pinLabel = (ms: number) => {
   const minutes = Math.round(ms / 60_000);
@@ -158,16 +159,21 @@ export function SuperPanel({
   channelName,
   me,
   supers,
+  gift,
   onClose,
   onSend,
+  onGift,
 }: {
   channelName: string;
   me: { name: string; handle: string; avatar: string | null };
   supers: { chat: boolean; stickers: boolean };
+  gift: { price: number; level: string } | null;
   onClose: () => void;
   onSend: (text: string, paid: Paid) => Promise<boolean>;
+  onGift: (count: number) => Promise<boolean>;
 }) {
-  const [tab, setTab] = useState<"chat" | "stickers">(supers.chat ? "chat" : "stickers");
+  const [tab, setTab] = useState<"chat" | "stickers" | "gifts">(supers.chat ? "chat" : supers.stickers ? "stickers" : "gifts");
+  const [count, setCount] = useState(GIFTS[0]);
   const [index, setIndex] = useState(2);
   const [text, setText] = useState("");
   const [sticker, setSticker] = useState<string | null>(null);
@@ -180,6 +186,11 @@ export function SuperPanel({
   const buy = async () => {
     if (tab === "stickers" && !picked) return;
     setBusy(true);
+    if (tab === "gifts" && gift) {
+      const paid = await openCheckout({ title: "Gift memberships", detail: `${count} ${channelName} memberships`, price: count * gift.price });
+      if (paid && (await onGift(count))) return onClose();
+      return setBusy(false);
+    }
     const paid = await openCheckout({ title: tab === "chat" ? "Super Chat" : "Super Sticker", detail: channelName, price: amount });
     if (paid && (await onSend(tab === "chat" ? message.trim() : "", tab === "chat" ? { amount } : { amount, sticker: picked!.id }))) return onClose();
     setBusy(false);
@@ -200,12 +211,33 @@ export function SuperPanel({
             Super Stickers
           </button>
         )}
+        {gift && (
+          <button className={tabClass(tab === "gifts")} onClick={() => setTab("gifts")}>
+            Gift memberships
+          </button>
+        )}
         <div className="flex-1" />
         <button aria-label="Close" className="grid size-10 place-items-center rounded-full hover:bg-chip-hover" onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
-      {tab === "chat" ? (
+      {tab === "gifts" && gift ? (
+        <div className="px-4 pt-3">
+          <p className="text-sm leading-5 text-muted">
+            Gift {channelName} memberships to viewers in this chat. Each person gets 1 month of {gift.level} perks.
+          </p>
+          <div className="mt-3 space-y-2">
+            {GIFTS.map((n) => (
+              <label key={n} className={`flex h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm ${count === n ? "border-blue" : "border-divider"}`}>
+                <input type="radio" name="gift-count" checked={count === n} onChange={() => setCount(n)} className="size-[18px] accent-blue" />
+                <GiftIcon className="size-5 text-[#0f9d58]" />
+                <span className="flex-1 font-medium">{n} gifts</span>
+                <span className="text-muted tabular-nums">{formatMoney(n * gift.price)}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : tab === "chat" ? (
         <div className="px-4 pt-3">
           <div className="overflow-hidden rounded" style={{ color: tier.text }}>
             <div className="flex items-center gap-4 px-4 py-2 transition-colors" style={{ background: tier.header }}>
@@ -274,7 +306,58 @@ export function SuperPanel({
           onClick={buy}
           className="h-9 rounded-full bg-[#065fd4] px-4 text-sm font-medium text-white hover:bg-[#0556bf] disabled:opacity-50 dark:bg-[#3ea6ff] dark:text-[#0f0f0f] dark:hover:bg-[#65b8ff]"
         >
-          Buy and send
+          {tab === "gifts" ? "Buy" : "Buy and send"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function MilestonePanel({ months, me, onClose, onSend }: { months: number; me: { name: string; handle: string; avatar: string | null }; onClose: () => void; onSend: (text: string) => Promise<boolean> }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex flex-col">
+      <div className="flex h-12 items-center border-b border-divider pr-1 pl-4">
+        <span className="text-sm font-medium">Member Milestone Chat</span>
+        <div className="flex-1" />
+        <button aria-label="Close" className="grid size-10 place-items-center rounded-full hover:bg-chip-hover" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="px-4 pt-3">
+        <div className="overflow-hidden rounded text-white">
+          <div className="flex items-center gap-4 bg-[#0a8043] px-4 py-2">
+            <Avatar src={me.avatar} name={me.name} size={40} />
+            <div className="min-w-0">
+              <div className="truncate text-[13px] leading-4 font-medium text-white/70">@{me.handle}</div>
+              <div className="text-sm leading-5 font-bold">{milestoneLabel(months)}</div>
+            </div>
+          </div>
+          <div className="bg-[#0f9d58] px-4 py-2">
+            <input
+              aria-label="Milestone message"
+              value={text}
+              maxLength={200}
+              placeholder="Say something (optional)"
+              onChange={(e) => setText(e.target.value)}
+              className="w-full bg-transparent text-sm leading-5 outline-none placeholder:text-white/70"
+            />
+          </div>
+        </div>
+        <p className="mt-2 text-xs leading-[18px] text-muted">Celebrate your membership with one highlighted message each month.</p>
+      </div>
+      <div className="flex justify-end px-4 py-3">
+        <button
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            if (await onSend(text.trim())) onClose();
+            else setBusy(false);
+          }}
+          className="h-9 rounded-full bg-[#065fd4] px-4 text-sm font-medium text-white hover:bg-[#0556bf] disabled:opacity-50 dark:bg-[#3ea6ff] dark:text-[#0f0f0f] dark:hover:bg-[#65b8ff]"
+        >
+          Send
         </button>
       </div>
     </div>

@@ -27,7 +27,7 @@ import { chartList, isChart } from "@/lib/charts";
 import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
 import { hypeState } from "@/lib/hype";
-import { channelEmoji, joinState } from "@/lib/memberships";
+import { channelEmoji, channelLevels, joinState, membership } from "@/lib/memberships";
 import { hasReminder } from "@/lib/premieres";
 import { isMix, mixCard, mixVideos } from "@/lib/mixes";
 import { getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
@@ -159,6 +159,16 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
       : null;
   const chatSupers = { chat: supers.chat, stickers: supers.stickers, channel: channel.name };
+  const chatOpen = Boolean(join) && (liveNow || premiere != null || video.liveAt != null);
+  const levels = chatOpen ? await channelLevels(channel.id) : [];
+  const mine = chatOpen && me ? await membership(me.id, channel.id) : null;
+  const chatMembership = join
+    ? {
+        member: join.member,
+        gift: me && levels[0] && (liveNow || premiere === "premiering") ? { price: levels[0].price, level: levels[0].name } : null,
+        milestone: mine && mine.months >= 1 && !mine.giftedBy ? { months: mine.months } : null,
+      }
+    : undefined;
   const emojiSet = { channelId: channel.id, channel: { name: channel.name, avatar: channel.avatar }, list: emojiList, member: Boolean(join?.member) || me?.channel?.id === channel.id };
   const offline = me?.premium && downloadable && !(me.premiumPlan === "lite" && video.category === "Music") ? me.id : null;
 
@@ -221,7 +231,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
       chat={
         video.liveAt != null ? (
-          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} />
+          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
         ) : premiere ? (
           <PremiereChat
             key={video.id}
@@ -233,9 +243,10 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             me={{ signedIn: Boolean(me), channel: me?.channel ?? null }}
             supers={chatSupers}
             emojiSet={emojiSet}
+            membership={chatMembership}
           />
         ) : liveNow || recording ? (
-          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} />
+          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
         ) : replayChat ? (
           <ChatReplay key={video.id} videoId={video.id} ownerId={channel.id} emojiSet={emojiSet} />
         ) : undefined
