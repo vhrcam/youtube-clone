@@ -95,7 +95,9 @@ export default function JoinDialogHost() {
               <Avatar src={offer.channel.avatar} name={offer.channel.name} size={48} />
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl leading-7 font-semibold">{offer.member ? "Your membership" : "Join this channel"}</h2>
-                <p className="text-sm text-muted">{offer.member ? `${offer.channel.name} • ${offer.member.level}` : `Get access to membership perks from ${offer.channel.name}`}</p>
+                <p className="text-sm text-muted">
+                  {offer.member ? `${offer.channel.name} • ${offer.member.gifted ? "Gift membership" : offer.member.level}` : `Get access to membership perks from ${offer.channel.name}`}
+                </p>
               </div>
               <button onClick={close} aria-label="Close" className="-mt-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
                 <Icon name="close" />
@@ -103,7 +105,7 @@ export default function JoinDialogHost() {
             </div>
             <div className="flex-1 overflow-y-auto border-y border-divider">
               {offer.levels.map((level, i) => {
-                const current = offer.member?.levelId === level.id;
+                const current = offer.member?.levelId === level.id && !offer.member.gifted;
                 return (
                   <div key={level.id} className={`px-6 py-5 ${i ? "border-t border-divider" : ""}`}>
                     <div className="flex items-center gap-4">
@@ -125,7 +127,7 @@ export default function JoinDialogHost() {
                           disabled={Boolean(busy)}
                           className="h-9 shrink-0 rounded-full bg-[#065fd4] px-4 text-sm font-medium text-white hover:bg-[#0556bf] disabled:opacity-60 dark:bg-[#3ea6ff] dark:text-[#0f0f0f]"
                         >
-                          {offer.member ? "Change" : "Join"}
+                          {offer.member && !offer.member.gifted ? "Change" : "Join"}
                         </button>
                       )}
                     </div>

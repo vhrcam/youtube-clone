@@ -21,7 +21,7 @@ export async function membershipOffer(channelId: string) {
     channel: { id: channelId, name: c.name as string, handle: c.handle as string, avatar: mediaUrl(c.avatar_id as string | null), banner: mediaUrl(c.banner_id as string | null) },
     levels: await channelLevels(channelId),
     basePerks: BASE_PERKS,
-    member: mine ? { levelId: mine.levelId, level: mine.level, since: mine.since, months: mine.months } : null,
+    member: mine ? { levelId: mine.levelId, level: mine.level, since: mine.since, months: mine.months, gifted: Boolean(mine.giftedBy) } : null,
     own: me?.id === c.user_id,
     signedIn: Boolean(me),
     allowGifts: Boolean(gifts),
@@ -47,8 +47,11 @@ export async function joinChannel(channelId: string, levelId: string): Promise<{
   if (!level) return { error: "This level isn't available" };
   const now = Date.now();
   if (offer.member) {
-    if (offer.member.levelId === levelId) return { error: `You're already a member at ${level.name}` };
-    await run("update memberships set level_id = ?, cancelled_at = null where user_id = ? and channel_id = ?", [levelId, me.id, channelId]);
+    if (offer.member.levelId === levelId && !offer.member.gifted) return { error: `You're already a member at ${level.name}` };
+    await run(
+      "update memberships set level_id = ?, cancelled_at = null, renews_at = case when gifted_by is null then renews_at else ? end, gifted_by = null where user_id = ? and channel_id = ?",
+      [levelId, addMonths(now, 1), me.id, channelId],
+    );
   } else {
     await run(
       `insert into memberships (user_id, channel_id, level_id, started_at, renews_at, cancelled_at) values (?, ?, ?, ?, ?, null)
@@ -65,7 +68,7 @@ export async function joinChannel(channelId: string, levelId: string): Promise<{
 export async function setMembershipRenewal(channelId: string, renews: boolean) {
   const me = await viewer();
   if (!me) return { error: "Sign in to continue" };
-  await run("update memberships set cancelled_at = ? where user_id = ? and channel_id = ? and renews_at > ?", [renews ? null : Date.now(), me.id, channelId, Date.now()]);
+  await run("update memberships set cancelled_at = ? where user_id = ? and channel_id = ? and renews_at > ? and gifted_by is null", [renews ? null : Date.now(), me.id, channelId, Date.now()]);
   refresh();
   return { ok: true as const };
 }
