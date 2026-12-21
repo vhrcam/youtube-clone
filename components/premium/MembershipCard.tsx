@@ -1,0 +1,84 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "@/components/Toast";
+import { formatDate } from "@/lib/format";
+import CancelDialog from "./CancelDialog";
+
+export type MembershipView = {
+  name: string;
+  label: string;
+  art: React.ReactNode;
+  price: string;
+  until: number;
+  renews: boolean;
+  trial: boolean;
+  fixed: boolean;
+  href?: string;
+};
+
+export default function MembershipCard({ m, setRenewal }: { m: MembershipView; setRenewal: (renews: boolean) => Promise<unknown> }) {
+  const [open, setOpen] = useState(false);
+  const [cancel, setCancel] = useState(false);
+  const ends = formatDate(m.until);
+  const status = m.fixed
+    ? `Membership ends ${ends}`
+    : !m.renews
+      ? `Benefits end ${ends}`
+      : m.trial
+        ? `Free trial ends ${ends}`
+        : `Next billing date: ${ends}`;
+  const resume = async () => {
+    await setRenewal(true);
+    toast("Your membership will continue");
+  };
+  return (
+    <div className="rounded-xl border border-divider">
+      <div className="flex items-center gap-4 px-6 py-5">
+        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full">{m.art}</div>
+        <div className="min-w-0 flex-1">
+          {m.href ? (
+            <Link href={m.href} className="text-base font-medium hover:underline">
+              {m.name}
+            </Link>
+          ) : (
+            <p className="text-base font-medium">{m.name}</p>
+          )}
+          <p className="text-sm text-muted">{m.label}</p>
+          <p className="mt-1 text-sm">
+            {status} • {m.price}
+          </p>
+        </div>
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="h-9 shrink-0 rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
+          Manage membership
+        </button>
+      </div>
+      {open && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider px-6 py-4">
+          <p className="text-sm text-muted">Billed with Test card, always approves</p>
+          {m.fixed ? null : m.renews ? (
+            <button onClick={() => setCancel(true)} className="h-9 rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
+              Deactivate
+            </button>
+          ) : (
+            <button onClick={resume} className="h-9 rounded-full bg-cta px-4 text-sm font-medium text-cta-text">
+              Resume membership
+            </button>
+          )}
+        </div>
+      )}
+      {cancel && (
+        <CancelDialog
+          name={m.name}
+          ends={ends}
+          onClose={() => setCancel(false)}
+          onCancel={async () => {
+            await setRenewal(false);
+            toast("Your membership was canceled");
+          }}
+        />
+      )}
+    </div>
+  );
+}
