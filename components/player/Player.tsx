@@ -27,6 +27,7 @@ import { stepQueue } from "./queue";
 import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu";
 import Slider from "./Slider";
 import StatsForNerds, { debugInfo, newCpn } from "./StatsForNerds";
+import ThanksBurst from "@/components/watch/ThanksBurst";
 import { closeMini, openMini, playerStore, setAmbient, setLive, setMedia, setTheater, type PlayerVideo } from "./store";
 import { useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
@@ -120,6 +121,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [loop, setLoop] = useState(Boolean(embed?.loop));
   const [nerds, setNerds] = useState(false);
+  const [burst, setBurst] = useState<{ key: number; amount: number } | null>(null);
   const [cpn] = useState(newCpn);
   const born = useRef(0);
   const lastActive = useRef(0);
@@ -272,6 +274,15 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       document.removeEventListener("fullscreenchange", onFullscreen);
     };
   }, []);
+
+  useEffect(() => {
+    const onThanks = (e: Event) => {
+      const { videoId, item } = (e as CustomEvent<{ videoId: string; item: { superAmount: number | null } }>).detail;
+      if (videoId === video.id && item.superAmount) setBurst({ key: Date.now(), amount: item.superAmount });
+    };
+    window.addEventListener("yt:super-thanks", onThanks);
+    return () => window.removeEventListener("yt:super-thanks", onThanks);
+  }, [video.id]);
 
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
@@ -894,6 +905,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           {tip.text}
         </div>
       )}
+
+      {burst && !mini && <ThanksBurst key={burst.key} amount={burst.amount} onDone={() => setBurst(null)} />}
 
       {nerds && <StatsForNerds media={media} hls={hls} videoId={video.id} stable={stable} onClose={() => setNerds(false)} />}
 
