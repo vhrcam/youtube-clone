@@ -10,6 +10,8 @@ import { openReport } from "@/components/shell/ReportDialog";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { deletePost, reactToPost, votePoll } from "@/lib/actions/posts";
+import JoinButton from "@/components/channel/JoinButton";
+import MembersOnly from "@/components/video/MembersOnly";
 import { formatCount, formatDuration, formatViews } from "@/lib/format";
 import type { Post } from "@/lib/posts";
 
@@ -98,6 +100,14 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
               )}
             </div>
           </div>
+          {post.membersOnly && <MembersOnly className="mt-1" />}
+          {post.locked && (
+            <div className="mt-3 flex flex-wrap items-center gap-4 rounded-xl bg-chip px-4 py-4">
+              <Icon name="lock" className="shrink-0 text-muted" />
+              <p className="min-w-[200px] flex-1 text-sm">Join this channel to get access to members-only content like this post, and other exclusive perks.</p>
+              <JoinButton channel={{ id: post.channel.id, name: post.channel.name }} signedIn={signedIn} />
+            </div>
+          )}
           {post.text && (
             <div className="mt-1 text-sm leading-5">
               <p className={`whitespace-pre-wrap ${expanded ? "" : "line-clamp-4"}`}>{post.text}</p>
@@ -163,26 +173,28 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
               </span>
             </Link>
           )}
-          <div className="relative mt-2 -ml-2 flex items-center text-xs text-muted">
-            <button aria-label="Like this post" aria-pressed={reaction === 1} onClick={() => react(1)} className="flex size-8 items-center justify-center rounded-full text-text hover:bg-hover">
-              <Icon name={reaction === 1 ? "likedFilled" : "liked"} size={20} />
-            </button>
-            {counts.likes > 0 && <span className="mr-2">{formatCount(counts.likes)}</span>}
-            <button aria-label="Dislike this post" aria-pressed={reaction === -1} onClick={() => react(-1)} className="flex size-8 items-center justify-center rounded-full text-text hover:bg-hover">
-              <Icon name={reaction === -1 ? "thumbDownFilled" : "thumbDown"} size={20} />
-            </button>
-            {!standalone && (
-              <Link href={href} aria-label="Comments" className="ml-2 flex h-8 items-center gap-1.5 rounded-full px-2 text-text hover:bg-hover">
-                <Icon name="comment" size={20} />
-                {post.commentCount > 0 && <span className="text-xs text-muted">{formatCount(post.commentCount)}</span>}
-              </Link>
-            )}
-            {prompt && (
-              <div className="absolute top-9 left-0 z-50">
-                <SignInCard title={prompt === "vote" ? "Want to vote?" : prompt === "like" ? "Like this post?" : "Don't like this post?"} text={prompt === "vote" ? "Sign in to vote in this poll." : "Sign in to make your opinion count."} />
-              </div>
-            )}
-          </div>
+          {!post.locked && (
+            <div className="relative mt-2 -ml-2 flex items-center text-xs text-muted">
+              <button aria-label="Like this post" aria-pressed={reaction === 1} onClick={() => react(1)} className="flex size-8 items-center justify-center rounded-full text-text hover:bg-hover">
+                <Icon name={reaction === 1 ? "likedFilled" : "liked"} size={20} />
+              </button>
+              {counts.likes > 0 && <span className="mr-2">{formatCount(counts.likes)}</span>}
+              <button aria-label="Dislike this post" aria-pressed={reaction === -1} onClick={() => react(-1)} className="flex size-8 items-center justify-center rounded-full text-text hover:bg-hover">
+                <Icon name={reaction === -1 ? "thumbDownFilled" : "thumbDown"} size={20} />
+              </button>
+              {!standalone && (
+                <Link href={href} aria-label="Comments" className="ml-2 flex h-8 items-center gap-1.5 rounded-full px-2 text-text hover:bg-hover">
+                  <Icon name="comment" size={20} />
+                  {post.commentCount > 0 && <span className="text-xs text-muted">{formatCount(post.commentCount)}</span>}
+                </Link>
+              )}
+              {prompt && (
+                <div className="absolute top-9 left-0 z-50">
+                  <SignInCard title={prompt === "vote" ? "Want to vote?" : prompt === "like" ? "Like this post?" : "Don't like this post?"} text={prompt === "vote" ? "Sign in to vote in this poll." : "Sign in to make your opinion count."} />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </article>

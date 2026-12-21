@@ -20,9 +20,11 @@ async function PostPage({ params }: { params: PageProps<"/post/[id]">["params"] 
   return (
     <div className="mx-auto max-w-[852px] px-6 pt-6 pb-16">
       <PostCard post={post} ago={formatAgo(post.createdAt, now)} signedIn={Boolean(me)} own={me?.id === post.ownerId} standalone />
-      <section id="comments" className="mt-6">
-        <Comments postId={post.id} count={post.commentCount} owner={post.channel} me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }} />
-      </section>
+      {!post.locked && (
+        <section id="comments" className="mt-6">
+          <Comments postId={post.id} count={post.commentCount} owner={post.channel} me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }} />
+        </section>
+      )}
     </div>
   );
 }
