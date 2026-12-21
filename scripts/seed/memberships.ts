@@ -135,6 +135,7 @@ export async function seedMemberships() {
   for (const [video, level] of Object.entries(MEMBERS_ONLY))
     await run("update videos set visibility = 'members', member_levels = ? where id = ? and visibility = 'public'", [JSON.stringify([level]), video]);
   for (const post of MEMBERS_POSTS) await run("update posts set members_only = 1 where id = ?", [post]);
+  await run("update users set allow_gifts = 1 where email like '%@example.com' and email != 'tot@example.com'");
   const emoji = await seedEmoji();
   console.log(`memberships: ${channels.length} channels, ${made} new members, ${emoji} new emoji`);
 }
