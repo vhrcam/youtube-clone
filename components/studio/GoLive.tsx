@@ -70,7 +70,7 @@ function localInput(ms: number) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export default function GoLive({ channel, upcoming }: { channel: { name: string; avatar: string | null }; upcoming: Upcoming[] }) {
+export default function GoLive({ channel, upcoming, members = false }: { channel: { name: string; avatar: string | null }; upcoming: Upcoming[]; members?: boolean }) {
   const router = useRouter();
   const preview = useRef<HTMLVideoElement>(null);
   const [later, setLater] = useState(false);
@@ -89,7 +89,7 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
   const [chat, setChat] = useState<Chat[]>([]);
   const [text, setText] = useState("");
   const [saved, setSaved] = useState(0);
-  const [chatMode, setChatMode] = useState({ slow: 0, subscribersOnly: false });
+  const [chatMode, setChatMode] = useState<{ slow: number; subscribersOnly: boolean; membersOnly?: boolean }>({ slow: 0, subscribersOnly: false });
   const [modeMenu, setModeMenu] = useState(false);
   const [poll, setPoll] = useState<LivePoll | null>(null);
   const [asking, setAsking] = useState(false);
@@ -148,7 +148,7 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
       } else if (event === "viewers") setViewers((data as { count: number }).count);
       else if (event === "chat") setChat((c) => [...c.slice(-199), data as Chat]);
       else if (event === "removed") setChat((c) => c.filter((m) => !(data as { ids: string[] }).ids.includes(m.id)));
-      else if (event === "chatSettings") setChatMode(data as { slow: number; subscribersOnly: boolean });
+      else if (event === "chatSettings") setChatMode(data as { slow: number; subscribersOnly: boolean; membersOnly?: boolean });
       else if (event === "poll") setPoll(data as LivePoll);
     },
     phase === "live",
@@ -408,6 +408,12 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
                     <input type="checkbox" checked={chatMode.subscribersOnly} onChange={(e) => moderate(id, { ...chatMode, subscribersOnly: e.target.checked }, "settings")} className="size-4 accent-[#065fd4]" />
                     Subscribers-only chat
                   </label>
+                  {members && (
+                    <label className="flex cursor-pointer items-center gap-3 text-[13px]">
+                      <input type="checkbox" checked={Boolean(chatMode.membersOnly)} onChange={(e) => moderate(id, { ...chatMode, membersOnly: e.target.checked }, "settings")} className="size-4 accent-[#065fd4]" />
+                      Members-only chat
+                    </label>
+                  )}
                 </div>
               )}
             </div>
@@ -473,9 +479,9 @@ export default function GoLive({ channel, upcoming }: { channel: { name: string;
                 )}
               </div>
             )}
-            {(chatMode.slow > 0 || chatMode.subscribersOnly) && (
+            {(chatMode.slow > 0 || chatMode.subscribersOnly || chatMode.membersOnly) && (
               <p className="border-b border-studio-border px-4 py-2 text-xs text-muted">
-                {[chatMode.subscribersOnly && "Subscribers-only mode", chatMode.slow > 0 && `Slow mode: ${SLOW.find(([n]) => n === chatMode.slow)?.[1]}`].filter(Boolean).join(" • ")}
+                {[chatMode.membersOnly && "Members-only mode", chatMode.subscribersOnly && "Subscribers-only mode", chatMode.slow > 0 && `Slow mode: ${SLOW.find(([n]) => n === chatMode.slow)?.[1]}`].filter(Boolean).join(" • ")}
               </p>
             )}
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
