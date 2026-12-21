@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { accountTokens, SESSION_COOKIE, tokenHash } from "./auth";
 import { run } from "./db";
 import { mediaUrl } from "./media";
+import type { PremiumPlanId } from "./premium";
 
 export type ChannelRef = { id: string; handle: string; name: string; avatar: string | null; verified: boolean };
 
@@ -24,7 +25,7 @@ export type Viewer = {
   channel: ChannelRef | null;
 };
 
-export type PremiumPlan = "individual" | "annual" | "family" | "student" | "lite";
+export type PremiumPlan = PremiumPlanId;
 
 export const viewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;

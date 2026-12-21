@@ -1,6 +1,8 @@
 import "server-only";
 import { run } from "./db";
+import { BRAND } from "./brand";
 import { newId } from "./ids";
+import { addMonths, PREMIUM_PLANS, type PremiumPlanId } from "./premium";
 import { CREATOR_SHARE } from "./supers";
 
 export type PurchaseKind = "premium" | "membership" | "super_chat" | "super_sticker" | "super_thanks";
@@ -53,4 +55,31 @@ export async function channelSupers(channelId: string) {
   const { rows } = await run("select super_chat_on, super_stickers_on, super_thanks_on from channels where id = ?", [channelId]);
   const r = rows[0];
   return { chat: Boolean(r?.super_chat_on), stickers: Boolean(r?.super_stickers_on), thanks: Boolean(r?.super_thanks_on) };
+}
+
+export type PremiumState = { plan: PremiumPlanId; until: number; renews: boolean; trial: boolean; active: boolean; trialUsed: boolean };
+
+export async function premiumState(userId: string): Promise<PremiumState | null> {
+  const { rows } = await run("select premium_plan, premium_until, premium_renews, premium_trial_used from users where id = ?", [userId]);
+  const r = rows[0];
+  if (!r) return null;
+  const trialUsed = Boolean(r.premium_trial_used);
+  if (!r.premium_plan) return trialUsed ? { plan: "individual", until: 0, renews: false, trial: false, active: false, trialUsed } : null;
+  const plan = r.premium_plan as PremiumPlanId;
+  const info = PREMIUM_PLANS[plan];
+  let until = Number(r.premium_until);
+  const renews = Boolean(r.premium_renews);
+  const now = Date.now();
+  if (renews && until <= now) {
+    const charges: number[] = [];
+    const from = until;
+    while (until <= now) {
+      charges.push(until);
+      until = addMonths(until, info.months);
+    }
+    const { rowsAffected } = await run("update users set premium_until = ? where id = ? and premium_until = ?", [until, userId, from]);
+    if (rowsAffected) for (const at of charges) await recordPurchase({ userId, kind: "premium", item: `${BRAND} ${info.name} (${info.label})`, amount: info.price, at });
+  }
+  const { rows: paid } = await run("select count(*) n from purchases where user_id = ? and kind = 'premium' and amount > 0", [userId]);
+  return { plan, until, renews, trial: Number(paid[0].n) === 0, active: renews || until > now, trialUsed };
 }
