@@ -5,7 +5,7 @@ import { newId } from "./ids";
 import { addMonths, PREMIUM_PLANS, type PremiumPlanId } from "./premium";
 import { CREATOR_SHARE } from "./supers";
 
-export type PurchaseKind = "premium" | "membership" | "super_chat" | "super_sticker" | "super_thanks";
+export type PurchaseKind = "premium" | "membership" | "gift" | "super_chat" | "super_sticker" | "super_thanks";
 
 export type Purchase = { id: string; kind: PurchaseKind; item: string; amount: number; currency: string; channelId: string | null; videoId: string | null; createdAt: number };
 
@@ -43,10 +43,10 @@ export async function channelRevenue(channelId: string, since: number, until: nu
   const by = (kind: PurchaseKind) => rows.find((r) => r.kind === kind);
   const net = (kind: PurchaseKind) => Math.round(Number(by(kind)?.total ?? 0) * CREATOR_SHARE);
   const count = (kind: PurchaseKind) => Number(by(kind)?.n ?? 0);
-  const parts = { membership: net("membership"), super_chat: net("super_chat"), super_sticker: net("super_sticker"), super_thanks: net("super_thanks") };
+  const parts = { membership: net("membership") + net("gift"), super_chat: net("super_chat"), super_sticker: net("super_sticker"), super_thanks: net("super_thanks") };
   return {
     ...parts,
-    counts: { membership: count("membership"), super_chat: count("super_chat"), super_sticker: count("super_sticker"), super_thanks: count("super_thanks") },
+    counts: { membership: count("membership") + count("gift"), super_chat: count("super_chat"), super_sticker: count("super_sticker"), super_thanks: count("super_thanks") },
     total: parts.membership + parts.super_chat + parts.super_sticker + parts.super_thanks,
   };
 }
@@ -94,7 +94,7 @@ export async function dailyRevenue(channelId: string, days: number, now: number)
     const i = Math.min(days - 1, Math.floor((Number(r.created_at) - start) / DAY));
     const net = (Number(r.amount) * CREATOR_SHARE) / 100;
     series.total[i] += net;
-    if (r.kind === "membership") series.memberships[i] += net;
+    if (r.kind === "membership" || r.kind === "gift") series.memberships[i] += net;
     else series.supers[i] += net;
   }
   return { labels: Array.from({ length: days }, (_, i) => start + i * DAY), ...series };
