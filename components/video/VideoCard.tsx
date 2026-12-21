@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { formatAgo, formatAgoShort, formatCount, formatViews } from "@/lib/format";
 import type { VideoCard as Card } from "@/lib/videos";
 import HoverPreview from "./HoverPreview";
+import MembersOnly from "./MembersOnly";
 import NotifyMe from "./NotifyMe";
 import { premiereMeta, premiereState } from "./premiere";
 import Removable from "./Removable";
@@ -49,6 +50,7 @@ export default function VideoCard({ video, now, signedIn, showChannel = true }: 
               {showChannel && <ChannelName channel={video.channel} />}
               <p>{videoMeta(video, now)}</p>
             </div>
+            {video.membersOnly && <MembersOnly className="mt-1" />}
             {signedIn && premiereState(video, now) === "upcoming" && <NotifyMe videoId={video.id} initial={Boolean(video.reminded)} className="mt-2" />}
           </div>
           <VideoMenu videoId={video.id} channelId={video.channel.id} signedIn={signedIn} className="-mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100" />

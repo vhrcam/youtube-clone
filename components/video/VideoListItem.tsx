@@ -3,6 +3,7 @@ import Avatar from "@/components/Avatar";
 import KeyMoments, { type Moment } from "@/components/search/KeyMoments";
 import type { VideoCard } from "@/lib/videos";
 import HoverPreview from "./HoverPreview";
+import MembersOnly from "./MembersOnly";
 import NotifyMe from "./NotifyMe";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
@@ -52,8 +53,9 @@ export default function VideoListItem({
             </div>
           )}
           {description && <p className={`line-clamp-2 text-xs leading-[18px] text-muted ${showChannel ? "" : "mt-2"}`}>{description}</p>}
-          {badges.length > 0 && (
+          {(badges.length > 0 || video.membersOnly) && (
             <div className="mt-2 flex gap-1">
+              {video.membersOnly && <MembersOnly />}
               {badges.map((b) => (
                 <span key={b} className="rounded bg-chip px-1 text-xs leading-[18px] font-medium text-muted">
                   {b}
