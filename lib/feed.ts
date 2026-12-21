@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
@@ -53,7 +54,16 @@ function rank(list: Ranked[], seed: string, now: number) {
     .map(({ v }) => v);
 }
 
-export const HOME_CHIPS = ["All", "Space", "Mars", "Astronomy", "Animation", "Rockets", "Earth", "Aviation", "Short films", "Recently uploaded", "Watched", "New to you"];
+const candidateList = cache(candidates);
+
+const CATEGORY_CHIPS: [string, (v: Ranked) => boolean][] = [
+  ["Music", (v) => v.category === "Music"],
+  ["Gaming", (v) => v.category === "Gaming"],
+  ["Live", (v) => v.live === "live" || v.live === "ended"],
+  ["News", (v) => v.category === "News & Politics"],
+  ["Sports", (v) => v.category === "Sports"],
+];
+const CATEGORY = new Map(CATEGORY_CHIPS);
 
 const CHIP_TAGS: Record<string, string[]> = {
   Space: ["nasa", "artemis", "moon", "mars", "orion", "space", "iss", "webb"],
@@ -76,10 +86,29 @@ export async function hasHistory(viewerId: string | null, viewerKey: string | nu
   return rows.length > 0;
 }
 
+export async function homeChips(viewerId: string | null, mixes: boolean) {
+  const list = await candidateList(viewerId, false);
+  const watched = list.filter((v) => v.watched);
+  const count = (chip: string, from: Ranked[]) => from.filter((v) => v.tags.some((t) => CHIP_TAGS[chip].includes(t))).length;
+  const topics = Object.keys(CHIP_TAGS)
+    .map((chip) => ({ chip, mine: count(chip, watched), all: count(chip, list) }))
+    .filter((t) => t.all > 0)
+    .sort((a, b) => b.mine - a.mine || b.all - a.all)
+    .slice(0, 6)
+    .map((t) => t.chip);
+  const categories = CATEGORY_CHIPS.filter(([, test]) => list.some(test)).map(([chip]) => chip);
+  const live = categories.indexOf("Live");
+  if (mixes) categories.splice(live >= 0 ? live + 1 : Math.min(2, categories.length), 0, "Mixes");
+  return ["All", ...categories, ...topics, "Recently uploaded", ...(watched.length ? ["Watched"] : []), "New to you"];
+}
+
 export async function homeFeed(viewerId: string | null, chip: string, now: number) {
   const day = new Date(now).toISOString().slice(0, 10);
-  let list = rank(await candidates(viewerId, false), `${viewerId ?? "anon"}:${day}`, now);
+  let list = rank(await candidateList(viewerId, false), `${viewerId ?? "anon"}:${day}`, now);
   if (CHIP_TAGS[chip]) list = list.filter((v) => v.tags.some((t) => CHIP_TAGS[chip].includes(t)));
+  const category = CATEGORY.get(chip);
+  if (category) list = list.filter(category);
+  if (chip === "Live") list.sort((a, b) => Number(b.live === "live") - Number(a.live === "live"));
   if (chip === "Recently uploaded") list = list.filter((v) => now - v.publishedAt < 30 * 86_400_000).sort((a, b) => b.publishedAt - a.publishedAt);
   if (chip === "Watched") list = list.filter((v) => v.watched);
   if (chip === "New to you") list = list.filter((v) => !v.watched && !v.subscribed);
@@ -88,7 +117,7 @@ export async function homeFeed(viewerId: string | null, chip: string, now: numbe
 
 export async function shortsShelf(viewerId: string | null, now: number) {
   const day = new Date(now).toISOString().slice(0, 10);
-  return rank(await candidates(viewerId, true), `shorts:${viewerId ?? "anon"}:${day}`, now).map(strip);
+  return rank(await candidateList(viewerId, true), `shorts:${viewerId ?? "anon"}:${day}`, now).map(strip);
 }
 
 function strip(v: Ranked): VideoCard {

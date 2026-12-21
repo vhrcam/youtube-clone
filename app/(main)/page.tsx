@@ -7,7 +7,7 @@ import ShortsShelf from "@/components/home/ShortsShelf";
 import PostTile from "@/components/posts/PostTile";
 import MixCard from "@/components/video/MixCard";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
-import { hasHistory, HOME_CHIPS, homeFeed, shortsShelf } from "@/lib/feed";
+import { hasHistory, homeChips, homeFeed, shortsShelf } from "@/lib/feed";
 import { formatAgo } from "@/lib/format";
 import { homeMixes } from "@/lib/mixes";
 import { subscriptionPosts } from "@/lib/posts";
@@ -60,20 +60,22 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const now = await requestTime();
   if (me?.historyPaused) return <EmptyHome paused />;
   if (!(await hasHistory(me?.id ?? null, jar.get("vk")?.value ?? null))) return <EmptyHome paused={false} />;
-  const chip = typeof params.chip === "string" && HOME_CHIPS.includes(params.chip) ? params.chip : "All";
-  const [videos, shorts, posts, mixes] = await Promise.all([
-    homeFeed(me?.id ?? null, chip, now),
+  const mixes = await homeMixes(me?.id ?? null);
+  const chips = await homeChips(me?.id ?? null, mixes.length > 0);
+  const chip = typeof params.chip === "string" && chips.includes(params.chip) ? params.chip : "All";
+  const [videos, shorts, posts] = await Promise.all([
+    chip === "Mixes" ? [] : homeFeed(me?.id ?? null, chip, now),
     chip === "All" ? shortsShelf(me?.id ?? null, now) : [],
     chip === "All" && me ? subscriptionPosts(me.id, 3) : [],
-    chip === "All" ? homeMixes(me?.id ?? null) : [],
   ]);
   const signedIn = Boolean(me);
   const items = videos.map((v) => <VideoCard key={v.id} video={v} now={now} signedIn={signedIn} />);
-  mixes.forEach((m, i) => items.splice(Math.min(items.length, [4, 11, 19][i]), 0, <MixCard key={m.id} mix={m} />));
+  if (chip === "Mixes") items.push(...mixes.map((m) => <MixCard key={m.id} mix={m} />));
+  else if (chip === "All") mixes.forEach((m, i) => items.splice(Math.min(items.length, [4, 11, 19][i]), 0, <MixCard key={m.id} mix={m} />));
   return (
     <div className="px-6">
       <div className="sticky top-14 z-[100] -mx-6 bg-bg px-6 py-3">
-        <Chips chips={HOME_CHIPS} active={chip} />
+        <Chips chips={chips} active={chip} />
       </div>
       <div className="pt-3 pb-10">
         <HomeGrid
