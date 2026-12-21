@@ -27,7 +27,7 @@ import { chartList, isChart } from "@/lib/charts";
 import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
 import { hypeState } from "@/lib/hype";
-import { joinState } from "@/lib/memberships";
+import { channelEmoji, joinState } from "@/lib/memberships";
 import { hasReminder } from "@/lib/premieres";
 import { isMix, mixCard, mixVideos } from "@/lib/mixes";
 import { getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
@@ -125,7 +125,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -143,6 +143,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     hypeState(video.id, me?.id ?? null),
     channelSupers(video.channel.id),
     me?.channel?.id === video.channel.id ? null : joinState(video.channel.id, me?.id),
+    channelEmoji(video.channel.id),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -158,6 +159,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
       : null;
   const chatSupers = { chat: supers.chat, stickers: supers.stickers, channel: channel.name };
+  const emojiSet = { channelId: channel.id, channel: { name: channel.name, avatar: channel.avatar }, list: emojiList, member: Boolean(join?.member) || me?.channel?.id === channel.id };
   const offline = me?.premium && downloadable && !(me.premiumPlan === "lite" && video.category === "Music") ? me.id : null;
 
   return (
@@ -217,7 +219,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
       chat={
         video.liveAt != null ? (
-          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} />
+          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} />
         ) : premiere ? (
           <PremiereChat
             key={video.id}
@@ -228,11 +230,12 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             now={now}
             me={{ signedIn: Boolean(me), channel: me?.channel ?? null }}
             supers={chatSupers}
+            emojiSet={emojiSet}
           />
         ) : liveNow || recording ? (
-          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} />
+          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} />
         ) : replayChat ? (
-          <ChatReplay key={video.id} videoId={video.id} ownerId={channel.id} />
+          <ChatReplay key={video.id} videoId={video.id} ownerId={channel.id} emojiSet={emojiSet} />
         ) : undefined
       }
       panel={
@@ -345,6 +348,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             owner={channel}
             me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
             restricted={restricted}
+            emoji={emojiSet}
           />
         )
       }
