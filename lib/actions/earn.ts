@@ -135,3 +135,11 @@ export async function setRecognition(on: boolean) {
   refresh();
   return { ok: true as const };
 }
+
+export async function setMilestones(on: boolean) {
+  const p = await partner();
+  if (!p) return NOT_PARTNER;
+  await run("update channels set milestones_on = ? where id = ?", [on ? 1 : 0, p.channelId]);
+  refresh();
+  return { ok: true as const };
+}

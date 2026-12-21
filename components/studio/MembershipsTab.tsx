@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
-import { addEmoji, deleteEmoji, deleteLevel, resetBadge, saveLevel, setMembershipsOn, setRecognition, uploadBadge } from "@/lib/actions/earn";
+import { addEmoji, deleteEmoji, deleteLevel, resetBadge, saveLevel, setMembershipsOn, setMilestones, setRecognition, uploadBadge } from "@/lib/actions/earn";
 import { formatDate } from "@/lib/format";
 import { formatMoney, LEVEL_PRICES } from "@/lib/supers";
 
@@ -100,6 +100,7 @@ function Upload({ label, onFile }: { label: string; onFile: (form: FormData) => 
 export default function MembershipsTab({
   on,
   recognition,
+  milestones,
   levels,
   badges,
   emoji,
@@ -108,6 +109,7 @@ export default function MembershipsTab({
 }: {
   on: boolean;
   recognition: boolean;
+  milestones: boolean;
   levels: Level[];
   badges: Badge[];
   emoji: { id: string; name: string; url: string }[];
@@ -252,6 +254,22 @@ export default function MembershipsTab({
           className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${recognition ? "bg-blue" : "bg-black/30 dark:bg-white/30"}`}
         >
           <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${recognition ? "left-[18px]" : "left-0.5"}`} />
+        </button>
+      </section>
+
+      <section className={`${card} flex items-center gap-6 px-6 py-5`}>
+        <div className="flex-1">
+          <h2 className="text-xl font-medium">Member Milestone Chats</h2>
+          <p className="mt-1 text-[13px] text-muted">From their second month, members can send one highlighted chat a month during your live streams and Premieres to celebrate how long they&apos;ve been a member.</p>
+        </div>
+        <button
+          role="switch"
+          aria-checked={milestones}
+          aria-label="Member Milestone Chats"
+          onClick={async () => done(await setMilestones(!milestones), milestones ? "Milestone Chats turned off" : "Milestone Chats turned on")}
+          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${milestones ? "bg-blue" : "bg-black/30 dark:bg-white/30"}`}
+        >
+          <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${milestones ? "left-[18px]" : "left-0.5"}`} />
         </button>
       </section>
 
