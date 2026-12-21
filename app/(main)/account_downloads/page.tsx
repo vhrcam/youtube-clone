@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import DownloadQuality from "@/components/settings/DownloadQuality";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
+import DeleteAllDownloads from "@/components/watch/DeleteAllDownloads";
 import { viewer } from "@/lib/session";
 import { DOWNLOAD_QUALITIES, downloadQuality } from "@/lib/settings";
 
@@ -17,6 +18,13 @@ async function Downloads() {
       <Section title="Download quality" text="Choose the quality of the videos you download">
         <DownloadQuality initial={quality} options={[...DOWNLOAD_QUALITIES]} />
       </Section>
+      {me.premium && (
+        <Section title="Delete all downloads" text="Remove every video you've downloaded on this browser">
+          <div className="-ml-4">
+            <DeleteAllDownloads user={me.id} />
+          </div>
+        </Section>
+      )}
     </SettingsShell>
   );
 }
