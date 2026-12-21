@@ -2,24 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { deleteCaptions, uploadCaptions } from "@/lib/actions/studio";
 import { formatDuration } from "@/lib/format";
-
-const LANGUAGES: [string, string][] = [
-  ["en", "English"],
-  ["es", "Spanish"],
-  ["fr", "French"],
-  ["de", "German"],
-  ["pt", "Portuguese"],
-  ["it", "Italian"],
-  ["ja", "Japanese"],
-  ["ko", "Korean"],
-  ["zh", "Chinese"],
-  ["hi", "Hindi"],
-  ["ar", "Arabic"],
-];
+import { LANGUAGES } from "@/lib/languages";
+import SubtitleEditor from "./SubtitleEditor";
 
 type Track = { lang: string; label: string; auto: boolean; modified: string };
 
@@ -28,6 +17,7 @@ export default function SubtitleRow({ video }: { video: { id: string; title: str
   const [adding, setAdding] = useState(false);
   const [lang, setLang] = useState("en");
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
 
   const upload = async (file: File) => {
     setBusy(true);
@@ -62,6 +52,14 @@ export default function SubtitleRow({ video }: { video: { id: string; title: str
               <span key={t.lang} className="flex h-7 items-center gap-1 rounded-full bg-chip pr-1 pl-3">
                 {t.auto ? t.label.replace(" (auto-generated)", "") : t.label}
                 {t.auto && <span className="text-muted">(automatic)</span>}
+                <button
+                  aria-label={`${t.auto ? "Duplicate and edit" : "Edit"} ${t.label} subtitles`}
+                  title={t.auto ? "Duplicate and edit" : "Edit"}
+                  onClick={() => setEditing(t.lang)}
+                  className="flex size-5 items-center justify-center rounded-full hover:bg-chip-hover"
+                >
+                  <Icon name="edit" size={14} />
+                </button>
                 <button
                   aria-label={`Delete ${t.label} subtitles`}
                   onClick={async () => {
@@ -115,6 +113,19 @@ export default function SubtitleRow({ video }: { video: { id: string; title: str
           </button>
         )}
       </td>
+    {editing &&
+        createPortal(
+          <SubtitleEditor
+            videoId={video.id}
+            lang={editing}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              router.refresh();
+            }}
+          />,
+          document.body,
+        )}
     </tr>
   );
 }
