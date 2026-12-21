@@ -51,7 +51,7 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
   for (const f of filters.features ?? []) {
     if (f === "hd") where.push("min(v.width, v.height) >= 720");
     if (f === "4k") where.push("min(v.width, v.height) >= 2160");
-    if (f === "cc") where.push("exists (select 1 from captions cap where cap.video_id = v.id)");
+    if (f === "cc") where.push("exists (select 1 from captions cap where cap.video_id = v.id and cap.auto = 0)");
     if (f === "creativecommons") where.push("v.license = 'cc'");
     if (f === "live") where.push("v.live is not null");
   }
@@ -59,7 +59,7 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
   const select = (terms: string) =>
     run(
       `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description, v.width, v.height, v.license, v.storyboard,
-         exists (select 1 from captions cap where cap.video_id = v.id) has_captions
+         exists (select 1 from captions cap where cap.video_id = v.id and cap.auto = 0) has_captions
        from videos_fts f join videos v on v.id = f.id join channels c on c.id = v.channel_id
        where ${where.join(" and ")} order by ${order} limit 60`,
       [terms, ...args.slice(1)],
