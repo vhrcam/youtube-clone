@@ -5,7 +5,16 @@ import { useLiveEvents, waitForIce } from "./useLiveEvents";
 
 export type LiveStatus = "connecting" | "live" | "ended" | "error";
 
-export type LiveChatMessage = { id: string; text: string; createdAt: number; author: { id: string; handle: string; name: string; avatar: string | null } };
+export type LiveChatMessage = {
+  id: string;
+  text: string;
+  createdAt: number;
+  author: { id: string; handle: string; name: string; avatar: string | null };
+  kind?: "text" | "super_chat" | "super_sticker" | "member";
+  amount?: number;
+  sticker?: string;
+  badge?: { url: string; label: string };
+};
 
 const post = (url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true });
@@ -65,15 +74,17 @@ export function useLiveChat(videoId: string, enabled = true) {
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
   const [settings, setSettings] = useState<LiveChatSettings>({ slow: 0, subscribersOnly: false });
   const [poll, setPoll] = useState<LivePoll | null>(null);
+  const [tickers, setTickers] = useState<LiveChatMessage[]>([]);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     fetch(`/api/live/${videoId}/chat`)
       .then((r) => r.json())
-      .then((d: { messages?: LiveChatMessage[]; settings?: LiveChatSettings; poll?: LivePoll | null }) => {
+      .then((d: { messages?: LiveChatMessage[]; tickers?: LiveChatMessage[]; settings?: LiveChatSettings; poll?: LivePoll | null }) => {
         if (cancelled) return;
         if (d.messages) setMessages(d.messages);
+        if (d.tickers) setTickers(d.tickers);
         if (d.settings) setSettings(d.settings);
         if (d.poll) setPoll(d.poll);
       })
@@ -86,8 +97,16 @@ export function useLiveChat(videoId: string, enabled = true) {
   useLiveEvents(
     [`live:${videoId}`],
     (event, data) => {
-      if (event === "chat") setMessages((m) => (m.some((x) => x.id === (data as LiveChatMessage).id) ? m : [...m.slice(-199), data as LiveChatMessage]));
-      else if (event === "removed") setMessages((m) => m.filter((x) => !(data as { ids: string[] }).ids.includes(x.id)));
+      if (event === "chat") {
+        const message = data as LiveChatMessage;
+        setMessages((m) => (m.some((x) => x.id === message.id) ? m : [...m.slice(-199), message]));
+        if ((message.amount ?? 0) >= 500) setTickers((t) => (t.some((x) => x.id === message.id) ? t : [...t, message]));
+      }
+      else if (event === "removed") {
+        const { ids } = data as { ids: string[] };
+        setMessages((m) => m.filter((x) => !ids.includes(x.id)));
+        setTickers((t) => t.filter((x) => !ids.includes(x.id)));
+      }
       else if (event === "chatSettings") setSettings(data as LiveChatSettings);
       else if (event === "poll") {
         const next = data as LivePoll;
@@ -98,10 +117,11 @@ export function useLiveChat(videoId: string, enabled = true) {
   );
 
   const send = useCallback(
-    async (text: string) => {
-      const res = await post(`/api/live/${videoId}/chat`, { text });
+    async (text: string, paid?: { amount: number; sticker?: string }) => {
+      const res = await post(`/api/live/${videoId}/chat`, { text, ...paid });
       const d = (await res.json().catch(() => ({}))) as { error?: string; message?: LiveChatMessage };
       if (d.message) setMessages((m) => (m.some((x) => x.id === d.message!.id) ? m : [...m.slice(-199), d.message!]));
+      if (d.message && (d.message.amount ?? 0) >= 500) setTickers((t) => (t.some((x) => x.id === d.message!.id) ? t : [...t, d.message!]));
       return d.error ? { error: d.error } : { ok: true as const };
     },
     [videoId],
@@ -118,7 +138,7 @@ export function useLiveChat(videoId: string, enabled = true) {
     [videoId, poll],
   );
 
-  return { messages, send, settings, poll, vote };
+  return { messages, send, settings, poll, vote, tickers };
 }
 
 export function usePremiere(videoId: string, enabled = true, initialViewers = 0) {
