@@ -112,6 +112,24 @@ function ModMenu({ m, owner, self, onModerate }: { m: Message; owner: boolean; s
 
 function Row({ m, owner, stamps, actions }: { m: Message; owner: boolean; stamps: boolean; actions?: ReactNode }) {
   const stamp = stamps && <span className="mr-2 text-[11px] font-normal opacity-80">{m.offset == null ? clock(m.createdAt) : formatDuration(m.offset)}</span>;
+  if (m.kind === "member" && m.giftedBy) {
+    return (
+      <div className="group/row relative flex items-start px-6 py-1 text-[13px] leading-4">
+        {actions}
+        <Avatar src={m.author.avatar} name={m.author.name} size={24} className="shrink-0" />
+        <div className="ml-4 min-w-0 py-1 break-words">
+          {stamps && <span className="mr-2 text-[11px] text-muted">{m.offset == null ? clock(m.createdAt) : formatDuration(m.offset)}</span>}
+          <span className="font-medium text-[#2ba640]">@{m.author.handle}</span>
+          {m.badge && (
+            <span className="ml-1">
+              <MemberBadge badge={m.badge} />
+            </span>
+          )}
+          <span className="ml-2 text-muted italic">{m.text}</span>
+        </div>
+      </div>
+    );
+  }
   if (m.kind && m.kind !== "text") {
     return (
       <div className="group/row relative px-6 py-1">

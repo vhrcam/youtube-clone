@@ -7,6 +7,7 @@ import type { LiveChatMessage } from "@/components/live/useLiveViewer";
 import { openCheckout } from "@/components/purchase/Checkout";
 import { formatMoney, SUPER_CHAT_TIERS, superTier } from "@/lib/supers";
 import { EmojiText } from "./emoji";
+import { GiftIcon } from "./icons";
 import { STICKERS, stickerById } from "./stickers";
 
 export function MemberBadge({ badge }: { badge?: LiveChatMessage["badge"] }) {
@@ -14,6 +15,9 @@ export function MemberBadge({ badge }: { badge?: LiveChatMessage["badge"] }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={badge.url} alt={badge.label} title={badge.label} className="inline-block size-4 shrink-0 align-[-3px]" />;
 }
+
+export const milestoneLabel = (months: number) => `Member for ${months} ${months === 1 ? "month" : "months"}`;
+
 
 const pinLabel = (ms: number) => {
   const minutes = Math.round(ms / 60_000);
@@ -28,6 +32,36 @@ export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNod
       <MemberBadge badge={m.badge} />
     </>
   );
+  if (m.kind === "member" && m.milestone) {
+    return (
+      <div className="overflow-hidden rounded text-white">
+        <div className="flex items-center gap-4 bg-[#0a8043] px-4 py-2">
+          <Avatar src={m.author.avatar} name={m.author.name} size={40} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70">{name}</div>
+            <div className="text-sm leading-5 font-bold">{milestoneLabel(m.milestone.months)}</div>
+          </div>
+        </div>
+        {m.text && (
+          <div className="bg-[#0f9d58] px-4 py-2 text-sm leading-5 break-words">
+            <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} />
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (m.kind === "member" && m.gift) {
+    return (
+      <div className="flex items-center gap-4 rounded bg-[#0f9d58] px-4 py-2 text-white">
+        <Avatar src={m.author.avatar} name={m.author.name} size={40} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70">{name}</div>
+          <div className="text-sm leading-5 font-bold break-words">{m.text}</div>
+        </div>
+        <GiftIcon className="size-12 shrink-0" />
+      </div>
+    );
+  }
   if (m.kind === "member") {
     return (
       <div className="flex items-center gap-4 rounded bg-[#0f9d58] px-4 py-2 text-white">
