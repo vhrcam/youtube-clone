@@ -347,6 +347,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["live_chat", "amount", "integer"],
   ["live_chat", "sticker", "text"],
   ["posts", "members_only", "integer not null default 0"],
+  ["videos", "member_levels", "text"],
 ];
 
 async function addMissingColumns() {
