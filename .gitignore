@@ -46,3 +46,4 @@ local.db*
 
 # uploaded photos and seed images
 /uploads
+/models
