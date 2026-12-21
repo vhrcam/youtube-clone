@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { Confirm } from "@/components/watch/Modal";
 import { revertVideoEdit, saveVideoEdit, videoEditState } from "@/lib/actions/editor";
-import type { EditState, Range } from "@/lib/editor";
+import type { Blur, EditState, Range } from "@/lib/editor";
 import type { Storyboard } from "@/lib/videos";
 import { clock, ClockField, PlayButton, useHls } from "./EditorParts";
 
@@ -104,6 +104,8 @@ function Timeline({
   onCut,
   audio,
   onAudio,
+  blurs,
+  onBlur,
 }: {
   duration: number;
   storyboard: Storyboard | null;
@@ -116,6 +118,8 @@ function Timeline({
   onCut: (i: number, r: Range) => void;
   audio: Lane | null;
   onAudio: (start: number) => void;
+  blurs: Range[];
+  onBlur: (i: number, r: Range) => void;
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -135,11 +139,16 @@ function Timeline({
     e.preventDefault();
     const [kind, n, edge] = ((e.target as HTMLElement).dataset.drag ?? "seek").split(":");
     const i = Number(n);
-    const grab = kind === "audio" && audio ? at(e.clientX) - audio.start : 0;
+    const grab = kind === "audio" && audio ? at(e.clientX) - audio.start : kind === "blur" && blurs[i] ? at(e.clientX) - blurs[i][0] : 0;
     const move = (t: number) => {
       if (kind === "trim") onTrim(edge === "start" ? [Math.min(t, trim[1] - 1), trim[1]] : [trim[0], Math.max(t, trim[0] + 1)]);
       else if (kind === "cut") onCut(i, edge === "start" ? [Math.min(t, cuts[i][1] - 0.5), cuts[i][1]] : [cuts[i][0], Math.max(t, cuts[i][0] + 0.5)]);
       else if (kind === "audio") onAudio(Math.min(Math.max(0, t - grab), duration - 0.5));
+      else if (kind === "blur") {
+        const [a, b] = blurs[i];
+        const from = Math.min(Math.max(0, t - grab), duration - (b - a));
+        onBlur(i, edge === "start" ? [Math.min(t, b - 0.5), b] : edge === "end" ? [a, Math.max(t, a + 0.5)] : [from, from + b - a]);
+      }
       else onSeek(t);
     };
     move(at(e.clientX));
@@ -219,6 +228,19 @@ function Timeline({
           </span>
         </div>
       )}
+      {blurs.map(([a, b], i) => (
+        <div key={i} onPointerDown={start} className="relative mt-1 h-7 cursor-pointer touch-none rounded bg-hover select-none">
+          <span
+            data-drag={`blur:${i}:move`}
+            className="absolute inset-y-0 flex cursor-grab items-center overflow-hidden rounded bg-[#00897b] px-3 text-xs font-medium whitespace-nowrap text-white"
+            style={{ left: x(a), width: Math.max(8, x(b) - x(a)) }}
+          >
+            <span data-drag={`blur:${i}:start`} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize" />
+            {x(b) - x(a) > 56 && <span className="pointer-events-none truncate">Blur {i + 1}</span>}
+            <span data-drag={`blur:${i}:end`} className="absolute inset-y-0 right-0 w-2 cursor-ew-resize" />
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -239,11 +261,15 @@ export default function VideoEditor({ video, initial, tracks }: { video: Video; 
   const [audio, setAudio] = useState<{ track: EditorTrack; start: number; mix: number } | null>(null);
   const [picking, setPicking] = useState(false);
   const sound = useRef<HTMLAudioElement>(null);
+  const [blurs, setBlurs] = useState<Blur[]>([]);
+  const [ratio, setRatio] = useState(16 / 9);
+  const frame = useRef<HTMLDivElement>(null);
   const removed = useMemo(
     () => [...(trim[0] > 0 ? [[0, trim[0]] as Range] : []), ...cuts, ...(trim[1] < duration ? [[trim[1], duration] as Range] : [])].sort((a, b) => a[0] - b[0]),
     [trim, cuts, duration],
   );
-  const dirty = removed.some(([a, b]) => b - a > 0.05) || Boolean(audio);
+  const dirty = removed.some(([a, b]) => b - a > 0.05) || Boolean(audio) || blurs.length > 0;
+  const frameStyle = ratio >= 16 / 9 ? { left: 0, width: "100%", top: `${(100 - (100 * 16) / 9 / ratio) / 2}%`, height: `${(100 * 16) / 9 / ratio}%` } : { top: 0, height: "100%", left: `${(100 - (100 * ratio * 9) / 16) / 2}%`, width: `${(100 * ratio * 9) / 16}%` };
   const length = keptLength(duration, removed);
   const processing = state.status === "processing";
   const locked = processing || Boolean(video.blocked);
@@ -299,11 +325,39 @@ export default function VideoEditor({ video, initial, tracks }: { video: Video; 
     setCuts([]);
     setTrimming(false);
     setAudio(null);
+    setBlurs([]);
+  };
+  const addBlur = () => {
+    const from = Math.min(time, Math.max(0, duration - 1));
+    setBlurs([...blurs, { box: [0.35, 0.35, 0.3, 0.3], start: from, end: Math.min(duration, from + 5) }]);
+  };
+  const onBoxDown = (e: React.PointerEvent) => {
+    const el = e.target as HTMLElement;
+    const i = Number(el.dataset.box);
+    if (!el.dataset.box || !frame.current) return;
+    e.preventDefault();
+    const rect = frame.current.getBoundingClientRect();
+    const [x0, y0, w0, h0] = blurs[i].box;
+    const [sx, sy] = [e.clientX, e.clientY];
+    const resize = el.dataset.kind === "resize";
+    const onMove = (ev: PointerEvent) => {
+      const [dx, dy] = [(ev.clientX - sx) / rect.width, (ev.clientY - sy) / rect.height];
+      const box: Blur["box"] = resize
+        ? [x0, y0, Math.min(1 - x0, Math.max(0.03, w0 + dx)), Math.min(1 - y0, Math.max(0.03, h0 + dy))]
+        : [Math.min(1 - w0, Math.max(0, x0 + dx)), Math.min(1 - h0, Math.max(0, y0 + dy)), w0, h0];
+      setBlurs((list) => list.map((b, j) => (j === i ? { ...b, box } : b)));
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
   };
   const copy = (text: string) => navigator.clipboard.writeText(text).then(() => toast("Copied to clipboard"));
   const save = async () => {
     setSaving(true);
-    const res = await saveVideoEdit(video.id, trim, cuts, audio && { track: audio.track.id, start: audio.start, mix: audio.mix });
+    const res = await saveVideoEdit(video.id, trim, cuts, audio && { track: audio.track.id, start: audio.start, mix: audio.mix }, blurs);
     setSaving(false);
     if (res.error) return toast(res.error);
     if (res.state) setState(res.state);
@@ -365,6 +419,7 @@ export default function VideoEditor({ video, initial, tracks }: { video: Video; 
             playsInline
             onTimeUpdate={onTime}
             onSeeked={onTime}
+            onLoadedMetadata={(e) => e.currentTarget.videoWidth && setRatio(e.currentTarget.videoWidth / e.currentTarget.videoHeight)}
             onPlay={() => {
               setPlaying(true);
               syncSound();
@@ -375,6 +430,20 @@ export default function VideoEditor({ video, initial, tracks }: { video: Video; 
             }}
             className="absolute inset-0 size-full object-contain"
           />
+          <div ref={frame} onPointerDown={onBoxDown} className="pointer-events-none absolute" style={frameStyle}>
+            {blurs.map((b, i) =>
+              time >= b.start && time < b.end ? (
+                <div
+                  key={i}
+                  data-box={i}
+                  className="pointer-events-auto absolute cursor-move touch-none border-2 border-dashed border-white/80 backdrop-blur-xl"
+                  style={{ left: `${b.box[0] * 100}%`, top: `${b.box[1] * 100}%`, width: `${b.box[2] * 100}%`, height: `${b.box[3] * 100}%` }}
+                >
+                  <span data-box={i} data-kind="resize" className="absolute -right-1.5 -bottom-1.5 size-3 cursor-nwse-resize rounded-full bg-white" />
+                </div>
+              ) : null,
+            )}
+          </div>
         </div>
         <div className="mt-2 flex items-center gap-2">
           <PlayButton videoRef={ref} playing={playing} />
@@ -425,6 +494,10 @@ export default function VideoEditor({ video, initial, tracks }: { video: Video; 
                 <Icon name="music" size={20} />
                 Audio
               </button>
+              <button disabled={locked || blurs.length >= 10} onClick={addBlur} className={button}>
+                <Icon name="image" size={20} />
+                Blur
+              </button>
             </>
           )}
         </div>
@@ -440,7 +513,23 @@ export default function VideoEditor({ video, initial, tracks }: { video: Video; 
           onCut={(i, r) => setCuts(cuts.map((c, j) => (j === i ? r : c)))}
           audio={audio && { start: audio.start, length: audio.track.duration, title: audio.track.title }}
           onAudio={(start) => audio && setAudio({ ...audio, start })}
+          blurs={blurs.map((b): Range => [b.start, b.end])}
+          onBlur={(i, [start, end]) => setBlurs(blurs.map((b, j) => (j === i ? { ...b, start, end } : b)))}
         />
+        {blurs.map((b, i) => (
+          <div key={i} className="flex items-center gap-4 border-t border-studio-border px-4 py-2 text-sm">
+            <Icon name="image" className="text-muted" />
+            <span className="flex-1">
+              Blur {i + 1}
+              <span className="ml-3 text-muted tabular-nums">
+                {clock(b.start)} – {clock(b.end)}
+              </span>
+            </span>
+            <button aria-label={`Remove blur ${i + 1}`} onClick={() => setBlurs(blurs.filter((_, j) => j !== i))} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+              <Icon name="trash" className="text-muted" />
+            </button>
+          </div>
+        ))}
         {audio && (
           <div className="flex flex-wrap items-center gap-4 border-t border-studio-border px-4 py-3 text-sm">
             <Icon name="music" className="text-muted" />
