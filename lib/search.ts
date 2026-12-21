@@ -4,7 +4,7 @@ import { parseChapters } from "./chapters";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
-import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
+import { CARD_COLUMNS, LISTED, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
 
 export type SearchFilters = {
   type?: "video" | "short" | "channel";
@@ -39,7 +39,7 @@ function moments(id: string, duration: number, description: string, storyboard: 
 export async function searchVideos(q: string, viewerId: string | null, filters: SearchFilters = {}, now: number) {
   const match = ftsQuery(q);
   if (!match) return { videos: [] as (VideoCard & { description: string; badges: string[]; moments: Moment[] })[], shorts: [] as VideoCard[] };
-  const where = [`videos_fts match ?`, PUBLIC, await restrictedFilter()];
+  const where = [`videos_fts match ?`, LISTED, await restrictedFilter()];
   const args: (string | number)[] = [match];
   if (filters.date) {
     where.push("v.published_at >= ?");
