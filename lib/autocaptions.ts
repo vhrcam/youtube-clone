@@ -13,17 +13,21 @@ const WHISPER = process.env.WHISPER_BIN ?? "whisper-cli";
 
 const MUSIC = /^[\s♪♫]*$|^[[(][^\])]*music[^\])]*[\])]$/i;
 const SILENCE = /^\[(BLANK_AUDIO|SILENCE|NO SPEECH)\]$/i;
+const TAG = /^[[(]\s*([^\])]+?)\s*[\])]$/;
 
-function tidy(vtt: string) {
+const secs = (t: string) => t.split(":").reduce((total, n) => total * 60 + Number(n), 0);
+
+export function tidy(vtt: string) {
   const cues: { start: string; end: string; text: string }[] = [];
   for (const block of vtt.split(/\n\s*\n/)) {
     const time = block.match(/(\S+) --> (\S+)/);
     if (!time) continue;
     const raw = block.slice(block.indexOf(time[0]) + time[0].length).trim();
     if (!raw || SILENCE.test(raw)) continue;
-    const text = MUSIC.test(raw) ? "[Music]" : raw;
+    const tag = raw.match(TAG)?.[1];
+    const text = MUSIC.test(raw) ? "[Music]" : tag ? `[${tag[0].toUpperCase()}${tag.slice(1).toLowerCase()}]` : raw;
     const last = cues.at(-1);
-    if (text === "[Music]" && last?.text === "[Music]") last.end = time[2];
+    if (text.startsWith("[") && last?.text === text && secs(time[1]) - secs(last.end) <= 2) last.end = time[2];
     else cues.push({ start: time[1], end: time[2], text });
   }
   return cues;
