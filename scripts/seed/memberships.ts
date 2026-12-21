@@ -1,6 +1,11 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import sharp from "sharp";
 import { batch, run } from "../../lib/db";
+import { saveImage } from "../../lib/media";
 import { addMonths } from "../../lib/premium";
+import { videoDir } from "../../lib/transcode";
 
 type SeedLevel = { name: string; price: number; perks: string[] };
 
@@ -48,6 +53,36 @@ const MEMBERS_ONLY: Record<string, string> = {
 };
 
 const MEMBERS_POSTS = ["kAxvkehqWHeSQwNn_GYcTzcA", "FuUKVjmHJVs-C3m8Oc6vyEH-"];
+
+const EMOJI: Record<string, string[]> = {
+  orbitdaily: ["liftoff", "countdown", "orbit"],
+  deepfield: ["webb", "nebula", "starfield"],
+  openmovienight: ["bunny", "dragon", "popcorn"],
+  freeplay: ["gg", "blocks", "speedrun"],
+};
+
+async function seedEmoji() {
+  let made = 0;
+  for (const [handle, names] of Object.entries(EMOJI)) {
+    const { rows: c } = await run("select id, user_id from channels where handle = ?", [handle]);
+    if (!c[0]) continue;
+    const { rows: videos } = await run("select id from videos where channel_id = ? and is_short = 0 and status = 'ready' order by views desc limit ?", [c[0].id, names.length]);
+    for (const [i, name] of names.entries()) {
+      const video = videos[i % Math.max(1, videos.length)];
+      if (!video) continue;
+      const { rows: have } = await run("select 1 from channel_emoji where channel_id = ? and name = ?", [c[0].id, name]);
+      if (have.length) continue;
+      const frame = await readFile(path.join(videoDir(video.id as string), "thumbs", `auto${(i % 3) + 1}.jpg`)).catch(() => null);
+      if (!frame) continue;
+      const mask = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144"><circle cx="72" cy="72" r="72"/></svg>');
+      const round = await sharp(frame).resize(144, 144, { fit: "cover" }).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+      const media = await saveImage(round, c[0].user_id as string, { width: 72, height: 72, alpha: true }, "seed/emoji");
+      await run("insert into channel_emoji (id, channel_id, name, image_id, created_at) values (?, ?, ?, ?, ?)", [randomUUID(), c[0].id, name, media.id, Date.now()]);
+      made++;
+    }
+  }
+  return made;
+}
 
 const MONTHS_AGO = [0.2, 0.6, 1.4, 2.3, 4, 7.5, 13, 26, 40];
 
@@ -100,5 +135,6 @@ export async function seedMemberships() {
   for (const [video, level] of Object.entries(MEMBERS_ONLY))
     await run("update videos set visibility = 'members', member_levels = ? where id = ? and visibility = 'public'", [JSON.stringify([level]), video]);
   for (const post of MEMBERS_POSTS) await run("update posts set members_only = 1 where id = ?", [post]);
-  console.log(`memberships: ${channels.length} channels, ${made} new members`);
+  const emoji = await seedEmoji();
+  console.log(`memberships: ${channels.length} channels, ${made} new members, ${emoji} new emoji`);
 }
