@@ -29,10 +29,11 @@ import type { CommentItem } from "@/lib/comments";
 import { formatAgo, formatCount } from "@/lib/format";
 import Composer from "./Composer";
 import { LINE, useComments, useSignIn } from "./context";
+import SuperThanksChip, { thanksColor } from "./SuperThanksChip";
 
 type Props = { item: CommentItem; size: 36 | 24; top?: boolean; onRemoved: (item: CommentItem) => void; onPosted: (item: CommentItem) => void };
 
-function Text({ text }: { text: string }) {
+function Text({ text, amount }: { text: string; amount: number | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [clamped, setClamped] = useState(false);
@@ -45,6 +46,7 @@ function Text({ text }: { text: string }) {
   return (
     <>
       <div ref={ref} className={`mt-1 text-sm leading-5 break-words whitespace-pre-wrap ${open ? "" : "line-clamp-4"}`}>
+        {amount != null && <SuperThanksChip amount={amount} className="mr-[5px]" />}
         <Linkified text={text} />
       </div>
       {(clamped || open) && (
@@ -102,6 +104,8 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
   const thread = shown.length > 0 || toggle;
   const line = size / 2;
   const lit = env.highlight.at(-1)?.id;
+  const tint = item.superAmount != null ? thanksColor(item.superAmount).tint : null;
+  const pad = tint ? 8 : 0;
 
   const react = (value: 1 | -1) => {
     if (!env.signedIn) return signIn();
@@ -197,8 +201,8 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
   return (
     <div>
       {lit === item.id && <p className="mb-2 text-xs leading-[18px] font-medium text-muted">{item.parentId ? "Highlighted reply" : "Highlighted comment"}</p>}
-      <div className="group relative flex">
-        {thread && <span className={`absolute bottom-0 border-l ${LINE}`} style={{ left: line, top: size + 4 }} />}
+      <div className={`group relative flex ${tint ? `-mt-2 -ml-2 rounded pt-2 pl-2 ${thread ? "" : "mb-2"}` : ""}`} style={tint ? { background: tint } : undefined}>
+        {thread && <span className={`absolute bottom-0 border-l ${LINE}`} style={{ left: line + pad, top: size + 4 + pad }} />}
         <Link href={`/@${author.handle}`} className="relative shrink-0">
           <Avatar src={author.avatar} name={author.name} size={size} />
         </Link>
@@ -225,7 +229,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
             </div>
           ) : (
             <>
-              <Text text={item.text} />
+              <Text text={item.text} amount={item.superAmount} />
               <div className="mt-1 -ml-2 flex h-8 items-center">
                 <button
                   aria-label="Like this comment"
@@ -283,7 +287,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
           )}
         </div>
         {!editing && (
-          <div ref={menuRef} className={`absolute top-0 right-0 ${menu ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}>
+          <div ref={menuRef} className={`absolute right-0 ${tint ? "top-2" : "top-0"} ${menu ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}>
             <button aria-label="Action menu" className="grid size-10 place-items-center rounded-full active:bg-press" onClick={() => setMenu(!menu)}>
               <MoreVertIcon className="size-6" />
             </button>
