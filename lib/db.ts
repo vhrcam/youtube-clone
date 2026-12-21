@@ -349,6 +349,9 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["posts", "members_only", "integer not null default 0"],
   ["videos", "member_levels", "text"],
   ["channels", "recognition_on", "integer not null default 1"],
+  ["users", "allow_gifts", "integer not null default 0"],
+  ["memberships", "gifted_by", "text references users(id) on delete set null"],
+  ["live_chat", "gifter", "text"],
 ];
 
 async function addMissingColumns() {
