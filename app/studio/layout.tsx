@@ -8,6 +8,7 @@ import SettingsDialog from "@/components/studio/SettingsDialog";
 import StudioNav from "@/components/studio/StudioNav";
 import UploadDialog from "@/components/studio/UploadDialog";
 import { Toaster } from "@/components/Toast";
+import { membershipsOpen } from "@/lib/memberships";
 import { signedInAccounts, viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: { default: "Channel dashboard - YouTube Studio", template: "%s - YouTube Studio" } };
@@ -26,6 +27,11 @@ async function Chrome() {
   );
 }
 
+async function Upload() {
+  const me = await viewer();
+  return <UploadDialog members={me?.channel ? await membershipsOpen(me.channel.id) : false} />;
+}
+
 export default function StudioLayout({ children }: LayoutProps<"/studio">) {
   return (
     <div className="min-h-screen bg-studio-bg text-text">
@@ -34,7 +40,7 @@ export default function StudioLayout({ children }: LayoutProps<"/studio">) {
       </Suspense>
       <main className="min-h-screen pt-16 lg:pl-[255px]">{children}</main>
       <Suspense>
-        <UploadDialog />
+        <Upload />
       </Suspense>
       <CreateChannelHost />
       <SettingsDialog />

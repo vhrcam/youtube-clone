@@ -45,7 +45,7 @@ function Stepper({ step, setStep, ready }: { step: number; setStep: (n: number) 
   );
 }
 
-export default function UploadDialog() {
+export default function UploadDialog({ members = false }: { members?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const [open, setOpen] = useState(params.get("upload") === "1");
@@ -327,6 +327,14 @@ export default function UploadDialog() {
                     <div className="mt-2 pl-2">
                       <Radio checked={details.visibility === "private" && !details.scheduledAt} onChange={() => setDetails({ ...details, visibility: "private", scheduledAt: null })} label="Private" help="Only you and people you choose can watch your video" />
                       <Radio checked={details.visibility === "unlisted"} onChange={() => setDetails({ ...details, visibility: "unlisted", scheduledAt: null })} label="Unlisted" help="Anyone with the video link can watch your video" />
+                      {members && (
+                        <Radio
+                          checked={details.visibility === "members"}
+                          onChange={() => setDetails({ ...details, visibility: "members", scheduledAt: null, premiere: false })}
+                          label="Members only"
+                          help="Only your channel members can watch your video"
+                        />
+                      )}
                       <Radio checked={details.visibility === "public"} onChange={() => setDetails({ ...details, visibility: "public", scheduledAt: null, premiere: false })} label="Public" help="Everyone can watch your video" />
                       {details.visibility === "public" && !details.scheduledAt && (
                         <label className="ml-9 flex cursor-pointer items-center gap-3 py-1 text-[15px]">
