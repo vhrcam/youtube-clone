@@ -115,3 +115,13 @@ export async function channelCounts(channelId: string) {
     products: Number(posts.rows[0]?.products ?? 0),
   };
 }
+
+export async function membersOnlyVideos(channelId: string, viewerId: string | null) {
+  const { rows } = await run(
+    `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position
+     from videos v join channels c on c.id = v.channel_id
+     where v.channel_id = ? and ${LISTED} and v.visibility = 'members' order by v.published_at desc limit 60`,
+    [channelId],
+  );
+  return rows.map(toCard);
+}

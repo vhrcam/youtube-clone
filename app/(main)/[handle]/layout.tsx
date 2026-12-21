@@ -4,7 +4,7 @@ import ChannelHeader from "@/components/channel/ChannelHeader";
 import ChannelTabs from "@/components/channel/ChannelTabs";
 import { channelCounts } from "@/lib/channels";
 import { destinationByChannel } from "@/lib/destinations";
-import { joinState } from "@/lib/memberships";
+import { joinState, membershipsOpen } from "@/lib/memberships";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
 import { channelFromParam } from "./data";
@@ -17,7 +17,7 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
   if (topic) redirect(topic.path);
   const [me, counts] = await Promise.all([viewer(), channelCounts(channel.id)]);
   const own = me?.id === channel.userId;
-  const join = own ? null : await joinState(channel.id, me?.id);
+  const [join, open] = await Promise.all([own ? null : joinState(channel.id, me?.id), membershipsOpen(channel.id)]);
   const tabs = [
     { label: "Home", path: "" },
     ...(counts.videos ? [{ label: "Videos", path: "/videos" }] : []),
@@ -28,6 +28,7 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
     ...(counts.playlists ? [{ label: "Playlists", path: "/playlists" }] : []),
     ...(counts.posts || me?.id === channel.userId ? [{ label: "Posts", path: "/posts" }] : []),
     ...(counts.products ? [{ label: "Store", path: "/store" }] : []),
+    ...(open ? [{ label: "Membership", path: "/membership" }] : []),
   ];
   return (
     <>
