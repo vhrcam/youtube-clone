@@ -40,9 +40,9 @@ export async function notify({
 }
 
 export async function notifySubscribers(videoId: string) {
-  const { rows } = await run("select channel_id, premiere_at, visibility from videos where id = ?", [videoId]);
+  const { rows } = await run("select channel_id, premiere_at, visibility, notify_subscribers from videos where id = ?", [videoId]);
   const channelId = rows[0]?.channel_id as string | undefined;
-  if (!channelId) return;
+  if (!channelId || rows[0].notify_subscribers === 0) return;
   const type = Number(rows[0].premiere_at ?? 0) > Date.now() ? "premiere_upcoming" : "upload";
   const members = rows[0].visibility === "members" ? " and user_id in (select user_id from memberships where channel_id = s.channel_id and (cancelled_at is null or renews_at > ?))" : "";
   const subs = await run(`select user_id from subscriptions s where channel_id = ? and notify != 'none'${members}`, members ? [channelId, Date.now()] : [channelId]);
