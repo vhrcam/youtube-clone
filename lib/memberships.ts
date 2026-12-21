@@ -248,3 +248,18 @@ export async function giftMemberships(videoId: string, gifter: { userId: string;
   }
   return { sent: picks.length };
 }
+
+export async function milestoneChat(userId: string, authorChannelId: string, videoId: string): Promise<{ error: string } | { months: number }> {
+  const { rows } = await run("select v.channel_id, c.milestones_on from videos v join channels c on c.id = v.channel_id where v.id = ?", [videoId]);
+  if (!rows[0]?.milestones_on) return { error: "Member Milestone Chats are off for this channel" };
+  const m = await membership(userId, rows[0].channel_id as string);
+  if (!m || m.giftedBy) return { error: "Member Milestone Chats are for paying members" };
+  if (m.months < 1) return { error: "You can send your first Member Milestone Chat in your second month" };
+  const since = addMonths(m.since, m.months);
+  const { rows: used } = await run(
+    "select 1 from live_chat l join videos v on v.id = l.video_id where l.kind = 'milestone' and l.channel_id = ? and v.channel_id = ? and l.created_at >= ? limit 1",
+    [authorChannelId, rows[0].channel_id as string, since],
+  );
+  if (used.length) return { error: "You've used this month's Member Milestone Chat" };
+  return { months: m.months };
+}

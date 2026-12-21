@@ -2,7 +2,7 @@ import { isModerator, screenComment, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
 import { addViewer, publish, removeViewer } from "@/lib/live";
 import { addChat, chatTickers, currentPoll, endPoll, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, startPoll, timedOutUntil, timeoutUser, votePoll } from "@/lib/livestream";
-import { giftMemberships } from "@/lib/memberships";
+import { giftMemberships, milestoneChat } from "@/lib/memberships";
 import { premiereWindow } from "@/lib/premieres";
 import { channelSupers, recordPurchase } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
@@ -46,6 +46,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     amount?: number;
     sticker?: string;
     count?: number;
+    milestone?: boolean;
   };
   const peerId = typeof body.peerId === "string" && /^[\w-]{8,64}$/.test(body.peerId) ? body.peerId : null;
 
@@ -93,8 +94,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     const text = String(body.text ?? "").trim();
     const amount = body.amount == null ? null : Math.round(Number(body.amount));
     const sticker = typeof body.sticker === "string" && /^[\w-]{1,40}$/.test(body.sticker) ? body.sticker : null;
-    if (!text && amount == null) return bad("Say something");
+    const milestone = body.milestone === true && amount == null;
+    if (!text && amount == null && !milestone) return bad("Say something");
     const owner = video.channel_id as string;
+    const earned = milestone ? await milestoneChat(me.id, me.channel.id, id) : null;
+    if (earned && "error" in earned) return bad(earned.error, 403);
     if (amount != null) {
       if (!Number.isFinite(amount) || amount < SUPER_MIN || amount > SUPER_MAX) return bad(`Choose an amount from ${formatMoney(SUPER_MIN)} to ${formatMoney(SUPER_MAX)}`);
       const supers = await channelSupers(owner);
@@ -109,7 +113,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
         const { rows } = await run("select 1 from subscriptions where user_id = ? and channel_id = ?", [me.id, owner]);
         if (!rows.length) return bad("Subscribers-only mode is on. Subscribe to this channel to chat.", 403);
       }
-      const slow = amount == null ? Number(video.chat_slow) : 0;
+      const slow = amount == null && !milestone ? Number(video.chat_slow) : 0;
       if (slow) {
         const { rows } = await run("select max(created_at) last from live_chat where video_id = ? and channel_id = ?", [id, me.channel.id]);
         const left = Number(rows[0]?.last ?? 0) + slow * 1000 - Date.now();
@@ -120,6 +124,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
       if (amount != null) return bad("Your message can't be sent in this chat", 403);
       return Response.json({ message: { id: crypto.randomUUID(), text: text.slice(0, 200), createdAt: Date.now(), author: me.channel }, held: true });
     }
+    if (earned) return Response.json({ message: await addChat(id, me.channel, text, { kind: "milestone", amount: earned.months, sticker: null }) });
     if (amount == null) return Response.json({ message: await addChat(id, me.channel, text) });
     const kind = sticker ? "super_sticker" : "super_chat";
     await recordPurchase({ userId: me.id, kind, item: sticker ? "Super Sticker" : "Super Chat", amount, channelId: owner, videoId: id });

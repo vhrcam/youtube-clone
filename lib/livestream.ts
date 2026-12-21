@@ -83,7 +83,7 @@ export async function endStream(id: string) {
   publish(`broadcast:${id}`, "ended", {});
 }
 
-export type ChatExtra = { kind: "super_chat" | "super_sticker"; amount: number; sticker: string | null };
+export type ChatExtra = { kind: "super_chat" | "super_sticker" | "milestone"; amount: number; sticker: string | null };
 
 const badgeOf = async (videoIdValue: string, authorId: string) => {
   const { rows } = await run("select channel_id from videos where id = ?", [videoIdValue]);
@@ -97,10 +97,11 @@ export async function addChat(videoIdValue: string, channel: { id: string; handl
     text: text.trim().slice(0, extra ? 350 : 200),
     createdAt: Date.now(),
     author: channel,
-    kind: extra?.kind ?? ("text" as const),
-    amount: extra?.amount,
+    kind: extra?.kind === "milestone" ? ("member" as const) : (extra?.kind ?? ("text" as const)),
+    amount: extra?.kind === "milestone" ? undefined : extra?.amount,
     sticker: extra?.sticker ?? undefined,
     badge: await badgeOf(videoIdValue, channel.id),
+    milestone: extra?.kind === "milestone" ? { months: extra.amount } : undefined,
   };
   await run("insert into live_chat (id, video_id, channel_id, text, created_at, kind, amount, sticker) values (?, ?, ?, ?, ?, ?, ?, ?)", [
     message.id,
@@ -108,7 +109,7 @@ export async function addChat(videoIdValue: string, channel: { id: string; handl
     channel.id,
     message.text,
     message.createdAt,
-    message.kind,
+    extra?.kind ?? "text",
     extra?.amount ?? null,
     extra?.sticker ?? null,
   ]);
@@ -204,8 +205,9 @@ const chatRows = async (videoIdValue: string, where: string, args: (string | num
       text: r.text as string,
       createdAt: Number(r.created_at),
       author: { id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) },
-      kind: (r.kind === "gift" || r.kind === "gift_received" ? "member" : r.kind) as "text" | "super_chat" | "super_sticker" | "member",
-      amount: r.amount == null || r.kind === "gift" ? undefined : Number(r.amount),
+      kind: (r.kind === "gift" || r.kind === "gift_received" || r.kind === "milestone" ? "member" : r.kind) as "text" | "super_chat" | "super_sticker" | "member",
+      amount: r.amount == null || r.kind === "gift" || r.kind === "milestone" ? undefined : Number(r.amount),
+      milestone: r.kind === "milestone" ? { months: Number(r.amount) } : undefined,
       gift: r.kind === "gift" ? { count: Number(r.amount) } : undefined,
       giftedBy: r.kind === "gift_received" ? (r.gifter as string) : undefined,
       sticker: (r.sticker as string | null) ?? undefined,

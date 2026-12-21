@@ -16,6 +16,7 @@ export type LiveChatMessage = {
   badge?: { url: string; label: string };
   gift?: { count: number };
   giftedBy?: string;
+  milestone?: { months: number };
 };
 
 const post = (url: string, body: unknown) =>
@@ -119,7 +120,7 @@ export function useLiveChat(videoId: string, enabled = true) {
   );
 
   const send = useCallback(
-    async (text: string, paid?: { amount: number; sticker?: string }) => {
+    async (text: string, paid?: { amount: number; sticker?: string } | { milestone: true }) => {
       const res = await post(`/api/live/${videoId}/chat`, { text, ...paid });
       const d = (await res.json().catch(() => ({}))) as { error?: string; message?: LiveChatMessage };
       if (d.message) setMessages((m) => (m.some((x) => x.id === d.message!.id) ? m : [...m.slice(-199), d.message!]));
