@@ -15,6 +15,7 @@ import { toast } from "@/components/Toast";
 import { canModerate } from "@/lib/actions/community";
 import { formatDuration } from "@/lib/format";
 import { ArrowDownIcon, ChevronDownIcon, EmojiIcon, MoreVertIcon, SendIcon, SuperChatIcon } from "./icons";
+import { EmojiContext, EmojiPicker, type EmojiSet, EmojiText } from "./emoji";
 import { MemberBadge, PaidMessage, SuperPanel, Tickers } from "./Supers";
 
 type Me = { signedIn: boolean; channel: { id: string; handle: string; name: string; avatar: string | null } | null };
@@ -22,8 +23,6 @@ type Me = { signedIn: boolean; channel: { id: string; handle: string; name: stri
 type Supers = { chat: boolean; stickers: boolean; channel: string };
 
 type Message = LiveChatMessage & { offset?: number };
-
-const EMOJI = "😀 😂 🤣 😊 😍 🥰 😎 🤔 😮 😢 😭 😡 👍 👎 👏 🙌 🙏 💪 👋 🤝 ❤️ 🧡 💛 💚 💙 💜 🔥 ✨ 🎉 💯 ✅ ❌ 👀 🚀 🌟 🎶 🎮 ⚽ 🍕 ☕".split(" ");
 
 const SORTS = [
   { id: "top", title: "Top chat", text: "Some messages, such as potential spam, may not be visible" },
@@ -133,7 +132,9 @@ function Row({ m, owner, stamps, actions }: { m: Message; owner: boolean; stamps
             <MemberBadge badge={m.badge} />
           </span>
         )}
-        <span className="ml-2">{m.text}</span>
+        <span className="ml-2">
+          <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} />
+        </span>
       </div>
     </div>
   );
@@ -315,7 +316,21 @@ function ChatPanel({
   );
 }
 
-export default function LiveChat({ videoId, ownerId, ended, me, supers }: { videoId: string; ownerId: string; ended: boolean; me: Me; supers?: Supers }) {
+export default function LiveChat({
+  videoId,
+  ownerId,
+  ended,
+  me,
+  supers,
+  emojiSet,
+}: {
+  videoId: string;
+  ownerId: string;
+  ended: boolean;
+  me: Me;
+  supers?: Supers;
+  emojiSet?: EmojiSet;
+}) {
   const router = useRouter();
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const endedHere = live?.id === videoId && live.status === "ended";
@@ -447,15 +462,7 @@ export default function LiveChat({ videoId, ownerId, ended, me, supers }: { vide
         void submit();
       }}
     >
-      {emoji && (
-        <div className="absolute inset-x-0 bottom-full grid grid-cols-8 gap-1 border-t border-divider bg-bg p-3">
-          {EMOJI.map((e) => (
-            <button key={e} type="button" className="grid h-8 place-items-center rounded text-xl hover:bg-chip-hover" onClick={() => addEmoji(e)}>
-              {e}
-            </button>
-          ))}
-        </div>
-      )}
+      {emoji && <EmojiPicker className="absolute inset-x-0 bottom-full border-t border-divider bg-bg p-3" onPick={addEmoji} />}
       <div className="flex items-center gap-4">
         <Avatar src={channel?.avatar ?? null} name={channel?.name ?? "?"} size={24} />
         <span className="text-[13px] leading-4 font-medium text-muted">{channel ? `@${channel.handle}` : "Create a channel to chat"}</span>
@@ -498,34 +505,36 @@ export default function LiveChat({ videoId, ownerId, ended, me, supers }: { vide
   );
 
   return (
-    <ChatPanel
-      messages={messages}
-      ownerId={ownerId}
-      replay={false}
-      onClose={() => setHidden(true)}
-      footer={
-        <>
-          {notice}
-          {footer}
-        </>
-      }
-      moderate={moderator && !over ? moderate : undefined}
-      banner={
-        poll && (
-          <PollBanner
-            key={`${poll.id}:${poll.ended}`}
-            poll={poll}
-            onVote={(option) =>
-              void vote(option).then((r) => {
-                if ("error" in r && r.error) toast(r.error);
-              })
-            }
-          />
-        )
-      }
-      selfId={channel?.id ?? null}
-      ticker={!over && <Tickers items={tickers} now={now} />}
-    />
+    <EmojiContext value={emojiSet ?? null}>
+      <ChatPanel
+        messages={messages}
+        ownerId={ownerId}
+        replay={false}
+        onClose={() => setHidden(true)}
+        footer={
+          <>
+            {notice}
+            {footer}
+          </>
+        }
+        moderate={moderator && !over ? moderate : undefined}
+        banner={
+          poll && (
+            <PollBanner
+              key={`${poll.id}:${poll.ended}`}
+              poll={poll}
+              onVote={(option) =>
+                void vote(option).then((r) => {
+                  if ("error" in r && r.error) toast(r.error);
+                })
+              }
+            />
+          )
+        }
+        selfId={channel?.id ?? null}
+        ticker={!over && <Tickers items={tickers} now={now} />}
+      />
+    </EmojiContext>
   );
 }
 
@@ -540,7 +549,7 @@ function upTo(messages: Message[], t: number) {
   return lo;
 }
 
-export function ChatReplay({ videoId, ownerId }: { videoId: string; ownerId: string }) {
+export function ChatReplay({ videoId, ownerId, emojiSet }: { videoId: string; ownerId: string; emojiSet?: EmojiSet }) {
   const [hidden, setHidden] = useState(false);
   const [all, setAll] = useState<Message[]>([]);
   const [t, setT] = useState(0);
@@ -565,7 +574,11 @@ export function ChatReplay({ videoId, ownerId }: { videoId: string; ownerId: str
   if (hidden) return <ShowButton label="Show chat replay" onClick={() => setHidden(false)} />;
 
   const end = upTo(all, t);
-  return <ChatPanel messages={all.slice(Math.max(0, end - 200), end)} ownerId={ownerId} replay onClose={() => setHidden(true)} footer={null} />;
+  return (
+    <EmojiContext value={emojiSet ?? null}>
+      <ChatPanel messages={all.slice(Math.max(0, end - 200), end)} ownerId={ownerId} replay onClose={() => setHidden(true)} footer={null} />
+    </EmojiContext>
+  );
 }
 
 export function PremiereChat({
@@ -576,6 +589,7 @@ export function PremiereChat({
   now,
   me,
   supers,
+  emojiSet,
 }: {
   videoId: string;
   ownerId: string;
@@ -584,7 +598,12 @@ export function PremiereChat({
   now: number;
   me: Me;
   supers?: Supers;
+  emojiSet?: EmojiSet;
 }) {
   const { phase } = usePremiereClock(at, duration, now, 5000);
-  return phase ? <LiveChat videoId={videoId} ownerId={ownerId} ended={false} me={me} supers={supers} /> : <ChatReplay videoId={videoId} ownerId={ownerId} />;
+  return phase ? (
+    <LiveChat videoId={videoId} ownerId={ownerId} ended={false} me={me} supers={supers} emojiSet={emojiSet} />
+  ) : (
+    <ChatReplay videoId={videoId} ownerId={ownerId} emojiSet={emojiSet} />
+  );
 }

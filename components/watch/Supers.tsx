@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import type { LiveChatMessage } from "@/components/live/useLiveViewer";
 import { openCheckout } from "@/components/purchase/Checkout";
 import { formatMoney, SUPER_CHAT_TIERS, superTier } from "@/lib/supers";
+import { EmojiText } from "./emoji";
 import { STICKERS, stickerById } from "./stickers";
 
 export function MemberBadge({ badge }: { badge?: LiveChatMessage["badge"] }) {
@@ -33,7 +34,9 @@ export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNod
         <Avatar src={m.author.avatar} name={m.author.name} size={40} />
         <div className="min-w-0">
           <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70">{name}</div>
-          <div className="text-sm leading-5 break-words">{m.text}</div>
+          <div className="text-sm leading-5 break-words">
+            <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} />
+          </div>
         </div>
       </div>
     );
@@ -71,7 +74,7 @@ export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNod
       </div>
       {m.text && (
         <div className="px-4 py-2 text-sm leading-5 break-words" style={{ background: tier.body }}>
-          {m.text}
+          <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} />
         </div>
       )}
     </div>
