@@ -60,7 +60,7 @@ export default function SubtitleRow({ video }: { video: { id: string; title: str
           <div className="flex flex-wrap gap-2">
             {video.tracks.map((t) => (
               <span key={t.lang} className="flex h-7 items-center gap-1 rounded-full bg-chip pr-1 pl-3">
-                {t.label}
+                {t.auto ? t.label.replace(" (auto-generated)", "") : t.label}
                 {t.auto && <span className="text-muted">(automatic)</span>}
                 <button
                   aria-label={`Delete ${t.label} subtitles`}
