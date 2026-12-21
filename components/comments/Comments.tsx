@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
+import { EmojiContext, type EmojiSet } from "@/components/watch/emoji";
 import { SortIcon } from "@/components/watch/icons";
 import { loadComments, postComment } from "@/lib/actions/comments";
 import { canModerate } from "@/lib/actions/community";
@@ -26,7 +27,16 @@ type Props = {
   panel?: { onClose: () => void };
   onCount?: (count: number) => void;
   restricted?: boolean;
+  emoji?: EmojiSet;
 };
+
+function Provide({ env, emoji, children }: { env: CommentsEnv; emoji?: EmojiSet; children: React.ReactNode }) {
+  return (
+    <EmojiContext value={emoji ?? null}>
+      <CommentsContext value={env}>{children}</CommentsContext>
+    </EmojiContext>
+  );
+}
 
 const SORTS: [CommentSort, string, string][] = [
   ["top", "Top", "Show featured comments"],
@@ -43,7 +53,7 @@ function Spinner() {
   );
 }
 
-export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me, panel, onCount, restricted = false }: Props) {
+export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me, panel, onCount, restricted = false, emoji }: Props) {
   const [sort, setSort] = useState<CommentSort>("top");
   const [items, setItems] = useState<CommentItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -218,7 +228,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
 
   if (panel)
     return (
-      <CommentsContext value={env}>
+      <Provide env={env} emoji={emoji}>
         <div ref={root} className="flex h-full flex-col">
           <div className={`flex h-[57px] shrink-0 items-center border-b pr-2 pl-4 ${LINE}`}>
             <h2 className="text-xl leading-7 font-bold">Comments</h2>
@@ -258,7 +268,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
             </>
           )}
         </div>
-      </CommentsContext>
+      </Provide>
     );
 
   if (notice)
@@ -269,7 +279,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
     );
 
   return (
-    <CommentsContext value={env}>
+    <Provide env={env} emoji={emoji}>
       <div ref={root} className="mt-6">
         <div className="flex items-center">
           <h2 className="text-xl leading-7 font-bold">
@@ -290,6 +300,6 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
         <div ref={sentinel} />
         {next && <Spinner />}
       </div>
-    </CommentsContext>
+    </Provide>
   );
 }

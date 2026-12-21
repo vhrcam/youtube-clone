@@ -23,6 +23,7 @@ import {
   VerifiedIcon,
 } from "@/components/watch/icons";
 import Modal from "@/components/watch/Modal";
+import { EmojiText } from "@/components/watch/emoji";
 import { MemberBadge } from "@/components/watch/Supers";
 import { heart, loadReplies, pin, postComment, reactComment, removeComment, updateComment } from "@/lib/actions/comments";
 import { hideCommentAuthor } from "@/lib/actions/community";
@@ -34,7 +35,7 @@ import SuperThanksChip, { thanksColor } from "./SuperThanksChip";
 
 type Props = { item: CommentItem; size: 36 | 24; top?: boolean; onRemoved: (item: CommentItem) => void; onPosted: (item: CommentItem) => void };
 
-function Text({ text, amount }: { text: string; amount: number | null }) {
+function Text({ text, amount, author, member }: { text: string; amount: number | null; author: string; member: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [clamped, setClamped] = useState(false);
@@ -48,7 +49,7 @@ function Text({ text, amount }: { text: string; amount: number | null }) {
     <>
       <div ref={ref} className={`mt-1 text-sm leading-5 break-words whitespace-pre-wrap ${open ? "" : "line-clamp-4"}`}>
         {amount != null && <SuperThanksChip amount={amount} className="mr-[5px]" />}
-        <Linkified text={text} />
+        <EmojiText text={text} author={author} member={member} render={(part) => <Linkified text={part} />} />
       </div>
       {(clamped || open) && (
         <button className="mt-1 text-sm leading-5 font-medium text-muted" onClick={() => setOpen(!open)}>
@@ -231,7 +232,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
             </div>
           ) : (
             <>
-              <Text text={item.text} amount={item.superAmount} />
+              <Text text={item.text} amount={item.superAmount} author={author.id} member={Boolean(item.badge)} />
               <div className="mt-1 -ml-2 flex h-8 items-center">
                 <button
                   aria-label="Like this comment"

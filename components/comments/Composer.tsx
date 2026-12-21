@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
+import { useDismiss } from "@/components/Menu";
+import { EmojiPicker } from "@/components/watch/emoji";
+import { EmojiIcon } from "@/components/watch/icons";
 import { useComments, useSignIn } from "./context";
 
 type Props = {
@@ -32,7 +35,21 @@ export default function Composer({ size, placeholder, submit, initial = "", auto
   const [text, setText] = useState(initial);
   const [open, setOpen] = useState(autoFocus);
   const [pending, setPending] = useState(false);
+  const [picker, setPicker] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  const closePicker = useCallback(() => setPicker(false), []);
+  const pickerRef = useDismiss<HTMLDivElement>(picker, closePicker);
+
+  const insert = (code: string) => {
+    const el = area.current;
+    const at = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? at;
+    setText((text.slice(0, at) + code + text.slice(end)).slice(0, 10000));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(at + code.length, at + code.length);
+    });
+  };
 
   useLayoutEffect(() => {
     const el = area.current!;
@@ -105,7 +122,13 @@ export default function Composer({ size, placeholder, submit, initial = "", auto
           <span className={`absolute inset-x-0 bottom-0 h-0.5 origin-center bg-text transition-transform duration-200 ${open ? "scale-x-100" : "scale-x-0"}`} />
         </div>
         {open && (
-          <div className="mt-2 flex justify-end gap-2">
+          <div className="mt-2 flex items-center justify-end gap-2">
+            <div ref={pickerRef} className="relative mr-auto -ml-2">
+              <button aria-label="Emoji" className={`grid size-10 place-items-center rounded-full hover:bg-chip-hover ${picker ? "text-blue" : ""}`} onClick={() => setPicker(!picker)}>
+                <EmojiIcon className="size-6" />
+              </button>
+              {picker && <EmojiPicker className="absolute top-11 left-0 z-[2100] w-[328px] rounded-xl bg-menu p-2 shadow-[0_4px_32px_0_rgba(0,0,0,0.1)]" onPick={insert} />}
+            </div>
             <button className="h-9 rounded-full px-4 text-sm font-medium hover:bg-chip-hover active:bg-press" onClick={cancel}>
               Cancel
             </button>
