@@ -17,10 +17,13 @@ async function me() {
 
 async function open(target: Target, userId: string | null) {
   if (typeof target?.id !== "string") return false;
-  if (target.kind === "post") return Boolean(await getPost(target.id, userId));
+  if (target.kind === "post") {
+    const post = await getPost(target.id, userId);
+    return Boolean(post && !post.locked);
+  }
   if (target.kind !== "video") return false;
   const video = await getVideo(target.id, userId);
-  return video?.status === "ready" && video.commentsMode !== "off";
+  return video?.status === "ready" && video.commentsMode !== "off" && !video.locked;
 }
 
 export async function loadComments(target: Target, sort: CommentSort, cursor: string | null, linked: string | null = null) {
@@ -73,7 +76,7 @@ export async function buySuperThanks(videoId: string, amount: number, text: stri
   if (!user.channel) return { needsChannel: true as const };
   if (!SUPER_THANKS.includes(amount) || typeof text !== "string") return { error: "Something went wrong. Try again later." };
   const video = await getVideo(videoId, user.id);
-  if (!video || video.status !== "ready" || video.live === "live" || video.commentsMode === "off" || video.ownerId === user.id) return { error: "Super Thanks isn't available for this video." };
+  if (!video || video.status !== "ready" || video.live === "live" || video.commentsMode === "off" || video.locked || video.ownerId === user.id) return { error: "Super Thanks isn't available for this video." };
   if (!(await channelSupers(video.channel.id)).thanks) return { error: "Super Thanks isn't available for this video." };
   await recordPurchase({ userId: user.id, kind: "super_thanks", item: "Super Thanks", amount, channelId: video.channel.id, videoId: video.id });
   const item = await addComment(user.channel, user.id, { kind: "video", id: video.id }, text, null, amount);

@@ -37,7 +37,7 @@ async function Embed({ params, searchParams }: PageProps<"/embed/[id]">) {
   const [{ id }, query, me] = await Promise.all([params, searchParams, viewer()]);
   const video = await getVideo(id, me?.id);
   const live = video?.live === "live";
-  if (!video || (video.status !== "ready" && !live)) return <Unavailable id={id} />;
+  if (!video || video.locked || (video.status !== "ready" && !live)) return <Unavailable id={id} />;
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const [info, reminder, heat] = await Promise.all([

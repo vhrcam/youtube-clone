@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const me = await viewer();
   if (!me?.premium) return Response.json({ error: "premium" }, { status: 403 });
   const video = /^[\w-]{11}$/.test(id) ? await getVideo(id, me.id) : null;
-  if (!video || video.status !== "ready" || video.live === "live" || premiereState(video, Date.now())) {
+  if (!video || video.status !== "ready" || video.locked || video.live === "live" || premiereState(video, Date.now())) {
     return Response.json({ error: "unavailable" }, { status: 404 });
   }
   if (me.premiumPlan === "lite" && video.category === "Music") return Response.json({ error: "premium" }, { status: 403 });

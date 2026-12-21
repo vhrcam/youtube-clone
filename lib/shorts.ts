@@ -3,6 +3,7 @@ import { run } from "./db";
 import { shortsShelf } from "./feed";
 import { mediaUrl } from "./media";
 import type { Reaction } from "./reactions";
+import { canWatchMembersOnly } from "./memberships";
 import { restrictedMode } from "./restricted";
 import type { Notify } from "./subscriptions";
 import { thumbnailUrl } from "./videos";
@@ -87,6 +88,7 @@ export async function shortsStart(id: string, viewerId: string | null): Promise<
   const [r] = await details([id], viewerId);
   if (!r || r.status !== "ready" || (r.visibility === "private" && r.owner_id !== viewerId)) return { unavailable: "This video isn't available anymore" };
   if (!r.is_short) return { watch: id };
+  if (r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId))) return { unavailable: "Join this channel to get access to members-only content like this video, and other exclusive perks." };
   if (r.age_restricted && (await restrictedMode())) return { unavailable: "This video is unavailable with Restricted Mode enabled." };
   return { short: toShort(r) };
 }
