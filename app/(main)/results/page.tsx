@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import Chips from "@/components/home/Chips";
 import { Icon } from "@/components/icons";
@@ -8,7 +9,7 @@ import SearchFilters from "@/components/search/SearchFilters";
 import { ShortsCard } from "@/components/video/VideoCard";
 import VideoListItem from "@/components/video/VideoListItem";
 import { relatedVideos } from "@/lib/feed";
-import { searchChannels, searchVideos, type SearchFilters as Filters } from "@/lib/search";
+import { searchChannels, searchVideos, spellCorrect, type SearchFilters as Filters } from "@/lib/search";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
 import { requestTime } from "@/lib/time";
@@ -60,9 +61,13 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
   if (chip === "Videos") filters.type = "video";
   if (chip === "Recently uploaded") filters.date = filters.date ?? "month";
   const signedIn = Boolean(me);
-  const [found, channels] = filters.unsupported || !q
-    ? [{ videos: [], shorts: [] }, []]
-    : await Promise.all([filters.type === "channel" ? { videos: [], shorts: [] } : searchVideos(q, me?.id ?? null, filters, now), chip === "All" ? searchChannels(q) : []]);
+  const run = (query: string) =>
+    Promise.all([filters.type === "channel" ? { videos: [], shorts: [] } : searchVideos(query, me?.id ?? null, filters, now), chip === "All" ? searchChannels(query) : []]);
+  let [found, channels] = filters.unsupported || !q ? [{ videos: [], shorts: [] }, []] : await run(q);
+  const fix = q && !filters.unsupported && one(params.spell) !== "0" && found.videos.length < 3 ? await spellCorrect(q) : null;
+  const corrected = fix ? await run(fix) : null;
+  const showing = corrected && corrected[0].videos.length > found.videos.length ? fix : null;
+  if (showing && corrected) [found, channels] = corrected;
   let videos = found.videos;
   if (chip === "Watched") videos = videos.filter((v) => v.progress != null);
   if (chip === "Unwatched") videos = videos.filter((v) => v.progress == null);
@@ -100,6 +105,19 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
         </div>
         <SearchFilters />
       </div>
+      {showing && (
+        <p className="pb-2 text-sm leading-6">
+          Showing results for{" "}
+          <Link href={`/results?search_query=${encodeURIComponent(showing)}`} className="font-medium text-blue italic">
+            {showing}
+          </Link>
+          <br />
+          Search instead for{" "}
+          <Link href={`/results?search_query=${encodeURIComponent(q)}&spell=0`} className="text-blue">
+            {q}
+          </Link>
+        </p>
+      )}
       {empty ? (
         <NoResults />
       ) : (

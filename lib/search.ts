@@ -157,3 +157,48 @@ export async function recordSearch(userId: string, q: string) {
 export async function removeSearch(userId: string, q: string) {
   await run("delete from search_history where user_id = ? and query = ?", [userId, q]);
 }
+
+const g = globalThis as typeof globalThis & { __ytVocab?: { words: Map<string, number>; at: number } };
+
+async function vocabulary() {
+  if (g.__ytVocab && Date.now() - g.__ytVocab.at < 600_000) return g.__ytVocab.words;
+  const { rows } = await run(`select v.title, v.tags, c.name from videos v join channels c on c.id = v.channel_id where ${PUBLIC}`);
+  const words = new Map<string, number>();
+  for (const r of rows)
+    for (const w of `${r.title} ${(JSON.parse(r.tags as string) as string[]).join(" ")} ${r.name}`.toLowerCase().match(/\p{L}{3,}/gu) ?? []) words.set(w, (words.get(w) ?? 0) + 1);
+  g.__ytVocab = { words, at: Date.now() };
+  return words;
+}
+
+function distance(a: string, b: string) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+
+export async function spellCorrect(q: string) {
+  const words = await vocabulary();
+  let changed = false;
+  const fixed = q
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => {
+      if (w.length < 4 || words.has(w) || !/^\p{L}+$/u.test(w)) return w;
+      let best: [string, number, number] | null = null;
+      for (const [candidate, count] of words) {
+        if (Math.abs(candidate.length - w.length) > 2) continue;
+        const d = distance(w, candidate);
+        if (d <= (w.length > 6 ? 2 : 1) && (!best || d < best[1] || (d === best[1] && count > best[2]))) best = [candidate, d, count];
+      }
+      if (!best) return w;
+      changed = true;
+      return best[0];
+    });
+  return changed ? fixed.join(" ") : null;
+}
