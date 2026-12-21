@@ -52,6 +52,10 @@ export type VideoDetail = VideoCard & {
   watermark: { src: string; mode: "end" | "custom" | "entire"; start: number } | null;
   membersOnly: boolean;
   locked: boolean;
+  paidPromotion: boolean;
+  altered: boolean;
+  embeddable: boolean;
+  commentsSort: "top" | "newest";
 };
 
 type Row = Record<string, unknown>;
@@ -137,6 +141,10 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     showLikes: Boolean(r.show_likes),
     visibility: (r.visibility === "members" ? "public" : r.visibility) as VideoDetail["visibility"],
     membersOnly: r.visibility === "members",
+    paidPromotion: Boolean(r.paid_promotion),
+    altered: Boolean(r.altered),
+    embeddable: r.embeddable == null ? true : Boolean(r.embeddable),
+    commentsSort: r.comments_sort === "newest" ? "newest" : "top",
     locked: r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId)),
     status: r.status as VideoDetail["status"],
     width: Number(r.width),
