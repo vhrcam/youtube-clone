@@ -1,5 +1,7 @@
 import "server-only";
 import { placeholders, run } from "./db";
+import { newId } from "./ids";
+import { publish } from "./live";
 import { mediaUrl } from "./media";
 import { addMonths } from "./premium";
 import { recordPurchase } from "./purchases";
@@ -188,4 +190,57 @@ export async function recognitionShelf(channelId: string, viewerId: string | nul
   );
   if (rows.length < 8) return null;
   return rows.slice(0, 14).map((r) => ({ id: r.id as string, name: r.name as string, handle: r.handle as string, avatar: mediaUrl(r.avatar_id as string | null) }));
+}
+
+export const GIFT_COUNTS = [5, 10, 20];
+
+type ChatAuthor = { id: string; handle: string; name: string; avatar: string | null };
+
+export async function giftMemberships(videoId: string, gifter: { userId: string; channel: ChatAuthor }, count: number): Promise<{ error: string } | { sent: number }> {
+  if (!GIFT_COUNTS.includes(count)) return { error: "Choose 5, 10 or 20 gifts" };
+  const { rows } = await run("select v.channel_id, c.name, c.user_id from videos v join channels c on c.id = v.channel_id where v.id = ?", [videoId]);
+  const video = rows[0];
+  if (!video) return { error: "This live stream isn't available" };
+  const channelId = video.channel_id as string;
+  if (!(await membershipsOpen(channelId))) return { error: "Gift memberships aren't available on this channel" };
+  const level = (await channelLevels(channelId))[0];
+  const now = Date.now();
+  const { rows: picks } = await run(
+    `select u.id, a.id channel_id, a.handle, a.name, a.avatar_id from users u
+     join subscriptions s on s.user_id = u.id and s.channel_id = ? left join channels a on a.user_id = u.id
+     where u.allow_gifts = 1 and u.id != ? and u.id != ?
+       and not exists (select 1 from memberships m where m.user_id = u.id and m.channel_id = ? and ${ACTIVE})
+     order by (select max(h.watched_at) from watch_history h join videos hv on hv.id = h.video_id where h.user_id = u.id and hv.channel_id = ?) desc nulls last, random()
+     limit ?`,
+    [channelId, gifter.userId, video.user_id as string, channelId, now, channelId, count],
+  );
+  if (!picks.length) return { error: "No one can receive gift memberships right now. Try again later." };
+  const channelName = video.name as string;
+  await recordPurchase({ userId: gifter.userId, kind: "gift", item: `${picks.length} ${channelName} gift memberships`, amount: picks.length * level.price, channelId, videoId });
+  const say = async (author: ChatAuthor, kind: "gift" | "gift_received", text: string, extra: Record<string, unknown>) => {
+    const message = { id: newId(), text, createdAt: Date.now(), author, kind: "member" as const, ...extra };
+    await run("insert into live_chat (id, video_id, channel_id, text, created_at, kind, amount, gifter) values (?, ?, ?, ?, ?, ?, ?, ?)", [
+      message.id,
+      videoId,
+      author.id,
+      text,
+      message.createdAt,
+      kind,
+      kind === "gift" ? picks.length : null,
+      kind === "gift_received" ? gifter.channel.name : null,
+    ]);
+    publish(`live:${videoId}`, "chat", message);
+  };
+  await say(gifter.channel, "gift", `Sent ${picks.length} ${channelName} gift memberships`, { gift: { count: picks.length } });
+  for (const p of picks) {
+    await run(
+      `insert into memberships (user_id, channel_id, level_id, started_at, renews_at, cancelled_at, gifted_by) values (?, ?, ?, ?, ?, ?, ?)
+       on conflict (user_id, channel_id) do update set level_id = excluded.level_id, started_at = excluded.started_at, renews_at = excluded.renews_at,
+         cancelled_at = excluded.cancelled_at, gifted_by = excluded.gifted_by`,
+      [p.id as string, channelId, level.id, now, addMonths(now, 1), now, gifter.userId],
+    );
+    if (p.channel_id)
+      await say({ id: p.channel_id as string, handle: p.handle as string, name: p.name as string, avatar: mediaUrl(p.avatar_id as string | null) }, "gift_received", `received a gift membership by ${gifter.channel.name}`, { giftedBy: gifter.channel.name });
+  }
+  return { sent: picks.length };
 }

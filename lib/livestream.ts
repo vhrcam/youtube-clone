@@ -191,7 +191,7 @@ export async function votePoll(videoIdValue: string, pollId: string, userId: str
 
 const chatRows = async (videoIdValue: string, where: string, args: (string | number)[], limit: number) => {
   const { rows } = await run(
-    `select m.id, m.text, m.created_at, m.kind, m.amount, m.sticker, c.id channel_id, c.handle, c.name, c.avatar_id, v.channel_id owner
+    `select m.id, m.text, m.created_at, m.kind, m.amount, m.sticker, m.gifter, c.id channel_id, c.handle, c.name, c.avatar_id, v.channel_id owner
      from live_chat m join channels c on c.id = m.channel_id join videos v on v.id = m.video_id
      where m.video_id = ?${where} order by m.created_at desc limit ${limit}`,
     [videoIdValue, ...args],
@@ -204,8 +204,10 @@ const chatRows = async (videoIdValue: string, where: string, args: (string | num
       text: r.text as string,
       createdAt: Number(r.created_at),
       author: { id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) },
-      kind: (r.kind as "text" | "super_chat" | "super_sticker" | "member") ?? "text",
-      amount: r.amount == null ? undefined : Number(r.amount),
+      kind: (r.kind === "gift" || r.kind === "gift_received" ? "member" : r.kind) as "text" | "super_chat" | "super_sticker" | "member",
+      amount: r.amount == null || r.kind === "gift" ? undefined : Number(r.amount),
+      gift: r.kind === "gift" ? { count: Number(r.amount) } : undefined,
+      giftedBy: r.kind === "gift_received" ? (r.gifter as string) : undefined,
       sticker: (r.sticker as string | null) ?? undefined,
       badge: badge ? { url: badge.url, label: badge.label } : undefined,
     };

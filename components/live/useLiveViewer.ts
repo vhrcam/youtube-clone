@@ -14,6 +14,8 @@ export type LiveChatMessage = {
   amount?: number;
   sticker?: string;
   badge?: { url: string; label: string };
+  gift?: { count: number };
+  giftedBy?: string;
 };
 
 const post = (url: string, body: unknown) =>
@@ -138,7 +140,16 @@ export function useLiveChat(videoId: string, enabled = true) {
     [videoId, poll],
   );
 
-  return { messages, send, settings, poll, vote, tickers };
+  const gift = useCallback(
+    async (count: number) => {
+      const res = await post(`/api/live/${videoId}/gift`, { count });
+      const d = (await res.json().catch(() => ({}))) as { error?: string; sent?: number };
+      return d.error ? { error: d.error } : { sent: d.sent ?? 0 };
+    },
+    [videoId],
+  );
+
+  return { messages, send, settings, poll, vote, tickers, gift };
 }
 
 export function usePremiere(videoId: string, enabled = true, initialViewers = 0) {

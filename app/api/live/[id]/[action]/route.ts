@@ -2,6 +2,7 @@ import { isModerator, screenComment, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
 import { addViewer, publish, removeViewer } from "@/lib/live";
 import { addChat, chatTickers, currentPoll, endPoll, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, startPoll, timedOutUntil, timeoutUser, votePoll } from "@/lib/livestream";
+import { giftMemberships } from "@/lib/memberships";
 import { premiereWindow } from "@/lib/premieres";
 import { channelSupers, recordPurchase } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
@@ -44,6 +45,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     option?: number;
     amount?: number;
     sticker?: string;
+    count?: number;
   };
   const peerId = typeof body.peerId === "string" && /^[\w-]{8,64}$/.test(body.peerId) ? body.peerId : null;
 
@@ -122,6 +124,15 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     const kind = sticker ? "super_sticker" : "super_chat";
     await recordPurchase({ userId: me.id, kind, item: sticker ? "Super Sticker" : "Super Chat", amount, channelId: owner, videoId: id });
     return Response.json({ message: await addChat(id, me.channel, text, { kind, amount, sticker }) });
+  }
+
+  if (action === "gift") {
+    const me = await viewer();
+    if (!me) return bad("Sign in to send gifts", 401);
+    if (!me.channel) return bad("Create a channel to send gifts", 403);
+    if (video.live !== "live" && !premiereWindow(video, Date.now())) return bad("You can send gifts during live streams and Premieres", 410);
+    const result = await giftMemberships(id, { userId: me.id, channel: me.channel }, Math.round(Number(body.count)));
+    return "error" in result ? bad(result.error, 409) : Response.json(result);
   }
 
   if (action === "vote") {
