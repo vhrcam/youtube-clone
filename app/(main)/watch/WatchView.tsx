@@ -18,6 +18,7 @@ import LiveChat, { ChatReplay, PremiereChat } from "@/components/watch/LiveChat"
 import PlaylistPanel, { type PanelList } from "@/components/watch/PlaylistPanel";
 import ProductsPanel from "@/components/watch/ProductsPanel";
 import QueuePanel from "@/components/watch/QueuePanel";
+import TranscriptPanel from "@/components/watch/TranscriptPanel";
 import Related from "@/components/watch/Related";
 import WatchLayout from "@/components/watch/WatchLayout";
 import { getChannel } from "@/lib/channels";
@@ -263,6 +264,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             />
           )}
           {products.length > 0 && <ProductsPanel key={`products-${video.id}`} videoId={video.id} products={products} />}
+          {video.captions.length > 0 && !video.locked && <TranscriptPanel key={`transcript-${video.id}`} tracks={video.captions} chapters={chapters} />}
         </>
       }
       info={
