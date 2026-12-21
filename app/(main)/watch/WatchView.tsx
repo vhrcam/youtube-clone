@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
+import JoinButton from "@/components/channel/JoinButton";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import Comments from "@/components/comments/Comments";
 import PlayerSlot from "@/components/player/PlayerSlot";
@@ -24,6 +25,7 @@ import { chartList, isChart } from "@/lib/charts";
 import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
 import { hypeState } from "@/lib/hype";
+import { joinState } from "@/lib/memberships";
 import { hasReminder } from "@/lib/premieres";
 import { isMix, mixCard, mixVideos } from "@/lib/mixes";
 import { getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
@@ -121,7 +123,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -138,6 +140,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     video.isShort || liveNow || recording || premiere || video.liveAt != null ? null : mostReplayed(video.id, video.views),
     hypeState(video.id, me?.id ?? null),
     channelSupers(video.channel.id),
+    me?.channel?.id === video.channel.id ? null : joinState(video.channel.id, me?.id),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -257,6 +260,11 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                 </Link>
                 <div className="truncate text-xs leading-[18px] text-muted">{formatSubscribers(subscribers)}</div>
               </div>
+              {join && (
+                <div className="mr-2">
+                  <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={Boolean(me)} member={join.member} size="lg" />
+                </div>
+              )}
               {me?.channel?.id !== channel.id && (
                 <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} size="lg" />
               )}
