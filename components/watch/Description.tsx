@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
+import { Icon } from "@/components/icons";
 import { usePremiereClock } from "@/components/player/premiere";
 import { sprite } from "@/components/player/ProgressBar";
 import { liveStore, seekTo, type Storyboard } from "@/components/player/store";
@@ -24,6 +25,7 @@ type Props = {
   live?: { state: "live" | "ended"; videoId: string; startedAt: number; watching: number };
   premiere?: { videoId: string; at: number; duration: number; watching: number; stream?: boolean };
   hype?: { videoId: string; state: HypeState } | null;
+  music?: { id: string; title: string; artist: string | null }[];
 };
 
 function HypePoints({ videoId, initial }: { videoId: string; initial: HypeState }) {
@@ -226,6 +228,25 @@ export default function Description(p: Props) {
                       <div className="mt-1 text-xs leading-[18px] text-blue">{formatDuration(c.start)}</div>
                     </div>
                   </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {p.music && p.music.length > 0 && (
+            <section className="mt-6">
+              <h2 className="text-xl leading-7 font-bold">Music</h2>
+              <div className="no-scrollbar mt-1 flex gap-6 overflow-x-auto">
+                {p.music.map((song) => (
+                  <div key={song.id} className="flex shrink-0 gap-4">
+                    <div className="grid size-[164px] shrink-0 place-items-center rounded-lg bg-chip-hover">
+                      <Icon name="music" size={48} className="text-muted" />
+                    </div>
+                    <div className="w-[160px] min-w-0">
+                      <h3 className="line-clamp-2 text-sm leading-5">{song.title}</h3>
+                      {song.artist && <p className="mt-0.5 truncate text-xs leading-[18px] text-muted">{song.artist}</p>}
+                    </div>
+                  </div>
                 ))}
               </div>
             </section>
