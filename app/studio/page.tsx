@@ -5,10 +5,13 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import NoChannel from "@/components/studio/NoChannel";
 import UploadButton from "@/components/studio/UploadButton";
+import { run } from "@/lib/db";
 import { formatAgo } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
+import { channelRevenue } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
 import { channelSummary } from "@/lib/studio";
+import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: { absolute: "Channel dashboard - YouTube Studio" } };
@@ -28,7 +31,8 @@ const footerLink = "inline-flex h-9 items-center rounded-sm px-2 -ml-2 text-sm f
 async function Dashboard() {
   const [me, now] = await Promise.all([viewer(), requestTime()]);
   if (!me?.channel) return <NoChannel />;
-  const s = await channelSummary(me.channel.id, now);
+  const [s, partner] = await Promise.all([channelSummary(me.channel.id, now), run("select partner from channels where id = ?", [me.channel.id]).then((r) => r.rows[0]?.partner === "partner")]);
+  const revenue = partner ? await channelRevenue(me.channel.id, now - 28 * 86_400_000, now) : null;
   return (
     <div className="px-8 pt-6 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -80,6 +84,12 @@ async function Dashboard() {
                 <dt>Watch time (hours)</dt>
                 <dd>{s.watchHours28.toFixed(1)}</dd>
               </div>
+              {revenue && (
+                <div className="flex justify-between py-1.5">
+                  <dt>Estimated revenue</dt>
+                  <dd>{formatMoney(revenue.total)}</dd>
+                </div>
+              )}
             </dl>
           </div>
           <div className="mt-2 border-t border-studio-border pt-4">
