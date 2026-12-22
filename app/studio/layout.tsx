@@ -12,6 +12,7 @@ import UploadDialog from "@/components/studio/UploadDialog";
 import { Toaster } from "@/components/Toast";
 import { membershipsOpen } from "@/lib/memberships";
 import { signedInAccounts, viewer } from "@/lib/session";
+import { isPartner } from "@/lib/studio";
 
 export const metadata: Metadata = { title: { default: "Channel dashboard - YouTube Studio", template: "%s - YouTube Studio" } };
 
@@ -31,7 +32,9 @@ async function Chrome() {
 
 async function Upload() {
   const me = await viewer();
-  return <UploadDialog members={me?.channel ? await membershipsOpen(me.channel.id) : false} />;
+  if (!me?.channel) return <UploadDialog />;
+  const [members, partner] = await Promise.all([membershipsOpen(me.channel.id), isPartner(me.channel.id)]);
+  return <UploadDialog members={members} partner={partner} />;
 }
 
 async function Checkout() {

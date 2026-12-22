@@ -5,12 +5,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { useOrigin } from "@/components/useOrigin";
+import { saveVideoAds } from "@/lib/actions/monetization";
 import { saveDetails, uploadCaptions, uploadThumbnail, type Details } from "@/lib/actions/studio";
+import type { VideoAds } from "@/lib/adBreaks";
 import type { UploadDefaults } from "@/lib/studio";
 import DetailsForm, { Radio } from "./DetailsForm";
+import { AdsPick, MidRolls, RatingForm, RatingResult } from "./Monetization";
 
 type Status = { status: string; progress: number; error: string | null; isShort: boolean; thumbnails: { key: string; url: string }[] };
 const STEPS = ["Details", "Video elements", "Checks", "Visibility"];
+const PARTNER_STEPS = ["Details", "Monetization", "Ad suitability", "Video elements", "Checks", "Visibility"];
+const NEW_ADS: VideoAds = { on: true, rating: null, auto: true, breaks: [] };
 
 const blank = (title: string): Details => ({
   title,
@@ -27,17 +32,17 @@ const blank = (title: string): Details => ({
   premiere: false,
 });
 
-function Stepper({ step, setStep, ready }: { step: number; setStep: (n: number) => void; ready: boolean }) {
+function Stepper({ steps, skip, step, setStep, ready }: { steps: string[]; skip: string | null; step: number; setStep: (n: number) => void; ready: boolean }) {
   return (
     <ol className="flex items-start justify-center px-6">
-      {STEPS.map((s, i) => (
+      {steps.map((s, i) => (
         <li key={s} className="flex items-start">
-          {i > 0 && <span className={`mt-[11px] h-0.5 w-24 ${i <= step ? "bg-blue" : "bg-studio-border"}`} />}
-          <button type="button" disabled={!ready && i > step} onClick={() => setStep(i)} className="flex w-24 flex-col items-center gap-2 text-[13px]">
+          {i > 0 && <span className={`mt-[11px] h-0.5 ${steps.length > 4 ? "w-10" : "w-24"} ${i <= step ? "bg-blue" : "bg-studio-border"}`} />}
+          <button type="button" disabled={s === skip || (!ready && i > step)} onClick={() => setStep(i)} className="flex w-24 flex-col items-center gap-2 text-[13px]">
             <span className={`flex size-6 items-center justify-center rounded-full border-2 ${i < step ? "border-blue bg-blue text-white" : i === step ? "border-blue" : "border-studio-border"}`}>
               {i < step ? <Icon name="check" size={16} /> : i === step ? <span className="size-2.5 rounded-full bg-blue" /> : null}
             </span>
-            <span className={i === step ? "font-medium" : "text-muted"}>{s}</span>
+            <span className={i === step ? "font-medium" : s === skip ? "text-muted opacity-50" : "text-muted"}>{s}</span>
           </button>
         </li>
       ))}
@@ -45,7 +50,7 @@ function Stepper({ step, setStep, ready }: { step: number; setStep: (n: number) 
   );
 }
 
-export default function UploadDialog({ members = false }: { members?: boolean }) {
+export default function UploadDialog({ members = false, partner = false }: { members?: boolean; partner?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const [open, setOpen] = useState(params.get("upload") === "1");
@@ -59,6 +64,7 @@ export default function UploadDialog({ members = false }: { members?: boolean })
   const [customThumb, setCustomThumb] = useState<string | null>(null);
   const [subtitles, setSubtitles] = useState<string | null>(null);
   const [step, setStep] = useState(0);
+  const [ads, setAds] = useState(NEW_ADS);
   const [saving, setSaving] = useState(false);
   const [published, setPublished] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -94,6 +100,7 @@ export default function UploadDialog({ members = false }: { members?: boolean })
     setUploadDone(false);
     setStatus(null);
     setStep(0);
+    setAds(NEW_ADS);
     setError(null);
     setCustomThumb(null);
     setSubtitles(null);
@@ -124,6 +131,7 @@ export default function UploadDialog({ members = false }: { members?: boolean })
   const save = async () => {
     if (!id) return;
     setSaving(true);
+    if (partner) await saveVideoAds(id, ads);
     const result = await saveDetails(id, details);
     setSaving(false);
     if ("error" in result) {
@@ -138,6 +146,10 @@ export default function UploadDialog({ members = false }: { members?: boolean })
 
   if (!open) return null;
 
+  const steps = partner ? PARTNER_STEPS : STEPS;
+  const current = steps[step];
+  const skip = ads.on ? null : "Ad suitability";
+  const go = (by: number) => setStep(step + (steps[step + by] === skip ? by * 2 : by));
   const ready = status?.status === "ready";
   const statusLine = error
     ? error
@@ -236,10 +248,10 @@ export default function UploadDialog({ members = false }: { members?: boolean })
               </button>
             </div>
           </div>
-          <Stepper step={step} setStep={setStep} ready={uploadDone} />
+          <Stepper steps={steps} skip={skip} step={step} setStep={setStep} ready={uploadDone} />
           <div className="mt-4 flex min-h-0 flex-1 gap-6 overflow-y-auto border-t border-studio-border px-6 py-6">
             <div className="min-w-0 flex-1">
-              {step === 0 && (
+              {current === "Details" && (
                 <>
                   <h3 className="mb-4 text-2xl font-medium">Details</h3>
                   <DetailsForm
@@ -259,7 +271,33 @@ export default function UploadDialog({ members = false }: { members?: boolean })
                   />
                 </>
               )}
-              {step === 1 && (
+              {current === "Monetization" && (
+                <>
+                  <h3 className="text-2xl font-medium">Monetization</h3>
+                  <p className="mt-1 text-[13px] text-muted">Choose if you want to earn money from ads on this video</p>
+                  <div className="mt-4 max-w-[360px]">
+                    <AdsPick on={ads.on} onChange={(on) => setAds({ ...ads, on })} />
+                  </div>
+                  {ads.on && !status?.isShort && (
+                    <div className="mt-6">
+                      <MidRolls ads={ads} duration={null} onChange={setAds} />
+                    </div>
+                  )}
+                </>
+              )}
+              {current === "Ad suitability" && (
+                <>
+                  <h3 className="text-2xl font-medium">Ad suitability</h3>
+                  <p className="mt-1 mb-4 text-[13px] text-muted">Tell us what&apos;s in your video. Your answers help decide which ads can show.</p>
+                  <RatingForm value={ads.rating} onChange={(rating) => setAds({ ...ads, rating })} />
+                  {ads.rating && (
+                    <div className="mt-4">
+                      <RatingResult rating={ads.rating} ageRestricted={details.ageRestricted} />
+                    </div>
+                  )}
+                </>
+              )}
+              {current === "Video elements" && (
                 <>
                   <h3 className="text-2xl font-medium">Video elements</h3>
                   <p className="mt-1 text-[13px] text-muted">Use cards and an end screen to show viewers related videos, websites, and calls to action.</p>
@@ -303,7 +341,7 @@ export default function UploadDialog({ members = false }: { members?: boolean })
                   ))}
                 </>
               )}
-              {step === 2 && (
+              {current === "Checks" && (
                 <>
                   <h3 className="text-2xl font-medium">Checks</h3>
                   <p className="mt-1 text-[13px] text-muted">We&apos;ll check your video for issues that may restrict its visibility and then you will have the opportunity to fix issues before publishing your video.</p>
@@ -317,7 +355,7 @@ export default function UploadDialog({ members = false }: { members?: boolean })
                   <p className="mt-4 text-[13px] text-muted">Remember: These check results aren&apos;t final. Issues may come up in the future that impact your video.</p>
                 </>
               )}
-              {step === 3 && (
+              {current === "Visibility" && (
                 <>
                   <h3 className="text-2xl font-medium">Visibility</h3>
                   <p className="mt-1 text-[13px] text-muted">Choose when to publish and who can see your video</p>
@@ -401,12 +439,12 @@ export default function UploadDialog({ members = false }: { members?: boolean })
             <Icon name={ready ? "check" : "cloudUpload"} className={ready ? "text-[#2ba640]" : "text-muted"} />
             <span className={`flex-1 truncate text-[13px] ${error || status?.status === "failed" ? "text-[#cc0000]" : "text-muted"}`}>{statusLine}</span>
             {step > 0 && (
-              <button onClick={() => setStep(step - 1)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+              <button onClick={() => go(-1)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
                 Back
               </button>
             )}
-            {step < 3 ? (
-              <button onClick={() => setStep(step + 1)} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+            {step < steps.length - 1 ? (
+              <button disabled={current === "Ad suitability" && !ads.rating} onClick={() => go(1)} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:opacity-50">
                 Next
               </button>
             ) : (
