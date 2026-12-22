@@ -37,7 +37,7 @@ async function Embed({ params, searchParams }: PageProps<"/embed/[id]">) {
   const [{ id }, query, me] = await Promise.all([params, searchParams, viewer()]);
   const video = await getVideo(id, me?.id);
   const live = video?.live === "live";
-  if (!video || video.locked || (video.status !== "ready" && !live && !video.waiting)) return <Unavailable id={id} />;
+  if (!video || video.locked || (video.status !== "ready" && !live && !video.replay && !video.waiting)) return <Unavailable id={id} />;
   if (!video.embeddable) return <Unavailable id={id} reason="Playback on other websites has been disabled by the video owner." />;
   const now = await requestTime();
   const stream = video.waiting || video.liveAt != null;

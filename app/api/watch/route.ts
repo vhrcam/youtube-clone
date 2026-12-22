@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
   if (body.type === "start") {
     const video = await getVideo(body.v, me?.id);
-    if (video?.status !== "ready" || video.locked) return new Response(null, { status: 404 });
+    if (!video || (video.status !== "ready" && !video.replay) || video.locked) return new Response(null, { status: 404 });
     const view = await startView(video.id, who, String(body.source), Number(body.t) || 0, typeof body.list === "string" ? body.list : null);
     return Response.json({ view });
   }

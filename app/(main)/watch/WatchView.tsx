@@ -122,9 +122,10 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const video = id ? await getVideo(id, me?.id) : null;
   if (!video) return <Unavailable wide={wide} reason="This video isn't available anymore" />;
   const liveNow = video.live === "live";
-  const recording = video.live === "ended" && video.status !== "ready";
+  const over = video.live === "ended" && video.status !== "ready";
+  const recording = over && !video.replay;
   if (recording && video.status === "failed") return <Unavailable wide={wide} reason="This live stream recording is not available." />;
-  if (video.status !== "ready" && !recording && !video.waiting) return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
+  if (video.status !== "ready" && !over && !video.waiting) return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
   if (video.ageRestricted && restricted) return <Unavailable wide={wide} reason="This video is unavailable with Restricted Mode enabled." />;
 
   const now = await requestTime();
@@ -145,7 +146,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     list === `RD${video.id}` || video.isShort ? null : mixCard(`RD${video.id}`, me?.id ?? null),
     endScreenFor(video.id, me?.id ?? null),
     cardsFor(video.id, me?.id ?? null),
-    video.isShort || liveNow || recording || premiere ? null : mostReplayed(video.id, video.views),
+    video.isShort || liveNow || over || premiere ? null : mostReplayed(video.id, video.views),
     hypeState(video.id, me?.id ?? null),
     channelSupers(video.channel.id),
     me?.channel?.id === video.channel.id ? null : joinState(video.channel.id, me?.id),
@@ -158,10 +159,10 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const chapters = parseChapters(video.description, video.duration);
   const position = video.progress != null ? video.progress * video.duration : 0;
   const start = clip ? clip.start : parseStart(t) || (position > 5 && position < video.duration - 20 ? position : 0);
-  const clippable = !video.locked && !video.isShort && !video.madeForKids && !liveNow && !recording && !premiere && video.duration >= 5;
+  const clippable = !video.locked && !video.isShort && !video.madeForKids && !liveNow && !over && !premiere && video.duration >= 5;
   const channel = video.channel;
   const own = me?.channel?.id === channel.id;
-  const downloadable = !liveNow && !recording && !premiere && !video.locked;
+  const downloadable = !liveNow && !over && !premiere && !video.locked;
   const thanks =
     me && supers.thanks && downloadable && me.channel?.id !== channel.id && video.commentsMode !== "off"
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }

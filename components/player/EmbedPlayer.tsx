@@ -17,6 +17,8 @@ type Props = { video: PlayerVideo; channel: EmbedChannel; autoplay: boolean; mut
 export default function EmbedPlayer({ video, channel, autoplay, muted, controls, loop, privacy }: Props) {
   const [started, setStarted] = useState(autoplay || Boolean(video.live || video.premiere));
   const [share, setShare] = useState<{ start?: number } | null>(null);
+  const [hls, setHls] = useState(video.hls);
+  if (hls !== video.hls && !hls.includes("/live/")) setHls(video.hls);
 
   useEffect(() => {
     const open = (e: Event) => setShare({ start: (e as CustomEvent<{ start?: number }>).detail.start });
@@ -27,7 +29,7 @@ export default function EmbedPlayer({ video, channel, autoplay, muted, controls,
   return (
     <div className="fixed inset-0 overflow-hidden bg-black text-white select-none">
       {started ? (
-        <Player video={video} mini={false} embed={{ controls, privacy, muted, loop, channel }} />
+        <Player key={hls} video={{ ...video, hls }} mini={false} embed={{ controls, privacy, muted, loop, channel }} />
       ) : (
         <>
           <div className="absolute inset-0 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url(${video.poster})` }} />

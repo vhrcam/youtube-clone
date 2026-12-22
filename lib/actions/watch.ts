@@ -43,7 +43,7 @@ export async function loadShortsAd() {
 export async function queueVideo(videoId: string) {
   const user = await viewer();
   const video = await getVideo(videoId, user?.id);
-  if (!video || video.status !== "ready" || video.isShort) return null;
+  if (!video || (video.status !== "ready" && !video.replay) || video.isShort) return null;
   const live = video.live === "live";
   return {
     item: { id: video.id, title: video.title, channel: video.channel.name, thumbnail: video.thumbnail, duration: video.duration, live },

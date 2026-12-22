@@ -34,7 +34,7 @@ async function viewList(list: string | null, videoId: string, userId: string | n
 }
 
 export async function startView(videoId: string, who: Watcher, source: string, position: number, list: string | null = null) {
-  const [{ rows }, listId] = await Promise.all([run("select is_short from videos where id = ? and status = 'ready'", [videoId]), viewList(list, videoId, who.userId)]);
+  const [{ rows }, listId] = await Promise.all([run("select is_short from videos where id = ? and (status = 'ready' or live = 'ended')", [videoId]), viewList(list, videoId, who.userId)]);
   if (!rows[0]) return null;
   const id = newId();
   const now = Date.now();

@@ -183,7 +183,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const premiering = !scheduled && phase === "premiering";
   const edge = premiereAt == null ? 0 : Math.min(video.duration, Math.max(0, (clock - premiereAt) / 1000));
   const presence = usePremiere(video.id, held || premiering, video.watching ?? 0);
-  useLiveEvents([`live:${video.id}`], (event) => event === "started" && router.refresh(), scheduled);
+  useLiveEvents([`live:${video.id}`], (event) => /^(started|replay|reconnected)$/.test(event) && router.refresh(), scheduled || (fromLive && !isLive));
   const on = ad ? adPlaying : playing;
   const adTime = ad && adClock.id === ad.id ? adClock.time : 0;
   const notice = ads.next && !ads.held ? Math.ceil(ads.next.at - time) : 0;
@@ -249,9 +249,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   useEffect(() => {
     const el = media.current!;
-    openAds(video.id, (video.adBreaks ?? []).filter((at) => at > Math.max(initial.start, el.currentTime)), Boolean(video.adBreaks) && !el.played.length && !fromAd(video.id));
+    openAds(video.id, (video.adBreaks ?? []).filter((at) => at > Math.max(initial.start, el.currentTime)), Boolean(video.adBreaks) && !over && !el.played.length && !fromAd(video.id));
     return closeAds;
-  }, [video.id, video.adBreaks, initial]);
+  }, [video.id, video.adBreaks, initial, over]);
 
   useEffect(() => {
     if (!isLive) return;
@@ -270,8 +270,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   useEffect(() => {
     if (!over) return;
+    if (!video.dvr) hls.current?.loadSource(video.hls);
     router.refresh();
-  }, [over, router]);
+  }, [over, video.dvr, video.hls, router]);
 
   useEffect(() => {
     if (live) setLive({ id: video.id, status, viewers });
@@ -667,6 +668,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           setPlaying(false);
           if (sleep === "end") setSleep(null);
         }}
+        onEmptied={() => moveTo(0)}
         onDurationChange={(e) => setDuration(e.currentTarget.duration || video.duration)}
         onLoadedMetadata={(e) => {
           setAspect(e.currentTarget.videoWidth / e.currentTarget.videoHeight || 16 / 9);
