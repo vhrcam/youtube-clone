@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { discardBroadcast } from "../broadcast";
 import { CATEGORIES } from "../categories";
 import { saveCommunity } from "../community";
 import { removedBy } from "../copyright";
@@ -135,7 +136,8 @@ export async function uploadCaptions(id: string, form: FormData) {
 }
 
 export async function deleteVideo(id: string) {
-  await mine(id);
+  const video = await mine(id);
+  if (video.stream) await discardBroadcast(id);
   await run("delete from videos_fts where id = ?", [id]);
   await run("delete from videos where id = ?", [id]);
   await rm(videoDir(id), { recursive: true, force: true });
