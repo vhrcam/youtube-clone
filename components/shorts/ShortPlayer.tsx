@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "rea
 import Avatar from "@/components/Avatar";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import { FullscreenExitIcon, VolumeMutedIcon } from "@/components/player/icons";
+import PaidPromotion from "@/components/player/PaidPromotion";
 import Slider from "@/components/player/Slider";
 import { useViewTracking } from "@/components/player/tracking";
 import type { Short } from "@/lib/shorts";
@@ -137,6 +138,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
   const [volumeOpen, setVolumeOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [bezel, setBezel] = useState<{ key: number; play: boolean } | null>(null);
+  const [promo, setPromo] = useState(short.paidPromotion);
   const ratio = panelOpen ? 9 / 16 : Math.min(1, Math.max(9 / 16, short.width / short.height));
   const muted = sound.muted || sound.volume === 0;
   const own = me.channel?.id === short.channel.id;
@@ -300,6 +302,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
         )}
 
         <div className="absolute inset-x-4 bottom-4">
+          {promo && active && started && <PaidPromotion className="mb-2 block" onDone={() => setPromo(false)} />}
           <div className="flex h-10 min-w-0 items-center">
             <Link href={`/@${short.channel.handle}`} className="shrink-0" aria-label={short.channel.name}>
               <Avatar src={short.channel.avatar} name={short.channel.name} size={32} />
