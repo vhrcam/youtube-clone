@@ -1,12 +1,14 @@
 import "server-only";
 import { randomInt } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { run } from "./db";
 import { newId, videoId } from "./ids";
-import { closeBroadcast, connected, connectEncoder, EncoderFeed, encoderFor, type Hooks, liveDir, startRecording } from "./ingest";
+import { autoStarts, type Camera, cameraChunk, chosenFor, closeBroadcast, connectCamera, connected, connectEncoder, EncoderFeed, encoderFor, goLive, type Hooks, liveDir } from "./ingest";
 import { clearViewers, publish, viewerCount } from "./live";
 import { lastSegment, liveReady, liveSeconds } from "./livehls";
+import { startSampling } from "./liveroom";
 import { UPLOADS, videoDir } from "./media";
 import { notify } from "./notifications";
 import { startRtmp } from "./rtmp";
@@ -57,16 +59,25 @@ async function whenReady(id: string) {
   if (!connected(id) || !(await liveReady(id))) return;
   publish(`broadcast:${id}`, "preview", {});
   const video = await load(id);
-  if (video?.live === "upcoming" && video.settings.autoStart) await startBroadcast(id);
+  if (video?.live === "upcoming" && video.settings.autoStart && autoStarts(id)) await startBroadcast(id, true);
 }
 
 async function signalLost(id: string) {
   const video = await load(id);
   if (!video || connected(id)) return;
-  if (video.live === "upcoming") {
-    const n = await closeBroadcast(id);
-    if (n) for (const file of [String(n), `rec-${n}.flv`]) await rm(path.join(liveDir(id), file), { recursive: true, force: true });
-  } else if (video.live === "live" && video.settings.autoStop) stopSoon(id);
+  if (video.live === "upcoming") await closePreview(id);
+  else if (video.live === "live" && video.settings.autoStop) stopSoon(id);
+}
+
+export async function closePreview(id: string) {
+  const n = await closeBroadcast(id);
+  if (n) for (const file of [String(n), `rec-${n}.flv`, `rec-${n}.webm`, `rec-${n}.mp4`]) await rm(path.join(liveDir(id), file), { recursive: true, force: true });
+}
+
+export async function discardBroadcast(id: string) {
+  await closeBroadcast(id);
+  clearViewers(id);
+  publish(`live:${id}`, "ended", {});
 }
 
 function stopSoon(id: string) {
@@ -81,7 +92,7 @@ function stopSoon(id: string) {
 }
 
 export function bindEncoder(id: string, settings: StreamSettings, live = false) {
-  if (settings.source === "encoder" && settings.key) connectEncoder(settings.key, id, { latency: settings.latency, recording: live || settings.autoStart, hooks });
+  if (settings.source === "encoder" && settings.key) connectEncoder(settings.key, id, { latency: settings.latency, live, recording: live || settings.autoStart, hooks });
 }
 
 async function accept(key: string, disconnect: () => void) {
@@ -90,16 +101,25 @@ async function accept(key: string, disconnect: () => void) {
   const feed = new EncoderFeed(rows[0].id as string, disconnect);
   const bound = await run(
     `select id, live, stream from videos where channel_id = ? and live in ('live', 'upcoming') and json_extract(stream, '$.source') = 'encoder' and json_extract(stream, '$.key') = ?
-     order by live = 'live' desc, live_scheduled_at is null desc, live_scheduled_at, created_at desc limit 1`,
-    [rows[0].channel_id, feed.key],
+     order by live = 'live' desc, id = ? desc, live_scheduled_at is null desc, live_scheduled_at, created_at desc limit 1`,
+    [rows[0].channel_id, feed.key, chosenFor(feed.key)],
   );
   const video = bound.rows[0];
   if (video) bindEncoder(video.id as string, streamSettings(video.stream)!, video.live === "live");
   return feed;
 }
 
+export async function receiveCamera(id: string, session: string, n: number, data: Buffer, camera: Camera) {
+  if (n) return cameraChunk(id, session, n, data);
+  const video = await load(id);
+  if (!video || video.live === "ended" || video.settings.source !== "webcam") return false;
+  await connectCamera(id, { latency: video.settings.latency, live: video.live === "live", recording: true, hooks }, session, camera);
+  return cameraChunk(id, session, n, data);
+}
+
 export async function startIngest() {
   startRtmp(accept);
+  startSampling();
   const { rows } = await run("select id, stream from videos where live = 'live' and stream is not null");
   for (const r of rows) if (streamSettings(r.stream)!.autoStop) stopSoon(r.id as string);
 }
@@ -126,7 +146,7 @@ export async function createBroadcast(channelId: string, input: BroadcastInput) 
   );
   await writeThumbnail(await placeholderThumbnail(channelId), videoDir(id), "auto1", false).catch(() => {});
   await indexVideo(id);
-  bindEncoder(id, settings);
+  if (!input.at) bindEncoder(id, settings);
   return id;
 }
 
@@ -145,20 +165,19 @@ async function liveThumbnail(id: string) {
   await run("update videos set updated_at = ? where id = ?", [Date.now(), id]);
 }
 
-export async function startBroadcast(id: string) {
+export async function startBroadcast(id: string, auto = false) {
   const video = await load(id);
   if (video?.live !== "upcoming") return false;
   const now = Date.now();
-  const settings = { ...video.settings, from: startRecording(id) };
+  const settings = { ...video.settings, from: goLive(id, auto) };
   const { rows } = await run(
-    `update videos set live = 'live', status = 'ready', live_started_at = ?, published_at = case when visibility in ('public', 'members') then ? else published_at end, stream = ?, updated_at = ?
+    `update videos set live = 'live', status = 'ready', live_started_at = ?, peak_viewers = ?, published_at = case when visibility in ('public', 'members') then ? else published_at end, stream = ?, updated_at = ?
      where id = ? and live = 'upcoming' returning visibility`,
-    [now, now, JSON.stringify(settings), now, id],
+    [now, viewerCount(id), now, JSON.stringify(settings), now, id],
   );
   if (!rows.length) return false;
   if (video.thumb !== "custom") await liveThumbnail(id).catch((e) => console.error(`live thumbnail ${id}:`, (e as Error).message));
-  publish(`live:${id}`, "started", { id });
-  publish(`broadcast:${id}`, "started", { at: now });
+  publish(`live:${id}`, "started", { at: now });
   if (rows[0].visibility !== "public") return true;
   const users = await run("select user_id from subscriptions where channel_id = ? and notify != 'none' union select user_id from premiere_reminders where video_id = ?", [video.channelId, id]);
   for (const u of users.rows) await notify({ userId: u.user_id as string, type: "live", actorChannelId: video.channelId, videoId: id });
@@ -176,7 +195,13 @@ async function gatherRecording(id: string) {
     await ffmpeg(["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", ...format, source], 0, () => {});
     await Promise.all(files.map((f) => rm(path.join(dir, f), { force: true })));
   } else if (files.length) await rename(path.join(dir, files[0]), source);
-  return files.length > 0;
+  return files.length > 0 || existsSync(source);
+}
+
+export async function archive(id: string) {
+  if (!(await gatherRecording(id).catch(() => false))) return false;
+  enqueue(id, async () => publish(`live:${id}`, "replay", { id }));
+  return true;
 }
 
 export async function finishBroadcast(id: string) {
@@ -195,9 +220,7 @@ export async function finishBroadcast(id: string) {
     );
     clearViewers(id);
     publish(`live:${id}`, "ended", {});
-    publish(`broadcast:${id}`, "ended", {});
-    if (await gatherRecording(id).catch(() => false)) enqueue(id, async () => publish(`live:${id}`, "replay", { id }));
-    else await run("update videos set status = 'failed', error = 'This live stream recording is not available.', updated_at = ? where id = ?", [Date.now(), id]);
+    if (!(await archive(id))) await run("update videos set status = 'failed', error = 'This live stream recording is not available.', updated_at = ? where id = ?", [Date.now(), id]);
   } finally {
     closing.busy.delete(id);
   }
@@ -205,6 +228,6 @@ export async function finishBroadcast(id: string) {
 
 export async function sweepLiveFolders() {
   const now = Date.now();
-  const { rows } = await run("select id from videos where live = 'ended' and status = 'ready' and stream is not null and live_ended_at between ? and ?", [now - 3 * 86_400_000, now - 3_600_000]);
+  const { rows } = await run("select id from videos where live = 'ended' and status = 'ready' and stream is not null and live_ended_at between ? and ?", [now - 7 * 86_400_000, now - 86_400_000]);
   for (const r of rows) await rm(liveDir(r.id as string), { recursive: true, force: true });
 }

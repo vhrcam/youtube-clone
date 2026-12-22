@@ -23,6 +23,24 @@ export function streamSettings(json: unknown): StreamSettings | null {
   return typeof json === "string" ? { ...NEW_STREAM, ...(JSON.parse(json) as Partial<StreamSettings>) } : null;
 }
 
+export type StreamVisibility = "public" | "unlisted" | "private";
+export type ChatWho = "anyone" | "subscribers" | "members";
+export type StreamForm = { title: string; description: string; category: string; visibility: StreamVisibility; at: number | null; who: ChatWho; slow: number };
+
+export type RoomStream = StreamForm & {
+  id: string;
+  thumbnail: string;
+  live: "upcoming" | "live" | "ended";
+  startedAt: number | null;
+  endedAt: number | null;
+  views: number;
+  likes: number;
+  watching: number;
+  settings: StreamSettings;
+};
+
+export type LiveStats = { points: { at: number; viewers: number }[]; peak: number; views: number; likes: number; messages: number; averageView: number; subscribers: number; seconds: number };
+
 export type StreamKey = { id: string; name: string; key: string };
 
 export type Issue = { type: string; severity: "warning" | "error"; reason: string; text: string };
@@ -55,6 +73,13 @@ export function bitrates(height: number, fps: number) {
   return { minimum: minimum * 1000, recommended: recommended * 1000 };
 }
 
+export const STARVED: Issue = {
+  type: "videoIngestionStarved",
+  severity: "error",
+  reason: "Video output low",
+  text: "YouTube is not receiving enough video to maintain smooth streaming. As such, viewers will experience buffering.",
+};
+
 const kbps = (n: number) => `${Math.round(n).toLocaleString("en-US")} Kbps`;
 
 export function findIssues(h: Pick<Health, "video" | "audio">, speed: number): Issue[] {
@@ -65,7 +90,7 @@ export function findIssues(h: Pick<Health, "video" | "audio">, speed: number): I
   else {
     const { minimum, recommended } = bitrates(Math.min(video.width, video.height), video.fps);
     if (!video.codec) add("videoCodec", "error", "Bad video settings", "Please correct the video codec. The current codec is unsupported. Set the video codec to H.264.");
-    if (speed < 0.85) add("videoIngestionStarved", "error", "Video output low", "YouTube is not receiving enough video to maintain smooth streaming. As such, viewers will experience buffering.");
+    if (speed < 0.85) issues.push(STARVED);
     else if (video.kbps < minimum)
       add("bitrateLow", "warning", "Video output low", `The stream's current bitrate (${kbps(video.kbps)}) is lower than the recommended bitrate. We recommend that you use a stream bitrate of ${kbps(recommended)}.`);
     if (video.keyframe > 4.2)

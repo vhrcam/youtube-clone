@@ -1,20 +1,23 @@
 import "server-only";
 import { type ChildProcessByStdio, spawn } from "node:child_process";
-import { createWriteStream, mkdirSync, readdirSync, writeFileSync, type WriteStream } from "node:fs";
+import { createWriteStream, mkdirSync, rmSync, writeFileSync, type WriteStream } from "node:fs";
 import path from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { AUDIO, flvHeader, flvTag, readTag, type Tag, VIDEO } from "./flv";
 import { publish } from "./live";
 import { videoDir } from "./media";
 import type { Metadata, Publisher } from "./rtmp";
-import { findIssues, type Health, LATENCIES, type Latency, NO_DATA } from "./streamTypes";
+import { findIssues, type Health, LATENCIES, type Latency, NO_DATA, STARVED } from "./streamTypes";
 import { FFMPEG, LADDER } from "./transcode";
+
+const CAMERA_IDLE_MS = 8000;
+const CAMERA_AUDIO_KBPS = 128;
 
 export const liveDir = (id: string) => path.join(videoDir(id), "live");
 
 export const runsIn = (names: string[]) => names.map(Number).filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b);
 
-type Source = { format: "flv" | "matroska"; width: number; height: number; fps: number; audio: boolean };
+type Source = { format: "flv" | "matroska" | "mp4"; width: number; height: number; fps: number; audio: boolean };
 
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 
@@ -49,23 +52,21 @@ function liveArgs(source: Source, dir: string, seconds: number) {
 }
 
 class Run {
-  readonly n: number;
+  readonly n = Date.now();
   readonly dir: string;
   clock = 0;
   alive = true;
   readonly closed: Promise<void>;
   private child: ChildProcessByStdio<Writable, null, Readable>;
   private file: WriteStream | null = null;
+  private recordedFrom = 0;
 
   constructor(
     private id: string,
     source: Source,
     seconds: number,
   ) {
-    const base = liveDir(id);
-    mkdirSync(base, { recursive: true });
-    this.n = (runsIn(readdirSync(base)).at(-1) ?? 0) + 1;
-    this.dir = path.join(base, String(this.n));
+    this.dir = path.join(liveDir(id), String(this.n));
     const { args, rungs } = liveArgs(source, this.dir, seconds);
     for (const r of rungs) mkdirSync(path.join(this.dir, r.name), { recursive: true });
     writeFileSync(path.join(this.dir, "run.json"), JSON.stringify({ seconds, fps: Object.fromEntries(rungs.map((r) => [r.name, r.fps])) }));
@@ -84,18 +85,32 @@ class Run {
     });
   }
 
-  write(data: Buffer) {
+  write(data: Buffer, recorded = data) {
     if (this.alive && this.child.stdin.writableLength < 64 * 1024 * 1024) this.child.stdin.write(data);
-    this.file?.write(data);
+    this.file?.write(recorded);
+  }
+
+  writeTags(tags: Tag[], header = Buffer.alloc(0)) {
+    const from = this.recordedFrom;
+    const rebased = from && this.file ? Buffer.concat(tags.filter((t) => t.time >= from).map((t) => flvTag({ ...t, time: t.time - from }))) : undefined;
+    this.write(Buffer.concat([header, ...tags.map(flvTag)]), rebased);
   }
 
   get recording() {
     return Boolean(this.file);
   }
 
-  record(extension: string, first?: Buffer) {
-    this.file ??= createWriteStream(path.join(liveDir(this.id), `rec-${this.n}.${extension}`));
+  record(extension: string, from = 0, first?: Buffer) {
+    this.file = createWriteStream(path.join(liveDir(this.id), `rec-${this.n}.${extension}`));
+    this.recordedFrom = from;
     if (first) this.file.write(first);
+  }
+
+  recordAgain() {
+    if (!this.file) return;
+    this.file.destroy();
+    rmSync(this.file.path, { force: true });
+    this.file = null;
   }
 
   async stop() {
@@ -111,21 +126,23 @@ class Run {
 
 export type Hooks = { started(id: string): void; lost(id: string): void };
 
-type Feed = { id: string | null; health(): Health };
+type Feed = { id: string | null; used: boolean; health(): Health };
+export type Camera = { type: "webm" | "mp4"; codec: string; width: number; height: number; fps: number; audio: boolean };
 
-type Broadcast = { id: string; latency: Latency; recording: boolean; run: Run | null; feed: Feed | null; hooks: Hooks; timer: ReturnType<typeof setInterval> };
+type Options = { latency: Latency; live: boolean; recording: boolean; hooks: Hooks };
+type Broadcast = Options & { id: string; run: Run | null; feed: Feed | null; timer: ReturnType<typeof setInterval> };
 
-const g = globalThis as typeof globalThis & { __ytIngest?: { broadcasts: Map<string, Broadcast>; encoders: Map<string, EncoderFeed> } };
-const state = (g.__ytIngest ??= { broadcasts: new Map(), encoders: new Map() });
+const g = globalThis as typeof globalThis & { __ytIngest?: { broadcasts: Map<string, Broadcast>; encoders: Map<string, EncoderFeed>; chosen: Map<string, string> } };
+const state = (g.__ytIngest ??= { broadcasts: new Map(), encoders: new Map(), chosen: new Map() });
 
 export const liveHealth = (id: string): Health => state.broadcasts.get(id)?.feed?.health() ?? NO_DATA;
 
 const announce = (id: string) => publish(`broadcast:${id}`, "health", liveHealth(id));
 
-function open(id: string, latency: Latency, recording: boolean, hooks: Hooks) {
+function open(id: string, options: Options) {
   const known = state.broadcasts.get(id);
-  if (known) return Object.assign(known, { latency, recording: known.recording || recording, hooks });
-  const broadcast: Broadcast = { id, latency, recording, hooks, run: null, feed: null, timer: setInterval(() => broadcast.feed && announce(id), 2000) };
+  if (known) return Object.assign(known, { ...options, live: known.live || options.live, recording: known.recording || options.recording });
+  const broadcast: Broadcast = { ...options, id, run: null, feed: null, timer: setInterval(() => broadcast.feed && announce(id), 2000) };
   state.broadcasts.set(id, broadcast);
   return broadcast;
 }
@@ -150,6 +167,7 @@ const number = (value: unknown) => (Number.isFinite(Number(value)) ? Number(valu
 
 export class EncoderFeed implements Publisher, Feed {
   id: string | null = null;
+  used = false;
   readonly since = Date.now();
   private meta: Metadata = {};
   private configs = new Map<number, Buffer>();
@@ -198,19 +216,18 @@ export class EncoderFeed implements Publisher, Feed {
       const run = broadcast.run?.alive ? broadcast.run : start(broadcast, this.source());
       const at = run.clock ? run.clock + 40 : 0;
       this.offset = at - tag.time;
-      run.write(this.opening(at, !run.clock));
+      run.writeTags(this.opening(at), run.clock ? undefined : flvHeader(this.codecs.has(AUDIO)));
     }
     const run = broadcast.run!;
     const time = tag.time + this.offset;
     if (time < 0) return;
-    if (broadcast.recording && !run.recording && key && !config) run.record("flv", this.opening(time, true));
-    run.write(flvTag({ ...tag, time }));
+    if (broadcast.recording && !run.recording && key && !config) run.record("flv", time, Buffer.concat([flvHeader(this.codecs.has(AUDIO)), ...this.opening(0).map(flvTag)]));
+    run.writeTags([{ ...tag, time }]);
     run.clock = Math.max(run.clock, time);
   }
 
-  private opening(time: number, header: boolean) {
-    const configs = [...this.configs].map(([type, data]) => flvTag({ type, time, data }));
-    return Buffer.concat(header ? [flvHeader(this.codecs.has(AUDIO)), ...configs] : configs);
+  private opening(time: number): Tag[] {
+    return [...this.configs].map(([type, data]) => ({ type, time, data }));
   }
 
   private source(): Source {
@@ -270,18 +287,99 @@ export class EncoderFeed implements Publisher, Feed {
 
 export const encoderFor = (key: string) => state.encoders.get(key);
 
-export function connectEncoder(key: string, id: string, options: { latency: Latency; recording: boolean; hooks: Hooks }) {
-  open(id, options.latency, options.recording, options.hooks);
+export const chosenFor = (key: string) => state.chosen.get(key) ?? "";
+
+export function connectEncoder(key: string, id: string, options: Options) {
+  state.chosen.set(key, id);
   const feed = state.encoders.get(key);
+  if (feed?.id && feed.id !== id && state.broadcasts.get(feed.id)?.live) return;
+  open(id, options);
   if (feed && feed.id !== id) feed.attach(id);
 }
 
-export function startRecording(id: string) {
-  const broadcast = state.broadcasts.get(id);
-  if (!broadcast || broadcast.recording) return null;
-  broadcast.recording = true;
-  return broadcast.run && { run: broadcast.run.n, at: broadcast.run.clock / 1000 };
+class CameraFeed implements Feed {
+  id: string | null;
+  used = false;
+  readonly since = Date.now();
+  private next = 0;
+  private chunks: { at: number; bytes: number }[] = [];
+  private idle: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(
+    private broadcast: Broadcast,
+    readonly session: string,
+    private camera: Camera,
+  ) {
+    this.id = broadcast.id;
+  }
+
+  write(n: number, data: Buffer) {
+    const run = this.broadcast.run;
+    if (n !== this.next || !run?.alive) return false;
+    this.next++;
+    const at = Date.now();
+    this.chunks = [...this.chunks.filter((c) => c.at > at - 10_000), { at, bytes: data.length }];
+    clearTimeout(this.idle);
+    this.idle = setTimeout(() => this.drop(), CAMERA_IDLE_MS);
+    run.write(data);
+    return true;
+  }
+
+  drop() {
+    clearTimeout(this.idle);
+    lose(this.broadcast, this);
+  }
+
+  health(): Health {
+    const now = Date.now();
+    const recent = this.chunks.filter((c) => c.at > now - 10_000);
+    const kbps = (recent.reduce((sum, c) => sum + c.bytes, 0) * 8) / 1000 / Math.max(1, Math.min(10, (now - this.since) / 1000));
+    const late = now - (this.chunks.at(-1)?.at ?? this.since) > 4000;
+    const { codec, width, height, fps, audio } = this.camera;
+    const sound = audio ? CAMERA_AUDIO_KBPS : 0;
+    return {
+      status: late ? "bad" : "good",
+      since: this.since,
+      issues: late ? [STARVED] : [],
+      software: "Webcam",
+      video: { codec, width, height, fps, kbps: Math.max(0, kbps - sound), keyframe: 0 },
+      audio: audio ? { codec: this.camera.type === "mp4" ? "AAC" : "Opus", kbps: sound, rate: 48000, channels: 2 } : null,
+    };
+  }
 }
+
+const cameraFor = (id: string, session: string) => {
+  const feed = state.broadcasts.get(id)?.feed;
+  return feed && "session" in feed && feed.session === session ? (feed as CameraFeed) : null;
+};
+
+export async function connectCamera(id: string, options: Options, session: string, camera: Camera) {
+  const broadcast = open(id, options);
+  const feed = new CameraFeed(broadcast, session, camera);
+  broadcast.feed = feed;
+  await broadcast.run?.stop();
+  if (broadcast.feed !== feed) return;
+  start(broadcast, { ...camera, format: camera.type === "mp4" ? "mp4" : "matroska" }).record(camera.type);
+  announce(id);
+}
+
+export const cameraChunk = (id: string, session: string, n: number, data: Buffer) => cameraFor(id, session)?.write(n, data) ?? false;
+
+export const dropCamera = (id: string, session: string) => cameraFor(id, session)?.drop();
+
+export function goLive(id: string, whole: boolean) {
+  const broadcast = state.broadcasts.get(id);
+  if (!broadcast) return null;
+  Object.assign(broadcast, { live: true, recording: true });
+  if (whole || !broadcast.run) return null;
+  broadcast.run.recordAgain();
+  return { run: broadcast.run.n, at: broadcast.run.clock / 1000 };
+}
+
+export const autoStarts = (id: string) => {
+  const feed = state.broadcasts.get(id)?.feed;
+  return Boolean(feed && !feed.used);
+};
 
 export const connected = (id: string) => Boolean(state.broadcasts.get(id)?.feed);
 
@@ -291,7 +389,8 @@ export async function closeBroadcast(id: string) {
   clearInterval(broadcast.timer);
   state.broadcasts.delete(id);
   const feed = broadcast.feed;
-  if (feed) feed.id = null;
+  broadcast.feed = null;
+  if (feed) Object.assign(feed, { id: null, used: feed.used || broadcast.live });
   await broadcast.run?.stop();
   return broadcast.run?.n ?? null;
 }
