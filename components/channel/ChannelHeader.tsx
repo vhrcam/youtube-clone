@@ -5,8 +5,8 @@ import type { Channel } from "@/lib/channels";
 import { formatCount, formatDate, formatSubscribers } from "@/lib/format";
 import type { Notify } from "@/lib/subscriptions";
 import AboutDialog, { type About } from "./AboutDialog";
+import ChannelSubscribe from "./ChannelSubscribe";
 import JoinButton from "./JoinButton";
-import SubscribeButton from "./SubscribeButton";
 
 const host = (url: string) => {
   try {
@@ -96,7 +96,7 @@ export default function ChannelHeader({
               </>
             ) : (
               <>
-                <SubscribeButton channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={signedIn} size="lg" />
+                <ChannelSubscribe channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={signedIn} size="lg" avatar={channel.avatar} detail={formatSubscribers(channel.subscriberCount)} />
                 {join && <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={signedIn} member={join.member} size="lg" />}
               </>
             )}

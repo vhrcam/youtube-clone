@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import Avatar from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import SignInCard from "@/components/SignInCard";
@@ -22,6 +24,7 @@ export default function SubscribeButton({
   onChange,
   size = "md",
   up = false,
+  ask = null,
 }: {
   channel: { id: string; name: string };
   initial: Notify | null;
@@ -29,12 +32,15 @@ export default function SubscribeButton({
   onChange?: (notify: Notify | null) => void;
   size?: "md" | "lg";
   up?: boolean;
+  ask?: { avatar: string | null; detail: string } | null;
 }) {
+  const router = useRouter();
   const height = size === "lg" ? "h-10" : "h-9";
   const place = up ? "bottom-full mb-2" : size === "lg" ? "top-12" : "top-11";
   const [notify, setLocal] = useState<Notify | null>(initial);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [asking, setAsking] = useState(Boolean(ask) && !initial);
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
 
@@ -48,6 +54,11 @@ export default function SubscribeButton({
     update("personalized");
     await subscribe(channel.id);
     toast("Subscription added");
+  };
+
+  const stopAsking = () => {
+    setAsking(false);
+    window.history.replaceState(null, "", location.pathname);
   };
 
   const choose = async (value: Notify) => {
@@ -104,6 +115,36 @@ export default function SubscribeButton({
             Unsubscribe
           </MenuItem>
         </MenuPanel>
+      )}
+      {asking && ask && (
+        <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-scrim" onClick={stopAsking}>
+          <div role="dialog" aria-label="Confirm channel subscription" className="w-[400px] max-w-[calc(100vw-32px)] rounded-xl bg-menu p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-xl leading-7 font-bold">Confirm channel subscription</h2>
+            <p className="mt-2 text-sm leading-5 text-muted">Are you sure you want to subscribe to {channel.name}?</p>
+            <div className="mt-5 flex items-center gap-4">
+              <Avatar src={ask.avatar} name={channel.name} size={56} />
+              <div className="min-w-0">
+                <p className="truncate text-base font-medium">{channel.name}</p>
+                <p className="truncate text-sm text-muted">{ask.detail}</p>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button onClick={stopAsking} className="h-9 rounded-full px-4 text-sm font-medium hover:bg-hover">
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (!signedIn) return router.push(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`);
+                  stopAsking();
+                  doSubscribe();
+                }}
+                className="h-9 rounded-full bg-blue px-4 text-sm font-medium text-white hover:opacity-90 dark:text-[#0f0f0f]"
+              >
+                Subscribe
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       {confirm && (
         <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-scrim" onClick={() => setConfirm(false)}>
