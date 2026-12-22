@@ -112,6 +112,7 @@ const TABLES = [
     user_id text references users(id) on delete set null, viewer text, source text,
     watch_seconds real not null default 0, created_at integer not null)`,
   `create index if not exists video_views_video on video_views (video_id, created_at)`,
+  "create index if not exists video_views_viewer on video_views (viewer, created_at)",
   `create table if not exists retention (
     video_id text not null references videos(id) on delete cascade,
     bucket integer not null, count integer not null default 0, primary key (video_id, bucket))`,
@@ -290,6 +291,30 @@ const TABLES = [
     id text primary key, channel_id text not null references channels(id) on delete cascade,
     name text not null, image_id text not null references media(id) on delete cascade,
     created_at integer not null, unique (channel_id, name))`,
+
+  `create table if not exists promotions (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    video_id text not null references videos(id) on delete cascade,
+    goal text not null, headline text not null, description text not null default '', url text, cta text,
+    countries text not null default '[]', ages text not null default '[]', genders text not null default '[]',
+    interests text not null default '[]', budget integer not null, spent integer not null default 0,
+    status text not null default 'active', starts_at integer not null, ends_at integer not null, created_at integer not null)`,
+  "create index if not exists promotions_live on promotions (status, ends_at)",
+  "create index if not exists promotions_channel on promotions (channel_id, created_at)",
+  `create table if not exists ad_serves (
+    id text primary key, promotion_id text not null references promotions(id) on delete cascade, slot text not null,
+    host_video_id text references videos(id) on delete set null, host_channel_id text references channels(id) on delete set null,
+    user_id text references users(id) on delete set null, viewer text, shown_at integer not null,
+    viewed_at integer, clicked_at integer, skipped_at integer, completed_at integer,
+    seconds real not null default 0, cost integer not null default 0)`,
+  "create index if not exists ad_serves_promotion on ad_serves (promotion_id, shown_at)",
+  "create index if not exists ad_serves_host on ad_serves (host_channel_id, shown_at)",
+  "create index if not exists ad_serves_user on ad_serves (user_id, shown_at)",
+  "create index if not exists ad_serves_viewer on ad_serves (viewer, shown_at)",
+  `create table if not exists ad_preferences (
+    owner text not null, channel_id text not null references channels(id) on delete cascade,
+    value text not null, created_at integer not null, primary key (owner, channel_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, type: string][] = [
@@ -366,6 +391,10 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "embeddable", "integer not null default 1"],
   ["videos", "notify_subscribers", "integer not null default 1"],
   ["videos", "comments_sort", "text not null default 'top'"],
+  ["videos", "ads_on", "integer not null default 1"],
+  ["videos", "ad_breaks", "text"],
+  ["users", "ads_personalized", "integer not null default 1"],
+  ["promotions", "settled", "integer not null default 0"],
 ];
 
 async function addMissingColumns() {
