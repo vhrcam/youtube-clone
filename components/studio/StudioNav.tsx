@@ -30,7 +30,7 @@ export default function StudioNav({ channel }: { channel: { name: string; handle
     return () => window.removeEventListener("studio:nav", toggle);
   }, []);
   const active = (href: string) => (href === "/studio" ? pathname === "/studio" : pathname.startsWith(href));
-  if (pathname.startsWith("/studio/video/")) return null;
+  if (/^\/studio\/(video|live)(\/|$)/.test(pathname)) return null;
   return (
     <>
       {open && <div className="fixed inset-0 top-16 z-20 bg-scrim lg:hidden" onClick={() => setOpenAt(null)} />}

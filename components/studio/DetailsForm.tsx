@@ -18,7 +18,7 @@ export function Box({ label, count, max, error, children }: { label: string; cou
 export function Radio({ checked, onChange, label, help }: { checked: boolean; onChange: () => void; label: string; help?: string }) {
   return (
     <label className="flex cursor-pointer items-start gap-4 py-2">
-      <input type="radio" checked={checked} onChange={onChange} className="mt-0.5 size-5 accent-blue" />
+      <input type="radio" checked={checked} onChange={onChange} className="mt-0.5 size-5 shrink-0 accent-blue" />
       <span>
         <span className="block text-[15px]">{label}</span>
         {help && <span className="block text-[13px] text-muted">{help}</span>}
