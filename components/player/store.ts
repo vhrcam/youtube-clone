@@ -31,6 +31,7 @@ export type PlayerVideo = {
   offline?: string;
   premium?: "on" | "upsell";
   jump?: boolean;
+  paidPromotion?: boolean;
 };
 
 export type Range = { start: number; end: number };

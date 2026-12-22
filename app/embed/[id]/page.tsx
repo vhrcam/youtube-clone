@@ -54,6 +54,7 @@ async function Embed({ params, searchParams }: PageProps<"/embed/[id]">) {
         title: video.title,
         hls: video.hls,
         duration: video.duration,
+        paidPromotion: video.paidPromotion,
         poster: video.thumbnail,
         channel: { name: video.channel.name, handle: video.channel.handle },
         storyboard: video.storyboard,

@@ -21,6 +21,7 @@ import EmbedTitle, { type EmbedChannel } from "./EmbedTitle";
 import EndScreen from "./EndScreen";
 import Watermark from "./Watermark";
 import * as I from "./icons";
+import PaidPromotion from "./PaidPromotion";
 import { usePremiereClock } from "./premiere";
 import PremiereSlate from "./PremiereSlate";
 import ProgressBar from "./ProgressBar";
@@ -134,6 +135,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [nerds, setNerds] = useState(false);
   const [burst, setBurst] = useState<{ key: number; amount: number } | null>(null);
   const [enhanced, setEnhanced] = useState(false);
+  const [promo, setPromo] = useState<"waiting" | "shown" | "done">(video.paidPromotion ? "waiting" : "done");
   const [cpn] = useState(newCpn);
   const born = useRef(0);
   const lastActive = useRef(0);
@@ -544,6 +546,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         }}
         onDoubleClick={() => !mini && toggleFullscreen()}
         onPlay={() => {
+          if (promo === "waiting") setPromo("shown");
           setPlaying(true);
           setEnded(false);
           setCancelled(false);
@@ -682,6 +685,14 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
       {ended && autoplay && !cancelled && !mini && video.next && !listNav && (
         <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />
+      )}
+
+      {promo === "shown" && !mini && (
+        <PaidPromotion
+          className="absolute z-10"
+          style={{ top: embed ? 60 : fullscreen ? 48 : 8, left: fullscreen ? 24 : 12 }}
+          onDone={() => setPromo("done")}
+        />
       )}
 
       {embed && show && (

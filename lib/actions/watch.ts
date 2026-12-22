@@ -56,6 +56,7 @@ export async function queueVideo(videoId: string) {
       next: null,
       live: live || undefined,
       watching: video.watching,
+      paidPromotion: video.paidPromotion,
     },
   };
 }
