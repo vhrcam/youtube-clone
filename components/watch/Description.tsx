@@ -26,6 +26,7 @@ type Props = {
   premiere?: { videoId: string; at: number; duration: number; watching: number; stream?: boolean };
   hype?: { videoId: string; state: HypeState } | null;
   music?: { id: string; title: string; artist: string | null }[];
+  altered?: boolean;
 };
 
 function HypePoints({ videoId, initial }: { videoId: string; initial: HypeState }) {
@@ -141,6 +142,21 @@ export function Linkified({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
+export function HowItWasMade() {
+  return (
+    <>
+      <h2 className="text-xl leading-7 font-bold">How this content was made</h2>
+      <h3 className="mt-3 text-sm leading-5 font-medium">Altered or synthetic content</h3>
+      <p className="text-sm leading-5 text-muted">
+        Sound or visuals were significantly edited or digitally generated.{" "}
+        <Link href="/unavailable" className="text-blue">
+          Learn more
+        </Link>
+      </p>
+    </>
+  );
+}
+
 export default function Description(p: Props) {
   const [open, setOpen] = useState(false);
   const { now: clock, phase } = usePremiereClock(p.premiere?.at, p.premiere?.duration ?? 0, p.now, 60_000);
@@ -249,6 +265,12 @@ export default function Description(p: Props) {
                   </div>
                 ))}
               </div>
+            </section>
+          )}
+
+          {p.altered && (
+            <section className="mt-6">
+              <HowItWasMade />
             </section>
           )}
 

@@ -343,6 +343,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             }
             hype={hype ? { videoId: video.id, state: hype } : null}
             music={video.music}
+            altered={video.altered}
           />
           <ProductShelf products={products} />
         </div>
