@@ -242,6 +242,13 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     joined_at integer not null, primary key (playlist_id, user_id))`,
   "create index if not exists playlist_collaborators_user on playlist_collaborators (user_id, joined_at)",
+  `create table if not exists playlist_votes (
+    playlist_id text not null, video_id text not null,
+    user_id text not null references users(id) on delete cascade,
+    value integer not null, voted_at integer not null,
+    primary key (playlist_id, video_id, user_id),
+    foreign key (playlist_id, video_id) references playlist_items (playlist_id, video_id) on delete cascade)`,
+  "create index if not exists playlist_votes_user on playlist_votes (user_id)",
 
   `create table if not exists hypes (
     id text primary key, user_id text not null references users(id) on delete cascade,
@@ -368,6 +375,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "hidden_at", "integer"],
   ["playlists", "collab_token", "text"],
   ["playlists", "collab_open", "integer not null default 1"],
+  ["playlists", "voting", "text"],
+  ["playlists", "sort", "text"],
   ["playlist_items", "added_by", "text references users(id) on delete set null"],
   ["channels", "hype_off", "integer not null default 0"],
   ["videos", "edit_status", "text"],
