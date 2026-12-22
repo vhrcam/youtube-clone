@@ -1,5 +1,6 @@
 import "server-only";
-import { evenBreaks } from "./adTypes";
+import { videoAds } from "./adBreaks";
+import { adState } from "./adTypes";
 import { run } from "./db";
 import { videoId } from "./ids";
 import { viewerCount } from "./live";
@@ -134,7 +135,8 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   ]);
   const sb = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
   const edit = r.edited_at == null ? "" : `?v=${Number(r.edited_at).toString(36)}`;
-  const monetized = r.partner === "partner" && Boolean(r.ads_on) && !r.age_restricted && (r.live == null || r.live === "ended");
+  const ads = videoAds(r);
+  const monetized = r.partner === "partner" && adState(ads.on, ads.rating, Boolean(r.age_restricted)) === "on" && (r.live == null || r.live === "ended");
   return {
     ...toCard(r),
     description: r.description as string,
@@ -150,7 +152,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     embeddable: r.embeddable == null ? true : Boolean(r.embeddable),
     commentsSort: r.comments_sort === "newest" ? "newest" : "top",
     monetized,
-    adBreaks: monetized && !r.is_short ? (r.ad_breaks ? (JSON.parse(r.ad_breaks as string) as { at: number[] }).at : evenBreaks(Number(r.duration))) : [],
+    adBreaks: monetized && !r.is_short ? ads.breaks : [],
     locked: r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId)),
     status: r.status as VideoDetail["status"],
     width: Number(r.width),

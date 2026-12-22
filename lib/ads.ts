@@ -146,7 +146,7 @@ function toAd(r: Record<string, unknown>, slot: AdSlot, token: Token): Ad {
 export async function adBreak(videoId: string, slot: "pre" | "mid") {
   const { rows } = await run(
     `select v.channel_id, v.category, v.duration from videos v join channels c on c.id = v.channel_id
-     where v.id = ? and v.status = 'ready' and c.partner = 'partner' and v.ads_on = 1 and v.age_restricted = 0 and (v.live is null or v.live = 'ended')`,
+     where v.id = ? and v.status = 'ready' and c.partner = 'partner' and v.ads_on = 1 and coalesce(v.ad_rating, '[]') = '[]' and v.age_restricted = 0 and (v.live is null or v.live = 'ended')`,
     [videoId],
   );
   const v = rows[0];

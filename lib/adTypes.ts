@@ -47,6 +47,26 @@ export const WATCH_AD_SHARE = 0.55;
 export const SHORTS_AD_SHARE = 0.45;
 export const MID_ROLL_SECONDS = 480;
 
+export const RATINGS = [
+  ["language", "Inappropriate language", "Strong profanity, or any profanity in the title or thumbnail"],
+  ["adult", "Adult content", "Sexual themes, nudity or sexual humor"],
+  ["violence", "Violence", "Graphic injuries, gore or fights shown without context"],
+  ["shocking", "Shocking content", "Scenes that could upset or disgust viewers"],
+  ["harmful", "Harmful acts and unreliable content", "Dangerous stunts, or claims that go against expert consensus"],
+  ["drugs", "Recreational drugs and drug-related content", "Using, buying or making drugs"],
+  ["hateful", "Hateful and derogatory content", "Content that demeans a person or group"],
+  ["firearms", "Firearms-related content", "Selling, assembling or misusing firearms"],
+  ["controversial", "Controversial issues", "Subjects like abuse, self-harm or eating disorders"],
+  ["sensitive", "Sensitive events", "Recent wars, attacks, disasters or deaths"],
+  ["dishonest", "Enabling dishonest behavior", "Hacking, cheating or trespassing"],
+  ["family", "Inappropriate content for kids and families", "Content that looks made for families but has adult themes"],
+  ["incendiary", "Incendiary and demeaning content", "Content that shames, insults or provokes"],
+] as const;
+
+export type AdState = "on" | "limited" | "off";
+
+export const adState = (on: boolean, rating: string[] | null, ageRestricted: boolean): AdState => (!on ? "off" : ageRestricted || rating?.length ? "limited" : "on");
+
 export function evenBreaks(duration: number) {
   const at: number[] = [];
   if (duration >= MID_ROLL_SECONDS) for (let t = 240; t < duration - 60; t += 300) at.push(t);

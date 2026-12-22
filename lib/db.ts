@@ -393,6 +393,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "comments_sort", "text not null default 'top'"],
   ["videos", "ads_on", "integer not null default 1"],
   ["videos", "ad_breaks", "text"],
+  ["videos", "ad_rating", "text"],
   ["users", "ads_personalized", "integer not null default 1"],
   ["promotions", "settled", "integer not null default 0"],
 ];
