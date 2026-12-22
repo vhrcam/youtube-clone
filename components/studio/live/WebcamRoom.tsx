@@ -107,7 +107,7 @@ export default function WebcamRoom({ health: initial, now: start, ...props }: Ro
           {(!media || elsewhere) && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white">
               <Icon name="camera" size={40} />
-              <p className="text-sm">{elsewhere ? "You're streaming from another window" : (camera.error ?? "Opening your camera")}</p>
+              <p className="text-sm">{phase === "ended" ? "Your stream has ended" : elsewhere ? "You're streaming from another window" : (camera.error ?? "Opening your camera")}</p>
             </div>
           )}
           {media && media.getAudioTracks().length > 0 && !elsewhere && (

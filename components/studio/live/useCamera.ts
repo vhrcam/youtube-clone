@@ -4,6 +4,19 @@ type Kind = "camera" | "mic";
 
 const KEYS: Record<Kind, string> = { camera: "live-camera", mic: "live-mic" };
 
+async function openMedia(picked: Partial<Record<Kind, string>>) {
+  const only = (id?: string) => (id ? { exact: id } : undefined);
+  const video = { deviceId: only(picked.camera), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video, audio: { deviceId: only(picked.mic) } });
+  } catch (e) {
+    const name = (e as DOMException).name;
+    if (name === "OverconstrainedError" && (picked.camera || picked.mic)) return openMedia({});
+    if (name === "NotFoundError") return navigator.mediaDevices.getUserMedia({ video });
+    throw e;
+  }
+}
+
 const problem = (e: unknown) => {
   const name = (e as DOMException)?.name;
   if (name === "NotAllowedError") return "Allow YouTube to use your camera and microphone to go live. Check the camera icon in your browser's address bar.";
@@ -24,12 +37,8 @@ export function useCamera(on: boolean) {
     let over = false;
     const open = async () => {
       if (!navigator.mediaDevices) return setError("Your browser only allows cameras on secure pages. Open Studio on localhost to stream with a webcam.");
-      const video = { deviceId: picked.camera, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
       try {
-        const media = await navigator.mediaDevices.getUserMedia({ video, audio: { deviceId: picked.mic } }).catch((e: DOMException) => {
-          if (e.name !== "NotFoundError") throw e;
-          return navigator.mediaDevices.getUserMedia({ video });
-        });
+        const media = await openMedia(picked);
         const found = await navigator.mediaDevices.enumerateDevices();
         if (over) return media.getTracks().forEach((t) => t.stop());
         current = media;
