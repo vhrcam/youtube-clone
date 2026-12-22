@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { liveFile } from "@/lib/livehls";
 import { videoDir } from "@/lib/media";
 import { streamAccess } from "@/lib/stream";
 
@@ -11,12 +12,18 @@ const TYPES: Record<string, string> = {
   ".vtt": "text/vtt; charset=utf-8",
 };
 
-export async function GET(_req: Request, ctx: RouteContext<"/stream/[id]/[...path]">) {
+export async function GET(req: Request, ctx: RouteContext<"/stream/[id]/[...path]">) {
   const { id, path: parts } = await ctx.params;
   if (!/^[\w-]{11}$/.test(id) || parts.some((p) => !/^[\w.-]+$/.test(p) || p.startsWith("."))) {
     return new Response("Not found", { status: 404 });
   }
   const type = TYPES[path.extname(parts[parts.length - 1])];
+  if (parts[0] === "live" && type) {
+    const live = await liveFile(id, parts.slice(1), new URL(req.url).searchParams.has("preview"));
+    if (!live) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+    const cache = type.startsWith("application") ? "no-store" : `${live.private ? "private" : "public"}, max-age=31536000, immutable`;
+    return new Response(live.body, { headers: { "Content-Type": type, "Cache-Control": cache } });
+  }
   const access = type && (await streamAccess(id, true));
   if (!access) return new Response("Not found", { status: 404 });
   const rel = parts[0] === "sb" || parts[0] === "captions" ? parts : ["hls", ...parts];
