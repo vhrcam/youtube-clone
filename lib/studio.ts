@@ -2,6 +2,7 @@ import "server-only";
 import { communityFor, type Community } from "./community";
 import { takeDownDue } from "./copyright";
 import { run } from "./db";
+import { syncFeeds } from "./podcasts";
 import { INSTANT_COUNTDOWN, remindSoon, startPremieres } from "./premieres";
 import { notifySubscribers } from "./notifications";
 import type { PlaylistCard } from "./playlists";
@@ -34,6 +35,7 @@ export function startScheduler() {
     takeDownDue().catch(() => {});
     startPremieres().catch(() => {});
     remindSoon().catch(() => {});
+    syncFeeds().catch(() => {});
   }, 60_000);
 }
 
