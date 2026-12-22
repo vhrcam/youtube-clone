@@ -34,7 +34,7 @@ import Slider from "./Slider";
 import StatsForNerds, { debugInfo, newCpn } from "./StatsForNerds";
 import ThanksBurst from "@/components/watch/ThanksBurst";
 import { closeMini, openMini, playerStore, setAmbient, setLive, setMedia, setTheater, type PlayerVideo } from "./store";
-import { useViewTracking } from "./tracking";
+import { fromAd, useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
 
 const SEEK_KEYS = /^([jJlL0-9,.<>]|ArrowLeft|ArrowRight|Home|End)$/;
@@ -218,7 +218,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   useEffect(() => {
     const el = media.current!;
-    openAds(video.id, (video.adBreaks ?? []).filter((at) => at > Math.max(video.start, el.currentTime)), Boolean(video.adBreaks) && !el.played.length);
+    openAds(video.id, (video.adBreaks ?? []).filter((at) => at > Math.max(video.start, el.currentTime)), Boolean(video.adBreaks) && !el.played.length && !fromAd(video.id));
     return closeAds;
   }, [video.id, video.adBreaks, video.start]);
 

@@ -14,9 +14,10 @@ function previous() {
 
 let promoted: string | null = null;
 export const openedFromAd = (videoId: string) => void (promoted = videoId);
+export const fromAd = (videoId: string) => promoted === videoId;
 
 function source(videoId: string) {
-  if (promoted === videoId) return "ad";
+  if (fromAd(videoId)) return "ad";
   if (new URLSearchParams(location.search).has("list")) return "playlist";
   const prev = previous();
   const url = prev ? new URL(prev) : null;
