@@ -5,7 +5,9 @@ import ContentTable from "@/components/studio/ContentTable";
 import NoChannel from "@/components/studio/NoChannel";
 import PlaylistTable from "@/components/studio/PlaylistTable";
 import PostTable from "@/components/studio/PostTable";
+import PromotionsTable from "@/components/studio/PromotionsTable";
 import { channelPosts } from "@/lib/posts";
+import { averageCosts, channelPromotions, promotableVideos } from "@/lib/promotions";
 import { viewer } from "@/lib/session";
 import { studioPlaylists, studioVideos } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
@@ -19,16 +21,23 @@ const TABS = [
   ["posts", "Posts"],
   ["playlists", "Playlists"],
   ["podcasts", "Podcasts"],
+  ["promotions", "Promotions"],
 ] as const;
+
+async function Promotions({ channel, promote }: { channel: { id: string; name: string; avatar: string | null }; promote?: string }) {
+  const now = await requestTime();
+  const [promotions, videos, costs] = await Promise.all([channelPromotions(channel.id, now), promotableVideos(channel.id), averageCosts(now)]);
+  return <PromotionsTable key={promote} promotions={promotions} videos={videos} channel={{ name: channel.name, avatar: channel.avatar }} costs={costs} now={now} promote={promote} />;
+}
 
 async function Content({ searchParams }: { searchParams: PageProps<"/studio/content">["searchParams"] }) {
   const [me, params] = await Promise.all([viewer(), searchParams]);
   if (!me?.channel) return <NoChannel />;
-  const tab = params.tab === "shorts" || params.tab === "live" || params.tab === "posts" || params.tab === "playlists" || params.tab === "podcasts" ? params.tab : "videos";
+  const tab = TABS.find(([key]) => key === params.tab)?.[0] ?? "videos";
   const lists = tab === "playlists" || tab === "podcasts";
   const q = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
   const posts = tab === "posts" ? (await channelPosts(me.channel.id, me.id, { limit: 100 })).items : [];
-  const videos = lists || tab === "posts" ? [] : (await studioVideos(me.channel.id, tab)).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
+  const videos = lists || tab === "posts" || tab === "promotions" ? [] : (await studioVideos(me.channel.id, tab)).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
   const playlists = lists ? (await studioPlaylists(me.id)).filter((p) => tab === "playlists" || p.format === "podcast") : [];
   return (
     <div className="px-8 pt-6 pb-10">
@@ -42,7 +51,9 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
       </div>
       {q && <p className="py-3 text-[13px] text-muted">Showing results for &quot;{q}&quot;</p>}
       <div className="overflow-x-auto">
-        {tab === "posts" ? (
+        {tab === "promotions" ? (
+          <Promotions channel={me.channel} promote={typeof params.promote === "string" ? params.promote : undefined} />
+        ) : tab === "posts" ? (
           <PostTable posts={posts} handle={me.channel.handle} />
         ) : lists ? (
           <PlaylistTable playlists={playlists} podcasts={tab === "podcasts"} />

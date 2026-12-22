@@ -55,6 +55,11 @@ function Options({ video, onDelete }: { video: StudioVideo; onDelete: () => void
           >
             Get shareable link
           </MenuItem>
+          {video.status === "ready" && (video.visibility === "public" || video.visibility === "unlisted") && video.duration >= 10 && (
+            <MenuItem href={`/studio/content?tab=promotions&promote=${video.id}`} icon={<Icon name="trending" />}>
+              Promote
+            </MenuItem>
+          )}
           <MenuItem
             icon={<Icon name="trash" />}
             onClick={() => {

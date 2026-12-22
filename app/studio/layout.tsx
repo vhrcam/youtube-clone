@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import CreateChannelHost from "@/components/channel/CreateChannel";
+import CheckoutHost from "@/components/purchase/Checkout";
 import FeedbackPanel from "@/components/shell/FeedbackPanel";
 import HelpPanel from "@/components/shell/HelpPanel";
 import StudioHeader from "@/components/studio/StudioHeader";
@@ -33,6 +34,10 @@ async function Upload() {
   return <UploadDialog members={me?.channel ? await membershipsOpen(me.channel.id) : false} />;
 }
 
+async function Checkout() {
+  return <CheckoutHost email={(await viewer())?.email ?? null} />;
+}
+
 export default function StudioLayout({ children }: LayoutProps<"/studio">) {
   return (
     <div className="min-h-screen bg-studio-bg text-text">
@@ -42,6 +47,9 @@ export default function StudioLayout({ children }: LayoutProps<"/studio">) {
       <main className="min-h-screen pt-16 lg:pl-[255px]">{children}</main>
       <Suspense>
         <Upload />
+      </Suspense>
+      <Suspense>
+        <Checkout />
       </Suspense>
       <CreateChannelHost />
       <SettingsDialog />
