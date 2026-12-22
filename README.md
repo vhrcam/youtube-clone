@@ -9,7 +9,7 @@ A full-stack YouTube clone built with Next.js. It has real accounts, real video 
 - Guide sidebar that collapses to the mini guide like YouTube's, with the drawer on narrower screens
 - Home feed with topic chips, a Shorts shelf, red resume bars on watched videos, and Not interested / Don't recommend channel; channel pages, search results with filters and the subscriptions feed; community posts with polls, the Explore pages (Music, Movies & TV, Live, Gaming, News, Sports, Courses, Fashion & Beauty and Podcasts), Your clips and Settings
 - Video pipeline: one ffmpeg pass makes up to six HLS renditions (1080p down to 144p) with fMP4 segments, storyboard sprite sheets for scrubbing previews and three auto thumbnails
-- The watch page: a custom HLS player (quality, speed, captions, chapters, storyboard previews, theater mode, miniplayer, keyboard shortcuts), likes, Share and Save, and comments with replies; Watch later, Liked videos, playlists, watch history and the You page; YouTube Studio for uploading, editing, subtitles, podcasts and courses, moderating comments and analytics, plus going live from your camera with live chat and a saved replay
+- The watch page: a custom HLS player (quality, speed, captions, chapters, storyboard previews, theater mode, miniplayer, keyboard shortcuts), likes, Share and Save, and comments with replies; Watch later, Liked videos, playlists, watch history and the You page; YouTube Studio for uploading, editing, subtitles, podcasts and courses, moderating comments and analytics, plus going live from your camera or from streaming software like OBS, with rewind, live chat and a saved replay, and promoting videos as ads with simulated payments
 
 ## Stack
 
