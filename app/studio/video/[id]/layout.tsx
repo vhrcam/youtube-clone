@@ -8,7 +8,7 @@ async function Nav({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, me] = await Promise.all([params, viewer()]);
   const v = me && (await ownedVideo(id, me.id));
   if (!v) return null;
-  return <VideoNav video={{ id, title: v.title as string, thumbnail: thumbnailUrl(id, v.updated_at, "hq720") }} />;
+  return <VideoNav video={{ id, title: v.title as string, thumbnail: thumbnailUrl(id, v.updated_at, "hq720") }} partner={v.partner === "partner"} />;
 }
 
 export default function StudioVideoLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {

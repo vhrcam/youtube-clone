@@ -7,7 +7,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { openStudioSettings } from "./SettingsDialog";
 
-export default function VideoNav({ video }: { video: { id: string; title: string; thumbnail: string } }) {
+export default function VideoNav({ video, partner }: { video: { id: string; title: string; thumbnail: string }; partner: boolean }) {
   const pathname = usePathname();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
@@ -24,6 +24,7 @@ export default function VideoNav({ video }: { video: { id: string; title: string
     { label: "Comments", href: `/studio/comments?video=${video.id}`, icon: "comment" },
     { label: "Subtitles", href: "/studio/subtitles", icon: "subtitles" },
     { label: "Copyright", href: "/studio/copyright", icon: "copyright" },
+    ...(partner ? [{ label: "Monetization", href: `${base}/monetization`, icon: "purchases" as const }] : []),
   ];
   return (
     <>
