@@ -5,6 +5,7 @@ import { run } from "./db";
 import { syncFeeds } from "./podcasts";
 import { INSTANT_COUNTDOWN, remindSoon, startPremieres } from "./premieres";
 import { notifySubscribers } from "./notifications";
+import { settlePromotions } from "./promotions";
 import type { PlaylistCard } from "./playlists";
 import { thumbnailUrl } from "./videos";
 
@@ -36,6 +37,7 @@ export function startScheduler() {
     startPremieres().catch(() => {});
     remindSoon().catch(() => {});
     syncFeeds().catch(() => {});
+    settlePromotions().catch(() => {});
   }, 60_000);
 }
 

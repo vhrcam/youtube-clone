@@ -5,7 +5,7 @@ import { newId } from "./ids";
 import { addMonths, PREMIUM_PLANS, type PremiumPlanId } from "./premium";
 import { CREATOR_SHARE } from "./supers";
 
-export type PurchaseKind = "premium" | "membership" | "gift" | "super_chat" | "super_sticker" | "super_thanks";
+export type PurchaseKind = "premium" | "membership" | "gift" | "super_chat" | "super_sticker" | "super_thanks" | "promotion";
 
 export type Purchase = { id: string; kind: PurchaseKind; item: string; amount: number; currency: string; channelId: string | null; videoId: string | null; createdAt: number };
 
