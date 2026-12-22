@@ -16,7 +16,7 @@ const toRoom = (r: Record<string, unknown>): RoomStream => ({
   title: r.title as string,
   description: r.description as string,
   category: r.category as string,
-  visibility: (r.visibility === "members" ? "public" : r.visibility) as StreamVisibility,
+  visibility: r.visibility as StreamVisibility,
   thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"),
   live: r.live as RoomStream["live"],
   at: r.live_scheduled_at == null ? null : Number(r.live_scheduled_at),
@@ -30,6 +30,8 @@ const toRoom = (r: Record<string, unknown>): RoomStream => ({
   settings: streamSettings(r.stream)!,
 });
 
+const asAired = (s: RoomStream): RoomStream => ({ ...s, visibility: s.settings.aired ?? s.visibility });
+
 const first = async (where: string, args: (string | number)[]) => {
   const { rows } = await run(`select * from videos where stream is not null and ${where} limit 1`, args);
   return rows[0] ? toRoom(rows[0]) : null;
@@ -40,11 +42,14 @@ export const roomStream = (channelId: string, id: string) => first("id = ? and c
 export const currentStream = (channelId: string, source: Source) =>
   first("channel_id = ? and json_extract(stream, '$.source') = ? and (live = 'live' or (live = 'upcoming' and live_scheduled_at is null)) order by live = 'live' desc, created_at desc", [channelId, source]);
 
-export const lastStream = (channelId: string, source: Source) => first("channel_id = ? and json_extract(stream, '$.source') = ? and live = 'ended' order by live_started_at desc", [channelId, source]);
+export async function lastStream(channelId: string, source: Source) {
+  const stream = await first("channel_id = ? and json_extract(stream, '$.source') = ? and live = 'ended' order by live_started_at desc", [channelId, source]);
+  return stream && asAired(stream);
+}
 
 export async function recentStreams(channelId: string) {
   const { rows } = await run("select * from videos where channel_id = ? and stream is not null and live = 'ended' order by live_started_at desc limit 10", [channelId]);
-  return rows.map(toRoom);
+  return rows.map((r) => asAired(toRoom(r)));
 }
 
 export async function managedStreams(channelId: string) {

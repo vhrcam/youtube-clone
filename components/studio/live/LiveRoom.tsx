@@ -16,7 +16,7 @@ import StreamDialog from "./StreamDialog";
 export type RoomChannel = { id: string; handle: string; name: string; avatar: string | null };
 export type RoomProps = { stream: RoomStream; channel: RoomChannel; members: boolean; emojiSet: EmojiSet; now: number };
 
-export const VISIBILITY: Record<StreamVisibility, [icon: IconName, label: string]> = { public: ["public", "Public"], unlisted: ["unlisted", "Unlisted"], private: ["lock", "Private"] };
+export const VISIBILITY: Record<StreamVisibility, [icon: IconName, label: string]> = { public: ["public", "Public"], members: ["community", "Members only"], unlisted: ["unlisted", "Unlisted"], private: ["lock", "Private"] };
 
 const when = (ms: number) => new Date(ms).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
 

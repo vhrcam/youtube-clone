@@ -21,6 +21,7 @@ const WHO: [value: ChatWho, label: string, help: string][] = [
 const VISIBILITY: [value: StreamVisibility, label: string, help: string][] = [
   ["private", "Private", "Only you and people you choose can watch your live stream"],
   ["unlisted", "Unlisted", "Anyone with the live stream link can watch your live stream"],
+  ["members", "Members only", "Only your channel members can watch your live stream"],
   ["public", "Public", "Everyone can watch your live stream"],
 ];
 
@@ -256,7 +257,7 @@ export default function StreamDialog({
               <section>
                 <h3 className="text-[15px] font-medium">Visibility</h3>
                 <p className="mt-1 mb-2 text-[13px] text-muted">Choose when to stream and who can see it</p>
-                {VISIBILITY.map(([value, label, help]) => (
+                {VISIBILITY.filter(([value]) => value !== "members" || members).map(([value, label, help]) => (
                   <Radio key={value} checked={form.visibility === value} onChange={() => set("visibility", value)} label={label} help={help} />
                 ))}
               </section>

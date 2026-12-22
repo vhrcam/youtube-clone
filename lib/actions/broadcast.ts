@@ -8,8 +8,9 @@ import { connected } from "../ingest";
 import { currentStream, lastStream, liveStats, roomStream } from "../liveroom";
 import { SLOW_OPTIONS } from "../livestream";
 import { videoDir } from "../media";
+import { membershipsOpen } from "../memberships";
 import { viewer } from "../session";
-import { LATENCIES, type StreamForm, type StreamSettings } from "../streamTypes";
+import { LATENCIES, type StreamForm, type StreamSettings, type StreamVisibility } from "../streamTypes";
 import { indexVideo } from "../videos";
 
 async function mine(id: string) {
@@ -19,17 +20,19 @@ async function mine(id: string) {
   return { channelId: me.channel.id, stream };
 }
 
-function check(form: StreamForm): StreamForm | { error: string } {
+async function check(channelId: string, form: StreamForm): Promise<StreamForm | { error: string }> {
   const title = String(form.title ?? "").trim().slice(0, 100);
   if (!title) return { error: "Add a title for your stream" };
   const at = form.at == null ? null : Number(form.at);
   if (at !== null && (!Number.isFinite(at) || at < Date.now() + 60_000)) return { error: "Pick a time in the future" };
   if (at !== null && at > Date.now() + 365 * 86_400_000) return { error: "Pick a time within the next year" };
+  const members = form.visibility === "members" && (await membershipsOpen(channelId));
+  const choices: StreamVisibility[] = ["public", "unlisted", "private", ...(members ? (["members"] as const) : [])];
   return {
     title,
     description: String(form.description ?? "").slice(0, 5000),
     category: CATEGORIES.includes(form.category) ? form.category : "People & Blogs",
-    visibility: form.visibility === "unlisted" || form.visibility === "private" ? form.visibility : "public",
+    visibility: choices.includes(form.visibility) ? form.visibility : "private",
     at,
     who: form.who === "subscribers" || form.who === "members" ? form.who : "anyone",
     slow: SLOW_OPTIONS.includes(form.slow) ? form.slow : 0,
@@ -42,7 +45,7 @@ const saveChat = (id: string, form: StreamForm) =>
 export async function createStream(source: StreamSettings["source"], input: StreamForm): Promise<{ id: string } | { error: string }> {
   const me = await viewer();
   if (!me?.channel) return { error: "Create a channel to go live" };
-  const form = check(input);
+  const form = await check(me.channel.id, input);
   if ("error" in form) return form;
   const webcam = source === "webcam";
   const id = await createBroadcast(me.channel.id, { ...form, settings: { source: webcam ? "webcam" : "encoder", latency: webcam ? "low" : "normal", autoStart: webcam || !form.at, autoStop: webcam || !form.at } });
@@ -61,15 +64,15 @@ export async function reuseStream(source: StreamSettings["source"]) {
 }
 
 export async function editStream(id: string, input: StreamForm): Promise<{ ok: true } | { error: string }> {
-  const { stream } = await mine(id);
-  const form = check(stream.at && stream.live === "upcoming" ? input : { ...input, at: null });
+  const { channelId, stream } = await mine(id);
+  const form = await check(channelId, stream.at && stream.live === "upcoming" ? input : { ...input, at: null });
   if ("error" in form) return form;
   const now = Date.now();
-  const listed = form.visibility === "public" && (stream.live !== "upcoming" || form.at !== null);
+  const listed = (form.visibility === "public" || form.visibility === "members") && (stream.live !== "upcoming" || form.at !== null);
   await run(
-    `update videos set title = ?, description = ?, category = ?, visibility = ?, live_scheduled_at = coalesce(?, live_scheduled_at),
+    `update videos set title = ?, description = ?, category = ?, visibility = ?, member_levels = case when ? then member_levels end, live_scheduled_at = coalesce(?, live_scheduled_at),
        published_at = case when ? then coalesce(published_at, ?) else published_at end, updated_at = ? where id = ?`,
-    [form.title, form.description, form.category, form.visibility, form.at, listed ? 1 : 0, now, now, id],
+    [form.title, form.description, form.category, form.visibility, form.visibility === "members" ? 1 : 0, form.at, listed ? 1 : 0, now, now, id],
   );
   await saveChat(id, form);
   await indexVideo(id);

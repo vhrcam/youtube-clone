@@ -6,6 +6,8 @@ export const LATENCIES: Record<Latency, { label: string; detail: string; segment
   ultra: { label: "Ultra low-latency", detail: "Best for real-time interaction. Viewers may see more buffering", segment: 1 },
 };
 
+export type StreamVisibility = "public" | "members" | "unlisted" | "private";
+
 export type StreamSettings = {
   source: "encoder" | "webcam";
   key: string | null;
@@ -15,6 +17,7 @@ export type StreamSettings = {
   autoStop: boolean;
   unlist: boolean;
   from: { run: number; at: number } | null;
+  aired?: StreamVisibility;
 };
 
 export const NEW_STREAM: StreamSettings = { source: "encoder", key: null, latency: "normal", dvr: true, autoStart: true, autoStop: true, unlist: false, from: null };
@@ -23,7 +26,6 @@ export function streamSettings(json: unknown): StreamSettings | null {
   return typeof json === "string" ? { ...NEW_STREAM, ...(JSON.parse(json) as Partial<StreamSettings>) } : null;
 }
 
-export type StreamVisibility = "public" | "unlisted" | "private";
 export type ChatWho = "anyone" | "subscribers" | "members";
 export type StreamForm = { title: string; description: string; category: string; visibility: StreamVisibility; at: number | null; who: ChatWho; slow: number };
 

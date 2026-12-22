@@ -10,9 +10,10 @@ import { clearViewers, publish, viewerCount } from "./live";
 import { lastSegment, liveReady, liveSeconds } from "./livehls";
 import { startSampling } from "./liveroom";
 import { UPLOADS, videoDir } from "./media";
+import { canWatchMembersOnly } from "./memberships";
 import { notify } from "./notifications";
 import { startRtmp } from "./rtmp";
-import { NEW_STREAM, type StreamKey, type StreamSettings, streamSettings } from "./streamTypes";
+import { NEW_STREAM, type StreamKey, type StreamSettings, streamSettings, type StreamVisibility } from "./streamTypes";
 import { enqueue, ffmpeg, grabFrame, writeThumbnail } from "./transcode";
 import { indexVideo } from "./videos";
 
@@ -132,17 +133,18 @@ async function placeholderThumbnail(channelId: string) {
   return base.jpeg({ quality: 85 }).toBuffer();
 }
 
-export type BroadcastInput = { title: string; description: string; category: string; visibility: "public" | "unlisted" | "private"; at: number | null; settings: Partial<StreamSettings> };
+export type BroadcastInput = { title: string; description: string; category: string; visibility: StreamVisibility; at: number | null; settings: Partial<StreamSettings> };
 
 export async function createBroadcast(channelId: string, input: BroadcastInput) {
   const id = videoId();
   const now = Date.now();
-  const settings: StreamSettings = { ...NEW_STREAM, ...input.settings, from: null };
+  const settings: StreamSettings = { ...NEW_STREAM, ...input.settings, from: null, aired: undefined };
+  const listed = input.visibility === "public" || input.visibility === "members";
   if (settings.source === "encoder") settings.key ??= (await defaultKey(channelId)).id;
   await run(
     `insert into videos (id, channel_id, title, description, category, visibility, status, live, live_scheduled_at, published_at, stream, created_at, updated_at)
      values (?, ?, ?, ?, ?, ?, ?, 'upcoming', ?, ?, ?, ?, ?)`,
-    [id, channelId, input.title, input.description, input.category, input.visibility, input.at ? "ready" : "waiting", input.at, input.at && input.visibility === "public" ? now : null, JSON.stringify(settings), now, now],
+    [id, channelId, input.title, input.description, input.category, input.visibility, input.at ? "ready" : "waiting", input.at, input.at && listed ? now : null, JSON.stringify(settings), now, now],
   );
   await writeThumbnail(await placeholderThumbnail(channelId), videoDir(id), "auto1", false).catch(() => {});
   await indexVideo(id);
@@ -178,9 +180,10 @@ export async function startBroadcast(id: string, auto = false) {
   if (!rows.length) return false;
   if (video.thumb !== "custom") await liveThumbnail(id).catch((e) => console.error(`live thumbnail ${id}:`, (e as Error).message));
   publish(`live:${id}`, "started", { at: now });
-  if (rows[0].visibility !== "public") return true;
+  const open = rows[0].visibility === "public";
+  if (!open && rows[0].visibility !== "members") return true;
   const users = await run("select user_id from subscriptions where channel_id = ? and notify != 'none' union select user_id from premiere_reminders where video_id = ?", [video.channelId, id]);
-  for (const u of users.rows) await notify({ userId: u.user_id as string, type: "live", actorChannelId: video.channelId, videoId: id });
+  for (const u of users.rows) if (open || (await canWatchMembersOnly(id, u.user_id as string))) await notify({ userId: u.user_id as string, type: "live", actorChannelId: video.channelId, videoId: id });
   return true;
 }
 
@@ -214,7 +217,7 @@ export async function finishBroadcast(id: string) {
     await closeBroadcast(id);
     const now = Date.now();
     await run(
-      `update videos set live = 'ended', live_ended_at = ?, status = 'processing', progress = 0, duration = ?, visibility = case when ? and visibility = 'public' then 'unlisted' else visibility end,
+      `update videos set live = 'ended', live_ended_at = ?, status = 'processing', progress = 0, duration = ?, stream = json_set(stream, '$.aired', visibility), visibility = case when ? and visibility = 'public' then 'unlisted' else visibility end,
          peak_viewers = max(peak_viewers, ?), updated_at = ? where id = ? and live = 'live'`,
       [now, await liveSeconds(id, video.settings.from), video.settings.unlist ? 1 : 0, watching, now, id],
     );
