@@ -38,6 +38,8 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
   useEffect(() => {
     const el = media.current;
     if (!el) return;
+    const origin = from ?? source();
+    const playlist = list();
     let view: string | null = null;
     let starting = false;
     let watched = 0;
@@ -67,7 +69,7 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
       since = performance.now();
       if (view || starting) return;
       starting = true;
-      post({ type: "start", v: videoId, source: from ?? source(), list: list(), t: el.currentTime, anon })
+      post({ type: "start", v: videoId, source: origin, list: playlist, t: el.currentTime, anon })
         ?.then((r) => (r.ok ? r.json() : null))
         .then((d: { view: string | null } | null) => (view = d?.view ?? null))
         .catch(() => {})
