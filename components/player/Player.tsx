@@ -353,13 +353,18 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     else toggle();
   };
 
+  const moveTo = (t: number) => {
+    bar.current?.style.setProperty("--t", String(t));
+    miniBar.current?.style.setProperty("--t", String(t));
+    setTime(t);
+  };
+
   const seek = (t: number) => {
     const el = media.current!;
     const end = premiering ? edge : el.duration || duration;
     el.currentTime = Math.max(0, Math.min(t, end));
-    bar.current?.style.setProperty("--t", String(el.currentTime));
-    miniBar.current?.style.setProperty("--t", String(el.currentTime));
-    setTime(el.currentTime);
+    if (ended && t < end) play();
+    moveTo(el.currentTime);
   };
 
   const changeVolume = (value: number) => {
@@ -617,12 +622,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
             seek(range.start);
             return;
           }
-          setTime(t);
+          moveTo(t);
           if (!e.currentTarget.paused) watchBreaks(t);
-          else {
-            bar.current?.style.setProperty("--t", String(t));
-            miniBar.current?.style.setProperty("--t", String(t));
-          }
         }}
         onProgress={(e) => {
           const b = e.currentTarget.buffered;
@@ -855,7 +856,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                 aria-label={on ? "Pause (k)" : ended ? "Replay" : "Play (k)"}
                 data-tip={on ? "Pause (k)" : ended ? "Replay" : "Play (k)"}
                 className="grid size-10 shrink-0 place-items-center rounded-full bg-black/30"
-                onClick={() => (ended ? (seek(0), play()) : toggle())}
+                onClick={() => (ended ? seek(0) : toggle())}
               >
                 {on ? <I.PauseIcon className="size-6" /> : <I.PlayIcon className="size-6" />}
               </button>
@@ -1108,7 +1109,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
             <button
               aria-label={on ? "Pause (k)" : "Play (k)"}
               className="absolute top-1/2 left-1/2 grid size-[42px] -translate-1/2 place-items-center"
-              onClick={() => (ended ? (seek(0), play()) : toggle())}
+              onClick={() => (ended ? seek(0) : toggle())}
             >
               {on ? <I.PauseIcon className="size-[42px]" /> : <I.PlayIcon className="size-[42px]" />}
             </button>
