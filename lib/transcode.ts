@@ -2,6 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { placeBreaks } from "./adBreaks";
 import { autoCaptions } from "./autocaptions";
 import { scanCopyright } from "./copyright";
 import { run } from "./db";
@@ -216,6 +217,7 @@ export async function processVideo(id: string, source = path.join(videoDir(id), 
       .then(() => scanCopyright(id))
       .catch((e) => console.error(`copyright scan ${id} failed:`, (e as Error).message));
     await autoCaptions(id).catch((e) => console.error(`auto captions ${id} failed:`, (e as Error).message));
+    await placeBreaks(id);
   } catch (e) {
     await run("update videos set status = 'failed', error = ?, updated_at = ? where id = ?", [String((e as Error).message).slice(0, 500), Date.now(), id]);
     throw e;

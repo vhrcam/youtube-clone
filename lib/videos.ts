@@ -1,4 +1,5 @@
 import "server-only";
+import { evenBreaks } from "./adTypes";
 import { run } from "./db";
 import { videoId } from "./ids";
 import { viewerCount } from "./live";
@@ -56,6 +57,8 @@ export type VideoDetail = VideoCard & {
   altered: boolean;
   embeddable: boolean;
   commentsSort: "top" | "newest";
+  monetized: boolean;
+  adBreaks: number[];
 };
 
 type Row = Record<string, unknown>;
@@ -118,7 +121,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const { rows } = await run(
     `select v.*, ${progressColumn(viewerId)} position,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id,
-       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at
+       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
@@ -131,6 +134,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   ]);
   const sb = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
   const edit = r.edited_at == null ? "" : `?v=${Number(r.edited_at).toString(36)}`;
+  const monetized = r.partner === "partner" && Boolean(r.ads_on) && !r.age_restricted && (r.live == null || r.live === "ended");
   return {
     ...toCard(r),
     description: r.description as string,
@@ -145,6 +149,8 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     altered: Boolean(r.altered),
     embeddable: r.embeddable == null ? true : Boolean(r.embeddable),
     commentsSort: r.comments_sort === "newest" ? "newest" : "top",
+    monetized,
+    adBreaks: monetized && !r.is_short ? (r.ad_breaks ? (JSON.parse(r.ad_breaks as string) as { at: number[] }).at : evenBreaks(Number(r.duration))) : [],
     locked: r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId)),
     status: r.status as VideoDetail["status"],
     width: Number(r.width),
