@@ -1,0 +1,135 @@
+"use server";
+
+import { rm } from "node:fs/promises";
+import { addStreamKey, bindEncoder, closePreview, createBroadcast, discardBroadcast, finishBroadcast, resetStreamKey, saveStream, startBroadcast, streamKeys } from "../broadcast";
+import { CATEGORIES } from "../categories";
+import { run } from "../db";
+import { connected } from "../ingest";
+import { currentStream, lastStream, liveStats, roomStream } from "../liveroom";
+import { SLOW_OPTIONS } from "../livestream";
+import { videoDir } from "../media";
+import { viewer } from "../session";
+import { LATENCIES, type StreamForm, type StreamSettings } from "../streamTypes";
+import { indexVideo } from "../videos";
+
+async function mine(id: string) {
+  const me = await viewer();
+  const stream = me?.channel ? await roomStream(me.channel.id, id) : null;
+  if (!me?.channel || !stream) throw new Error("Stream not found");
+  return { channelId: me.channel.id, stream };
+}
+
+function check(form: StreamForm): StreamForm | { error: string } {
+  const title = String(form.title ?? "").trim().slice(0, 100);
+  if (!title) return { error: "Add a title for your stream" };
+  const at = form.at == null ? null : Number(form.at);
+  if (at !== null && (!Number.isFinite(at) || at < Date.now() + 60_000)) return { error: "Pick a time in the future" };
+  if (at !== null && at > Date.now() + 365 * 86_400_000) return { error: "Pick a time within the next year" };
+  return {
+    title,
+    description: String(form.description ?? "").slice(0, 5000),
+    category: CATEGORIES.includes(form.category) ? form.category : "People & Blogs",
+    visibility: form.visibility === "unlisted" || form.visibility === "private" ? form.visibility : "public",
+    at,
+    who: form.who === "subscribers" || form.who === "members" ? form.who : "anyone",
+    slow: SLOW_OPTIONS.includes(form.slow) ? form.slow : 0,
+  };
+}
+
+const saveChat = (id: string, form: StreamForm) =>
+  run("update videos set chat_slow = ?, chat_subscribers = ?, chat_members = ? where id = ?", [form.slow, form.who === "subscribers" ? 1 : 0, form.who === "members" ? 1 : 0, id]);
+
+export async function createStream(source: StreamSettings["source"], input: StreamForm): Promise<{ id: string } | { error: string }> {
+  const me = await viewer();
+  if (!me?.channel) return { error: "Create a channel to go live" };
+  const form = check(input);
+  if ("error" in form) return form;
+  const webcam = source === "webcam";
+  const id = await createBroadcast(me.channel.id, { ...form, settings: { source: webcam ? "webcam" : "encoder", latency: webcam ? "low" : "normal", autoStart: webcam || !form.at, autoStop: webcam || !form.at } });
+  await saveChat(id, form);
+  return { id };
+}
+
+export async function reuseStream(source: StreamSettings["source"]) {
+  const me = await viewer();
+  if (!me?.channel) return null;
+  const [current, last] = await Promise.all([currentStream(me.channel.id, source), lastStream(me.channel.id, source)]);
+  if (current || !last) return current?.id ?? null;
+  const id = await createBroadcast(me.channel.id, { ...last, at: null });
+  await saveChat(id, last);
+  return id;
+}
+
+export async function editStream(id: string, input: StreamForm): Promise<{ ok: true } | { error: string }> {
+  const { stream } = await mine(id);
+  const form = check(stream.at && stream.live === "upcoming" ? input : { ...input, at: null });
+  if ("error" in form) return form;
+  const now = Date.now();
+  const listed = form.visibility === "public" && (stream.live !== "upcoming" || form.at !== null);
+  await run(
+    `update videos set title = ?, description = ?, category = ?, visibility = ?, live_scheduled_at = coalesce(?, live_scheduled_at),
+       published_at = case when ? then coalesce(published_at, ?) else published_at end, updated_at = ? where id = ?`,
+    [form.title, form.description, form.category, form.visibility, form.at, listed ? 1 : 0, now, now, id],
+  );
+  await saveChat(id, form);
+  await indexVideo(id);
+  return { ok: true };
+}
+
+export async function changeStream(id: string, patch: Partial<StreamSettings>) {
+  const { channelId, stream } = await mine(id);
+  const next: Partial<StreamSettings> = {};
+  for (const key of ["dvr", "autoStart", "autoStop", "unlist"] as const) if (typeof patch[key] === "boolean") next[key] = patch[key];
+  if (stream.live === "upcoming") {
+    if (patch.latency && patch.latency in LATENCIES) next.latency = patch.latency;
+    if (patch.key && (await streamKeys(channelId)).some((k) => k.id === patch.key)) next.key = patch.key;
+  }
+  const settings = (await saveStream(id, next)) ?? stream.settings;
+  if (next.latency || next.key) {
+    await closePreview(id);
+    bindEncoder(id, settings);
+  }
+  return settings;
+}
+
+export async function openStream(id: string) {
+  const { stream } = await mine(id);
+  if (stream.live === "upcoming") bindEncoder(id, stream.settings);
+}
+
+export async function startStreamNow(id: string): Promise<{ ok: true } | { error: string }> {
+  await mine(id);
+  if (!connected(id)) return { error: "Connect your encoder to go live" };
+  return (await startBroadcast(id)) ? { ok: true } : { error: "This stream already started" };
+}
+
+export async function endStreamNow(id: string) {
+  await mine(id);
+  await finishBroadcast(id);
+}
+
+export async function removeStream(id: string): Promise<{ ok: true } | { error: string }> {
+  const { stream } = await mine(id);
+  if (stream.live === "live") return { error: "End the stream before you delete it" };
+  await discardBroadcast(id);
+  await run("delete from videos_fts where id = ?", [id]);
+  await run("delete from videos where id = ?", [id]);
+  await rm(videoDir(id), { recursive: true, force: true });
+  return { ok: true };
+}
+
+export async function newStreamKey(name: string) {
+  const me = await viewer();
+  if (!me?.channel) throw new Error("Create a channel to go live");
+  return addStreamKey(me.channel.id, name.trim().slice(0, 100) || "Stream key");
+}
+
+export async function replaceStreamKey(id: string) {
+  const me = await viewer();
+  return me?.channel ? resetStreamKey(me.channel.id, id) : null;
+}
+
+export async function streamStats(id: string) {
+  await mine(id);
+  return liveStats(id);
+}
