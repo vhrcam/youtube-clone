@@ -20,6 +20,7 @@ import { seedEndScreens } from "./seed/endscreens";
 import { seedAutoCaptions } from "./seed/captions";
 import { seedMemberships } from "./seed/memberships";
 import { seedPodcasts } from "./seed/podcasts";
+import { seedPromotions } from "./seed/promotions";
 import { seedSearches } from "./seed/searches";
 import { seedWatermarks } from "./seed/watermarks";
 import { poster, sticker, tee } from "./seed/merch";
@@ -574,6 +575,7 @@ async function main() {
   await seedSearches();
   await seedPodcasts();
   await seedAutoCaptions();
+  await seedPromotions();
   if (skipped.length) console.log(`skipped ${skipped.length} videos, run the seed again later to add them`);
 }
 
