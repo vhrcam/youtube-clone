@@ -27,13 +27,13 @@ export default function LikeButtons({ videoId, likes, showLikes, initial, signed
   return (
     <div ref={ref} className="relative flex h-10 shrink-0 items-center rounded-full bg-chip text-sm font-medium">
       <button
-        aria-label={`like this video along with ${count.toLocaleString("en-US")} other people`}
+        aria-label={showLikes ? `like this video along with ${count.toLocaleString("en-US")} other people` : "I like this"}
         aria-pressed={value === 1}
         className="flex h-full items-center rounded-l-full px-4 hover:bg-chip-hover active:bg-press"
         onClick={() => react(1)}
       >
         {value === 1 ? <LikeFilledIcon className="size-6" /> : <LikeIcon className="size-6" />}
-        {showLikes && count > 0 && <span className="ml-1.5">{formatCount(count)}</span>}
+        {showLikes ? count > 0 && <span className="ml-1.5">{formatCount(count)}</span> : <span className="ml-1.5">Like</span>}
       </button>
       <span className="h-6 w-px bg-divider" />
       <button

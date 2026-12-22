@@ -295,7 +295,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               )}
             </div>
             <div className="flex items-center gap-2">
-              <LikeButtons videoId={video.id} likes={video.likes} showLikes={video.showLikes} initial={reaction} signedIn={Boolean(me)} />
+              <LikeButtons videoId={video.id} likes={video.showLikes ? video.likes : 0} showLikes={video.showLikes} initial={reaction} signedIn={Boolean(me)} />
               <Actions
                 videoId={video.id}
                 saved={saved}

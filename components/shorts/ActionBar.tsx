@@ -60,7 +60,7 @@ export default function ActionBar({ short, signedIn, reaction, likes, onLike, co
 
   return (
     <div ref={ref} className="relative ml-3 flex w-12 shrink-0 flex-col items-center self-end pb-2">
-      <Action label={`like this video along with ${likes.toLocaleString("en-US")} other people`} text={short.showLikes && likes > 0 ? formatCount(likes) : "Like"} pressed={reaction === 1} onClick={like}>
+      <Action label={short.showLikes ? `like this video along with ${likes.toLocaleString("en-US")} other people` : "I like this"} text={short.showLikes && likes > 0 ? formatCount(likes) : "Like"} pressed={reaction === 1} onClick={like}>
         {reaction === 1 ? <HeartFilledIcon className="size-6" /> : <HeartIcon className="size-6" />}
       </Action>
       <Action label={short.commentsMode === "off" ? "Comments are turned off" : `View ${comments.toLocaleString("en-US")} comments`} text={short.commentsMode === "off" ? "Comments" : formatCount(comments)} onClick={onComments}>

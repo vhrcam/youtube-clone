@@ -65,7 +65,7 @@ function toShort(r: Record<string, unknown>): Short {
     height: Number(r.height) || 1280,
     thumbnail: thumbnailUrl(r.id as string, r.updated_at),
     views: Number(r.views),
-    likes: Number(r.likes),
+    likes: r.show_likes ? Number(r.likes) : 0,
     showLikes: Boolean(r.show_likes),
     commentCount: Number(r.comment_count),
     commentsMode: r.comments as Short["commentsMode"],
