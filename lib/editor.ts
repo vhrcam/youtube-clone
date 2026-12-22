@@ -1,6 +1,7 @@
 import "server-only";
 import { access, copyFile, cp, link, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { placeBreaks, videoAds } from "./adBreaks";
 import { scanCopyright } from "./copyright";
 import { run } from "./db";
 import { audioFile, UPLOADS, videoDir } from "./media";
@@ -137,6 +138,16 @@ async function shiftCaptions(dir: string, keep: Range[]) {
   }
 }
 
+async function moveBreaks(id: string, edit: Edit | null) {
+  const { rows } = await run("select * from videos where id = ?", [id]);
+  const { auto, breaks } = videoAds(rows[0]);
+  if (auto || (!edit && breaks.length)) return placeBreaks(id);
+  const keep = edit?.keep;
+  if (!keep) return;
+  const at = breaks.filter((t) => keep.some(([a, b]) => t > a && t < b)).map((t) => Math.round(mapTime(t, keep) * 10) / 10);
+  await run("update videos set ad_breaks = ? where id = ?", [JSON.stringify({ auto: false, at }), id]);
+}
+
 async function applyEdit(id: string, edit: Edit | null) {
   const dir = videoDir(id);
   const version = `v${Date.now().toString(36)}`;
@@ -213,6 +224,7 @@ async function applyEdit(id: string, edit: Edit | null) {
          edited_at = ?, updated_at = ? where id = ?`,
       [info.duration, info.width, info.height, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), edit ? Date.now() : null, Date.now(), id],
     );
+    await moveBreaks(id, edit);
     if (!edit) await run("delete from video_music where video_id = ?", [id]);
     else if (edit.audio) await run("insert or replace into video_music (video_id, track_id, start, created_at) values (?, ?, ?, ?)", [id, edit.audio.track, edit.audio.start, Date.now()]);
     const lowest = Math.min(...qualities);
