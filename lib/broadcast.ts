@@ -172,7 +172,9 @@ async function gatherRecording(id: string) {
   if (files.length > 1) {
     const list = path.join(dir, "parts.txt");
     await writeFile(list, files.map((f) => `file '${f}'`).join("\n"));
-    await ffmpeg(["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", "-f", "matroska", source], 0, () => {});
+    const format = files[0].endsWith(".flv") ? ["-muxdelay", "0", "-muxpreload", "0", "-f", "mpegts"] : ["-f", "matroska"];
+    await ffmpeg(["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", ...format, source], 0, () => {});
+    await Promise.all(files.map((f) => rm(path.join(dir, f), { force: true })));
   } else if (files.length) await rename(path.join(dir, files[0]), source);
   return files.length > 0;
 }
