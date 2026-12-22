@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import type { Ad } from "@/lib/adTypes";
 import AdLink from "./AdLink";
 import { adStarted, endAd, showAdInfo } from "./ads";
+import { finishAtGap } from "./hls";
 import { AdInfoIcon, NextIcon } from "./icons";
 import { useAdTracking } from "./useAdTracking";
 
@@ -63,6 +64,7 @@ export default function AdLayer({ ad, index, count, time, next, show, mini, smal
       if (Hls.isSupported()) {
         const instance = new Hls({ maxBufferLength: 15 });
         instance.on(Hls.Events.ERROR, (_, data) => data.fatal && endAd());
+        finishAtGap(Hls, instance, el);
         instance.loadSource(ad.hls);
         instance.attachMedia(el);
         hls = instance;

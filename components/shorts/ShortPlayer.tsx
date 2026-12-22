@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import AdLink from "@/components/player/AdLink";
 import { showAdInfo } from "@/components/player/ads";
+import { finishAtGap } from "@/components/player/hls";
 import { FullscreenExitIcon, VolumeMutedIcon } from "@/components/player/icons";
 import PaidPromotion from "@/components/player/PaidPromotion";
 import Slider from "@/components/player/Slider";
@@ -47,6 +48,7 @@ function Media({ short, active, sound, rate, onElement, onBlocked, onPlaying, on
       if (dead) return;
       if (Hls.isSupported()) {
         const instance = new Hls({ maxBufferLength: 12 });
+        finishAtGap(Hls, instance, el);
         instance.loadSource(short.hls);
         instance.attachMedia(el);
         hls = instance;

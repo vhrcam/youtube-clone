@@ -20,6 +20,7 @@ import { adStore, closeAds, openAds, watchBreaks } from "./ads";
 import { parseVtt, type Cue } from "./captions";
 import { captionBase, captionCss, type CaptionStyle, DEFAULT_STYLE, stepOption } from "./captionStyle";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
+import { finishAtGap } from "./hls";
 import { listStore } from "./list";
 import EmbedTitle, { type EmbedChannel } from "./EmbedTitle";
 import EndScreen from "./EndScreen";
@@ -221,6 +222,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           setLevels(data.levels.map((l, index) => ({ height: l.height, fps: Math.round(l.frameRate), index })).sort((a, b) => b.height - a.height)),
         );
         instance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setAutoLevel(data.level));
+        finishAtGap(Hls, player, el);
         if (fromLive) {
           waitAtEdge(player, el);
           player.on(Hls.Events.ERROR, (_, data) => {
