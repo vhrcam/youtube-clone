@@ -91,6 +91,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   playlist: "Playlists",
   shorts: "Shorts feed",
   direct: "Direct or unknown",
+  ad: "YouTube advertising",
 };
 
 export async function trafficSources(scope: Scope, from: number) {
