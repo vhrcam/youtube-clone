@@ -239,6 +239,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
               panel={{ onClose: closePanel }}
               onCount={countChanged}
               restricted={restricted}
+              sort={current.commentsSort}
             />
           )}
         </div>
