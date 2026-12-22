@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import { openedFromAd } from "@/components/player/tracking";
 import HoverPreview from "@/components/video/HoverPreview";
 import Thumbnail from "@/components/video/Thumbnail";
 import type { Ad } from "@/lib/adTypes";
@@ -12,12 +13,12 @@ import { adEvent, useImpression } from "./track";
 
 const pill = "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium";
 
-function Buttons({ ad, onHit, className = "" }: { ad: Ad; onHit: () => void; className?: string }) {
+function Buttons({ ad, onHit, onWatch, className = "" }: { ad: Ad; onHit: () => void; onWatch: (e: MouseEvent) => void; className?: string }) {
   const external = /^https?:/.test(ad.href);
   const cta = `${pill} bg-blue text-white hover:opacity-90 dark:text-[#0f0f0f]`;
   return (
     <div className={`flex gap-2 ${className}`}>
-      <Link href={`/watch?v=${ad.videoId}`} onClick={onHit} className={`${pill} bg-chip hover:bg-chip-hover`}>
+      <Link href={`/watch?v=${ad.videoId}`} onClick={onWatch} className={`${pill} bg-chip hover:bg-chip-hover`}>
         <Icon name="playSmall" size={20} />
         Watch
       </Link>
@@ -43,6 +44,10 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
   useEffect(() => onAdBlocked((id) => id === ad.channel.id && setBlocked(true)), [ad.channel.id]);
   const hit = () => adEvent(ad.id, "click");
   const watch = `/watch?v=${ad.videoId}`;
+  const open = (e: MouseEvent) => {
+    hit();
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey) openedFromAd(ad.videoId);
+  };
   const info = (
     <button aria-label="My Ad Center" title="My Ad Center" onClick={() => openAdCenter(ad)} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
       <Icon name="more" />
@@ -65,13 +70,13 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
   if (layout === "row") {
     return (
       <div ref={ref} className="flex gap-4">
-        <Link href={watch} onClick={hit} className="w-[360px] max-w-[45%] shrink-0">
+        <Link href={watch} onClick={open} className="w-[360px] max-w-[45%] shrink-0">
           <HoverPreview video={{ id: ad.videoId, duration: ad.duration }} className="overflow-hidden rounded-xl">
             <Thumbnail src={ad.thumbnail} duration={ad.duration} progress={null} />
           </HoverPreview>
         </Link>
         <div className="relative min-w-0 flex-1 pr-10">
-          <Link href={watch} onClick={hit}>
+          <Link href={watch} onClick={open}>
             <h3 className="line-clamp-2 text-lg leading-[26px]">{ad.title}</h3>
           </Link>
           <div className="mt-1 flex items-center gap-2 text-xs leading-[18px] text-muted">
@@ -79,7 +84,7 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
             {sponsor}
           </div>
           <p className="mt-2 line-clamp-2 text-xs leading-[18px] text-muted">{ad.text}</p>
-          <Buttons ad={ad} onHit={hit} className="mt-3 max-w-[320px]" />
+          <Buttons ad={ad} onHit={hit} onWatch={open} className="mt-3 max-w-[320px]" />
           <div className="absolute -top-2 right-0">{info}</div>
         </div>
       </div>
@@ -88,7 +93,7 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
 
   return (
     <div ref={ref} className="min-w-0">
-      <Link href={watch} onClick={hit} className="block">
+      <Link href={watch} onClick={open} className="block">
         <HoverPreview video={{ id: ad.videoId, duration: ad.duration }} className="overflow-hidden rounded-xl">
           <Thumbnail src={ad.thumbnail} duration={ad.duration} progress={null} />
         </HoverPreview>
@@ -98,7 +103,7 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
           <Avatar src={ad.channel.avatar} name={ad.channel.name} size={36} />
         </Link>
         <div className="min-w-0 flex-1">
-          <Link href={watch} onClick={hit}>
+          <Link href={watch} onClick={open}>
             <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{ad.title}</h3>
           </Link>
           <div className="mt-1 text-sm leading-5 text-muted">
@@ -108,7 +113,7 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
         </div>
         <div className="-mt-2 -mr-3">{info}</div>
       </div>
-      <Buttons ad={ad} onHit={hit} className="mt-3" />
+      <Buttons ad={ad} onHit={hit} onWatch={open} className="mt-3" />
     </div>
   );
 }
