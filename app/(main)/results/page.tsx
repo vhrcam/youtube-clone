@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import FeedAd from "@/components/ads/FeedAd";
 import Chips from "@/components/home/Chips";
 import { Icon } from "@/components/icons";
 import ChannelResult from "@/components/search/ChannelResult";
@@ -8,6 +9,7 @@ import AlsoWatched from "@/components/search/AlsoWatched";
 import SearchFilters from "@/components/search/SearchFilters";
 import { ShortsCard } from "@/components/video/VideoCard";
 import VideoListItem from "@/components/video/VideoListItem";
+import { feedAds } from "@/lib/ads";
 import { relatedVideos } from "@/lib/feed";
 import { searchChannels, searchVideos, spellCorrect, type SearchFilters as Filters } from "@/lib/search";
 import { viewer } from "@/lib/session";
@@ -96,6 +98,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
   const item = (v: (typeof also)[number]) => <VideoListItem key={v.id} video={v} now={now} signedIn={signedIn} />;
   if (also.length >= 3) rows.splice(Math.min(5, rows.length), 0, <AlsoWatched key="also" first={also.slice(0, 4).map(item)} rest={also.length > 4 ? also.slice(4).map(item) : null} />);
   if (shelf) rows.splice(Math.min(3, rows.length), 0, shelf);
+  const [ad] = q && chip === "All" && !hasFilters(filters) && videos[0] ? await feedAds("search", 1, videos[0].id) : [];
 
   return (
     <div className="mx-auto max-w-[1096px] px-6 pb-10">
@@ -122,6 +125,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
         <NoResults />
       ) : (
         <div className="space-y-4 pt-2">
+          {ad && <FeedAd ad={ad} layout="row" />}
           {shownChannels.map((c, i) => (
             <ChannelResult key={c.id} channel={c} notify={notifies[i]} signedIn={signedIn} own={me?.channel?.id === c.id} />
           ))}

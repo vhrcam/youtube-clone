@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
+import FeedAd from "@/components/ads/FeedAd";
 import Chips from "@/components/home/Chips";
 import HomeGrid from "@/components/home/HomeGrid";
 import ShortsShelf from "@/components/home/ShortsShelf";
 import PostTile from "@/components/posts/PostTile";
 import MixCard from "@/components/video/MixCard";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
+import { feedAds } from "@/lib/ads";
 import { hasHistory, homeChips, homeFeed, shortsShelf } from "@/lib/feed";
 import { formatAgo } from "@/lib/format";
 import { homeMixes } from "@/lib/mixes";
@@ -63,15 +65,17 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const mixes = await homeMixes(me?.id ?? null);
   const chips = await homeChips(me?.id ?? null, mixes.length > 0);
   const chip = typeof params.chip === "string" && chips.includes(params.chip) ? params.chip : "All";
-  const [videos, shorts, posts] = await Promise.all([
+  const [videos, shorts, posts, ads] = await Promise.all([
     chip === "Mixes" ? [] : homeFeed(me?.id ?? null, chip, now),
     chip === "All" ? shortsShelf(me?.id ?? null, now) : [],
     chip === "All" && me ? subscriptionPosts(me.id, 3) : [],
+    chip === "All" ? feedAds("home", 2) : [],
   ]);
   const signedIn = Boolean(me);
-  const items = videos.map((v) => <VideoCard key={v.id} video={v} now={now} signedIn={signedIn} />);
+  const items = videos.filter((v) => !ads.some((ad) => ad.videoId === v.id)).map((v) => <VideoCard key={v.id} video={v} now={now} signedIn={signedIn} />);
   if (chip === "Mixes") items.push(...mixes.map((m) => <MixCard key={m.id} mix={m} />));
   else if (chip === "All") mixes.forEach((m, i) => items.splice(Math.min(items.length, [4, 11, 19][i]), 0, <MixCard key={m.id} mix={m} />));
+  ads.forEach((ad, i) => items.splice(Math.min(items.length, i * 16), 0, <FeedAd key={ad.videoId + i} ad={ad} />));
   return (
     <div className="px-6">
       <div className="sticky top-14 z-[100] -mx-6 bg-bg px-6 py-3">
