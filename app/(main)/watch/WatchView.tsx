@@ -20,7 +20,9 @@ import ProductsPanel from "@/components/watch/ProductsPanel";
 import QueuePanel from "@/components/watch/QueuePanel";
 import TranscriptPanel from "@/components/watch/TranscriptPanel";
 import Related from "@/components/watch/Related";
+import SideAd from "@/components/watch/SideAd";
 import WatchLayout from "@/components/watch/WatchLayout";
+import { feedAds } from "@/lib/ads";
 import { getChannel } from "@/lib/channels";
 import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
@@ -126,7 +128,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const now = await requestTime();
   const premiere = premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList, sideAds] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -145,6 +147,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     channelSupers(video.channel.id),
     me?.channel?.id === video.channel.id ? null : joinState(video.channel.id, me?.id),
     channelEmoji(video.channel.id),
+    video.locked ? [] : feedAds("watch", 1, video.id),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -355,6 +358,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         <>
           {panel && <PlaylistPanel key={panel.id} list={panel} videoId={video.id} index={current} signedIn={Boolean(me)} />}
           <QueuePanel />
+          <SideAd key={`ad-${video.id}`} videoId={video.id} ad={sideAds[0] ?? null} waits={Boolean(adBreaks) && !offline} />
           <Related key={video.id} videoId={video.id} channelName={channel.name} initial={related} now={now} signedIn={Boolean(me)} mix={mix} />
         </>
       }
