@@ -4,7 +4,7 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { LINE } from "@/components/comments/context";
 import { Icon } from "@/components/icons";
-import { Linkified } from "@/components/watch/Description";
+import { HowItWasMade, Linkified } from "@/components/watch/Description";
 import { formatSubscribers } from "@/lib/format";
 import type { Short } from "@/lib/shorts";
 
@@ -39,6 +39,11 @@ export default function DescriptionPanel({ short, likes, onClose }: { short: Sho
           <p className="mt-4 text-sm leading-5 break-words whitespace-pre-wrap">
             <Linkified text={short.description} />
           </p>
+        )}
+        {short.altered && (
+          <section className="mt-6">
+            <HowItWasMade />
+          </section>
         )}
         <Link href={`/@${channel.handle}`} className="mt-6 flex items-center gap-3">
           <Avatar src={channel.avatar} name={channel.name} size={40} />

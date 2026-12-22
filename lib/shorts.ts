@@ -23,6 +23,7 @@ export type Short = {
   commentCount: number;
   commentsMode: "on" | "hold_some" | "hold_all" | "off";
   paidPromotion: boolean;
+  altered: boolean;
   publishedAt: number;
   channel: { id: string; handle: string; name: string; avatar: string | null; verified: boolean; subscribers: number };
   reaction: Reaction;
@@ -38,7 +39,7 @@ async function details(ids: string[], viewerId: string | null) {
   if (!ids.length) return [];
   const me = viewerId ?? "";
   const { rows } = await run(
-    `select v.id, v.title, v.description, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments, v.paid_promotion,
+    `select v.id, v.title, v.description, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments, v.paid_promotion, v.altered,
        v.published_at, v.created_at, v.updated_at, v.visibility, v.status, v.is_short, v.age_restricted,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, c.user_id owner_id,
        (select r.value from video_reactions r where r.video_id = v.id and r.user_id = ?) reaction,
@@ -71,6 +72,7 @@ function toShort(r: Record<string, unknown>): Short {
     commentCount: Number(r.comment_count),
     commentsMode: r.comments as Short["commentsMode"],
     paidPromotion: Boolean(r.paid_promotion),
+    altered: Boolean(r.altered),
     publishedAt: Number(r.published_at ?? r.created_at),
     channel: {
       id: r.channel_id as string,
