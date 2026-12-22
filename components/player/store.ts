@@ -32,6 +32,7 @@ export type PlayerVideo = {
   premium?: "on" | "upsell";
   jump?: boolean;
   paidPromotion?: boolean;
+  embeddable?: boolean;
 };
 
 export type Range = { start: number; end: number };

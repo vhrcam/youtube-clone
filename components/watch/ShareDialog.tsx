@@ -10,7 +10,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import Modal, { CloseButton } from "./Modal";
 import { SHARE_ICONS } from "./shareIcons";
 
-type Info = { title: string; description: string };
+type Info = { title: string; description: string; embeddable?: boolean };
 
 const enc = encodeURIComponent;
 
@@ -52,7 +52,7 @@ export default function ShareDialog({
   const [text, setText] = useState(formatDuration(start ?? 0));
   const [edges, setEdges] = useState({ left: false, right: false });
   const [embed, setEmbed] = useState(false);
-  const embeddable = Boolean(videoId) && !short && !clip && !playlist;
+  const embeddable = Boolean(videoId) && !short && !clip && !playlist && info.embeddable !== false;
   const row = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const url = playlist

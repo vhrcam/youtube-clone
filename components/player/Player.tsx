@@ -477,7 +477,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         ...(embed ? [] : [{ label: "Miniplayer", icon: <I.MiniplayerIcon /> }]),
         { label: "Copy video URL", icon: <I.LinkIcon /> },
         ...(isLive || held ? [] : [{ label: "Copy video URL at current time", icon: <I.LinkIcon /> }]),
-        { label: "Copy embed code", icon: <I.EmbedIcon /> },
+        ...(video.embeddable === false ? [] : [{ label: "Copy embed code", icon: <I.EmbedIcon /> }]),
         { label: "Copy debug info", icon: <I.DebugIcon /> },
         ...(embed ? [] : [{ label: "Troubleshoot playback issue", icon: <I.TroubleshootIcon /> }]),
         { label: "Stats for nerds", icon: <I.StatsIcon /> },
