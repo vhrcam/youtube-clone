@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type Ref, useId, useState } from "react";
+import { type CSSProperties, type Ref, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Chapter } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
 import type { Range, Storyboard } from "./store";
@@ -37,7 +37,8 @@ function heatPath(values: number[]) {
 }
 
 export default function ProgressBar({ ref, time, duration, chapters, storyboard, range, heat, marks, frameWidth, onScrub, onSeek }: Props) {
-  const [hover, setHover] = useState<{ x: number; width: number; time: number } | null>(null);
+  const [pointer, setPointer] = useState<{ x: number; width: number } | null>(null);
+  const tip = useRef<HTMLDivElement>(null);
   const clip = useId();
   const [dragging, setDragging] = useState(false);
   const d = duration || 1;
@@ -47,14 +48,19 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
 
   const at = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const x = Math.min(r.width, Math.max(0, e.clientX - r.left));
-    return { x, width: r.width, time: (x / r.width) * d };
+    return { x: Math.min(r.width, Math.max(0, e.clientX - r.left)), width: r.width };
   };
+  const timeAt = ({ x, width }: { x: number; width: number }) => (x / width) * d;
 
+  useLayoutEffect(() => {
+    if (!pointer) return;
+    const half = tip.current!.offsetWidth / 2;
+    tip.current!.style.left = `${Math.min(Math.max(pointer.x, half), pointer.width - half)}px`;
+  });
+
+  const hover = pointer && { time: timeAt(pointer) };
   const current = hover && segments.findLast((s) => s.start <= hover.time);
   const frame = hover && storyboard ? sprite(storyboard, hover.time, frameWidth) : null;
-  const tipWidth = frame ? frameWidth : 0;
-  const left = hover ? Math.min(Math.max(hover.x, tipWidth / 2), hover.width - tipWidth / 2) : 0;
   const path = heat ? heatPath(heat.values) : "";
   const replayed = Boolean(hover && heat?.peak != null && Math.abs((hover.time / d) * 100 - (heat.peak + 0.5)) <= 2);
   const gap = (i: number) => (i === segments.length - 1 || chapters.length === 0 ? 0 : 4);
@@ -71,24 +77,24 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
       className="group/bar relative h-1.5 cursor-pointer touch-none"
       style={{ "--d": d } as CSSProperties}
       onPointerMove={(e) => {
-        const h = at(e);
-        setHover(h);
-        if (dragging) onScrub(h.time);
+        const p = at(e);
+        setPointer(p);
+        if (dragging) onScrub(timeAt(p));
       }}
-      onPointerLeave={() => !dragging && setHover(null)}
+      onPointerLeave={() => !dragging && setPointer(null)}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
-        const h = at(e);
+        const p = at(e);
         setDragging(true);
-        setHover(h);
-        onScrub(h.time);
+        setPointer(p);
+        onScrub(timeAt(p));
       }}
       onPointerUp={(e) => {
         if (!dragging) return;
         setDragging(false);
-        onSeek(at(e).time);
+        onSeek(timeAt(at(e)));
         onScrub(null);
-        if (!e.currentTarget.matches(":hover")) setHover(null);
+        if (!e.currentTarget.matches(":hover")) setPointer(null);
       }}
     >
       <div className="absolute inset-x-0 -top-[5px] h-4" />
@@ -150,8 +156,8 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
       />
       {hover && (
         <div
-          className="pointer-events-none absolute bottom-[49px] flex -translate-x-1/2 flex-col items-center gap-2.5"
-          style={{ left }}
+          ref={tip}
+          className="pointer-events-none absolute bottom-[49px] flex w-max -translate-x-1/2 flex-col items-center gap-2.5"
         >
           {replayed && <span className="text-[13px] leading-[15px] font-medium [text-shadow:0_0_2px_rgba(0,0,0,0.5)]">Most replayed</span>}
           {frame && (
