@@ -20,6 +20,7 @@ function dateFor(v: StudioVideo, now: number): [number, string] {
   if (v.liveAt) return [v.liveAt, "Scheduled"];
   if (v.premiereAt && v.premiereAt > now) return [v.premiereAt, "Premieres"];
   if (v.premiereAt) return [v.publishedAt ?? v.premiereAt, "Premiered"];
+  if (v.live === "upcoming") return [v.createdAt, "Created"];
   if (v.live === "live") return [v.publishedAt ?? v.createdAt, "Live now"];
   if (v.live === "ended") return [v.publishedAt ?? v.createdAt, "Streamed"];
   return v.publishedAt ? [v.publishedAt, "Published"] : [v.createdAt, "Uploaded"];
@@ -217,21 +218,21 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                 </td>
                 <td className="py-3">
                   <div className="flex gap-4">
-                    <Link href={`/studio/video/${v.id}/edit`} className="relative h-[68px] w-[120px] shrink-0 overflow-hidden rounded bg-black">
+                    <Link href={v.room ?? `/studio/video/${v.id}/edit`} className="relative h-[68px] w-[120px] shrink-0 overflow-hidden rounded bg-black">
                       {v.status !== "uploading" && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={v.thumbnail} alt="" className={`size-full ${v.isShort ? "object-contain" : "object-cover"}`} />
                       )}
                       {v.live === "live" ? (
                         <span className="absolute right-1 bottom-1 rounded-sm px-1 text-xs font-medium text-white [background:rgba(225,0,45,0.9)]">LIVE</span>
-                      ) : v.liveAt ? (
+                      ) : v.live === "upcoming" ? (
                         <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs font-medium text-white">UPCOMING</span>
                       ) : (
                         v.duration > 0 && <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs text-white">{formatDuration(v.duration)}</span>
                       )}
                     </Link>
                     <div className="min-w-0 flex-1">
-                      <Link href={`/studio/video/${v.id}/edit`} className="line-clamp-1 text-[13px] hover:underline">
+                      <Link href={v.room ?? `/studio/video/${v.id}/edit`} className="line-clamp-1 text-[13px] hover:underline">
                         {v.title}
                       </Link>
                       <div className="text-xs text-muted group-hover:hidden">

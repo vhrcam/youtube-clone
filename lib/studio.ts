@@ -9,6 +9,7 @@ import { INSTANT_COUNTDOWN, remindSoon, startPremieres } from "./premieres";
 import { notifySubscribers } from "./notifications";
 import { settlePromotions } from "./promotions";
 import type { PlaylistCard } from "./playlists";
+import { streamSettings } from "./streamTypes";
 import { thumbnailUrl } from "./videos";
 
 export async function publishIfReady(id: string) {
@@ -52,7 +53,7 @@ export type StudioVideo = {
   duration: number;
   isShort: boolean;
   visibility: "public" | "unlisted" | "private";
-  status: "uploading" | "processing" | "ready" | "failed";
+  status: "uploading" | "processing" | "waiting" | "ready" | "failed";
   progress: number;
   error: string | null;
   views: number;
@@ -62,7 +63,8 @@ export type StudioVideo = {
   publishedAt: number | null;
   scheduledAt: number | null;
   createdAt: number;
-  live: "live" | "ended" | null;
+  live: "upcoming" | "live" | "ended" | null;
+  room: string | null;
   copyright: "scheduled" | "removed" | null;
   premiereAt: number | null;
   liveAt: number | null;
@@ -76,6 +78,8 @@ const TAB_FILTER = {
   shorts: "live is null and is_short = 1 and status = 'ready'",
   live: "live is not null",
 };
+
+const controlRoom = (id: string, stream: unknown) => `/studio/live/${streamSettings(stream)?.source === "webcam" ? "webcam" : "stream"}?v=${id}`;
 
 export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILTER): Promise<StudioVideo[]> {
   const { rows } = await run(
@@ -102,7 +106,8 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
       publishedAt: r.published_at == null ? null : Number(r.published_at),
       scheduledAt: r.scheduled_at == null ? null : Number(r.scheduled_at),
       createdAt: Number(r.created_at),
-      live: r.live === "live" || r.live === "ended" ? r.live : null,
+      live: (r.live as StudioVideo["live"]) ?? null,
+      room: r.live === "live" || r.live === "upcoming" ? controlRoom(r.id as string, r.stream) : null,
       copyright: r.copyright === "scheduled" || r.copyright === "removed" ? r.copyright : null,
       premiereAt: r.premiere_at == null ? null : Number(r.premiere_at),
       liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
