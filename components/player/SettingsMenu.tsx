@@ -232,7 +232,7 @@ function Header({ title, back }: { title: string; back: () => void }) {
       <button aria-label="Back to previous menu" className="grid size-8 place-items-center rounded-full hover:bg-white/10" onClick={back}>
         <I.BackIcon className="size-8" />
       </button>
-      <span className="font-medium">{title}</span>
+      <span className="text-xs font-medium">{title}</span>
     </div>
   );
 }
