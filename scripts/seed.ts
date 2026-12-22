@@ -19,6 +19,7 @@ import { seedChannelHomes } from "./seed/channelHome";
 import { seedEndScreens } from "./seed/endscreens";
 import { seedAutoCaptions } from "./seed/captions";
 import { seedMemberships } from "./seed/memberships";
+import { seedPodcasts } from "./seed/podcasts";
 import { seedSearches } from "./seed/searches";
 import { seedWatermarks } from "./seed/watermarks";
 import { poster, sticker, tee } from "./seed/merch";
@@ -571,6 +572,7 @@ async function main() {
   await seedWatermarks();
   await seedMemberships();
   await seedSearches();
+  await seedPodcasts();
   await seedAutoCaptions();
   if (skipped.length) console.log(`skipped ${skipped.length} videos, run the seed again later to add them`);
 }
