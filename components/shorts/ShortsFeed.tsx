@@ -173,7 +173,10 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
       .finally(() => (loading.current = false));
   }, [active, more, rows.length, items]);
 
-  const addAd = useEffectEvent((ad: Short) => setItems((list) => list.toSpliced(active + (unavailable ? 1 : 2), 0, ad)));
+  const addAd = useEffectEvent((ad: Short) => {
+    const at = active + (unavailable ? 1 : 2);
+    setItems((list) => (at < list.length ? list.toSpliced(at, 0, ad) : list));
+  });
 
   useEffect(() => {
     if (active < adAt.current) return;
