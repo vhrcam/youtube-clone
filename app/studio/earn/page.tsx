@@ -11,11 +11,12 @@ import { run } from "@/lib/db";
 import { formatCount } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { channelBadges, channelEmoji, channelLevels, channelMembers } from "@/lib/memberships";
-import { channelRevenue, channelSupers } from "@/lib/purchases";
+import { channelSupers } from "@/lib/purchases";
+import { channelRevenue } from "@/lib/revenue";
 import { viewer } from "@/lib/session";
 import { productCount } from "@/lib/shopping";
 import { earnProgress, eligible, type EarnProgress, TIERS } from "@/lib/studio";
-import { CREATOR_SHARE } from "@/lib/supers";
+import { CREATOR_SHARE, formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel monetization" };
@@ -95,16 +96,22 @@ function Tier({ p, tier, title, text, children }: { p: EarnProgress; tier: keyof
   );
 }
 
-const MANAGE: Record<string, string> = { Shopping: "/studio/shopping", "Channel memberships": "/studio/earn?tab=memberships", Supers: "/studio/earn?tab=supers" };
+const MANAGE: Record<string, string> = {
+  "Watch Page ads": "/studio/content",
+  "Shorts Feed ads": "/studio/content?tab=shorts",
+  Shopping: "/studio/shopping",
+  "Channel memberships": "/studio/earn?tab=memberships",
+  Supers: "/studio/earn?tab=supers",
+};
 
-function Partner({ products, memberships, supers }: { products: number; memberships: boolean; supers: boolean }) {
-  const ways: [React.ComponentProps<typeof Icon>["name"], string, string, boolean][] = [
-    ["yourVideos", "Watch Page ads", "Earn from ads shown before, during and after your videos", true],
-    ["shorts", "Shorts Feed ads", "Earn from ads shown between Shorts in the Shorts feed", true],
-    ["purchases", "YouTube Premium", "Earn when Premium members watch your content", true],
-    ["community", "Channel memberships", "Offer perks to viewers who join your channel", memberships],
-    ["liked", "Supers", "Let viewers buy Super Chat, Super Stickers and Super Thanks", supers],
-    ["shopping", "Shopping", products ? `${products} product${products === 1 ? "" : "s"} in your store` : "Tag products in your videos and set up your store", products > 0],
+function Partner({ products, memberships, supers, revenue }: { products: number; memberships: boolean; supers: boolean; revenue: Awaited<ReturnType<typeof channelRevenue>> }) {
+  const ways: [React.ComponentProps<typeof Icon>["name"], string, string, boolean, number | null][] = [
+    ["yourVideos", "Watch Page ads", "Earn from ads shown before and during your videos", true, revenue.watch_ads],
+    ["shorts", "Shorts Feed ads", "Earn from ads shown between Shorts in the Shorts feed", true, revenue.shorts_ads],
+    ["purchases", "YouTube Premium", "Earn when Premium members watch your content", true, revenue.premium],
+    ["community", "Channel memberships", "Offer perks to viewers who join your channel", memberships, revenue.membership],
+    ["liked", "Supers", "Let viewers buy Super Chat, Super Stickers and Super Thanks", supers, revenue.super_chat + revenue.super_sticker + revenue.super_thanks],
+    ["shopping", "Shopping", products ? `${products} product${products === 1 ? "" : "s"} in your store` : "Tag products in your videos and set up your store", products > 0, null],
   ];
   return (
     <>
@@ -118,16 +125,21 @@ function Partner({ products, memberships, supers }: { products: number; membersh
         </div>
       </section>
       <section className={`${card} px-6 py-5`}>
-        <h2 className="text-xl font-medium">Ways to earn</h2>
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="text-xl font-medium">Ways to earn</h2>
+          <Link href="/studio/analytics?tab=revenue" className="text-[13px] text-muted hover:text-text">
+            {formatMoney(revenue.total)} in the last 28 days
+          </Link>
+        </div>
         <ul className="mt-2 divide-y divide-studio-border">
-          {ways.map(([icon, title, text, on]) => (
+          {ways.map(([icon, title, text, on, amount]) => (
             <li key={title} className="flex items-center gap-4 py-3">
               <Icon name={icon} className="shrink-0 text-muted" />
               <div className="flex-1">
                 <p className="text-[15px]">{title}</p>
                 <p className="text-[13px] text-muted">{text}</p>
               </div>
-              <span className={`text-[13px] ${on ? "font-medium" : "text-muted"}`}>{on ? "On" : "Not set up"}</span>
+              <span className={`text-right text-[13px] ${on ? "font-medium" : "text-muted"}`}>{!on ? "Not set up" : amount == null ? "On" : formatMoney(amount)}</span>
               {MANAGE[title] && (
                 <Link href={MANAGE[title]} className="ml-2 flex h-9 items-center rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
                   {on ? "Manage" : "Set up"}
@@ -253,6 +265,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
             products={await productCount(me.channel.id)}
             memberships={Boolean(flags?.memberships_on)}
             supers={Boolean(flags?.super_chat_on || flags?.super_stickers_on || flags?.super_thanks_on)}
+            revenue={await channelRevenue(me.channel.id, now - 28 * DAY, now)}
           />
         ) : (
           <>
@@ -277,7 +290,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
               <Benefit icon="shopping" title="YouTube Shopping" text="Feature products from your store or other brands" locked={!fan} />
             </Tier>
             <Tier p={p} tier="ads" title="Ads revenue sharing" text="Earn a share of the money from ads and YouTube Premium">
-              <Benefit icon="yourVideos" title="Watch Page ads" text="Ads before, during and after your videos" locked />
+              <Benefit icon="yourVideos" title="Watch Page ads" text="Ads before and during your videos" locked />
               <Benefit icon="shorts" title="Shorts Feed ads" text="Ads shown between Shorts in the Shorts feed" locked />
               <Benefit icon="purchases" title="YouTube Premium" text="A share of Premium members' subscription fees" locked />
             </Tier>
