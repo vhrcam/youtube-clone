@@ -1,11 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { CAPTION_OPTIONS, type CaptionStyle } from "./captionStyle";
 import * as I from "./icons";
 import Slider from "./Slider";
 import type { Caption } from "./store";
 
-export type Panel = "main" | "speed" | "quality" | "captions" | "sleep";
+export type Panel = "main" | "speed" | "quality" | "captions" | "options" | "sleep" | keyof CaptionStyle;
 export type Sleep = { end: number; minutes: number } | "end" | null;
 export type Level = { height: number; index: number };
 
@@ -22,6 +23,8 @@ type Props = {
   captions: Caption[];
   caption: string | null;
   setCaption: (lang: string | null) => void;
+  captionStyle: CaptionStyle;
+  setCaptionStyle: (patch: Partial<CaptionStyle> | null) => void;
   sleep: Sleep;
   setSleep: (sleep: Sleep) => void;
   stable: boolean;
@@ -55,11 +58,12 @@ function Quality({ height }: { height: number }) {
 
 export default function SettingsMenu(p: Props) {
   const close = () => p.setPanel(null);
+  const option = CAPTION_OPTIONS.find((o) => o.key === p.panel);
   const sleepLabel = p.sleep === "end" ? "End of video" : p.sleep ? `${p.sleep.minutes} min` : "Off";
 
   return (
     <div
-      className="absolute right-3 bottom-[62px] z-[70] overflow-x-hidden overflow-y-auto rounded-xl bg-black/60 text-sm leading-[18px] text-[#eee] no-scrollbar"
+      className="absolute right-3 bottom-[62px] z-[70] max-w-[calc(100%-24px)] overflow-x-hidden overflow-y-auto rounded-xl bg-black/60 text-sm leading-[18px] text-[#eee] no-scrollbar"
       style={{ maxHeight: p.maxHeight }}
       onClick={(e) => e.stopPropagation()}
     >
@@ -163,7 +167,11 @@ export default function SettingsMenu(p: Props) {
 
       {p.panel === "captions" && (
         <div className="w-[251px]">
-          <Header title="Subtitles/CC" back={() => p.setPanel("main")} />
+          <Header title="Subtitles/CC" back={() => p.setPanel("main")}>
+            <button className="ml-auto h-10 px-2.5 text-xs underline" onClick={() => p.setPanel("options")}>
+              Options
+            </button>
+          </Header>
           <div className="p-2">
             <Choice checked={!p.caption} onClick={() => (p.setCaption(null), close())}>
               Off
@@ -171,6 +179,33 @@ export default function SettingsMenu(p: Props) {
             {p.captions.map((c) => (
               <Choice key={c.lang} checked={p.caption === c.lang} onClick={() => (p.setCaption(c.lang), close())}>
                 {c.label}
+              </Choice>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {p.panel === "options" && (
+        <div className="w-[397px] max-w-full">
+          <Header title="Options" back={() => p.setPanel("captions")} />
+          <div className="p-2">
+            {CAPTION_OPTIONS.map((o) => (
+              <Item key={o.key} label={o.title} onClick={() => p.setPanel(o.key)} more>
+                {o.options.find((x) => x.value === p.captionStyle[o.key])?.text}
+              </Item>
+            ))}
+            <Item label="Reset" onClick={() => p.setCaptionStyle(null)} />
+          </div>
+        </div>
+      )}
+
+      {option && (
+        <div className="w-[251px]">
+          <Header title={option.title} back={() => p.setPanel("options")} />
+          <div className="p-2">
+            {option.options.map((x) => (
+              <Choice key={x.text} checked={p.captionStyle[option.key] === x.value} onClick={() => p.setCaptionStyle({ [option.key]: x.value })}>
+                {x.text}
               </Choice>
             ))}
           </div>
@@ -205,10 +240,10 @@ export default function SettingsMenu(p: Props) {
 
 const round = (n: number) => Math.round(n * 20) / 20;
 
-function Item({ icon, label, onClick, more, children }: { icon: ReactNode; label: string; onClick: () => void; more?: boolean; children: ReactNode }) {
+function Item({ icon, label, onClick, more, children }: { icon?: ReactNode; label: string; onClick: () => void; more?: boolean; children?: ReactNode }) {
   return (
     <div role="menuitem" tabIndex={0} className="flex h-12 cursor-pointer items-center rounded-lg hover:bg-white/10" onClick={onClick}>
-      <div className="grid w-14 shrink-0 place-items-center pr-2 [&>svg]:size-6">{icon}</div>
+      {icon ? <div className="grid w-14 shrink-0 place-items-center pr-2 [&>svg]:size-6">{icon}</div> : <div className="w-8 shrink-0" />}
       <div className="flex-1 whitespace-nowrap">{label}</div>
       <div className="flex items-center pr-2 pl-4 text-white/70">
         {children}
@@ -226,13 +261,14 @@ export function Toggle({ on }: { on: boolean }) {
   );
 }
 
-function Header({ title, back }: { title: string; back: () => void }) {
+function Header({ title, back, children }: { title: string; back: () => void; children?: ReactNode }) {
   return (
     <div className="flex h-[57px] items-center gap-2 border-b border-white/20 px-2">
       <button aria-label="Back to previous menu" className="grid size-8 place-items-center rounded-full hover:bg-white/10" onClick={back}>
         <I.BackIcon className="size-8" />
       </button>
       <span className="text-xs font-medium">{title}</span>
+      {children}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { toast } from "@/components/Toast";
 import { offlineSource, storedFile } from "@/components/watch/downloads";
 import { openProducts, openShare } from "@/components/watch/events";
 import { parseVtt, type Cue } from "./captions";
+import { captionBase, captionCss, type CaptionStyle, DEFAULT_STYLE, stepOption } from "./captionStyle";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
 import { listStore } from "./list";
 import EmbedTitle, { type EmbedChannel } from "./EmbedTitle";
@@ -33,8 +34,6 @@ import ThanksBurst from "@/components/watch/ThanksBurst";
 import { closeMini, openMini, playerStore, setAmbient, setLive, setMedia, setTheater, type PlayerVideo } from "./store";
 import { useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
-
-const CAPTION_SIZES = [0.5, 0.75, 1, 1.5, 2, 3, 4];
 
 const SEEK_KEYS = /^([jJlL0-9,.<>]|ArrowLeft|ArrowRight|Home|End)$/;
 
@@ -90,6 +89,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const miniBar = useRef<HTMLDivElement>(null);
   const hls = useRef<HlsType | null>(null);
   const hideTimer = useRef(0);
+  const sampleTimer = useRef(0);
   const resumeAfterScrub = useRef(false);
   const { theater, ambient, range, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
   const queued = queue.findIndex((q) => q.id === video.id);
@@ -113,7 +113,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     return video.captionsAlways ? ((video.captions.find((c) => !c.auto) ?? video.captions[0])?.lang ?? null) : null;
   });
   const [cues, setCues] = useState<Cue[]>([]);
-  const [captionSize, setCaptionSize] = useState(2);
+  const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(() => ({ ...DEFAULT_STYLE, ...stored<Partial<CaptionStyle>>("player-caption-style", {}) }));
+  const [sample, setSample] = useState(false);
+  const [aspect, setAspect] = useState(16 / 9);
   const [active, setActive] = useState(true);
   const [overControls, setOverControls] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -365,6 +367,15 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     flash(undefined, next ? `${video.captions.find((c) => c.lang === next)!.label}` : "Subtitles/closed captions off");
   };
 
+  const styleCaptions = (patch: Partial<CaptionStyle> | null, preview: number) => {
+    const next = patch ? { ...captionStyle, ...patch } : DEFAULT_STYLE;
+    setCaptionStyle(next);
+    keep("player-caption-style", next);
+    setSample(true);
+    window.clearTimeout(sampleTimer.current);
+    sampleTimer.current = window.setTimeout(() => setSample(false), preview);
+  };
+
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void root.current?.parentElement?.requestFullscreen();
@@ -453,8 +464,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       if (mini) expand();
       else goMini();
     } else if (k === "c" || k === "C") toggleCaptions();
-    else if ((k === "+" || k === "=" || k === "-" || k === "_") && caption) {
-      setCaptionSize((s) => Math.min(CAPTION_SIZES.length - 1, Math.max(0, s + (k === "+" || k === "=" ? 1 : -1))));
+    else if (/^[+=\-_oOwW]$/.test(k) && caption) {
+      const option = /^[oO]$/.test(k) ? "textOpacity" : /^[wW]$/.test(k) ? "windowOpacity" : "fontSizeIncrement";
+      const value = stepOption(captionStyle, option, k === "-" || k === "_" ? -1 : 1, option !== "fontSizeIncrement");
+      if (value !== undefined) styleCaptions({ [option]: value }, 1000);
     } else if (k === "Escape" && mini) closeMini();
     else handled = false;
     if (handled) {
@@ -499,7 +512,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     else if (label === "Stats for nerds") setNerds(true);
   };
 
-  const captionFont = Math.max(12, size.h * 0.045) * CAPTION_SIZES[captionSize];
+  const captions = captionCss(captionStyle, captionBase(size.w, size.h, aspect));
+  const captionLines = lines.length ? lines.flatMap((c) => c.text.split("\n")) : sample ? ["Captions look like this"] : [];
   const frameWidth = size.w >= 1300 ? 320 : size.w >= 640 ? 242 : 158;
   const compact = size.w > 0 && size.w <= 525;
   const ctl = compact ? "w-8" : "w-12";
@@ -570,7 +584,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           setPlaying(false);
           if (sleep === "end") setSleep(null);
         }}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || video.duration)}
+        onLoadedMetadata={(e) => {
+          setDuration(e.currentTarget.duration || video.duration);
+          setAspect(e.currentTarget.videoWidth / e.currentTarget.videoHeight || 16 / 9);
+        }}
         onTimeUpdate={(e) => {
           const t = e.currentTarget.currentTime;
           if (range && !scrubbing && (t >= range.end || t < range.start - 0.5)) {
@@ -600,16 +617,20 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         onRateChange={(e) => setRate(e.currentTarget.playbackRate)}
       />
 
-      {lines.length > 0 && (
+      {captionLines.length > 0 && (
         <div
-          className="pointer-events-none absolute inset-x-0 flex flex-col items-center px-[5%] text-center transition-[bottom] duration-200"
-          style={{ bottom: show ? 72 : Math.max(16, size.h * 0.04), fontSize: captionFont, lineHeight: 1.3 }}
+          className="pointer-events-none absolute inset-x-[2%] flex justify-center text-center leading-[normal] transition-[bottom] duration-200"
+          style={{ bottom: size.h * 0.02 + (show ? 70 : 0) }}
         >
-          {lines.map((c) => (
-            <span key={c.start} className="whitespace-pre-line bg-[rgba(8,8,8,0.75)] px-[0.25em]">
-              {c.text}
-            </span>
-          ))}
+          <div style={captions.window}>
+            {captionLines.map((text, i) => (
+              <div key={i}>
+                <span className="inline-block px-[0.25em] align-top whitespace-pre-wrap" style={captions.text}>
+                  {text}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -988,6 +1009,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           captions={video.captions}
           caption={caption}
           setCaption={chooseCaption}
+          captionStyle={captionStyle}
+          setCaptionStyle={(patch) => styleCaptions(patch, 3000)}
           sleep={sleep}
           setSleep={setSleep}
           stable={stable}
