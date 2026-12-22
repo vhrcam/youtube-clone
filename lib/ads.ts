@@ -68,8 +68,9 @@ async function interests(who: Audience) {
 
 const list = (json: unknown) => JSON.parse(json as string) as string[];
 
-async function auction(slot: AdSlot, count: number, host: Host | null, topic?: string): Promise<Ad[]> {
-  const who = await audience();
+async function auction(slot: AdSlot, count: number, host: Host | null, topic?: string, kids = false): Promise<Ad[]> {
+  const viewing = await audience();
+  const who = kids ? { ...viewing, personalized: false } : viewing;
   const inStream = slot === "pre" || slot === "mid";
   if (who.me?.premium && !(who.me.premiumPlan === "lite" && (!inStream || host?.category === "Music"))) return [];
   const now = Date.now();
@@ -145,7 +146,7 @@ function toAd(r: Record<string, unknown>, slot: AdSlot, token: Token): Ad {
 
 export async function adBreak(videoId: string, slot: "pre" | "mid") {
   const { rows } = await run(
-    `select v.channel_id, v.category, v.duration from videos v join channels c on c.id = v.channel_id
+    `select v.channel_id, v.category, v.duration, v.made_for_kids from videos v join channels c on c.id = v.channel_id
      where v.id = ? and v.status = 'ready' and c.partner = 'partner' and v.ads_on = 1 and coalesce(v.ad_rating, '[]') = '[]' and v.age_restricted = 0 and (v.live is null or v.live = 'ended')`,
     [videoId],
   );
@@ -156,12 +157,12 @@ export async function adBreak(videoId: string, slot: "pre" | "mid") {
   if (Date.now() - Number(last[0]?.at ?? 0) < (slot === "pre" ? PRE_GAP : MID_GAP)) return [];
   const duration = Number(v.duration);
   if (slot === "mid" && duration < MID_ROLL_SECONDS) return [];
-  return auction(slot, duration >= (slot === "pre" ? 600 : 1800) ? 2 : 1, { id: videoId, channelId: v.channel_id as string, category: v.category as string, duration });
+  return auction(slot, duration >= (slot === "pre" ? 600 : 1800) ? 2 : 1, { id: videoId, channelId: v.channel_id as string, category: v.category as string, duration }, undefined, Boolean(v.made_for_kids));
 }
 
 export async function feedAds(slot: "home" | "search" | "watch", count: number, nearVideoId?: string) {
-  const near = nearVideoId ? (await run("select category from videos where id = ?", [nearVideoId])).rows[0] : null;
-  return auction(slot, count, null, near?.category as string | undefined);
+  const near = nearVideoId ? (await run("select category, made_for_kids from videos where id = ?", [nearVideoId])).rows[0] : null;
+  return auction(slot, count, null, near?.category as string | undefined, Boolean(near?.made_for_kids));
 }
 
 export const shortsAd = async () => (await auction("shorts", 1, null))[0] ?? null;
