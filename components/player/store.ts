@@ -28,7 +28,7 @@ export type PlayerVideo = {
   latency?: Latency;
   watching?: number;
   products?: number;
-  premiere?: { at: number; reminder: boolean | null; stream?: boolean };
+  premiere?: { at: number | null; reminder: boolean | null; stream?: boolean };
   endscreen?: EndScreenData;
   watermark?: WatermarkData;
   offline?: string;

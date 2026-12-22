@@ -746,7 +746,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         </div>
       )}
 
-      {held && premiereAt != null && (
+      {held && (
         <PremiereSlate
           videoId={video.id}
           at={premiereAt}

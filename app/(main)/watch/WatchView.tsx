@@ -124,11 +124,12 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const liveNow = video.live === "live";
   const recording = video.live === "ended" && video.status !== "ready";
   if (recording && video.status === "failed") return <Unavailable wide={wide} reason="This live stream recording is not available." />;
-  if (video.status !== "ready" && !recording) return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
+  if (video.status !== "ready" && !recording && !video.waiting) return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
   if (video.ageRestricted && restricted) return <Unavailable wide={wide} reason="This video is unavailable with Restricted Mode enabled." />;
 
   const now = await requestTime();
-  const premiere = premiereState(video, now);
+  const stream = video.waiting || video.liveAt != null;
+  const premiere = stream ? "upcoming" : premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
   const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList, sideAds] = await Promise.all([
     getChannel(video.channel.id),
@@ -144,7 +145,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     list === `RD${video.id}` || video.isShort ? null : mixCard(`RD${video.id}`, me?.id ?? null),
     endScreenFor(video.id, me?.id ?? null),
     cardsFor(video.id, me?.id ?? null),
-    video.isShort || liveNow || recording || premiere || video.liveAt != null ? null : mostReplayed(video.id, video.views),
+    video.isShort || liveNow || recording || premiere ? null : mostReplayed(video.id, video.views),
     hypeState(video.id, me?.id ?? null),
     channelSupers(video.channel.id),
     me?.channel?.id === video.channel.id ? null : joinState(video.channel.id, me?.id),
@@ -160,13 +161,13 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const clippable = !video.locked && !video.isShort && !video.madeForKids && !liveNow && !recording && !premiere && video.duration >= 5;
   const channel = video.channel;
   const own = me?.channel?.id === channel.id;
-  const downloadable = !liveNow && !recording && !premiere && video.liveAt == null && !video.locked;
+  const downloadable = !liveNow && !recording && !premiere && !video.locked;
   const thanks =
     me && supers.thanks && downloadable && me.channel?.id !== channel.id && video.commentsMode !== "off"
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
       : null;
   const chatSupers = { chat: supers.chat, stickers: supers.stickers, channel: channel.name };
-  const chatOpen = Boolean(join) && (liveNow || premiere != null || video.liveAt != null);
+  const chatOpen = Boolean(join) && (liveNow || premiere != null);
   const levels = chatOpen ? await channelLevels(channel.id) : [];
   const mine = chatOpen && me ? await membership(me.id, channel.id) : null;
   const chatMembership = join
@@ -215,7 +216,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               latency: video.latency,
               watching: video.watching,
               products: products.length,
-              premiere: video.liveAt != null ? { at: video.liveAt, reminder, stream: true } : premiere ? { at: video.premiereAt!, reminder } : undefined,
+              premiere: stream ? { at: video.liveAt ?? null, reminder, stream } : premiere ? { at: video.premiereAt!, reminder } : undefined,
               watermark: video.watermark
                 ? {
                     src: video.watermark.src,
@@ -243,7 +244,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         )
       }
       chat={
-        video.liveAt != null ? (
+        stream ? (
           <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
         ) : premiere ? (
           <PremiereChat
@@ -308,7 +309,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                   <Link href={`/studio/video/${video.id}/edit`} className={ownButton}>
                     Edit video
                   </Link>
-                  {video.visibility !== "private" && !video.membersOnly && video.duration >= 10 && !liveNow && video.liveAt == null && (
+                  {video.visibility !== "private" && !video.membersOnly && video.duration >= 10 && !liveNow && !stream && (
                     <Link href={`/studio/content?tab=promotions&promote=${video.id}`} className={ownButton}>
                       Promote
                     </Link>
@@ -360,8 +361,8 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers }}
             live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}
             premiere={
-              video.liveAt != null
-                ? { videoId: video.id, at: video.liveAt, duration: 0, watching: video.watching ?? 0, stream: true }
+              stream
+                ? { videoId: video.id, at: video.liveAt ?? null, duration: 0, watching: video.watching ?? 0, stream }
                 : video.premiereAt != null
                   ? { videoId: video.id, at: video.premiereAt, duration: video.duration, watching: video.watching ?? 0 }
                   : undefined

@@ -37,10 +37,11 @@ async function Embed({ params, searchParams }: PageProps<"/embed/[id]">) {
   const [{ id }, query, me] = await Promise.all([params, searchParams, viewer()]);
   const video = await getVideo(id, me?.id);
   const live = video?.live === "live";
-  if (!video || video.locked || (video.status !== "ready" && !live)) return <Unavailable id={id} />;
+  if (!video || video.locked || (video.status !== "ready" && !live && !video.waiting)) return <Unavailable id={id} />;
   if (!video.embeddable) return <Unavailable id={id} reason="Playback on other websites has been disabled by the video owner." />;
   const now = await requestTime();
-  const premiere = premiereState(video, now);
+  const stream = video.waiting || video.liveAt != null;
+  const premiere = stream ? "upcoming" : premiereState(video, now);
   const [info, reminder, heat] = await Promise.all([
     getChannel(video.channel.id),
     premiere && me && me.id !== video.ownerId ? hasReminder(me.id, video.id) : null,
@@ -68,7 +69,7 @@ async function Embed({ params, searchParams }: PageProps<"/embed/[id]">) {
         latency: video.latency,
         watching: video.watching,
         next: null,
-        premiere: premiere ? { at: video.premiereAt!, reminder } : undefined,
+        premiere: stream ? { at: video.liveAt ?? null, reminder, stream } : premiere ? { at: video.premiereAt!, reminder } : undefined,
       }}
       channel={{ name: video.channel.name, handle: video.channel.handle, avatar: info?.avatar ?? video.channel.avatar }}
       autoplay={flag(query.autoplay)}

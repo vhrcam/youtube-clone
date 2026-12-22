@@ -6,11 +6,11 @@ import { toast } from "@/components/Toast";
 import { setPremiereReminder } from "@/lib/actions/premieres";
 import { premieresIn, premiereWhen } from "./premiere";
 
-type Props = { videoId: string; at: number; now: number; reminder: boolean | null; stream: string | null; size: { w: number; h: number }; mini: boolean };
+type Props = { videoId: string; at: number | null; now: number; reminder: boolean | null; stream: string | null; size: { w: number; h: number }; mini: boolean };
 
 export default function PremiereSlate({ videoId, at, now, reminder: initial, stream, size, mini }: Props) {
   const [reminder, setReminder] = useState(initial);
-  const left = at - now;
+  const left = at == null ? 0 : at - now;
   const base = Math.max(9, Math.min(17, size.w / 85));
 
   const toggle = async () => {
@@ -37,9 +37,11 @@ export default function PremiereSlate({ videoId, at, now, reminder: initial, str
     <div className="absolute bottom-3 left-3 flex items-center rounded-xl bg-[rgba(40,40,40,0.6)] px-1.5" style={{ fontSize: base }}>
       <div className="mx-1.5 my-2.5 leading-[1.3]">
         <div style={{ fontSize: "1.4em" }}>{text}</div>
-        <div className="font-medium" style={{ fontSize: "1.1em" }}>
-          {premiereWhen(at)}
-        </div>
+        {at != null && (
+          <div className="font-medium" style={{ fontSize: "1.1em" }}>
+            {premiereWhen(at)}
+          </div>
+        )}
       </div>
       <div className="mx-1.5">
         {reminder !== null && !mini && left > 0 && (

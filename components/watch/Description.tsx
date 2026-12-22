@@ -23,7 +23,7 @@ type Props = {
   transcript: boolean;
   channel: { handle: string; name: string; avatar: string | null; subscribers: number };
   live?: { state: "live" | "ended"; videoId: string; startedAt: number; watching: number };
-  premiere?: { videoId: string; at: number; duration: number; watching: number; stream?: boolean };
+  premiere?: { videoId: string; at: number | null; duration: number; watching: number; stream?: boolean };
   hype?: { videoId: string; state: HypeState } | null;
   music?: { id: string; title: string; artist: string | null }[];
   altered?: boolean;
@@ -171,9 +171,9 @@ export default function Description(p: Props) {
         {p.premiere?.stream ? (
           <>
             <Watching videoId={p.premiere.videoId} initial={p.premiere.watching} label="waiting" />
-            <span className="mr-2">Scheduled for {formatDate(p.premiere.at)}</span>
+            {p.premiere.at != null && <span className="mr-2">Scheduled for {formatDate(p.premiere.at)}</span>}
           </>
-        ) : p.premiere && phase ? (
+        ) : p.premiere?.at != null && phase ? (
           <>
             <Watching videoId={p.premiere.videoId} initial={p.premiere.watching} label={phase === "upcoming" ? "waiting" : "watching now"} />
             {phase === "upcoming" ? (
@@ -182,7 +182,7 @@ export default function Description(p: Props) {
               <Started at={p.premiere.at} duration={p.premiere.duration} now={clock} />
             )}
           </>
-        ) : p.premiere ? (
+        ) : p.premiere?.at != null ? (
           <>
             <span className="mr-2">{open ? formatFullViews(p.views) : formatViews(p.views)}</span>
             <span className="mr-2">{open ? `Premiered ${formatDate(p.premiere.at)}` : `Premiered ${formatAgoShort(p.premiere.at, clock)}`}</span>
