@@ -114,7 +114,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [rate, setRate] = useState(1);
   const [levels, setLevels] = useState<Level[]>([]);
   const [level, setLevel] = useState(-1);
-  const [autoHeight, setAutoHeight] = useState(0);
+  const [autoLevel, setAutoLevel] = useState(-1);
   const [caption, setCaption] = useState<string | null>(() => {
     const lang = stored<string | null>("player-captions", null);
     if (video.captions.some((c) => c.lang === lang)) return lang;
@@ -196,9 +196,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         instance = new Hls({ startPosition: start });
         hls.current = instance;
         instance.on(Hls.Events.MANIFEST_PARSED, (_, data) =>
-          setLevels(data.levels.map((l, index) => ({ height: l.height, index })).sort((a, b) => b.height - a.height)),
+          setLevels(data.levels.map((l, index) => ({ height: l.height, fps: Math.round(l.frameRate), index })).sort((a, b) => b.height - a.height)),
         );
-        instance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setAutoHeight(instance?.levels[data.level]?.height ?? 0));
+        instance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setAutoLevel(data.level));
         instance.loadSource(local?.url ?? video.hls);
         instance.attachMedia(el);
       } else {
@@ -1052,7 +1052,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           maxHeight={Math.max(120, size.h - 74)}
           levels={ad ? [] : levels}
           level={level}
-          autoHeight={autoHeight}
+          auto={levels.find((l) => l.index === autoLevel)}
           setLevel={(index) => {
             setEnhanced(false);
             setLevel(index);

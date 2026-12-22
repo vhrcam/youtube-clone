@@ -8,7 +8,7 @@ import type { Caption } from "./store";
 
 export type Panel = "main" | "speed" | "quality" | "captions" | "options" | "sleep" | keyof CaptionStyle;
 export type Sleep = { end: number; minutes: number } | "end" | null;
-export type Level = { height: number; index: number };
+export type Level = { height: number; fps: number; index: number };
 
 type Props = {
   panel: Panel;
@@ -16,7 +16,7 @@ type Props = {
   maxHeight: number;
   levels: Level[];
   level: number;
-  autoHeight: number;
+  auto: Level | undefined;
   setLevel: (index: number) => void;
   rate: number;
   setRate: (rate: number) => void;
@@ -42,21 +42,20 @@ type Props = {
 const SPEEDS = [1, 1.25, 1.5, 2];
 const SLEEP = [10, 15, 20, 30, 45, 60];
 
-export function qualityLabel(height: number) {
-  return `${height}p`;
-}
+const qualityLabel = ({ height, fps }: Level) => `${height}p${fps > 30 ? fps : ""}`;
 
-function Quality({ height }: { height: number }) {
-  const badge = height >= 2160 ? "4K" : height >= 720 ? "HD" : "";
+function Quality({ level }: { level: Level }) {
+  const badge = level.height >= 2160 ? "4K" : level.height >= 720 ? "HD" : "";
   return (
     <>
-      {qualityLabel(height)}
+      {qualityLabel(level)}
       {badge && <sup className="ml-0.5 text-[10px] font-medium">{badge}</sup>}
     </>
   );
 }
 
 export default function SettingsMenu(p: Props) {
+  const picked = p.levels.find((l) => l.index === p.level);
   const close = () => p.setPanel(null);
   const option = CAPTION_OPTIONS.find((o) => o.key === p.panel);
   const sleepLabel = p.sleep === "end" ? "End of video" : p.sleep ? `${p.sleep.minutes} min` : "Off";
@@ -96,11 +95,11 @@ export default function SettingsMenu(p: Props) {
           {p.levels.length > 0 && (
             <Item icon={<I.QualityIcon />} label="Quality" onClick={() => p.setPanel("quality")} more>
               {p.level === -1 ? (
-                <>Auto {p.autoHeight > 0 && <>({qualityLabel(p.autoHeight)})</>}</>
+                <>Auto {p.auto && <>({qualityLabel(p.auto)})</>}</>
               ) : p.enhanced ? (
                 "1080p Premium"
               ) : (
-                <Quality height={p.levels.find((l) => l.index === p.level)?.height ?? 0} />
+                picked && <Quality level={picked} />
               )}
             </Item>
           )}
@@ -155,7 +154,7 @@ export default function SettingsMenu(p: Props) {
             )}
             {p.levels.map((l) => (
               <Choice key={l.index} checked={p.level === l.index && !p.enhanced} onClick={() => (p.setLevel(l.index), close())}>
-                <Quality height={l.height} />
+                <Quality level={l} />
               </Choice>
             ))}
             <Choice checked={p.level === -1} onClick={() => (p.setLevel(-1), close())}>
