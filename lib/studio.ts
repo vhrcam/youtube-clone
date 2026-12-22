@@ -1,4 +1,5 @@
 import "server-only";
+import { type AdState, adState } from "./adTypes";
 import { communityFor, type Community } from "./community";
 import { takeDownDue } from "./copyright";
 import { run } from "./db";
@@ -65,6 +66,7 @@ export type StudioVideo = {
   liveAt: number | null;
   madeForKids: boolean;
   ageRestricted: boolean;
+  ads: AdState;
 };
 
 const TAB_FILTER = {
@@ -104,11 +106,12 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
       liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
       madeForKids: Boolean(r.made_for_kids),
       ageRestricted: Boolean(r.age_restricted),
+      ads: adState(Boolean(r.ads_on), r.ad_rating ? (JSON.parse(r.ad_rating as string) as string[]) : null, Boolean(r.age_restricted)),
     }));
 }
 
 export async function ownedVideo(id: string, userId: string) {
-  const { rows } = await run("select v.* from videos v join channels c on c.id = v.channel_id where v.id = ? and c.user_id = ?", [id, userId]);
+  const { rows } = await run("select v.*, c.partner from videos v join channels c on c.id = v.channel_id where v.id = ? and c.user_id = ?", [id, userId]);
   return rows[0] ?? null;
 }
 
@@ -223,6 +226,8 @@ export async function channelSettings(channelId: string): Promise<ChannelSetting
     community: await communityFor(channelId),
   };
 }
+
+export const isPartner = async (channelId: string) => (await run("select partner from channels where id = ?", [channelId])).rows[0]?.partner === "partner";
 
 export type PartnerStatus = "notify" | "review" | "partner" | null;
 

@@ -3,18 +3,22 @@
 import { useCallback, useState } from "react";
 import { Icon } from "@/components/icons";
 import { useDismiss } from "@/components/Menu";
+import type { AdState } from "@/lib/adTypes";
 import type { StudioVideo } from "@/lib/studio";
 
 type Visibility = "public" | "unlisted" | "private" | "scheduled";
 type Restriction = "copyright" | "kids" | "age";
+type Values = { visibility: Visibility; restrictions: Restriction; monetization: AdState };
 export type Filter =
   | { kind: "visibility"; values: Visibility[] }
   | { kind: "restrictions"; values: Restriction[] }
+  | { kind: "monetization"; values: AdState[] }
   | { kind: "title" | "description"; text: string }
   | { kind: "views"; op: "gte" | "lte"; n: number };
 
 const KINDS: [Filter["kind"], string][] = [
   ["visibility", "Visibility"],
+  ["monetization", "Monetization"],
   ["restrictions", "Restrictions"],
   ["title", "Title"],
   ["description", "Description"],
@@ -32,18 +36,25 @@ const RESTRICTIONS: [Restriction, string][] = [
   ["age", "Age restriction"],
 ];
 
+const MONETIZATION: [AdState, string][] = [
+  ["on", "On"],
+  ["limited", "Limited"],
+  ["off", "Off"],
+];
+const OPTIONS: { [K in keyof Values]: [Values[K], string][] } = { visibility: VISIBILITY, restrictions: RESTRICTIONS, monetization: MONETIZATION };
+
 export const isScheduled = (v: StudioVideo, now: number) => Boolean(v.scheduledAt || v.liveAt || (v.premiereAt && v.premiereAt > now));
 
 export function matches(v: StudioVideo, f: Filter, now: number) {
   if (f.kind === "visibility") return f.values.some((x) => (x === "scheduled" ? isScheduled(v, now) : !v.scheduledAt && v.visibility === x));
   if (f.kind === "restrictions") return f.values.some((x) => (x === "copyright" ? Boolean(v.copyright) : x === "kids" ? v.madeForKids : v.ageRestricted));
+  if (f.kind === "monetization") return f.values.includes(v.ads);
   if (f.kind === "views") return f.op === "gte" ? v.views >= f.n : v.views <= f.n;
   return (f.kind === "title" ? v.title : v.description).toLowerCase().includes(f.text.toLowerCase());
 }
 
 function label(f: Filter) {
-  if (f.kind === "visibility") return `Visibility: ${f.values.map((x) => VISIBILITY.find(([k]) => k === x)![1]).join(", ")}`;
-  if (f.kind === "restrictions") return `Restrictions: ${f.values.map((x) => RESTRICTIONS.find(([k]) => k === x)![1]).join(", ")}`;
+  if ("values" in f) return `${KINDS.find(([k]) => k === f.kind)![1]}: ${OPTIONS[f.kind].filter(([k]) => (f.values as string[]).includes(k)).map(([, name]) => name).join(", ")}`;
   if (f.kind === "views") return `Views ${f.op === "gte" ? "≥" : "≤"} ${f.n.toLocaleString("en-US")}`;
   return `${f.kind === "title" ? "Title" : "Description"} contains: ${f.text}`;
 }
@@ -53,14 +64,13 @@ function Editor({ kind, initial, onApply }: { kind: Filter["kind"]; initial?: Fi
   const [text, setText] = useState(initial && "text" in initial ? initial.text : "");
   const [op, setOp] = useState<"gte" | "lte">(initial?.kind === "views" ? initial.op : "gte");
   const [n, setN] = useState(initial?.kind === "views" ? String(initial.n) : "");
-  const options = kind === "visibility" ? VISIBILITY : kind === "restrictions" ? RESTRICTIONS : null;
+  const options = kind in OPTIONS ? OPTIONS[kind as keyof Values] : null;
   const ready = options ? values.length > 0 : kind === "views" ? n.trim() !== "" && Number(n) >= 0 : text.trim() !== "";
   const apply = () => {
     if (!ready) return;
-    if (kind === "visibility") onApply({ kind, values: values as Visibility[] });
-    else if (kind === "restrictions") onApply({ kind, values: values as Restriction[] });
-    else if (kind === "views") onApply({ kind, op, n: Math.floor(Number(n)) });
-    else onApply({ kind, text: text.trim() });
+    if (kind === "views") onApply({ kind, op, n: Math.floor(Number(n)) });
+    else if (kind === "title" || kind === "description") onApply({ kind, text: text.trim() });
+    else onApply({ kind, values } as Filter);
   };
   return (
     <div className="w-64 p-4">
@@ -91,7 +101,7 @@ function Editor({ kind, initial, onApply }: { kind: Filter["kind"]; initial?: Fi
   );
 }
 
-export default function ContentFilters({ filters, onChange }: { filters: Filter[]; onChange: (f: Filter[]) => void }) {
+export default function ContentFilters({ partner, filters, onChange }: { partner: boolean; filters: Filter[]; onChange: (f: Filter[]) => void }) {
   const [open, setOpen] = useState<"menu" | Filter["kind"] | null>(null);
   const close = useCallback(() => setOpen(null), []);
   const ref = useDismiss<HTMLDivElement>(open != null, close);
@@ -116,7 +126,7 @@ export default function ContentFilters({ filters, onChange }: { filters: Filter[
         <div className="absolute top-full left-4 z-20 mt-1 rounded-lg bg-studio-card shadow-xl ring-1 ring-studio-border">
           {open === "menu" ? (
             <div className="w-56 py-2">
-              {KINDS.map(([kind, name]) => (
+              {KINDS.filter(([kind]) => partner || kind !== "monetization").map(([kind, name]) => (
                 <button key={kind} onClick={() => setOpen(kind)} className="block w-full px-4 py-2 text-left text-[13px] hover:bg-hover">
                   {name}
                 </button>

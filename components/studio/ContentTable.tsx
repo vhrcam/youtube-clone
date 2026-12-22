@@ -7,11 +7,13 @@ import { Icon, type IconName } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { bulkVisibility } from "@/lib/actions/bulk";
+import { bulkAds } from "@/lib/actions/monetization";
 import { deleteVideo } from "@/lib/actions/studio";
 import { formatDate, formatDuration } from "@/lib/format";
 import type { StudioVideo } from "@/lib/studio";
 import ContentFilters, { matches, type Filter } from "./ContentFilters";
 import { openUpload } from "./events";
+import { AdsStatus } from "./Monetization";
 
 function dateFor(v: StudioVideo, now: number): [number, string] {
   if (v.scheduledAt) return [v.scheduledAt, "Scheduled"];
@@ -75,7 +77,7 @@ function Options({ video, onDelete }: { video: StudioVideo; onDelete: () => void
   );
 }
 
-export default function ContentTable({ videos: all, now, live = false }: { videos: StudioVideo[]; now: number; live?: boolean }) {
+export default function ContentTable({ videos: all, now, live = false, partner = false }: { videos: StudioVideo[]; now: number; live?: boolean; partner?: boolean }) {
   const router = useRouter();
   const [filters, setFilters] = useState<Filter[]>([]);
   const videos = all.filter((v) => filters.every((f) => matches(v, f, now)));
@@ -121,6 +123,7 @@ export default function ContentTable({ videos: all, now, live = false }: { video
     <>
       {selected.size === 0 && (
         <ContentFilters
+          partner={partner}
           filters={filters}
           onChange={(f) => {
             setFilters(f);
@@ -153,6 +156,22 @@ export default function ContentTable({ videos: all, now, live = false }: { video
                     Make {VISIBILITY[vis][1].toLowerCase()}
                   </MenuItem>
                 ))}
+                {partner &&
+                  [true, false].map((on) => (
+                    <MenuItem
+                      key={String(on)}
+                      icon={<Icon name="purchases" />}
+                      onClick={async () => {
+                        closeEdit();
+                        await bulkAds([...selected], on);
+                        toast(`Monetization turned ${on ? "on" : "off"} for ${selected.size} video${selected.size === 1 ? "" : "s"}`);
+                        setSelected(new Set());
+                        router.refresh();
+                      }}
+                    >
+                      Turn {on ? "on" : "off"} monetization
+                    </MenuItem>
+                  ))}
               </MenuPanel>
             )}
           </div>
@@ -177,12 +196,13 @@ export default function ContentTable({ videos: all, now, live = false }: { video
               />
             </th>
             <th className="font-medium">Video</th>
-            <th className="w-32 font-medium">Visibility</th>
-            <th className="w-32 font-medium">Restrictions</th>
-            <th className="w-32 font-medium">Date</th>
+            <th className="w-[124px] pl-2 font-medium">Visibility</th>
+            {partner && <th className="w-[104px] font-medium">Monetization</th>}
+            <th className="w-[104px] font-medium">Restrictions</th>
+            <th className="w-[104px] font-medium">Date</th>
             <th className="w-20 text-right font-medium">Views</th>
-            <th className="w-24 text-right font-medium">Comments</th>
-            <th className="w-40 pr-6 text-right font-medium">Likes (vs. dislikes)</th>
+            <th className="w-20 text-right font-medium">Comments</th>
+            <th className="w-36 pr-4 text-right font-medium">Likes (vs. dislikes)</th>
           </tr>
         </thead>
         <tbody>
@@ -241,12 +261,19 @@ export default function ContentTable({ videos: all, now, live = false }: { video
                     </div>
                   </div>
                 </td>
-                <td className="align-top">
+                <td className="pl-2 align-top">
                   <span className="mt-3 flex items-center gap-2">
                     <Icon name={vis[0]} size={18} className="text-muted" />
                     {vis[1]}
                   </span>
                 </td>
+                {partner && (
+                  <td className="align-top">
+                    <Link href={`/studio/video/${v.id}/monetization`} className="mt-3 flex w-fit hover:underline">
+                      <AdsStatus state={v.ads} />
+                    </Link>
+                  </td>
+                )}
                 <td className="pt-3 align-top">
                   {processing ? "–" : v.copyright ? (
                     <span title={v.copyright === "removed" ? "Removed because of a copyright removal request" : "A copyright removal request will take this video down in 7 days"}>
@@ -265,7 +292,7 @@ export default function ContentTable({ videos: all, now, live = false }: { video
                 </td>
                 <td className="pt-3 text-right align-top">{v.views.toLocaleString("en-US")}</td>
                 <td className="pt-3 text-right align-top">{v.comments.toLocaleString("en-US")}</td>
-                <td className="pt-3 pr-6 text-right align-top">
+                <td className="pt-3 pr-4 text-right align-top">
                   {total ? (
                     <>
                       {((v.likes / total) * 100).toFixed(1)}%
@@ -283,7 +310,7 @@ export default function ContentTable({ videos: all, now, live = false }: { video
           })}
           {!videos.length && (
             <tr>
-              <td colSpan={8} className="py-16 text-center text-[15px] text-muted">
+              <td colSpan={partner ? 9 : 8} className="py-16 text-center text-[15px] text-muted">
                 No content matches your filters
               </td>
             </tr>

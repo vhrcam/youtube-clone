@@ -9,7 +9,7 @@ import PromotionsTable from "@/components/studio/PromotionsTable";
 import { channelPosts } from "@/lib/posts";
 import { averageCosts, channelPromotions, promotableVideos } from "@/lib/promotions";
 import { viewer } from "@/lib/session";
-import { studioPlaylists, studioVideos } from "@/lib/studio";
+import { isPartner, studioPlaylists, studioVideos } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel content" };
@@ -58,7 +58,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
         ) : lists ? (
           <PlaylistTable playlists={playlists} podcasts={tab === "podcasts"} />
         ) : (
-          <ContentTable key={tab} videos={videos} now={await requestTime()} live={tab === "live"} />
+          <ContentTable key={tab} videos={videos} now={await requestTime()} live={tab === "live"} partner={await isPartner(me.channel.id)} />
         )}
       </div>
     </div>
