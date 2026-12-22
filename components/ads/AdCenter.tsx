@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/icons";
 import { openReport } from "@/components/shell/ReportDialog";
@@ -19,6 +19,11 @@ export function onAdBlocked(fn: (channelId: string) => void) {
   return () => window.removeEventListener("yt:adblocked", listen);
 }
 
+export function onAdCenterClosed(fn: () => void) {
+  window.addEventListener("yt:adcenterclosed", fn);
+  return () => window.removeEventListener("yt:adcenterclosed", fn);
+}
+
 function Choice({ icon, label, on, onClick }: { icon: IconName; label: string; on?: boolean; onClick: () => void }) {
   return (
     <button onClick={onClick} aria-pressed={on} className="flex flex-1 flex-col items-center gap-2 rounded-xl py-3 text-xs hover:bg-hover">
@@ -34,6 +39,11 @@ export default function AdCenter() {
   const [ad, setAd] = useState<Target | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
 
+  const close = useCallback(() => {
+    setAd(null);
+    window.dispatchEvent(new Event("yt:adcenterclosed"));
+  }, []);
+
   useEffect(() => {
     const open = async (e: Event) => {
       const target = (e as CustomEvent<Target>).detail;
@@ -47,10 +57,10 @@ export default function AdCenter() {
 
   useEffect(() => {
     if (!ad) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setAd(null);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [ad]);
+  }, [ad, close]);
 
   if (!ad) return null;
 
@@ -63,11 +73,11 @@ export default function AdCenter() {
   };
 
   return (
-    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={() => setAd(null)}>
+    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={close}>
       <div role="dialog" aria-label="My Ad Center" className="flex max-h-full w-[440px] max-w-full flex-col overflow-hidden rounded-xl bg-menu" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between py-2 pr-2 pl-6">
           <h2 className="text-xl leading-7 font-bold">My Ad Center</h2>
-          <button aria-label="Close" onClick={() => setAd(null)} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+          <button aria-label="Close" onClick={close} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
             <Icon name="close" />
           </button>
         </div>
@@ -86,7 +96,7 @@ export default function AdCenter() {
               icon="flag"
               label="Report"
               onClick={() => {
-                setAd(null);
+                close();
                 if (info?.videoId) openReport({ videoId: info.videoId });
               }}
             />
