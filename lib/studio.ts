@@ -1,15 +1,18 @@
 import "server-only";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { type AdState, adState } from "./adTypes";
-import { sweepLiveFolders } from "./broadcast";
+import { archive, sweepLiveFolders } from "./broadcast";
 import { communityFor, type Community } from "./community";
 import { takeDownDue } from "./copyright";
 import { run } from "./db";
-import { syncFeeds } from "./podcasts";
+import { resumeEpisodes, syncFeeds } from "./podcasts";
 import { INSTANT_COUNTDOWN, remindSoon, startPremieres } from "./premieres";
 import { notifySubscribers } from "./notifications";
 import { settlePromotions } from "./promotions";
 import type { PlaylistCard } from "./playlists";
 import { streamSettings } from "./streamTypes";
+import { enqueue, videoDir } from "./transcode";
 import { thumbnailUrl } from "./videos";
 
 export async function publishIfReady(id: string) {
@@ -30,6 +33,17 @@ export async function publishScheduled() {
     await run("update videos set visibility = 'public' where id = ?", [r.id]);
     await publishIfReady(r.id as string);
   }
+}
+
+export async function resumeProcessing() {
+  await run("update videos set status = 'failed', error = 'This upload was interrupted.' where status = 'uploading'");
+  const { rows } = await run("select id, stream from videos where status = 'processing' and id not in (select video_id from podcast_episodes where video_id is not null)");
+  for (const r of rows) {
+    const id = r.id as string;
+    if (r.stream) await archive(id);
+    else if (existsSync(path.join(videoDir(id), "source"))) enqueue(id, publishIfReady);
+  }
+  await resumeEpisodes();
 }
 
 const g = globalThis as typeof globalThis & { __ytScheduler?: ReturnType<typeof setInterval> };

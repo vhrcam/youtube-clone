@@ -85,12 +85,33 @@ async function still(art: Buffer | null) {
 }
 
 async function importEpisode(feedId: string, e: Episode) {
-  const { rows } = await run("select f.channel_id, f.playlist_id, f.image_id from podcast_feeds f where f.id = ?", [feedId]);
-  const feed = rows[0];
-  if (!feed) return;
-  const id = await createVideo(feed.channel_id as string, `${e.title}.mp3`);
+  const { rows } = await run("select channel_id from podcast_feeds where id = ?", [feedId]);
+  if (!rows[0]) return;
+  const id = await createVideo(rows[0].channel_id as string, `${e.title}.mp3`);
   await run("insert or ignore into podcast_episodes (feed_id, guid, video_id) values (?, ?, ?)", [feedId, e.guid, id]);
   await run("update videos set title = ?, description = ?, status = 'processing', updated_at = ? where id = ?", [e.title, e.description, Date.now(), id]);
+  await renderEpisode(feedId, e, id);
+}
+
+export async function resumeEpisodes() {
+  const { rows } = await run(
+    "select e.feed_id, e.guid, e.video_id, f.url from podcast_episodes e join podcast_feeds f on f.id = e.feed_id join videos v on v.id = e.video_id where v.status = 'processing' order by v.created_at",
+  );
+  const feeds = new Map<string, Feed | null>();
+  for (const r of rows) {
+    const url = r.url as string;
+    if (!feeds.has(url)) feeds.set(url, await fetchFeed(url).catch(() => null));
+    const feed = feeds.get(url);
+    const episode = feed?.episodes.find((e) => e.guid === r.guid);
+    if (episode) await renderEpisode(r.feed_id as string, episode, r.video_id as string);
+    else if (feed) await run("update videos set status = 'failed', error = 'This episode is no longer in your RSS feed.' where id = ?", [r.video_id]);
+  }
+}
+
+async function renderEpisode(feedId: string, e: Episode, id: string) {
+  const { rows } = await run("select playlist_id, image_id from podcast_feeds where id = ?", [feedId]);
+  const feed = rows[0];
+  if (!feed) return;
   runJob(`podcast:${id}`, async () => {
     const dir = videoDir(id);
     await mkdir(dir, { recursive: true });
