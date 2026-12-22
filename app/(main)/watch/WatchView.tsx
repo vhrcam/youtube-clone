@@ -211,6 +211,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               embeddable: video.embeddable,
               adBreaks: offline ? undefined : adBreaks,
               live: liveNow || undefined,
+              dvr: video.dvr,
               watching: video.watching,
               products: products.length,
               premiere: video.liveAt != null ? { at: video.liveAt, reminder, stream: true } : premiere ? { at: video.premiereAt!, reminder } : undefined,

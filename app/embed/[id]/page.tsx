@@ -64,6 +64,7 @@ async function Embed({ params, searchParams }: PageProps<"/embed/[id]">) {
         heat,
         start: start < video.duration - 1 ? start : 0,
         live: live || undefined,
+        dvr: video.dvr,
         watching: video.watching,
         next: null,
         premiere: premiere ? { at: video.premiereAt!, reminder } : undefined,

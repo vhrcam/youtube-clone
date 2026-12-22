@@ -23,6 +23,7 @@ export type PlayerVideo = {
   captionsAlways?: boolean;
   next?: NextVideo | null;
   live?: boolean;
+  dvr?: boolean;
   watching?: number;
   products?: number;
   premiere?: { at: number; reminder: boolean | null; stream?: boolean };
@@ -70,7 +71,7 @@ export const playerStore = {
 
 export function attach(slot: HTMLElement, video: PlayerVideo) {
   const now = state.video;
-  const same = now?.id === video.id && Boolean(now.live) === Boolean(video.live);
+  const same = now?.id === video.id && (Boolean(now.live) || !video.live);
   set({ slot, mini: false, video: same ? { ...video, start: now.start, hls: now.hls, offline: now.offline, duration: now.duration, adBreaks: now.adBreaks ?? video.adBreaks } : video });
 }
 

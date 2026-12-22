@@ -14,10 +14,14 @@ type Props = {
   range?: Range | null;
   heat?: { values: number[]; peak: number | null } | null;
   marks?: number[];
+  live?: boolean;
+  disabled?: boolean;
   frameWidth: number;
   onScrub: (time: number | null) => void;
   onSeek: (time: number) => void;
 };
+
+const behind = (time: number) => `${time < 0 ? "-" : ""}${formatDuration(Math.abs(Math.floor(time)))}`;
 
 const fill = (start: number, length: number, v: string) => `calc(clamp(0, (var(${v}) - ${start}) / ${length}, 1) * 100%)`;
 
@@ -36,7 +40,7 @@ function heatPath(values: number[]) {
   return `${d} L 1000,${y(py)} L 1000,100 Z`;
 }
 
-export default function ProgressBar({ ref, time, duration, chapters, storyboard, range, heat, marks, frameWidth, onScrub, onSeek }: Props) {
+export default function ProgressBar({ ref, time, duration, chapters, storyboard, range, heat, marks, live, disabled, frameWidth, onScrub, onSeek }: Props) {
   const [pointer, setPointer] = useState<{ x: number; width: number } | null>(null);
   const tip = useRef<HTMLDivElement>(null);
   const clip = useId();
@@ -70,11 +74,12 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
       ref={ref}
       role="slider"
       aria-label="Seek slider"
+      aria-disabled={disabled}
       aria-valuemin={0}
       aria-valuemax={Math.round(d)}
       aria-valuenow={Math.round(time)}
       aria-valuetext={`${formatDuration(time)} of ${formatDuration(d)}`}
-      className="group/bar relative h-1.5 cursor-pointer touch-none"
+      className={`group/bar relative h-1.5 cursor-pointer touch-none ${disabled ? "pointer-events-none" : ""}`}
       style={{ "--d": d } as CSSProperties}
       onPointerMove={(e) => {
         const p = at(e);
@@ -167,7 +172,7 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
             />
           )}
           <div className="flex h-[31px] max-w-[320px] items-center gap-2 rounded-2xl bg-black/60 px-4 text-[13px] leading-[15px] font-medium whitespace-nowrap">
-            <span>{formatDuration(hover.time)}</span>
+            <span>{live ? behind(hover.time - d) : formatDuration(hover.time)}</span>
             {current?.title && <span className="truncate">{current.title}</span>}
           </div>
         </div>

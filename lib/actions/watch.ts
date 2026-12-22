@@ -61,6 +61,7 @@ export async function queueVideo(videoId: string) {
       captionsAlways: Boolean(user?.captionsAlways),
       next: null,
       live: live || undefined,
+      dvr: video.dvr,
       watching: video.watching,
       paidPromotion: video.paidPromotion,
       embeddable: video.embeddable,

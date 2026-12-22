@@ -1,6 +1,7 @@
 "use client";
 
 import type HlsType from "hls.js";
+import type { LevelDetails } from "hls.js";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { chapterAt } from "@/lib/chapters";
@@ -41,6 +42,16 @@ const SEEK_KEYS = /^([jJlL0-9,.<>]|ArrowLeft|ArrowRight|Home|End)$/;
 const CAPTION_KEYS = /^[cCoOwW+=_-]$/;
 
 const KEYFRAMES = `@keyframes bezel{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(2)}}@keyframes bezelText{0%,70%{opacity:1}to{opacity:0}}`;
+
+const liveHead = (el: HTMLVideoElement, hls: HlsType | null) => hls?.liveSyncPosition ?? (el.seekable.length ? el.seekable.end(el.seekable.length - 1) : 0);
+
+function waitAtEdge(hls: HlsType, el: HTMLVideoElement) {
+  const { streamController } = hls as unknown as { streamController: { synchronizeToLiveEdge(details: LevelDetails): void } };
+  const sync = streamController.synchronizeToLiveEdge.bind(streamController);
+  streamController.synchronizeToLiveEdge = (details) => {
+    if (el.currentTime <= details.edge) sync(details);
+  };
+}
 
 function stored<T>(key: string, fallback: T): T {
   try {
@@ -115,6 +126,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [levels, setLevels] = useState<Level[]>([]);
   const [level, setLevel] = useState(-1);
   const [autoLevel, setAutoLevel] = useState(-1);
+  const [head, setHead] = useState({ at: 0, slack: 9 });
+  const [following, setFollowing] = useState(true);
+  const [over, setOver] = useState(false);
+  const [initial] = useState({ start: video.start, duration: video.duration });
   const [caption, setCaption] = useState<string | null>(() => {
     const lang = stored<string | null>("player-captions", null);
     if (video.captions.some((c) => c.lang === lang)) return lang;
@@ -155,9 +170,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     setMenuAt(null);
   }, []);
 
-  const isLive = Boolean(video.live);
-  const stream = useLiveViewer(video.id, isLive, video.watching ?? 0);
-  const liveOver = isLive && (stream.status === "ended" || stream.status === "error");
+  const live = Boolean(video.live);
+  const fromLive = /\/live\//.test(video.hls);
+  const { status, viewers } = useLiveViewer(video.id, live, video.watching ?? 0);
+  if (live && !over && status === "ended" && (video.dvr || ended)) setOver(true);
+  const isLive = live && !over;
+  const rewind = isLive && Boolean(video.dvr);
   const premiereAt = video.premiere?.at ?? null;
   const { now: clock, phase } = usePremiereClock(premiereAt, video.duration, Date.now, 500);
   const scheduled = Boolean(video.premiere?.stream);
@@ -169,36 +187,48 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const on = ad ? adPlaying : playing;
   const adTime = ad && adClock.id === ad.id ? adClock.time : 0;
   const notice = ads.next && !ads.held ? Math.ceil(ads.next.at - time) : 0;
-  const atEdge = isLive ? playing : playing && edge - time < 4;
+  const atEdge = isLive ? following && head.at - time < head.slack : playing && edge - time < 4;
+  const total = isLive ? (atEdge || !rewind ? time : head.at) : premiering ? Math.max(edge, 1) : duration;
   const embedMuted = Boolean(embed?.muted);
-  const show = !mini && !liveOver && !held && embed?.controls !== false && (active || !on || overControls || panel !== null || scrubbing);
+  const show = !mini && !held && embed?.controls !== false && (active || !on || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
   const jumpTo = video.jump && !mini && !embed ? nextJump(video.heat, time, duration) : null;
 
-  useViewTracking(media, video.id, isLive ? 0 : video.duration, undefined, embed?.privacy ? cpn : undefined);
+  useViewTracking(media, video.id, live ? 0 : initial.duration, undefined, embed?.privacy ? cpn : undefined);
   const lines = caption ? cues.filter((c) => c.start <= time && time < c.end) : [];
 
   useEffect(() => {
     const el = media.current!;
     let instance: HlsType | undefined;
     let cancelled = false;
+    let retry = 0;
     setMedia(el);
     el.volume = stored("player-volume", 1);
     el.muted = embedMuted || stored("player-muted", false);
-    if (video.live || held) return () => setMedia(null);
+    if (held) return () => setMedia(null);
     const behind = premiereAt == null ? -1 : (Date.now() - premiereAt) / 1000;
-    const start = behind >= 0 && behind < video.duration ? behind : video.start > 0 && video.start < video.duration - 5 ? video.start : 0;
+    const start = behind >= 0 && behind < initial.duration ? behind : initial.start > 0 && initial.start < initial.duration - 5 ? initial.start : 0;
     let local: Awaited<ReturnType<typeof offlineSource>> = null;
     Promise.all([import("hls.js"), video.offline ? offlineSource(video.offline, video.id).catch(() => null) : null]).then(([{ default: Hls }, stored]) => {
       local = stored;
       if (cancelled) return local?.revoke();
       if (Hls.isSupported()) {
-        instance = new Hls({ startPosition: start });
-        hls.current = instance;
+        const player = new Hls(fromLive ? { startPosition: start || -1, backBufferLength: 90 } : { startPosition: start });
+        instance = player;
+        hls.current = player;
         instance.on(Hls.Events.MANIFEST_PARSED, (_, data) =>
           setLevels(data.levels.map((l, index) => ({ height: l.height, fps: Math.round(l.frameRate), index })).sort((a, b) => b.height - a.height)),
         );
         instance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setAutoLevel(data.level));
+        if (fromLive) {
+          waitAtEdge(player, el);
+          player.on(Hls.Events.ERROR, (_, data) => {
+            if (!data.fatal) return;
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) return player.recoverMediaError();
+            window.clearTimeout(retry);
+            retry = window.setTimeout(() => (player.levels.length ? player.startLoad() : player.loadSource(video.hls)), 2000);
+          });
+        }
         instance.loadSource(local?.url ?? video.hls);
         instance.attachMedia(el);
       } else {
@@ -209,32 +239,46 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(retry);
       instance?.destroy();
       local?.revoke();
       hls.current = null;
       setMedia(null);
     };
-  }, [video.hls, video.id, video.offline, video.start, video.duration, video.live, held, premiereAt, embedMuted]);
+  }, [video.hls, fromLive, video.id, video.offline, initial, held, premiereAt, embedMuted]);
 
   useEffect(() => {
     const el = media.current!;
-    openAds(video.id, (video.adBreaks ?? []).filter((at) => at > Math.max(video.start, el.currentTime)), Boolean(video.adBreaks) && !el.played.length && !fromAd(video.id));
+    openAds(video.id, (video.adBreaks ?? []).filter((at) => at > Math.max(initial.start, el.currentTime)), Boolean(video.adBreaks) && !el.played.length && !fromAd(video.id));
     return closeAds;
-  }, [video.id, video.adBreaks, video.start]);
+  }, [video.id, video.adBreaks, initial]);
 
   useEffect(() => {
-    const el = media.current;
-    if (!el || !stream.stream) return;
-    el.srcObject = stream.stream;
-    el.play().catch(() => setWaiting(false));
-  }, [stream.stream]);
+    if (!isLive) return;
+    const timer = setInterval(() => {
+      const el = media.current!;
+      const at = liveHead(el, hls.current);
+      if (!at) return;
+      setHead({ at, slack: 2 * (hls.current?.latestLevelDetails?.targetduration ?? 4) + 1 });
+      setTime(el.currentTime);
+      if (at - el.currentTime >= 1) return;
+      setFollowing(true);
+      if (el.playbackRate > 1) el.playbackRate = 1;
+    }, 250);
+    return () => clearInterval(timer);
+  }, [isLive]);
 
   useEffect(() => {
-    if (isLive) setLive({ id: video.id, status: stream.status, viewers: stream.viewers });
+    if (!over) return;
+    router.refresh();
+  }, [over, router]);
+
+  useEffect(() => {
+    if (live) setLive({ id: video.id, status, viewers });
     else if (held || premiering) setLive({ id: video.id, status: "live", viewers: presence.viewers });
-  }, [isLive, held, premiering, video.id, stream.status, stream.viewers, presence.viewers]);
+  }, [live, held, premiering, video.id, status, viewers, presence.viewers]);
 
-  const present = isLive || held || premiering;
+  const present = live || held || premiering;
   useEffect(() => {
     if (present) return () => setLive(null);
   }, [present]);
@@ -331,8 +375,18 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   const target = () => adMedia.current ?? media.current!;
 
+  const lastTime = (el: HTMLVideoElement) => (isLive ? Math.max(head.at, el.currentTime) : premiering ? edge : el.duration || duration);
+
+  const toLive = () => {
+    const el = media.current!;
+    const at = liveHead(el, hls.current);
+    if (at > el.currentTime) el.currentTime = at;
+    setFollowing(true);
+  };
+
   const play = () => {
     void audioCtx?.resume();
+    if (isLive && !rewind) toLive();
     if (!ads.held || ad) void target().play().catch(() => {});
   };
 
@@ -361,8 +415,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   const seek = (t: number) => {
     const el = media.current!;
-    const end = premiering ? edge : el.duration || duration;
+    const end = lastTime(el);
     el.currentTime = Math.max(0, Math.min(t, end));
+    if (isLive) setFollowing(end - t < 2);
     if (ended && t < end) play();
     moveTo(el.currentTime);
   };
@@ -442,9 +497,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     const el = media.current;
     if (!el) return;
     const focused = target === document.body || Boolean(root.current?.contains(target));
-    const end = premiering ? edge : el.duration || duration;
+    const end = lastTime(el);
     const k = e.key;
-    if ((isLive || ads.held) && SEEK_KEYS.test(k)) return;
+    if (((isLive && !rewind) || ads.held) && SEEK_KEYS.test(k)) return;
     if (ads.held && CAPTION_KEYS.test(k)) return;
     if (held && !/^[fFtTiI]$/.test(k)) return;
     if (embed && /^[tTiI]$/.test(k)) return;
@@ -612,8 +667,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           setPlaying(false);
           if (sleep === "end") setSleep(null);
         }}
+        onDurationChange={(e) => setDuration(e.currentTarget.duration || video.duration)}
         onLoadedMetadata={(e) => {
-          setDuration(e.currentTarget.duration || video.duration);
           setAspect(e.currentTarget.videoWidth / e.currentTarget.videoHeight || 16 / 9);
         }}
         onTimeUpdate={(e) => {
@@ -703,7 +758,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         />
       )}
 
-      {waiting && !ended && !liveOver && !held && !ad && (
+      {waiting && !ended && !held && !ad && (
         <div className="pointer-events-none absolute top-1/2 left-1/2 size-16 -translate-1/2">
           <svg viewBox="0 0 64 64" className="size-full animate-spin [animation-duration:1.2s]">
             <circle cx="32" cy="32" r="26" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeDasharray="120 200" />
@@ -729,7 +784,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         </div>
       )}
 
-      {!mini && !ad && !liveOver && !held && Boolean(video.products) && (show || time < 8) && (
+      {!mini && !ad && !held && Boolean(video.products) && (show || time < 8) && (
         <button
           className="absolute left-3 z-10 flex h-9 items-center gap-1.5 rounded-full bg-black/60 pr-3.5 pl-2.5 text-sm font-medium transition-[bottom] duration-200 hover:bg-black/80"
           style={{ bottom: show ? 72 : 16 }}
@@ -738,12 +793,6 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           <Icon name="shopping" size={20} />
           View products
         </button>
-      )}
-
-      {liveOver && (
-        <div className="absolute inset-0 grid place-items-center bg-black px-6 text-center text-lg leading-[26px]">
-          {stream.status === "ended" ? "This live event has ended." : "An error occurred. Please try again later."}
-        </div>
       )}
 
       {video.watermark && !mini && !ad && !embed && !isLive && !held && !ended && time >= video.watermark.from && (
@@ -822,12 +871,14 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
               <AdBar at={adTime / ad.duration} className="h-1 overflow-hidden rounded-[3px] bg-[rgba(40,40,40,0.6)]" />
             </div>
           )}
-          {!isLive && !ad && (
+          {!ad && (
             <ProgressBar
               ref={bar}
               time={time}
-              duration={premiering ? Math.max(edge, 1) : duration}
-              chapters={premiering ? [] : video.chapters}
+              duration={total}
+              chapters={isLive || premiering ? [] : video.chapters}
+              live={isLive}
+              disabled={isLive && !rewind}
               storyboard={video.storyboard}
               range={range}
               heat={premiering || video.live ? null : video.heat}
@@ -909,7 +960,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                   data-tip={atEdge ? "" : "Skip ahead to live broadcast."}
                   className="ml-2 flex h-10 shrink-0 items-center gap-1.5 rounded-[28px] bg-black/30 px-4 disabled:cursor-default"
                   onClick={() => {
-                    if (premiering) seek(edge);
+                    if (isLive) toLive();
+                    else seek(edge);
                     play();
                   }}
                 >
@@ -1074,7 +1126,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           }}
           rate={rate}
           setRate={changeRate}
-          live={isLive || premiering || Boolean(ad)}
+          live={(isLive && !rewind) || premiering || Boolean(ad)}
           captions={tracks}
           caption={caption}
           setCaption={chooseCaption}
@@ -1134,15 +1186,15 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
             <div className="absolute bottom-3 left-3 flex items-center gap-1 text-xs leading-[14px] font-medium tabular-nums">
               {held || ad ? null : isLive || premiering ? (
                 <>
-                  <span className="size-1.5 rounded-full bg-[#ff0033]" />
-                  {premiering ? "Premiere" : "Live"}
+                  <span className={`size-1.5 rounded-full ${atEdge ? "bg-[#ff0033]" : "bg-[#757575]"}`} />
+                  {premiering ? "Premiere" : "LIVE"}
                 </>
               ) : (
                 `${formatDuration(time)} / ${formatDuration(duration)}`
               )}
             </div>
           </div>
-          <div ref={miniBar} hidden={isLive || premiering || held || Boolean(ad)} className="absolute inset-x-0 bottom-0 h-[3px] bg-white/20" style={{ "--d": duration || 1 } as React.CSSProperties}>
+          <div ref={miniBar} hidden={(isLive && !rewind) || premiering || held || Boolean(ad)} className="absolute inset-x-0 bottom-0 h-[3px] bg-white/20" style={{ "--d": total || 1 } as React.CSSProperties}>
             <div className="h-full bg-[#ff0033]" style={{ width: "calc(clamp(0, var(--t) / var(--d), 1) * 100%)" }} />
           </div>
         </>
