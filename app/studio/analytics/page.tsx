@@ -8,12 +8,13 @@ import MetricTabs from "@/components/studio/MetricTabs";
 import NoChannel from "@/components/studio/NoChannel";
 import ResearchReport from "@/components/studio/ResearchReport";
 import RevenueReport from "@/components/studio/RevenueReport";
-import { audience, contentTable, daily, realtime, topContent, totals, trafficSources, viewerHours } from "@/lib/analytics";
+import { audience, contentTable, daily, daysAgo, realtime, topContent, totals, trafficSources, viewerHours } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
-import { run } from "@/lib/db";
-import { channelRevenue, dailyRevenue, topEarning } from "@/lib/purchases";
 import { searchTrends } from "@/lib/research";
+import { channelRevenue, dailyRevenue, monthlyRevenue, topEarning } from "@/lib/revenue";
 import { viewer } from "@/lib/session";
+import { isPartner } from "@/lib/studio";
+import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel analytics" };
@@ -62,23 +63,32 @@ async function Overview({ channelId, now }: { channelId: string; now: number }) 
 }
 
 async function Revenue({ channelId, now }: { channelId: string; now: number }) {
-  const [series, before, current, top] = await Promise.all([
-    dailyRevenue(channelId, 28, now),
-    channelRevenue(channelId, now - 56 * DAY, now - 28 * DAY),
-    channelRevenue(channelId, now - 28 * DAY, now),
-    topEarning(channelId, now - 28 * DAY),
+  const since = daysAgo(now, 28);
+  const before = since - 28 * DAY;
+  const [series, current, previous, previousViews, months, top] = await Promise.all([
+    dailyRevenue(channelId, since, now),
+    channelRevenue(channelId, since, now),
+    channelRevenue(channelId, before, since),
+    totals({ channelId }, before, since),
+    monthlyRevenue(channelId, now),
+    topEarning(channelId, since, now),
   ]);
-  const supers = (r: typeof before) => (r.super_chat + r.super_sticker + r.super_thanks) / 100;
+  const rpm = (cents: number, views: number) => (views ? (cents / views) * 1000 : 0);
+  const money = (cents: number) => formatMoney(Math.round(cents));
   return (
     <RevenueReport
-      series={{ ...series, labels: series.labels.map(shortDate) }}
-      previous={{ total: before.total / 100, memberships: before.membership / 100, supers: supers(before) }}
+      labels={series.labels.map(shortDate)}
+      revenue={{ total: money(current.total), change: change(current.total, previous.total), values: series.total }}
+      rpm={{ total: money(rpm(current.total, series.views)), change: change(rpm(current.total, series.views), rpm(previous.total, previousViews.views)), values: series.rpm }}
+      cpm={{ total: money(current.cpm), change: change(current.cpm, previous.cpm), values: series.cpm }}
+      months={months}
       sources={[
+        { label: "Watch Page ads", amount: current.watch_ads },
+        { label: "Shorts Feed ads", amount: current.shorts_ads },
+        { label: "YouTube Premium", amount: current.premium },
         { label: "Memberships", amount: current.membership },
-        { label: "Super Chat", amount: current.super_chat },
-        { label: "Super Stickers", amount: current.super_sticker },
-        { label: "Super Thanks", amount: current.super_thanks },
-      ]}
+        { label: "Supers", amount: current.super_chat + current.super_sticker + current.super_thanks },
+      ].sort((a, b) => b.amount - a.amount)}
       top={top}
     />
   );
@@ -97,7 +107,7 @@ async function Research({ channelId, now, q }: { channelId: string; now: number;
 async function Analytics({ searchParams }: { searchParams: PageProps<"/studio/analytics">["searchParams"] }) {
   const [me, now, params] = await Promise.all([viewer(), requestTime(), searchParams]);
   if (!me?.channel) return <NoChannel />;
-  const partner = (await run("select partner from channels where id = ?", [me.channel.id])).rows[0]?.partner === "partner";
+  const partner = await isPartner(me.channel.id);
   const tab = params.tab === "content" || params.tab === "audience" || params.tab === "research" || (partner && params.tab === "revenue") ? params.tab : "overview";
   const from = now - 28 * DAY;
   return (

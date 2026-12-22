@@ -9,9 +9,11 @@ type Scope = { channelId: string } | { videoId: string };
 
 const scopeSql = (scope: Scope) => ("videoId" in scope ? ["vv.video_id = ?", scope.videoId] : ["v.channel_id = ?", scope.channelId]) as [string, string];
 
+export const daysAgo = (now: number, days: number) => new Date(now).setHours(0, 0, 0, 0) - (days - 1) * DAY;
+
 export async function daily(scope: Scope, days: number, now: number) {
   const [where, arg] = scopeSql(scope);
-  const start = Math.floor((now - days * DAY) / DAY) * DAY + DAY;
+  const start = daysAgo(now, days);
   const { rows } = await run(
     `select cast((vv.created_at - ?) / ${DAY} as integer) bucket, count(*) views, sum(vv.watch_seconds) seconds
      from video_views vv join videos v on v.id = vv.video_id
