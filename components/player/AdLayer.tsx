@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { onAdBlocked, openAdCenter } from "@/components/ads/AdCenter";
+import { onAdBlocked } from "@/components/ads/AdCenter";
 import { adEvent } from "@/components/ads/track";
 import Avatar from "@/components/Avatar";
 import type { Ad } from "@/lib/adTypes";
 import AdLink from "./AdLink";
-import { adStarted, endAd } from "./ads";
+import { adStarted, endAd, showAdInfo } from "./ads";
 import { AdInfoIcon, NextIcon } from "./icons";
 import { useAdTracking } from "./useAdTracking";
 
@@ -140,9 +140,8 @@ export default function AdLayer({ ad, index, count, time, next, show, mini, smal
           aria-label="My Ad Center"
           className="ml-[5px] opacity-90 drop-shadow-[0_0_2px_#000] hover:opacity-100"
           onClick={() => {
-            pause();
             if (document.fullscreenElement) void document.exitFullscreen();
-            openAdCenter(ad);
+            showAdInfo(ad, media.current);
           }}
         >
           <AdInfoIcon className="size-[13px]" />

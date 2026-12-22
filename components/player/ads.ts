@@ -1,3 +1,4 @@
+import { onAdCenterClosed, openAdCenter } from "@/components/ads/AdCenter";
 import type { Ad } from "@/lib/adTypes";
 import { currentMedia, setHeld } from "./store";
 
@@ -71,6 +72,17 @@ export function watchBreaks(time: number) {
 }
 
 export const adStarted = (ad: Ad) => set({ last: ad });
+
+export function showAdInfo(ad: Ad, el: HTMLVideoElement | null) {
+  if (el && !el.paused) {
+    el.pause();
+    const off = onAdCenterClosed(() => {
+      off();
+      if (el.isConnected) void el.play().catch(() => {});
+    });
+  }
+  openAdCenter(ad);
+}
 
 export function endAd(all = false) {
   if (!all && state.index + 1 < state.pod.length) set({ index: state.index + 1 });

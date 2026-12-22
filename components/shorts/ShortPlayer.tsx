@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
-import { openAdCenter } from "@/components/ads/AdCenter";
 import Avatar from "@/components/Avatar";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import AdLink from "@/components/player/AdLink";
+import { showAdInfo } from "@/components/player/ads";
 import { FullscreenExitIcon, VolumeMutedIcon } from "@/components/player/icons";
 import PaidPromotion from "@/components/player/PaidPromotion";
 import Slider from "@/components/player/Slider";
@@ -118,7 +118,7 @@ function Title({ text }: { text: string }) {
   );
 }
 
-function AdCard({ ad, onPause }: { ad: Ad; onPause: () => void }) {
+function AdCard({ ad, onPause, onInfo }: { ad: Ad; onPause: () => void; onInfo: () => void }) {
   return (
     <div className="flex flex-col rounded-xl bg-[rgba(40,40,40,0.6)] p-4">
       <div className="flex items-start">
@@ -131,14 +131,7 @@ function AdCard({ ad, onPause }: { ad: Ad; onPause: () => void }) {
             </span>
           </span>
         </AdLink>
-        <button
-          aria-label="My Ad Center"
-          className="-mt-2 -mr-2 grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10"
-          onClick={() => {
-            onPause();
-            openAdCenter(ad);
-          }}
-        >
+        <button aria-label="My Ad Center" className="-mt-2 -mr-2 grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={onInfo}>
           <MoreVertIcon className="size-6" />
         </button>
       </div>
@@ -341,7 +334,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
         <div className="absolute inset-x-4 bottom-4">
           {promo && active && started && <PaidPromotion className="mb-2 block" onDone={() => setPromo(false)} />}
           {short.ad ? (
-            <AdCard ad={short.ad} onPause={() => media.current?.pause()} />
+            <AdCard ad={short.ad} onPause={() => media.current?.pause()} onInfo={() => showAdInfo(short.ad!, media.current)} />
           ) : (
             <>
               <div className="flex h-10 min-w-0 items-center">
