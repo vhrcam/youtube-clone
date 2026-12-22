@@ -12,7 +12,11 @@ function previous() {
   return nav?.currentEntry ? nav.entries()[nav.currentEntry.index - 1]?.url : null;
 }
 
-function source() {
+let promoted: string | null = null;
+export const openedFromAd = (videoId: string) => void (promoted = videoId);
+
+function source(videoId: string) {
+  if (promoted === videoId) return "ad";
   if (new URLSearchParams(location.search).has("list")) return "playlist";
   const prev = previous();
   const url = prev ? new URL(prev) : null;
@@ -38,7 +42,7 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
   useEffect(() => {
     const el = media.current;
     if (!el) return;
-    const origin = from ?? source();
+    const origin = from ?? source(videoId);
     const playlist = list();
     let view: string | null = null;
     let starting = false;
@@ -69,6 +73,7 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
       since = performance.now();
       if (view || starting) return;
       starting = true;
+      promoted = null;
       post({ type: "start", v: videoId, source: origin, list: playlist, t: el.currentTime, anon })
         ?.then((r) => (r.ok ? r.json() : null))
         .then((d: { view: string | null } | null) => (view = d?.view ?? null))

@@ -12,7 +12,7 @@ export function parseStart(t: unknown) {
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
 }
 
-export const SOURCES = ["browse", "search", "suggested", "channel", "playlist", "shorts", "direct"];
+export const SOURCES = ["browse", "search", "suggested", "channel", "playlist", "shorts", "ad", "direct"];
 
 export type Watcher = { userId: string | null; viewer: string | null; record: boolean };
 
