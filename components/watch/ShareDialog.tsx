@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { playerStore } from "@/components/player/store";
 import { PlaylistIcon } from "@/components/playlist/icons";
 import { toast } from "@/components/Toast";
 import { shareInfo } from "@/lib/actions/watch";
@@ -46,7 +47,12 @@ export default function ShareDialog({
   start?: number;
   onClose: () => void;
 }) {
-  const [info, setInfo] = useState<Info>({ title: clip?.title ?? playlist?.title ?? "", description: "" });
+  const playing = playerStore.get().video;
+  const [info, setInfo] = useState<Info>({
+    title: clip?.title ?? playlist?.title ?? "",
+    description: "",
+    embeddable: playing?.id === videoId ? playing?.embeddable : undefined,
+  });
   const [startAt, setStartAt] = useState(false);
   const [time, setTime] = useState(Math.floor(start ?? 0));
   const [text, setText] = useState(formatDuration(start ?? 0));
