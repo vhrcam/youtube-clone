@@ -246,12 +246,12 @@ export async function earnProgress(channelId: string, now: number): Promise<Earn
     run("select count(*) n from videos where channel_id = ? and visibility = 'public' and published_at >= ?", [channelId, now - 90 * day]),
     run(
       `select coalesce(sum(vv.watch_seconds), 0) seconds from video_views vv join videos v on v.id = vv.video_id
-       where v.channel_id = ? and v.visibility = 'public' and v.is_short = 0 and vv.created_at >= ?`,
+       where v.channel_id = ? and v.visibility = 'public' and v.is_short = 0 and vv.source is not 'ad' and vv.created_at >= ?`,
       [channelId, now - 365 * day],
     ),
     run(
       `select count(*) n from video_views vv join videos v on v.id = vv.video_id
-       where v.channel_id = ? and v.visibility = 'public' and v.is_short = 1 and vv.created_at >= ?`,
+       where v.channel_id = ? and v.visibility = 'public' and v.is_short = 1 and vv.source is not 'ad' and vv.created_at >= ?`,
       [channelId, now - 90 * day],
     ),
   ]);
