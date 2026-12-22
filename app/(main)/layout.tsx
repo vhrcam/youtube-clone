@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import AdCenter from "@/components/ads/AdCenter";
 import CreateChannelHost from "@/components/channel/CreateChannel";
 import JoinDialogHost from "@/components/channel/JoinDialog";
 import PlayerHost from "@/components/player/PlayerHost";
@@ -43,6 +44,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
         <Checkout />
       </Suspense>
       <ProductDialog />
+      <AdCenter />
       <FeedbackPanel />
       <HelpPanel />
       <Toaster />
