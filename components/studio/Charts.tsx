@@ -16,7 +16,7 @@ export function LineChart({ values, labels, percent = false }: { values: number[
   const y = (v: number) => H - (Math.min(v, max) / max) * H;
   const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
-  const shown = labels.length > 1 ? [0, Math.floor((labels.length - 1) / 2), labels.length - 1] : [0];
+  const shown = [...new Set([0, Math.floor((labels.length - 1) / 2), labels.length - 1])];
   return (
     <div>
       <svg viewBox={`-2 -6 ${W + 56} ${H + 30}`} className="w-full" role="img" aria-label="Chart">
