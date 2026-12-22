@@ -8,13 +8,13 @@ import { scanCopyright } from "./copyright";
 import { run } from "./db";
 import { videoDir, VIDEOS } from "./media";
 
-const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
+export const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH ?? "ffprobe";
 const exec = promisify(execFile);
 
 export { VIDEOS, videoDir };
 
-const LADDER = [
+export const LADDER = [
   { p: 1080, kbps: 4500 },
   { p: 720, kbps: 2500 },
   { p: 480, kbps: 1100 },
@@ -209,7 +209,7 @@ export async function processVideo(id: string, source = path.join(videoDir(id), 
     });
     const short = isShort(info);
     await run(
-      `update videos set status = 'ready', progress = 100, duration = ?, width = ?, height = ?, is_short = ?,
+      `update videos set status = 'ready', progress = 100, duration = ?, width = ?, height = ?, is_short = case when live is null then ? else 0 end,
          qualities = ?, storyboard = ?, updated_at = ? where id = ?`,
       [info.duration, info.width, info.height, short ? 1 : 0, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), Date.now(), id],
     );
