@@ -367,6 +367,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
             restricted={restricted}
             emoji={emojiSet}
+            sort={video.commentsSort}
           />
         )
       }

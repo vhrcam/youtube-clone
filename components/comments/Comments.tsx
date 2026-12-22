@@ -28,6 +28,7 @@ type Props = {
   onCount?: (count: number) => void;
   restricted?: boolean;
   emoji?: EmojiSet;
+  sort?: CommentSort;
 };
 
 function Provide({ env, emoji, children }: { env: CommentsEnv; emoji?: EmojiSet; children: React.ReactNode }) {
@@ -53,8 +54,8 @@ function Spinner() {
   );
 }
 
-export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me, panel, onCount, restricted = false, emoji }: Props) {
-  const [sort, setSort] = useState<CommentSort>("top");
+export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me, panel, onCount, restricted = false, emoji, sort: initialSort = "top" }: Props) {
+  const [sort, setSort] = useState<CommentSort>(initialSort);
   const [items, setItems] = useState<CommentItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [count, setCount] = useState(initialCount);
