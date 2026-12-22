@@ -6,7 +6,7 @@ import type { Latency } from "@/lib/streamTypes";
 
 const ITAG: Record<number, number> = { 1080: 137, 720: 136, 480: 135, 360: 134, 240: 133, 144: 160 };
 const QUALITY: Record<number, string> = { 1080: "hd1080", 720: "hd720", 480: "large", 360: "medium", 240: "small", 144: "tiny" };
-const SAMPLES = 300;
+const SAMPLES = 150;
 const LIVE_MODE: Record<Latency, string> = { normal: "Optimized for Normal Latency", low: "Optimized for Low Latency", ultra: "Optimized for Ultra Low Latency" };
 
 export const itagFor = (height: number) => ITAG[height] ?? 137;
@@ -101,21 +101,31 @@ export function debugInfo(o: { el: HTMLVideoElement; hls: HlsType | null; videoI
   );
 }
 
-function Chart({ values, color }: { values: number[]; color: string }) {
+const RATES = [0, 18750, 37500, 81250, 128e3, 256e3, 512e3, 2048e3, 8192e3, 32768e3, 131072e3];
+const RAINBOW = ["#000", "#d53e4f", "#f46d43", "#fdae61", "#fee08b", "#e6f598", "#abdda4", "#66c2a5", "#3288bd", "#124588", "#fff"];
+const BANDS = {
+  speed: { steps: RATES, colors: RAINBOW },
+  network: { steps: RATES.map((n) => n / 4), colors: RAINBOW },
+  buffer: { steps: [0, 15, 30, 60, 90, 120], colors: ["#000", "#fdae61", "#e6f598", "#66c2a5", "#3288bd", "#fff"] },
+  latency: { steps: [0, 3, 10, 15, 30, 60, 90], colors: ["#000", "#66c2a5", "#abdda4", "#e6f598", "#fdae61", "#f46d43", "#a8330f"] },
+};
+
+function Chart({ bands, value, tick }: { bands: keyof typeof BANDS; value: number; tick: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current!.getContext("2d")!;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, SAMPLES, 11);
-    const max = Math.max(...values);
-    if (max <= 0) return;
-    ctx.fillStyle = color;
-    values.forEach((v, i) => {
-      const h = Math.round((v / max) * 11);
-      ctx.fillRect(SAMPLES - values.length + i, 11 - h, 1, h);
-    });
-  }, [values, color]);
-  return <canvas ref={ref} width={SAMPLES} height={11} className="inline-block h-[11px] w-[300px] align-[-1px]" />;
+    const { steps, colors } = BANDS[bands];
+    let k = 0;
+    while (k + 2 < steps.length && steps[k + 1] < value) k++;
+    const part = Math.min(1, (value - steps[k]) / (steps[k + 1] - steps[k]));
+    const x = (tick % SAMPLES) * 2;
+    ctx.fillStyle = colors[k];
+    ctx.fillRect(x, 0, 2, 22);
+    ctx.fillStyle = colors[k + 1];
+    ctx.fillRect(x, 22 * (1 - part), 2, 22);
+    ctx.clearRect(((tick + 1) % SAMPLES) * 2, 0, 2, 22);
+  }, [bands, value, tick]);
+  return <canvas ref={ref} width={SAMPLES * 2} height={22} className="m-0.5 inline-block h-[11px] w-[300px] align-bottom" />;
 }
 
 type Stats = {
@@ -123,10 +133,11 @@ type Stats = {
   res: string;
   volume: string;
   codecs: string;
-  speed: number[];
-  network: number[];
-  buffer: number[];
-  latency: number[];
+  tick: number;
+  speed: number;
+  network: number;
+  buffer: number;
+  latency: number;
   sequence: number;
   mystery: string;
   date: string;
@@ -145,15 +156,8 @@ export default function StatsForNerds({ media, hls, videoId, stable, live, onClo
     const h = hls.current;
     const onFrag = (_: unknown, data: { payload?: ArrayBuffer }) => (bytes += data.payload?.byteLength ?? 0);
     h?.on("hlsFragLoaded" as never, onFrag as never);
-    const history = { speed: [] as number[], network: [] as number[], buffer: [] as number[], latency: [] as number[] };
+    let ticks = 0;
     let frames = { total: 0, time: 0, fps: 30 };
-    const push = (list: number[], v: number) => {
-      if (!list.length) list.push(...Array(SAMPLES).fill(v));
-      else {
-        list.push(v);
-        list.shift();
-      }
-    };
     const tick = () => {
       const el = media.current;
       if (!el) return;
@@ -167,21 +171,17 @@ export default function StatsForNerds({ media, hls, videoId, stable, live, onClo
       const opt = optimal(hls.current, el.clientHeight * devicePixelRatio);
       const dpr = devicePixelRatio === 1 ? "" : `*${devicePixelRatio.toFixed(2)}`;
       const buf = ahead(el);
-      const kbps = Math.round((hls.current?.bandwidthEstimate ?? 0) / 1000);
-      push(history.speed, kbps);
-      push(history.network, bytes);
-      push(history.buffer, buf.end - el.currentTime);
-      push(history.latency, hls.current?.latency ?? 0);
       const vol = el.muted ? 0 : Math.round(el.volume * 100);
       setStats({
         viewport: `${el.clientWidth}x${el.clientHeight}${dpr} / ${q.droppedVideoFrames} dropped of ${q.totalVideoFrames}`,
         res: `${el.videoWidth}x${el.videoHeight}@${frames.fps} / ${opt ? `${opt.width}x${opt.height}@${frames.fps}` : `${el.videoWidth}x${el.videoHeight}@${frames.fps}`}`,
         volume: `${vol}%/${vol}%${stable ? " DRC" : ""}`,
         codecs: l ? `${l.codec} (${itagFor(l.height)}) / ${l.audio} (140)` : "",
-        speed: [...history.speed],
-        network: [...history.network],
-        buffer: [...history.buffer],
-        latency: [...history.latency],
+        tick: ticks++,
+        speed: hls.current?.bandwidthEstimate ?? 0,
+        network: bytes,
+        buffer: buf.end - el.currentTime,
+        latency: hls.current?.latency ?? 0,
         sequence: Number(hls.current?.latestLevelDetails?.fragments.findLast((f) => f.start <= el.currentTime)?.sn ?? 0),
         mystery: `hls.js, s:${el.ended ? 5 : el.paused ? 4 : 8} t:${el.currentTime.toFixed(2)} b:${buf.start.toFixed(3)}-${buf.end.toFixed(3)}${el.paused ? " P" : ""}${el.loop ? " L" : ""}`,
         date: new Date().toString(),
@@ -205,12 +205,12 @@ export default function StatsForNerds({ media, hls, videoId, stable, live, onClo
     ["Volume / Normalized", stats.volume],
     ["Codecs", stats.codecs],
     ["Color", "bt709 / bt709"],
-    ["Connection Speed", <><Chart values={stats.speed} color="#66c2a5" /> {stats.speed.at(-1)} Kbps</>],
-    ["Network Activity", <><Chart values={stats.network} color="#e78ac3" /> {Math.round((stats.network.at(-1) ?? 0) / 1024)} KB</>],
-    ["Buffer Health", <><Chart values={stats.buffer} color="#fdae61" /> {(stats.buffer.at(-1) ?? 0).toFixed(2)} s</>],
+    ["Connection Speed", <><Chart bands="speed" value={stats.speed / 8} tick={stats.tick} /> {Math.round(stats.speed / 1000)} Kbps</>],
+    ["Network Activity", <><Chart bands="network" value={stats.network} tick={stats.tick} /> {Math.round(stats.network / 1024)} KB</>],
+    ["Buffer Health", <><Chart bands="buffer" value={stats.buffer} tick={stats.tick} /> {stats.buffer.toFixed(2)} s</>],
     ...(live
       ? ([
-          ["Live Latency", <><Chart values={stats.latency} color="#abdda4" /> {(stats.latency.at(-1) ?? 0).toFixed(2)}s</>],
+          ["Live Latency", <><Chart bands="latency" value={stats.latency} tick={stats.tick} /> {stats.latency.toFixed(2)}s</>],
           ["Live Mode", `${live.dvr ? "" : "Windowed, "}${LIVE_MODE[live.latency]}, seq ${stats.sequence}`],
         ] as [string, React.ReactNode][])
       : []),
