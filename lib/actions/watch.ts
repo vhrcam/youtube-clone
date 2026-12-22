@@ -62,6 +62,7 @@ export async function queueVideo(videoId: string) {
       next: null,
       live: live || undefined,
       dvr: video.dvr,
+      latency: video.latency,
       watching: video.watching,
       paidPromotion: video.paidPromotion,
       embeddable: video.embeddable,

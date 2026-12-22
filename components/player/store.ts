@@ -2,6 +2,7 @@ import type { LiveStatus } from "@/components/live/useLiveViewer";
 import type { EndScreenData } from "./EndScreen";
 import type { WatermarkData } from "./Watermark";
 import type { Chapter } from "@/lib/chapters";
+import type { Latency } from "@/lib/streamTypes";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
 export type Caption = { lang: string; label: string; url: string; auto: boolean };
@@ -24,6 +25,7 @@ export type PlayerVideo = {
   next?: NextVideo | null;
   live?: boolean;
   dvr?: boolean;
+  latency?: Latency;
   watching?: number;
   products?: number;
   premiere?: { at: number; reminder: boolean | null; stream?: boolean };

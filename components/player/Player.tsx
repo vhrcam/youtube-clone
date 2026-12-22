@@ -1094,7 +1094,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
       {burst && !mini && <ThanksBurst key={burst.key} amount={burst.amount} onDone={() => setBurst(null)} />}
 
-      {nerds && <StatsForNerds media={media} hls={hls} videoId={video.id} stable={stable} onClose={() => setNerds(false)} />}
+      {nerds && <StatsForNerds media={media} hls={hls} videoId={video.id} stable={stable} live={isLive ? { dvr: rewind, latency: video.latency ?? "normal" } : null} onClose={() => setNerds(false)} />}
 
       {menuAt && !mini && <ContextMenu x={menuAt.x} y={menuAt.y} width={size.w} height={size.h} items={contextItems} onPick={pick} onClose={closeMenu} />}
 

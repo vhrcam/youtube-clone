@@ -2,10 +2,12 @@
 
 import type HlsType from "hls.js";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import type { Latency } from "@/lib/streamTypes";
 
 const ITAG: Record<number, number> = { 1080: 137, 720: 136, 480: 135, 360: 134, 240: 133, 144: 160 };
 const QUALITY: Record<number, string> = { 1080: "hd1080", 720: "hd720", 480: "large", 360: "medium", 240: "small", 144: "tiny" };
 const SAMPLES = 300;
+const LIVE_MODE: Record<Latency, string> = { normal: "Optimized for Normal Latency", low: "Optimized for Low Latency", ultra: "Optimized for Ultra Low Latency" };
 
 export const itagFor = (height: number) => ITAG[height] ?? 137;
 
@@ -124,15 +126,17 @@ type Stats = {
   speed: number[];
   network: number[];
   buffer: number[];
+  latency: number[];
+  sequence: number;
   mystery: string;
   date: string;
 };
 
-type Props = { media: RefObject<HTMLVideoElement | null>; hls: RefObject<HlsType | null>; videoId: string; stable: boolean; onClose: () => void };
+type Props = { media: RefObject<HTMLVideoElement | null>; hls: RefObject<HlsType | null>; videoId: string; stable: boolean; live: { dvr: boolean; latency: Latency } | null; onClose: () => void };
 
 const SCPN = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
-export default function StatsForNerds({ media, hls, videoId, stable, onClose }: Props) {
+export default function StatsForNerds({ media, hls, videoId, stable, live, onClose }: Props) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [scpn] = useState(() => Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => SCPN[b % 36]).join("").replace(/(.{4})(?=.)/g, "$1 "));
 
@@ -141,7 +145,7 @@ export default function StatsForNerds({ media, hls, videoId, stable, onClose }: 
     const h = hls.current;
     const onFrag = (_: unknown, data: { payload?: ArrayBuffer }) => (bytes += data.payload?.byteLength ?? 0);
     h?.on("hlsFragLoaded" as never, onFrag as never);
-    const history = { speed: [] as number[], network: [] as number[], buffer: [] as number[] };
+    const history = { speed: [] as number[], network: [] as number[], buffer: [] as number[], latency: [] as number[] };
     let frames = { total: 0, time: 0, fps: 30 };
     const push = (list: number[], v: number) => {
       if (!list.length) list.push(...Array(SAMPLES).fill(v));
@@ -167,15 +171,18 @@ export default function StatsForNerds({ media, hls, videoId, stable, onClose }: 
       push(history.speed, kbps);
       push(history.network, bytes);
       push(history.buffer, buf.end - el.currentTime);
+      push(history.latency, hls.current?.latency ?? 0);
       const vol = el.muted ? 0 : Math.round(el.volume * 100);
       setStats({
         viewport: `${el.clientWidth}x${el.clientHeight}${dpr} / ${q.droppedVideoFrames} dropped of ${q.totalVideoFrames}`,
         res: `${el.videoWidth}x${el.videoHeight}@${frames.fps} / ${opt ? `${opt.width}x${opt.height}@${frames.fps}` : `${el.videoWidth}x${el.videoHeight}@${frames.fps}`}`,
         volume: `${vol}%/${vol}%${stable ? " DRC" : ""}`,
-        codecs: l ? `${l.codec} (${itagFor(l.height)}) / ${l.audio} (140)` : el.srcObject ? "webrtc / webrtc" : "",
+        codecs: l ? `${l.codec} (${itagFor(l.height)}) / ${l.audio} (140)` : "",
         speed: [...history.speed],
         network: [...history.network],
         buffer: [...history.buffer],
+        latency: [...history.latency],
+        sequence: Number(hls.current?.latestLevelDetails?.fragments.findLast((f) => f.start <= el.currentTime)?.sn ?? 0),
         mystery: `hls.js, s:${el.ended ? 5 : el.paused ? 4 : 8} t:${el.currentTime.toFixed(2)} b:${buf.start.toFixed(3)}-${buf.end.toFixed(3)}${el.paused ? " P" : ""}${el.loop ? " L" : ""}`,
         date: new Date().toString(),
       });
@@ -201,6 +208,12 @@ export default function StatsForNerds({ media, hls, videoId, stable, onClose }: 
     ["Connection Speed", <><Chart values={stats.speed} color="#66c2a5" /> {stats.speed.at(-1)} Kbps</>],
     ["Network Activity", <><Chart values={stats.network} color="#e78ac3" /> {Math.round((stats.network.at(-1) ?? 0) / 1024)} KB</>],
     ["Buffer Health", <><Chart values={stats.buffer} color="#fdae61" /> {(stats.buffer.at(-1) ?? 0).toFixed(2)} s</>],
+    ...(live
+      ? ([
+          ["Live Latency", <><Chart values={stats.latency} color="#abdda4" /> {(stats.latency.at(-1) ?? 0).toFixed(2)}s</>],
+          ["Live Mode", `${live.dvr ? "" : "Windowed, "}${LIVE_MODE[live.latency]}, seq ${stats.sequence}`],
+        ] as [string, React.ReactNode][])
+      : []),
     ["Mystery Text", stats.mystery],
     ["Date", stats.date],
   ];
