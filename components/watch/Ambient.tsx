@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { adStore } from "@/components/player/ads";
 import { currentMedia, playerStore } from "@/components/player/store";
 
 const W = 48;
@@ -35,7 +36,7 @@ export default function Ambient() {
       if (t - last < 100) return;
       last = t;
       const v = currentMedia();
-      if (!v || !slot.contains(v) || v.readyState < 2 || !document.documentElement.classList.contains("dark")) return;
+      if (!v || !slot.contains(v) || v.readyState < 2 || adStore.get().held || !document.documentElement.classList.contains("dark")) return;
       const fresh = v !== shown.el || v.currentSrc !== shown.src;
       if (!fresh && v.paused && v.currentTime === shown.time) return;
       shown = { el: v, src: v.currentSrc, time: v.currentTime };

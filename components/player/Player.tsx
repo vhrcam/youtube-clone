@@ -14,6 +14,8 @@ import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { toast } from "@/components/Toast";
 import { offlineSource, storedFile } from "@/components/watch/downloads";
 import { openProducts, openShare } from "@/components/watch/events";
+import AdLayer, { AdBar } from "./AdLayer";
+import { adStore, closeAds, openAds, watchBreaks } from "./ads";
 import { parseVtt, type Cue } from "./captions";
 import { captionBase, captionCss, type CaptionStyle, DEFAULT_STYLE, stepOption } from "./captionStyle";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
@@ -36,6 +38,7 @@ import { useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
 
 const SEEK_KEYS = /^([jJlL0-9,.<>]|ArrowLeft|ArrowRight|Home|End)$/;
+const CAPTION_KEYS = /^[cCoOwW+=_-]$/;
 
 const KEYFRAMES = `@keyframes bezel{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(2)}}@keyframes bezelText{0%,70%{opacity:1}to{opacity:0}}`;
 
@@ -85,6 +88,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLVideoElement>(null);
+  const adMedia = useRef<HTMLVideoElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const miniBar = useRef<HTMLDivElement>(null);
   const hls = useRef<HlsType | null>(null);
@@ -95,8 +99,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const queued = queue.findIndex((q) => q.id === video.id);
   const nav = useSyncExternalStore(listStore.subscribe, listStore.get, () => null);
   const listNav = nav?.videoId === video.id ? nav : null;
+  const ads = useSyncExternalStore(adStore.subscribe, adStore.get, adStore.server);
+  const ad = ads.videoId === video.id ? ads.pod[ads.index] : undefined;
 
   const [playing, setPlaying] = useState(false);
+  const [adPlaying, setAdPlaying] = useState(false);
+  const [adClock, setAdClock] = useState({ id: "", time: 0 });
   const [ended, setEnded] = useState(false);
   const [waiting, setWaiting] = useState(true);
   const [time, setTime] = useState(video.start);
@@ -158,9 +166,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const edge = premiereAt == null ? 0 : Math.min(video.duration, Math.max(0, (clock - premiereAt) / 1000));
   const presence = usePremiere(video.id, held || premiering, video.watching ?? 0);
   useLiveEvents([`live:${video.id}`], (event) => event === "started" && router.refresh(), scheduled);
+  const on = ad ? adPlaying : playing;
+  const adTime = ad && adClock.id === ad.id ? adClock.time : 0;
+  const notice = ads.next && !ads.held ? Math.ceil(ads.next.at - time) : 0;
   const atEdge = isLive ? playing : playing && edge - time < 4;
   const embedMuted = Boolean(embed?.muted);
-  const show = !mini && !liveOver && !held && embed?.controls !== false && (active || !playing || overControls || panel !== null || scrubbing);
+  const show = !mini && !liveOver && !held && embed?.controls !== false && (active || !on || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
   const jumpTo = video.jump && !mini && !embed ? nextJump(video.heat, time, duration) : null;
 
@@ -194,7 +205,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         el.src = video.hls;
         if (start) el.addEventListener("loadedmetadata", () => (el.currentTime = start), { once: true });
       }
-      el.play().catch(() => setWaiting(false));
+      if (!adStore.get().held) el.play().catch(() => setWaiting(false));
     });
     return () => {
       cancelled = true;
@@ -204,6 +215,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       setMedia(null);
     };
   }, [video.hls, video.id, video.offline, video.start, video.duration, video.live, held, premiereAt, embedMuted]);
+
+  useEffect(() => {
+    const el = media.current!;
+    openAds(video.id, (video.adBreaks ?? []).filter((at) => at > Math.max(video.start, el.currentTime)), Boolean(video.adBreaks) && !el.played.length);
+    return closeAds;
+  }, [video.id, video.adBreaks, video.start]);
 
   useEffect(() => {
     const el = media.current;
@@ -272,7 +289,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   useEffect(() => {
     if (!sleep || sleep === "end") return;
     const timer = setTimeout(() => {
-      media.current?.pause();
+      (adMedia.current ?? media.current)?.pause();
       setSleep(null);
       toast("Sleep timer ended. Video paused.");
     }, sleep.end - Date.now());
@@ -312,13 +329,15 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   const flash = (icon?: ReactNode, text?: string) => setBezel({ key: Date.now(), icon, text });
 
+  const target = () => adMedia.current ?? media.current!;
+
   const play = () => {
     void audioCtx?.resume();
-    void media.current?.play().catch(() => {});
+    if (!ads.held || ad) void target().play().catch(() => {});
   };
 
   const toggle = () => {
-    const el = media.current!;
+    const el = target();
     if (el.paused || el.ended) {
       play();
       flash(<I.PlayIcon />);
@@ -326,6 +345,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       el.pause();
       flash(<I.PauseIcon />);
     }
+  };
+
+  const tap = () => {
+    if (mini || held || performance.now() - menuClosed.current < 400) return;
+    if (panel) setPanel(null);
+    else toggle();
   };
 
   const seek = (t: number) => {
@@ -414,7 +439,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     const focused = target === document.body || Boolean(root.current?.contains(target));
     const end = premiering ? edge : el.duration || duration;
     const k = e.key;
-    if (isLive && SEEK_KEYS.test(k)) return;
+    if ((isLive || ads.held) && SEEK_KEYS.test(k)) return;
+    if (ads.held && CAPTION_KEYS.test(k)) return;
     if (held && !/^[fFtTiI]$/.test(k)) return;
     if (embed && /^[tTiI]$/.test(k)) return;
     if (premiering && (k === "<" || k === ">")) return;
@@ -514,6 +540,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   const captions = captionCss(captionStyle, captionBase(size.w, size.h, aspect));
   const captionLines = lines.length ? lines.flatMap((c) => c.text.split("\n")) : sample ? ["Captions look like this"] : [];
+  const tracks = ad ? [] : video.captions;
   const frameWidth = size.w >= 1300 ? 320 : size.w >= 640 ? 242 : 158;
   const compact = size.w > 0 && size.w <= 525;
   const ctl = compact ? "w-8" : "w-12";
@@ -553,11 +580,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         poster={video.poster || undefined}
         loop={loop}
         playsInline
-        onClick={() => {
-          if (mini || held || performance.now() - menuClosed.current < 400) return;
-          if (panel) setPanel(null);
-          else toggle();
-        }}
+        onClick={tap}
         onDoubleClick={() => !mini && toggleFullscreen()}
         onPlay={() => {
           if (promo === "waiting") setPromo("shown");
@@ -595,7 +618,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
             return;
           }
           setTime(t);
-          if (e.currentTarget.paused) {
+          if (!e.currentTarget.paused) watchBreaks(t);
+          else {
             bar.current?.style.setProperty("--t", String(t));
             miniBar.current?.style.setProperty("--t", String(t));
           }
@@ -634,6 +658,38 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         </div>
       )}
 
+      {ad && (
+        <AdLayer
+          key={ad.id}
+          ad={ad}
+          index={ads.index}
+          count={ads.pod.length}
+          time={adTime}
+          next={video.poster}
+          show={show}
+          mini={mini}
+          small={size.w < 480}
+          edge={mini || size.w < 480 ? 12 : 22}
+          volume={volume}
+          muted={muted}
+          onElement={(el) => void (adMedia.current = el)}
+          onStart={() => setPanel(null)}
+          onPlaying={setAdPlaying}
+          onTime={(t) => setAdClock({ id: ad.id, time: t })}
+          onTap={tap}
+          onFullscreen={toggleFullscreen}
+        />
+      )}
+
+      {notice > 0 && notice <= 5 && playing && !mini && (
+        <div
+          className="pointer-events-none absolute right-0 min-w-20 bg-black/40 px-5 text-center text-base leading-[52px] transition-[bottom] duration-200 [text-shadow:0_0_4px_rgba(0,0,0,0.75)]"
+          style={{ bottom: show ? 86 : 25 }}
+        >
+          {ads.next!.ads.length > 1 ? "Ads" : "Ad"} in {notice}
+        </div>
+      )}
+
       {held && premiereAt != null && (
         <PremiereSlate
           videoId={video.id}
@@ -646,7 +702,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         />
       )}
 
-      {waiting && !ended && !liveOver && !held && (
+      {waiting && !ended && !liveOver && !held && !ad && (
         <div className="pointer-events-none absolute top-1/2 left-1/2 size-16 -translate-1/2">
           <svg viewBox="0 0 64 64" className="size-full animate-spin [animation-duration:1.2s]">
             <circle cx="32" cy="32" r="26" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeDasharray="120 200" />
@@ -672,7 +728,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         </div>
       )}
 
-      {!mini && !liveOver && !held && Boolean(video.products) && (show || time < 8) && (
+      {!mini && !ad && !liveOver && !held && Boolean(video.products) && (show || time < 8) && (
         <button
           className="absolute left-3 z-10 flex h-9 items-center gap-1.5 rounded-full bg-black/60 pr-3.5 pl-2.5 text-sm font-medium transition-[bottom] duration-200 hover:bg-black/80"
           style={{ bottom: show ? 72 : 16 }}
@@ -689,11 +745,11 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         </div>
       )}
 
-      {video.watermark && !mini && !embed && !isLive && !held && !ended && time >= video.watermark.from && (
+      {video.watermark && !mini && !ad && !embed && !isLive && !held && !ended && time >= video.watermark.from && (
         <Watermark data={video.watermark} bottom={show ? 76 : 16} size={Math.round(Math.min(56, Math.max(32, size.w / 24)))} />
       )}
 
-      {video.endscreen && !mini && !isLive && !held && !premiering && (
+      {video.endscreen && !mini && !ad && !isLive && !held && !premiering && (
         <EndScreen
           data={video.endscreen}
           time={time}
@@ -708,7 +764,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />
       )}
 
-      {promo === "shown" && !mini && (
+      {promo === "shown" && !mini && !ad && (
         <PaidPromotion
           className="absolute z-10"
           style={{ top: embed ? 60 : fullscreen ? 48 : 8, left: fullscreen ? 24 : 12 }}
@@ -728,7 +784,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         />
       )}
 
-      {fullscreen && show && !embed && (
+      {fullscreen && show && !embed && !ad && (
         <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/50 to-transparent px-6 pt-4 pb-10 text-lg leading-[23px]">
           {video.title}
         </div>
@@ -760,7 +816,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
               </button>
             </div>
           )}
-          {!isLive && (
+          {ad && (
+            <div className="py-px">
+              <AdBar at={adTime / ad.duration} className="h-1 overflow-hidden rounded-[3px] bg-[rgba(40,40,40,0.6)]" />
+            </div>
+          )}
+          {!isLive && !ad && (
             <ProgressBar
               ref={bar}
               time={time}
@@ -790,12 +851,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           <div className="flex h-14 items-center justify-between py-2 text-sm font-medium">
             <div className="flex min-w-0 items-center">
               <button
-                aria-label={playing ? "Pause (k)" : ended ? "Replay" : "Play (k)"}
-                data-tip={playing ? "Pause (k)" : ended ? "Replay" : "Play (k)"}
+                aria-label={on ? "Pause (k)" : ended ? "Replay" : "Play (k)"}
+                data-tip={on ? "Pause (k)" : ended ? "Replay" : "Play (k)"}
                 className="grid size-10 shrink-0 place-items-center rounded-full bg-black/30"
                 onClick={() => (ended ? (seek(0), play()) : toggle())}
               >
-                {playing ? <I.PauseIcon className="size-6" /> : <I.PlayIcon className="size-6" />}
+                {on ? <I.PauseIcon className="size-6" /> : <I.PlayIcon className="size-6" />}
               </button>
               {listNav?.prev && (
                 <button
@@ -853,6 +914,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                   <span className={`size-1.5 rounded-full ${atEdge ? "bg-[#ff0033]" : "bg-[#757575]"}`} />
                   {premiering ? "Premiere" : "Live"}
                 </button>
+              ) : ad ? (
+                <div className="ml-2 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-4 tabular-nums">
+                  {formatDuration(adTime)}
+                  <span className="px-1">/</span>
+                  {formatDuration(ad.duration)}
+                </div>
               ) : (
                 <button
                   className="ml-2 flex h-10 shrink-0 items-center rounded-[28px] bg-black/30 px-4 tabular-nums"
@@ -863,7 +930,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                   {formatDuration(duration)}
                 </button>
               )}
-              {chapter >= 0 && !compact && (
+              {chapter >= 0 && !compact && !ad && (
                 <button
                   className="ml-2 flex h-10 min-w-0 items-center rounded-[28px] bg-black/30 pr-3 pl-4 text-[13px]"
                   onClick={() => window.dispatchEvent(new CustomEvent("yt:chapters"))}
@@ -885,7 +952,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                       <I.ControlsChevronIcon className="size-8 rotate-180" />
                     </button>
                   )}
-                  {!isLive && !premiering && !embed && !compact && (
+                  {!isLive && !premiering && !embed && !compact && !ad && (
                     <button
                       aria-label={autoplay ? "Autoplay is on" : "Autoplay is off"}
                       data-tip={autoplay ? "Autoplay is on" : "Autoplay is off"}
@@ -905,14 +972,14 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                     </button>
                   )}
                   <button
-                    aria-label={video.captions.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
-                    aria-pressed={Boolean(caption)}
-                    data-tip={video.captions.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
-                    className={`relative grid h-10 ${ctl} place-items-center ${video.captions.length ? "" : "opacity-50"}`}
-                    onClick={toggleCaptions}
+                    aria-label={tracks.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
+                    aria-pressed={Boolean(caption && !ad)}
+                    data-tip={tracks.length ? "Subtitles/closed captions (c)" : "Subtitles/closed captions unavailable"}
+                    className={`relative grid h-10 ${ctl} place-items-center ${tracks.length ? "" : "opacity-50"}`}
+                    onClick={() => !ad && toggleCaptions()}
                   >
                     <I.CaptionsIcon className="size-6" />
-                    {caption && <span className="absolute bottom-[7px] left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-full bg-[#ff0033]" />}
+                    {caption && !ad && <span className="absolute bottom-[7px] left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-full bg-[#ff0033]" />}
                   </button>
                   {!(compact && size.w < 400) && (
                     <button
@@ -982,7 +1049,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           panel={panel}
           setPanel={setPanel}
           maxHeight={Math.max(120, size.h - 74)}
-          levels={levels}
+          levels={ad ? [] : levels}
           level={level}
           autoHeight={autoHeight}
           setLevel={(index) => {
@@ -1005,8 +1072,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           }}
           rate={rate}
           setRate={changeRate}
-          live={isLive || premiering}
-          captions={video.captions}
+          live={isLive || premiering || Boolean(ad)}
+          captions={tracks}
           caption={caption}
           setCaption={chooseCaption}
           captionStyle={captionStyle}
@@ -1038,13 +1105,13 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
               <I.CloseIcon className="size-6" />
             </button>
             <button
-              aria-label={playing ? "Pause (k)" : "Play (k)"}
+              aria-label={on ? "Pause (k)" : "Play (k)"}
               className="absolute top-1/2 left-1/2 grid size-[42px] -translate-1/2 place-items-center"
               onClick={() => (ended ? (seek(0), play()) : toggle())}
             >
-              {playing ? <I.PauseIcon className="size-[42px]" /> : <I.PlayIcon className="size-[42px]" />}
+              {on ? <I.PauseIcon className="size-[42px]" /> : <I.PlayIcon className="size-[42px]" />}
             </button>
-            {queued > 0 && (
+            {queued > 0 && !ad && (
               <button
                 aria-label="Previous (SHIFT+p)"
                 className="absolute top-1/2 left-[calc(50%-72px)] grid size-9 -translate-1/2 place-items-center"
@@ -1053,7 +1120,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                 <I.PrevIcon className="size-7" />
               </button>
             )}
-            {queue.length > queued + 1 && (
+            {queue.length > queued + 1 && !ad && (
               <button
                 aria-label="Next (SHIFT+n)"
                 className="absolute top-1/2 left-[calc(50%+72px)] grid size-9 -translate-1/2 place-items-center"
@@ -1063,7 +1130,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
               </button>
             )}
             <div className="absolute bottom-3 left-3 flex items-center gap-1 text-xs leading-[14px] font-medium tabular-nums">
-              {held ? null : isLive || premiering ? (
+              {held || ad ? null : isLive || premiering ? (
                 <>
                   <span className="size-1.5 rounded-full bg-[#ff0033]" />
                   {premiering ? "Premiere" : "Live"}
@@ -1073,7 +1140,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
               )}
             </div>
           </div>
-          <div ref={miniBar} hidden={isLive || premiering || held} className="absolute inset-x-0 bottom-0 h-[3px] bg-white/20" style={{ "--d": duration || 1 } as React.CSSProperties}>
+          <div ref={miniBar} hidden={isLive || premiering || held || Boolean(ad)} className="absolute inset-x-0 bottom-0 h-[3px] bg-white/20" style={{ "--d": duration || 1 } as React.CSSProperties}>
             <div className="h-full bg-[#ff0033]" style={{ width: "calc(clamp(0, var(--t) / var(--d), 1) * 100%)" }} />
           </div>
         </>

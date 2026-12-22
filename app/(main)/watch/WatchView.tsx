@@ -171,6 +171,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
     : undefined;
   const emojiSet = { channelId: channel.id, channel: { name: channel.name, avatar: channel.avatar }, list: emojiList, member: Boolean(join?.member) || me?.channel?.id === channel.id };
+  const adBreaks = video.monetized && !video.isShort && !clip && !premiere && !video.locked ? video.adBreaks : undefined;
   const offline = me?.premium && downloadable && !(me.premiumPlan === "lite" && video.category === "Music") ? me.id : null;
 
   return (
@@ -202,6 +203,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               jump: Boolean(me?.premium) && !video.isShort && downloadable && video.category !== "Music",
               paidPromotion: video.paidPromotion,
               embeddable: video.embeddable,
+              adBreaks: offline ? undefined : adBreaks,
               live: liveNow || undefined,
               watching: video.watching,
               products: products.length,

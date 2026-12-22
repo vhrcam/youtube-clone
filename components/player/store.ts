@@ -33,6 +33,7 @@ export type PlayerVideo = {
   jump?: boolean;
   paidPromotion?: boolean;
   embeddable?: boolean;
+  adBreaks?: number[];
 };
 
 export type Range = { start: number; end: number };
@@ -52,6 +53,7 @@ let state: State = {
   ambient: typeof localStorage === "undefined" || localStorage.getItem("player-ambient") !== "false",
 };
 let media: HTMLVideoElement | null = null;
+let held = false;
 
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -67,7 +69,9 @@ export const playerStore = {
 };
 
 export function attach(slot: HTMLElement, video: PlayerVideo) {
-  set({ slot, mini: false, video: state.video?.id === video.id && Boolean(state.video.live) === Boolean(video.live) ? state.video : video });
+  const now = state.video;
+  const same = now?.id === video.id && Boolean(now.live) === Boolean(video.live);
+  set({ slot, mini: false, video: same ? { ...video, start: now.start, hls: now.hls, offline: now.offline, duration: now.duration, adBreaks: now.adBreaks ?? video.adBreaks } : video });
 }
 
 export function detach(slot: HTMLElement) {
@@ -102,6 +106,8 @@ export function setAmbient(on: boolean) {
 
 export const setMedia = (el: HTMLVideoElement | null) => void (media = el);
 
+export const setHeld = (on: boolean) => void (held = on);
+
 export const mediaTime = () => media?.currentTime ?? 0;
 
 export const currentMedia = () => media;
@@ -109,7 +115,7 @@ export const currentMedia = () => media;
 export function seekTo(time: number) {
   if (!media) return;
   media.currentTime = time;
-  void media.play().catch(() => {});
+  if (!held) void media.play().catch(() => {});
 }
 
 export type LiveState = { id: string; status: LiveStatus; viewers: number };
