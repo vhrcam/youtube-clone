@@ -1,0 +1,208 @@
+import "server-only";
+import { randomInt } from "node:crypto";
+import { readdir, rename, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { run } from "./db";
+import { newId, videoId } from "./ids";
+import { closeBroadcast, connected, connectEncoder, EncoderFeed, encoderFor, type Hooks, liveDir, startRecording } from "./ingest";
+import { clearViewers, publish, viewerCount } from "./live";
+import { lastSegment, liveReady, liveSeconds } from "./livehls";
+import { UPLOADS, videoDir } from "./media";
+import { notify } from "./notifications";
+import { startRtmp } from "./rtmp";
+import { NEW_STREAM, type StreamKey, type StreamSettings, streamSettings } from "./streamTypes";
+import { enqueue, ffmpeg, grabFrame, writeThumbnail } from "./transcode";
+import { indexVideo } from "./videos";
+
+const RECONNECT_MS = 60_000;
+const LETTERS = "abcdefghjkmnpqrstuvwxyz0123456789";
+const newKey = () => Array.from({ length: 5 }, () => Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join("")).join("-");
+
+const g = globalThis as typeof globalThis & { __ytClosing?: { busy: Set<string>; timers: Map<string, ReturnType<typeof setTimeout>> } };
+const closing = (g.__ytClosing ??= { busy: new Set(), timers: new Map() });
+
+export async function streamKeys(channelId: string): Promise<StreamKey[]> {
+  const { rows } = await run("select id, name, key from stream_keys where channel_id = ? order by created_at", [channelId]);
+  return rows.map((r) => ({ id: r.id as string, name: r.name as string, key: r.key as string }));
+}
+
+export async function addStreamKey(channelId: string, name: string): Promise<StreamKey> {
+  const added = { id: newId(), name, key: newKey() };
+  await run("insert into stream_keys (id, channel_id, name, key, created_at) values (?, ?, ?, ?, ?)", [added.id, channelId, name, added.key, Date.now()]);
+  return added;
+}
+
+export const defaultKey = async (channelId: string) => (await streamKeys(channelId))[0] ?? (await addStreamKey(channelId, "Default stream key"));
+
+export async function resetStreamKey(channelId: string, id: string) {
+  const { rows } = await run("update stream_keys set key = ? where id = ? and channel_id = ? returning key", [newKey(), id, channelId]);
+  encoderFor(id)?.drop();
+  return (rows[0]?.key as string | undefined) ?? null;
+}
+
+async function load(id: string) {
+  const { rows } = await run("select channel_id, live, visibility, thumb, stream from videos where id = ?", [id]);
+  const r = rows[0];
+  const settings = streamSettings(r?.stream);
+  return r && settings ? { channelId: r.channel_id as string, live: r.live as "live" | "upcoming" | "ended", thumb: r.thumb as string, settings } : null;
+}
+
+const hooks: Hooks = {
+  started: (id) => void whenReady(id).catch((e) => console.error(`live ${id}:`, (e as Error).message)),
+  lost: (id) => void signalLost(id).catch((e) => console.error(`live ${id}:`, (e as Error).message)),
+};
+
+async function whenReady(id: string) {
+  for (let i = 0; i < 160 && connected(id) && !(await liveReady(id)); i++) await new Promise((resolve) => setTimeout(resolve, 250));
+  if (!connected(id) || !(await liveReady(id))) return;
+  publish(`broadcast:${id}`, "preview", {});
+  const video = await load(id);
+  if (video?.live === "upcoming" && video.settings.autoStart) await startBroadcast(id);
+}
+
+async function signalLost(id: string) {
+  const video = await load(id);
+  if (!video || connected(id)) return;
+  if (video.live === "upcoming") {
+    const n = await closeBroadcast(id);
+    if (n) for (const file of [String(n), `rec-${n}.flv`]) await rm(path.join(liveDir(id), file), { recursive: true, force: true });
+  } else if (video.live === "live" && video.settings.autoStop) stopSoon(id);
+}
+
+function stopSoon(id: string) {
+  clearTimeout(closing.timers.get(id));
+  closing.timers.set(
+    id,
+    setTimeout(() => {
+      closing.timers.delete(id);
+      if (!connected(id)) finishBroadcast(id).catch((e) => console.error(`live ${id}:`, (e as Error).message));
+    }, RECONNECT_MS),
+  );
+}
+
+export function bindEncoder(id: string, settings: StreamSettings, live = false) {
+  if (settings.source === "encoder" && settings.key) connectEncoder(settings.key, id, { latency: settings.latency, recording: live || settings.autoStart, hooks });
+}
+
+async function accept(key: string, disconnect: () => void) {
+  const { rows } = await run("select id, channel_id from stream_keys where key = ?", [key]);
+  if (!rows[0]) return null;
+  const feed = new EncoderFeed(rows[0].id as string, disconnect);
+  const bound = await run(
+    `select id, live, stream from videos where channel_id = ? and live in ('live', 'upcoming') and json_extract(stream, '$.source') = 'encoder' and json_extract(stream, '$.key') = ?
+     order by live = 'live' desc, live_scheduled_at is null desc, live_scheduled_at, created_at desc limit 1`,
+    [rows[0].channel_id, feed.key],
+  );
+  const video = bound.rows[0];
+  if (video) bindEncoder(video.id as string, streamSettings(video.stream)!, video.live === "live");
+  return feed;
+}
+
+export async function startIngest() {
+  startRtmp(accept);
+  const { rows } = await run("select id, stream from videos where live = 'live' and stream is not null");
+  for (const r of rows) if (streamSettings(r.stream)!.autoStop) stopSoon(r.id as string);
+}
+
+async function placeholderThumbnail(channelId: string) {
+  const sharp = (await import("sharp")).default;
+  const { rows } = await run("select m.path from channels c join media m on m.id = coalesce(c.banner_id, c.avatar_id) where c.id = ?", [channelId]);
+  const art = rows[0]?.path ? path.join(UPLOADS, rows[0].path as string) : null;
+  const base = art ? sharp(art).resize(1280, 720, { fit: "cover" }).blur(16).modulate({ brightness: 0.5 }) : sharp({ create: { width: 1280, height: 720, channels: 3, background: "#202020" } });
+  return base.jpeg({ quality: 85 }).toBuffer();
+}
+
+export type BroadcastInput = { title: string; description: string; category: string; visibility: "public" | "unlisted" | "private"; at: number | null; settings: Partial<StreamSettings> };
+
+export async function createBroadcast(channelId: string, input: BroadcastInput) {
+  const id = videoId();
+  const now = Date.now();
+  const settings: StreamSettings = { ...NEW_STREAM, ...input.settings, from: null };
+  if (settings.source === "encoder") settings.key ??= (await defaultKey(channelId)).id;
+  await run(
+    `insert into videos (id, channel_id, title, description, category, visibility, status, live, live_scheduled_at, published_at, stream, created_at, updated_at)
+     values (?, ?, ?, ?, ?, ?, ?, 'upcoming', ?, ?, ?, ?, ?)`,
+    [id, channelId, input.title, input.description, input.category, input.visibility, input.at ? "ready" : "waiting", input.at, input.at && input.visibility === "public" ? now : null, JSON.stringify(settings), now, now],
+  );
+  await writeThumbnail(await placeholderThumbnail(channelId), videoDir(id), "auto1", false).catch(() => {});
+  await indexVideo(id);
+  bindEncoder(id, settings);
+  return id;
+}
+
+export async function saveStream(id: string, patch: Partial<StreamSettings>) {
+  const video = await load(id);
+  if (!video) return null;
+  const settings = { ...video.settings, ...patch };
+  await run("update videos set stream = ?, updated_at = ? where id = ?", [JSON.stringify(settings), Date.now(), id]);
+  return settings;
+}
+
+async function liveThumbnail(id: string) {
+  const segment = await lastSegment(id);
+  if (!segment) return;
+  await writeThumbnail(await grabFrame(segment.file, 0), videoDir(id), "auto1", segment.vertical);
+  await run("update videos set updated_at = ? where id = ?", [Date.now(), id]);
+}
+
+export async function startBroadcast(id: string) {
+  const video = await load(id);
+  if (video?.live !== "upcoming") return false;
+  const now = Date.now();
+  const settings = { ...video.settings, from: startRecording(id) };
+  const { rows } = await run(
+    `update videos set live = 'live', status = 'ready', live_started_at = ?, published_at = case when visibility in ('public', 'members') then ? else published_at end, stream = ?, updated_at = ?
+     where id = ? and live = 'upcoming' returning visibility`,
+    [now, now, JSON.stringify(settings), now, id],
+  );
+  if (!rows.length) return false;
+  if (video.thumb !== "custom") await liveThumbnail(id).catch((e) => console.error(`live thumbnail ${id}:`, (e as Error).message));
+  publish(`live:${id}`, "started", { id });
+  publish(`broadcast:${id}`, "started", { at: now });
+  if (rows[0].visibility !== "public") return true;
+  const users = await run("select user_id from subscriptions where channel_id = ? and notify != 'none' union select user_id from premiere_reminders where video_id = ?", [video.channelId, id]);
+  for (const u of users.rows) await notify({ userId: u.user_id as string, type: "live", actorChannelId: video.channelId, videoId: id });
+  return true;
+}
+
+async function gatherRecording(id: string) {
+  const dir = liveDir(id);
+  const source = path.join(videoDir(id), "source");
+  const files = (await readdir(dir).catch(() => [])).filter((f) => /^rec-\d+\./.test(f)).sort((a, b) => parseInt(a.slice(4)) - parseInt(b.slice(4)));
+  if (files.length > 1) {
+    const list = path.join(dir, "parts.txt");
+    await writeFile(list, files.map((f) => `file '${f}'`).join("\n"));
+    await ffmpeg(["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", "-f", "matroska", source], 0, () => {});
+  } else if (files.length) await rename(path.join(dir, files[0]), source);
+  return files.length > 0;
+}
+
+export async function finishBroadcast(id: string) {
+  if (closing.busy.has(id)) return;
+  closing.busy.add(id);
+  try {
+    const video = await load(id);
+    if (video?.live !== "live") return;
+    const watching = viewerCount(id);
+    await closeBroadcast(id);
+    const now = Date.now();
+    await run(
+      `update videos set live = 'ended', live_ended_at = ?, status = 'processing', progress = 0, duration = ?, visibility = case when ? and visibility = 'public' then 'unlisted' else visibility end,
+         peak_viewers = max(peak_viewers, ?), updated_at = ? where id = ? and live = 'live'`,
+      [now, await liveSeconds(id, video.settings.from), video.settings.unlist ? 1 : 0, watching, now, id],
+    );
+    clearViewers(id);
+    publish(`live:${id}`, "ended", {});
+    publish(`broadcast:${id}`, "ended", {});
+    if (await gatherRecording(id).catch(() => false)) enqueue(id, async () => publish(`live:${id}`, "replay", { id }));
+    else await run("update videos set status = 'failed', error = 'This live stream recording is not available.', updated_at = ? where id = ?", [Date.now(), id]);
+  } finally {
+    closing.busy.delete(id);
+  }
+}
+
+export async function sweepLiveFolders() {
+  const now = Date.now();
+  const { rows } = await run("select id from videos where live = 'ended' and status = 'ready' and stream is not null and live_ended_at between ? and ?", [now - 3 * 86_400_000, now - 3_600_000]);
+  for (const r of rows) await rm(liveDir(r.id as string), { recursive: true, force: true });
+}

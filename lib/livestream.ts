@@ -233,7 +233,7 @@ export async function abandonStream(id: string) {
 }
 
 export async function sweepOrphanedStreams() {
-  const { rows } = await run("select id from videos where live = 'live'");
+  const { rows } = await run("select id from videos where live = 'live' and stream is null");
   for (const r of rows) {
     const id = r.id as string;
     setTimeout(() => {

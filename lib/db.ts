@@ -292,6 +292,14 @@ const TABLES = [
     name text not null, image_id text not null references media(id) on delete cascade,
     created_at integer not null, unique (channel_id, name))`,
 
+  `create table if not exists stream_keys (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    name text not null, key text not null unique, created_at integer not null)`,
+  "create index if not exists stream_keys_channel on stream_keys (channel_id, created_at)",
+  `create table if not exists live_samples (
+    video_id text not null references videos(id) on delete cascade, at integer not null,
+    viewers integer not null, messages integer not null default 0, primary key (video_id, at))`,
+
   `create table if not exists promotions (
     id text primary key, user_id text not null references users(id) on delete cascade,
     channel_id text not null references channels(id) on delete cascade,
@@ -396,6 +404,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "ad_rating", "text"],
   ["users", "ads_personalized", "integer not null default 1"],
   ["promotions", "settled", "integer not null default 0"],
+  ["videos", "stream", "text"],
 ];
 
 async function addMissingColumns() {

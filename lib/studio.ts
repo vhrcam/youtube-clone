@@ -1,5 +1,6 @@
 import "server-only";
 import { type AdState, adState } from "./adTypes";
+import { sweepLiveFolders } from "./broadcast";
 import { communityFor, type Community } from "./community";
 import { takeDownDue } from "./copyright";
 import { run } from "./db";
@@ -39,6 +40,7 @@ export function startScheduler() {
     remindSoon().catch(() => {});
     syncFeeds().catch(() => {});
     settlePromotions().catch(() => {});
+    sweepLiveFolders().catch(() => {});
   }, 60_000);
 }
 
