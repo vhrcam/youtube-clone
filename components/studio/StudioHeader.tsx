@@ -11,6 +11,7 @@ import AccountMenu from "@/components/shell/AccountMenu";
 import type { SignedInAccount } from "@/lib/session";
 import { openUpload } from "./events";
 import NewPlaylistDialog from "./NewPlaylistDialog";
+import PodcastDialog from "./PodcastDialog";
 
 export default function StudioHeader({
   me,
@@ -25,6 +26,7 @@ export default function StudioHeader({
   const ref = useDismiss<HTMLDivElement>(open, close);
   const [q, setQ] = useState("");
   const [newList, setNewList] = useState(false);
+  const [podcast, setPodcast] = useState(false);
   return (
     <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2 border-b border-studio-border bg-studio-card px-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] sm:gap-4">
       <button aria-label="Menu" onClick={() => window.dispatchEvent(new CustomEvent("studio:nav"))} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover lg:hidden">
@@ -75,11 +77,21 @@ export default function StudioHeader({
             >
               New playlist
             </MenuItem>
+            <MenuItem
+              icon={<Icon name="podcasts" />}
+              onClick={() => {
+                close();
+                setPodcast(true);
+              }}
+            >
+              New podcast
+            </MenuItem>
           </MenuPanel>
         )}
       </div>
       <AccountMenu me={me} accounts={accounts} />
       {newList && <NewPlaylistDialog onClose={() => setNewList(false)} />}
+      {podcast && <PodcastDialog onClose={() => setPodcast(false)} />}
     </header>
   );
 }
