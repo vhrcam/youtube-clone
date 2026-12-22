@@ -7,6 +7,7 @@ import { viewerCount } from "./live";
 import { mediaUrl } from "./media";
 import { canWatchMembersOnly } from "./memberships";
 import type { ChannelRef } from "./session";
+import { type Latency, streamSettings } from "./streamTypes";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
 
@@ -37,7 +38,7 @@ export type VideoDetail = VideoCard & {
   commentsMode: "on" | "hold_some" | "hold_all" | "off";
   showLikes: boolean;
   visibility: "public" | "unlisted" | "private";
-  status: "uploading" | "processing" | "ready" | "failed";
+  status: "uploading" | "processing" | "ready" | "failed" | "waiting";
   width: number;
   height: number;
   qualities: number[];
@@ -51,6 +52,10 @@ export type VideoDetail = VideoCard & {
   ownerId: string;
   liveStartedAt: number | null;
   liveEndedAt: number | null;
+  dvr: boolean;
+  latency: Latency;
+  replay: boolean;
+  waiting: boolean;
   watermark: { src: string; mode: "end" | "custom" | "entire"; start: number } | null;
   membersOnly: boolean;
   locked: boolean;
@@ -136,6 +141,8 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const sb = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
   const edit = r.edited_at == null ? "" : `?v=${Number(r.edited_at).toString(36)}`;
   const ads = videoAds(r);
+  const stream = streamSettings(r.stream);
+  const replay = Boolean(stream) && r.live === "ended" && r.status === "processing" && Number(r.duration) > 0;
   const monetized = r.partner === "partner" && adState(ads.on, ads.rating, Boolean(r.age_restricted)) === "on" && (r.live == null || r.live === "ended");
   return {
     ...toCard(r),
@@ -158,7 +165,11 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     width: Number(r.width),
     height: Number(r.height),
     qualities: JSON.parse(r.qualities as string) as number[],
-    hls: `/stream/${id}/master.m3u8${edit}`,
+    hls: stream && (r.live === "live" || replay) ? `/stream/${id}/live/master.m3u8` : `/stream/${id}/master.m3u8${edit}`,
+    dvr: Boolean(stream?.dvr),
+    latency: stream?.latency ?? "normal",
+    replay,
+    waiting: r.live === "upcoming" && r.live_scheduled_at == null,
     liveStartedAt: r.live_started_at == null ? null : Number(r.live_started_at),
     liveEndedAt: r.live_ended_at == null ? null : Number(r.live_ended_at),
     watermark: r.watermark_id
