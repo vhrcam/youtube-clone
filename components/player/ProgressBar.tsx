@@ -13,6 +13,7 @@ type Props = {
   storyboard: Storyboard | null;
   range?: Range | null;
   heat?: { values: number[]; peak: number | null } | null;
+  marks?: number[];
   frameWidth: number;
   onScrub: (time: number | null) => void;
   onSeek: (time: number) => void;
@@ -35,7 +36,7 @@ function heatPath(values: number[]) {
   return `${d} L 1000,${y(py)} L 1000,100 Z`;
 }
 
-export default function ProgressBar({ ref, time, duration, chapters, storyboard, range, heat, frameWidth, onScrub, onSeek }: Props) {
+export default function ProgressBar({ ref, time, duration, chapters, storyboard, range, heat, marks, frameWidth, onScrub, onSeek }: Props) {
   const [hover, setHover] = useState<{ x: number; width: number; time: number } | null>(null);
   const clip = useId();
   const [dragging, setDragging] = useState(false);
@@ -136,6 +137,7 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
           </div>
         );
       })}
+      {marks?.map((at) => <div key={at} className="pointer-events-none absolute top-px h-1 w-1.5 bg-[#ffcc00]" style={{ left: `${(at / d) * 100}%` }} />)}
       {range && (
         <>
           <div className="pointer-events-none absolute top-0 left-0 h-1.5 rounded-l-[3px] bg-black/70" style={{ width: `${(range.start / d) * 100}%` }} />

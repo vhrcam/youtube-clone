@@ -830,6 +830,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
               storyboard={video.storyboard}
               range={range}
               heat={premiering || video.live ? null : video.heat}
+              marks={ads.next ? [ads.next.at, ...ads.breaks] : ads.breaks}
               frameWidth={frameWidth}
               onScrub={(t) => {
                 const el = media.current!;
