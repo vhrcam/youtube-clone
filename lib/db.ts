@@ -279,6 +279,13 @@ const TABLES = [
     channel_id text not null references channels(id) on delete cascade,
     months integer not null, image_id text not null references media(id) on delete cascade,
     primary key (channel_id, months))`,
+  `create table if not exists podcast_feeds (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    playlist_id text not null references playlists(id) on delete cascade, url text not null, title text not null,
+    image_id text references media(id) on delete set null, checked_at integer, created_at integer not null, unique (channel_id, url))`,
+  `create table if not exists podcast_episodes (
+    feed_id text not null references podcast_feeds(id) on delete cascade, guid text not null,
+    video_id text references videos(id) on delete set null, primary key (feed_id, guid))`,
   `create table if not exists channel_emoji (
     id text primary key, channel_id text not null references channels(id) on delete cascade,
     name text not null, image_id text not null references media(id) on delete cascade,
