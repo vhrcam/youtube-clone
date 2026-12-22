@@ -2,10 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { onAdBlocked } from "@/components/ads/AdCenter";
 import Comments from "@/components/comments/Comments";
 import { LINE } from "@/components/comments/context";
 import { closeMini } from "@/components/player/store";
-import { loadShorts, reactToVideo } from "@/lib/actions/watch";
+import { loadShorts, loadShortsAd, reactToVideo } from "@/lib/actions/watch";
 import { BRAND } from "@/lib/brand";
 import type { Reaction } from "@/lib/reactions";
 import type { ChannelRef } from "@/lib/session";
@@ -84,6 +85,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   const sound = useMemo(() => (blocked ? { ...saved, muted: true } : saved), [blocked, saved]);
   const scroller = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
+  const adAt = useRef(3);
   const pathname = usePathname();
   const rows: (Short | null)[] = unavailable ? [null, ...items] : items;
   const current = rows[active] ?? null;
@@ -143,7 +145,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   }, []);
 
   useEffect(() => {
-    if (!current) return;
+    if (!current || current.ad) return;
     document.title = `${current.title} - ${BRAND}`;
     const url = `/shorts/${current.id}`;
     if (location.pathname === url) return;
@@ -153,7 +155,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
 
   const onPath = useEffectEvent((path: string) => {
     const id = path.split("/")[2];
-    const i = rows.findIndex((r) => r?.id === id);
+    const i = rows.findIndex((r) => r?.id === id && !r.ad);
     if (id && i >= 0 && i !== active) go(i, "instant");
   });
 
@@ -162,14 +164,26 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   useEffect(() => {
     if (!more || loading.current || active < rows.length - 3) return;
     loading.current = true;
-    loadShorts(items.map((s) => s.id))
+    loadShorts(items.filter((s) => !s.ad).map((s) => s.id))
       .then((page) => {
-        setItems((list) => [...list, ...page.items.filter((s) => !list.some((x) => x.id === s.id))]);
+        setItems((list) => [...list, ...page.items.filter((s) => !list.some((x) => x.id === s.id && !x.ad))]);
         setMore(page.more);
       })
       .catch(() => {})
       .finally(() => (loading.current = false));
   }, [active, more, rows.length, items]);
+
+  const addAd = useEffectEvent((ad: Short) => setItems((list) => list.toSpliced(active + (unavailable ? 1 : 2), 0, ad)));
+
+  useEffect(() => {
+    if (active < adAt.current) return;
+    adAt.current = active + 8;
+    loadShortsAd()
+      .then((ad) => ad && addAd(ad))
+      .catch(() => {});
+  }, [active]);
+
+  useEffect(() => onAdBlocked((id) => setItems((list) => list.filter((s) => s.ad?.channel.id !== id))), []);
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
@@ -190,7 +204,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
     <div ref={wrap} className="relative h-[calc(100dvh-56px)]">
       <div ref={scroller} className="no-scrollbar relative h-full snap-y snap-mandatory overflow-y-auto pt-2 [scroll-padding-top:8px]">
         {rows.map((short, i) => (
-          <div key={short?.id ?? "unavailable"} data-index={i} className="mb-4 flex h-[calc(100dvh-96px)] snap-start justify-center pr-9">
+          <div key={short?.ad?.id ?? short?.id ?? "unavailable"} data-index={i} className="mb-4 flex h-[calc(100dvh-96px)] snap-start justify-center pr-9">
             {short ? (
               <ShortPlayer
                 short={short}

@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { openAdCenter } from "@/components/ads/AdCenter";
 import Avatar from "@/components/Avatar";
 import SubscribeButton from "@/components/channel/SubscribeButton";
+import AdLink from "@/components/player/AdLink";
 import { FullscreenExitIcon, VolumeMutedIcon } from "@/components/player/icons";
 import PaidPromotion from "@/components/player/PaidPromotion";
 import Slider from "@/components/player/Slider";
 import { useViewTracking } from "@/components/player/tracking";
+import { useAdTracking } from "@/components/player/useAdTracking";
+import { MoreVertIcon } from "@/components/watch/icons";
+import type { Ad } from "@/lib/adTypes";
 import type { Short } from "@/lib/shorts";
 import { openReport } from "@/components/shell/ReportDialog";
 import { FullscreenIcon, PauseIcon, PlayIcon, VolumeIcon } from "./icons";
@@ -31,7 +36,8 @@ function Media({ short, active, sound, rate, onElement, onBlocked, onPlaying, on
   const media = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
   const blocked = useEffectEvent(onBlocked);
-  useViewTracking(media, short.id, short.duration, "shorts");
+  useViewTracking(media, short.ad ? "" : short.id, short.duration, "shorts");
+  useAdTracking(media, short.ad ?? null);
 
   useEffect(() => {
     const el = media.current!;
@@ -112,6 +118,37 @@ function Title({ text }: { text: string }) {
   );
 }
 
+function AdCard({ ad, onPause }: { ad: Ad; onPause: () => void }) {
+  return (
+    <div className="flex flex-col rounded-xl bg-[rgba(40,40,40,0.6)] p-4">
+      <div className="flex items-start">
+        <AdLink ad={ad} onFollow={onPause} className="flex min-w-0 flex-1 items-start">
+          <Avatar src={ad.channel.avatar} name={ad.channel.name} size={40} />
+          <span className="ml-3 min-w-0">
+            <span className="line-clamp-2 text-base leading-[22px]">{ad.title}</span>
+            <span className="block truncate text-xs leading-[18px]">
+              <span className="font-medium">Sponsored</span> · {ad.site}
+            </span>
+          </span>
+        </AdLink>
+        <button
+          aria-label="My Ad Center"
+          className="-mt-2 -mr-2 grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10"
+          onClick={() => {
+            onPause();
+            openAdCenter(ad);
+          }}
+        >
+          <MoreVertIcon className="size-6" />
+        </button>
+      </div>
+      <AdLink ad={ad} onFollow={onPause} className="mt-4 h-9 truncate rounded-full bg-[#065fd4] px-4 text-center text-sm leading-9 font-medium hover:bg-[#0556bf]">
+        {ad.cta}
+      </AdLink>
+    </div>
+  );
+}
+
 type Props = {
   short: Short;
   active: boolean;
@@ -138,7 +175,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
   const [volumeOpen, setVolumeOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [bezel, setBezel] = useState<{ key: number; play: boolean } | null>(null);
-  const [promo, setPromo] = useState(short.paidPromotion);
+  const [promo, setPromo] = useState(short.paidPromotion && !short.ad);
   const ratio = panelOpen ? 9 / 16 : Math.min(1, Math.max(9 / 16, short.width / short.height));
   const muted = sound.muted || sound.volume === 0;
   const own = me.channel?.id === short.channel.id;
@@ -283,7 +320,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
                 </div>
               </div>
             </div>
-            <div className="flex items-center rounded-full bg-black/30">
+            <div hidden={Boolean(short.ad)} className="flex items-center rounded-full bg-black/30">
               <ShortMenu
                 signedIn={me.signedIn}
                 disliked={disliked}
@@ -303,22 +340,28 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
 
         <div className="absolute inset-x-4 bottom-4">
           {promo && active && started && <PaidPromotion className="mb-2 block" onDone={() => setPromo(false)} />}
-          <div className="flex h-10 min-w-0 items-center">
-            <Link href={`/@${short.channel.handle}`} className="shrink-0" aria-label={short.channel.name}>
-              <Avatar src={short.channel.avatar} name={short.channel.name} size={32} />
-            </Link>
-            <Link href={`/@${short.channel.handle}`} className="ml-2 truncate text-sm leading-5">
-              @{short.channel.handle}
-            </Link>
-            {!own && (
-              <div className="ml-2 shrink-0 [--chip-hover:rgba(255,255,255,0.3)] [--chip:rgba(255,255,255,0.2)] [&_button[aria-label^=Subscribed]]:text-white">
-                <SubscribeButton key={short.channel.id} channel={{ id: short.channel.id, name: short.channel.name }} initial={short.notify} signedIn={me.signedIn} size="lg" up />
+          {short.ad ? (
+            <AdCard ad={short.ad} onPause={() => media.current?.pause()} />
+          ) : (
+            <>
+              <div className="flex h-10 min-w-0 items-center">
+                <Link href={`/@${short.channel.handle}`} className="shrink-0" aria-label={short.channel.name}>
+                  <Avatar src={short.channel.avatar} name={short.channel.name} size={32} />
+                </Link>
+                <Link href={`/@${short.channel.handle}`} className="ml-2 truncate text-sm leading-5">
+                  @{short.channel.handle}
+                </Link>
+                {!own && (
+                  <div className="ml-2 shrink-0 [--chip-hover:rgba(255,255,255,0.3)] [--chip:rgba(255,255,255,0.2)] [&_button[aria-label^=Subscribed]]:text-white">
+                    <SubscribeButton key={short.channel.id} channel={{ id: short.channel.id, name: short.channel.name }} initial={short.notify} signedIn={me.signedIn} size="lg" up />
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          <p className="mt-2 truncate text-sm leading-5" title={short.title}>
-            <Title text={short.title} />
-          </p>
+              <p className="mt-2 truncate text-sm leading-5" title={short.title}>
+                <Title text={short.title} />
+              </p>
+            </>
+          )}
         </div>
       </div>
       {actions}

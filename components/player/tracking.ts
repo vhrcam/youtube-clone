@@ -16,8 +16,7 @@ let promoted: string | null = null;
 export const openedFromAd = (videoId: string) => void (promoted = videoId);
 export const fromAd = (videoId: string) => promoted === videoId;
 
-function source(videoId: string) {
-  if (fromAd(videoId)) return "ad";
+function source() {
   if (new URLSearchParams(location.search).has("list")) return "playlist";
   const prev = previous();
   const url = prev ? new URL(prev) : null;
@@ -42,8 +41,8 @@ const post = (body: object, beacon = false) => {
 export function useViewTracking(media: RefObject<HTMLVideoElement | null>, videoId: string, duration: number, from?: string, anon?: string) {
   useEffect(() => {
     const el = media.current;
-    if (!el) return;
-    const origin = from ?? source(videoId);
+    if (!el || !videoId) return;
+    const origin = fromAd(videoId) ? "ad" : (from ?? source());
     const playlist = list();
     let view: string | null = null;
     let starting = false;

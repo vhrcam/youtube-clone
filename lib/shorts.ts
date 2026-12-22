@@ -1,4 +1,6 @@
 import "server-only";
+import { shortsAd } from "./ads";
+import type { Ad } from "./adTypes";
 import { run } from "./db";
 import { shortsShelf } from "./feed";
 import { mediaUrl } from "./media";
@@ -30,6 +32,7 @@ export type Short = {
   reaction: Reaction;
   notify: Notify | null;
   saved: boolean;
+  ad?: Ad;
 };
 
 export type ShortsStart = { short: Short } | { unavailable: string } | { watch: string };
@@ -97,6 +100,12 @@ export async function shortsStart(id: string, viewerId: string | null): Promise<
   if (r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId))) return { unavailable: "Join this channel to get access to members-only content like this video, and other exclusive perks." };
   if (r.age_restricted && (await restrictedMode())) return { unavailable: "This video is unavailable with Restricted Mode enabled." };
   return { short: toShort(r) };
+}
+
+export async function sponsoredShort(viewerId: string | null): Promise<Short | null> {
+  const ad = await shortsAd();
+  const [r] = ad ? await details([ad.videoId], viewerId) : [];
+  return ad && r ? { ...toShort(r), ad } : null;
 }
 
 export async function nextShorts(viewerId: string | null, seen: string[], now: number) {

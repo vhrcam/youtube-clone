@@ -4,8 +4,9 @@ import { parseChapters } from "../chapters";
 import { relatedVideos, type RelatedFilter } from "../feed";
 import { setVideoReaction, type Reaction } from "../reactions";
 import { viewer } from "../session";
-import { nextShorts } from "../shorts";
+import { nextShorts, sponsoredShort } from "../shorts";
 import { getVideo } from "../videos";
+import { ensureViewerKey } from "../viewerKey";
 
 async function me() {
   const user = await viewer();
@@ -32,6 +33,11 @@ export async function loadRelated(videoId: string, filter: RelatedFilter, cursor
 
 export async function loadShorts(seen: string[]) {
   return nextShorts((await viewer())?.id ?? null, seen.filter((id) => typeof id === "string").slice(0, 500), Date.now());
+}
+
+export async function loadShortsAd() {
+  await ensureViewerKey();
+  return sponsoredShort((await viewer())?.id ?? null);
 }
 
 export async function queueVideo(videoId: string) {
