@@ -128,6 +128,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [autoLevel, setAutoLevel] = useState(-1);
   const [head, setHead] = useState({ at: 0, slack: 9 });
   const [following, setFollowing] = useState(true);
+  const [wasLive] = useState(Boolean(video.live));
   const [over, setOver] = useState(false);
   const [initial] = useState({ start: video.start, duration: video.duration });
   const [caption, setCaption] = useState<string | null>(() => {
@@ -173,8 +174,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const live = Boolean(video.live);
   const fromLive = /\/live\//.test(video.hls);
   const { status, viewers } = useLiveViewer(video.id, live, video.watching ?? 0);
-  if (live && !over && status === "ended" && (video.dvr || ended)) setOver(true);
-  const isLive = live && !over;
+  if (wasLive && !over && (ended || (video.dvr && (status === "ended" || !live)))) setOver(true);
+  const isLive = wasLive && !over;
   const rewind = isLive && Boolean(video.dvr);
   const premiereAt = video.premiere?.at ?? null;
   const { now: clock, phase } = usePremiereClock(premiereAt, video.duration, Date.now, 500);
