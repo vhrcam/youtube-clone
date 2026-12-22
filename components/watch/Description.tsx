@@ -85,6 +85,15 @@ function Started({ at, duration, now }: { at: number; duration: number; now: num
   return <span className="mr-2">Premiere in progress. Started {clock - at < 60_000 ? "less than 1 minute ago" : formatAgo(at, clock)}</span>;
 }
 
+function Streaming({ since, now }: { since: number; now: number }) {
+  const [clock, setClock] = useState(now);
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 10_000);
+    return () => clearInterval(timer);
+  }, []);
+  return <>Started streaming {formatAgo(since, clock)}</>;
+}
+
 const TOKEN = /(https?:\/\/[^\s]+)|(?<![\w:/])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\w:])|(?<![\w/])(#[\p{L}\p{N}_]+)|(?<![\w/])(@[\w.-]+)/gu;
 
 function seconds(stamp: string) {
@@ -191,7 +200,7 @@ export default function Description(p: Props) {
           <>
             <Watching videoId={p.live.videoId} initial={p.live.watching} />
             <span className="mr-2">
-              {open ? `Started streaming on ${formatDate(p.live.startedAt)}` : `Started streaming ${formatAgo(p.live.startedAt, p.now)}`}
+              {open ? `Started streaming on ${formatDate(p.live.startedAt)}` : <Streaming since={p.live.startedAt} now={p.now} />}
             </span>
           </>
         ) : p.live ? (
