@@ -97,6 +97,8 @@ export function Unavailable({ wide, reason }: { wide: boolean; reason: string })
   );
 }
 
+const ownButton = "flex h-9 items-center rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover";
+
 const panelItem = (v: VideoCard) => ({ id: v.id, title: v.title, channel: v.channel.name, thumbnail: v.thumbnail, duration: v.duration, live: v.live === "live" });
 
 async function panelList(list: string, viewerId: string | null): Promise<PanelList | null> {
@@ -157,6 +159,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const start = clip ? clip.start : parseStart(t) || (position > 5 && position < video.duration - 20 ? position : 0);
   const clippable = !video.locked && !video.isShort && !video.madeForKids && !liveNow && !recording && !premiere && video.duration >= 5;
   const channel = video.channel;
+  const own = me?.channel?.id === channel.id;
   const downloadable = !liveNow && !recording && !premiere && video.liveAt == null && !video.locked;
   const thanks =
     me && supers.thanks && downloadable && me.channel?.id !== channel.id && video.commentsMode !== "off"
@@ -173,7 +176,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         milestone: mine && mine.months >= 1 && !mine.giftedBy ? { months: mine.months } : null,
       }
     : undefined;
-  const emojiSet = { channelId: channel.id, channel: { name: channel.name, avatar: channel.avatar }, list: emojiList, member: Boolean(join?.member) || me?.channel?.id === channel.id };
+  const emojiSet = { channelId: channel.id, channel: { name: channel.name, avatar: channel.avatar }, list: emojiList, member: Boolean(join?.member) || own };
   const adBreaks = video.monetized && !video.isShort && !clip && !premiere && !video.locked ? video.adBreaks : undefined;
   const offline = me?.premium && downloadable && !(me.premiumPlan === "lite" && video.category === "Music") ? me.id : null;
 
@@ -218,12 +221,12 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                     channel: { id: channel.id, name: channel.name },
                     notify,
                     signedIn: Boolean(me),
-                    own: me?.channel?.id === channel.id,
+                    own,
                   }
                 : undefined,
               endscreen:
                 endElements.length || cards.length
-                  ? { elements: endElements, cards, notify, signedIn: Boolean(me), own: me?.channel?.id === video.channel.id }
+                  ? { elements: endElements, cards, notify, signedIn: Boolean(me), own }
                   : undefined,
               next: liveNow || !upNext ? null : {
                 id: upNext.id,
@@ -295,7 +298,21 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                   <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={Boolean(me)} member={join.member} size="lg" />
                 </div>
               )}
-              {me?.channel?.id !== channel.id && (
+              {own ? (
+                <div className="flex gap-2">
+                  <Link href={`/studio/video/${video.id}/analytics`} className={ownButton}>
+                    Analytics
+                  </Link>
+                  <Link href={`/studio/video/${video.id}/edit`} className={ownButton}>
+                    Edit video
+                  </Link>
+                  {video.visibility !== "private" && !video.membersOnly && video.duration >= 10 && !liveNow && video.liveAt == null && (
+                    <Link href={`/studio/content?tab=promotions&promote=${video.id}`} className={ownButton}>
+                      Promote
+                    </Link>
+                  )}
+                </div>
+              ) : (
                 <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} size="lg" />
               )}
             </div>
