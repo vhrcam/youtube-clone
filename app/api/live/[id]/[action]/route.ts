@@ -1,11 +1,11 @@
 import { isModerator, screenComment, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
-import { addViewer, publish, removeViewer } from "@/lib/live";
 import { addChat, chatTickers, currentPoll, endPoll, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, startPoll, timedOutUntil, timeoutUser, votePoll } from "@/lib/livestream";
 import { giftMemberships, membership, milestoneChat } from "@/lib/memberships";
 import { premiereWindow } from "@/lib/premieres";
 import { channelSupers, recordPurchase } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
+import { streamAccess } from "@/lib/stream";
 import { formatMoney, SUPER_MAX, SUPER_MIN, superTier } from "@/lib/supers";
 
 const bad = (message: string, status = 400) => Response.json({ error: message }, { status });
@@ -14,7 +14,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
   const { id, action } = await ctx.params;
   if (action !== "chat") return bad("Unknown action", 404);
   const video = await liveVideo(id);
-  if (!video) return bad("Not found", 404);
+  if (!video || !(await streamAccess(id, true))) return bad("Not found", 404);
   const me = await viewer();
   return Response.json({
     messages: await recentChat(id),
@@ -27,11 +27,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
 export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[action]">) {
   const { id, action } = await ctx.params;
   const video = await liveVideo(id);
-  if (!video) return bad("Not found", 404);
+  if (!video || !(await streamAccess(id, true))) return bad("Not found", 404);
   const body = (await req.json().catch(() => ({}))) as {
-    peerId?: string;
-    offer?: unknown;
-    answer?: unknown;
     text?: string;
     op?: string;
     messageId?: string;
@@ -49,44 +46,6 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     count?: number;
     milestone?: boolean;
   };
-  const peerId = typeof body.peerId === "string" && /^[\w-]{8,64}$/.test(body.peerId) ? body.peerId : null;
-
-  if (action === "join") {
-    if (video.live !== "live") return bad("This stream has ended", 410);
-    if (!peerId || !body.offer) return bad("Missing offer");
-    publish(`broadcast:${id}`, "join", { peerId, offer: body.offer });
-    const count = addViewer(id, peerId);
-    publish(`live:${id}`, "viewers", { count });
-    publish(`broadcast:${id}`, "viewers", { count });
-    await run("update videos set peak_viewers = max(peak_viewers, ?) where id = ?", [count, id]);
-    return Response.json({ ok: true });
-  }
-
-  if (action === "attend") {
-    if (video.live !== "upcoming" && !premiereWindow(video, Date.now())) return bad("This premiere has ended", 410);
-    if (!peerId) return bad("Missing peer");
-    const count = addViewer(id, peerId);
-    publish(`live:${id}`, "viewers", { count });
-    return Response.json({ ok: true, count });
-  }
-
-  if (action === "leave") {
-    if (!peerId) return bad("Missing peer");
-    publish(`broadcast:${id}`, "leave", { peerId });
-    const count = removeViewer(id, peerId);
-    publish(`live:${id}`, "viewers", { count });
-    publish(`broadcast:${id}`, "viewers", { count });
-    return Response.json({ ok: true });
-  }
-
-  if (action === "answer") {
-    const me = await viewer();
-    if (me?.id !== video.user_id) return bad("Not your stream", 403);
-    if (!peerId || !body.answer) return bad("Missing answer");
-    publish(`peer:${peerId}`, "answer", { answer: body.answer });
-    return Response.json({ ok: true });
-  }
-
   if (action === "chat") {
     const me = await viewer();
     if (!me) return bad("Sign in to chat", 401);

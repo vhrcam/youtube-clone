@@ -1,66 +1,10 @@
 import "server-only";
-import path from "node:path";
 import { run } from "./db";
-import { newId, videoId } from "./ids";
-import { videoDir } from "./media";
-import { clearViewers, hasHost, publish, viewerCount } from "./live";
+import { newId } from "./ids";
+import { publish } from "./live";
+import { mediaUrl } from "./media";
 import { memberBadges } from "./memberships";
 import { superTier } from "./supers";
-import { notify } from "./notifications";
-import { writeThumbnail } from "./transcode";
-import { indexVideo } from "./videos";
-import { mediaUrl, UPLOADS } from "./media";
-
-async function placeholderThumbnail(channelId: string) {
-  const sharp = (await import("sharp")).default;
-  const { rows } = await run("select m.path from channels c join media m on m.id = coalesce(c.banner_id, c.avatar_id) where c.id = ?", [channelId]);
-  const art = rows[0]?.path ? path.join(UPLOADS, rows[0].path as string) : null;
-  const base = art ? sharp(art).resize(1280, 720, { fit: "cover" }).blur(16).modulate({ brightness: 0.5 }) : sharp({ create: { width: 1280, height: 720, channels: 3, background: "#202020" } });
-  return base.jpeg({ quality: 85 }).toBuffer();
-}
-
-export async function scheduleStream(channelId: string, title: string, description: string, at: number, category: string) {
-  const id = videoId();
-  const now = Date.now();
-  await run(
-    `insert into videos (id, channel_id, title, description, visibility, status, live, live_scheduled_at, published_at, created_at, updated_at, category)
-     values (?, ?, ?, ?, 'public', 'ready', 'upcoming', ?, ?, ?, ?, ?)`,
-    [id, channelId, title, description, at, now, now, now, category],
-  );
-  await writeThumbnail(await placeholderThumbnail(channelId), videoDir(id), "auto1", false).catch(() => {});
-  await indexVideo(id);
-  return id;
-}
-
-export async function startScheduledStream(id: string, snapshot: Buffer | null) {
-  const now = Date.now();
-  const { rows } = await run("update videos set live = 'live', live_started_at = ?, published_at = ?, updated_at = ? where id = ? and live = 'upcoming' returning channel_id", [now, now, now, id]);
-  if (!rows.length) return false;
-  if (snapshot) await writeThumbnail(snapshot, videoDir(id), "auto1", false).catch(() => {});
-  const channelId = rows[0].channel_id as string;
-  const users = await run(
-    "select user_id from subscriptions where channel_id = ? and notify != 'none' union select user_id from premiere_reminders where video_id = ?",
-    [channelId, id],
-  );
-  for (const u of users.rows) await notify({ userId: u.user_id as string, type: "live", actorChannelId: channelId, videoId: id });
-  publish(`live:${id}`, "started", { id });
-  return true;
-}
-
-export async function startStream(channelId: string, title: string, description: string, snapshot: Buffer | null, category = "People & Blogs") {
-  const id = videoId();
-  const now = Date.now();
-  await run(
-    `insert into videos (id, channel_id, title, description, visibility, status, live, live_started_at, published_at, created_at, updated_at, category)
-     values (?, ?, ?, ?, 'public', 'ready', 'live', ?, ?, ?, ?, ?)`,
-    [id, channelId, title, description, now, now, now, now, category],
-  );
-  if (snapshot) await writeThumbnail(snapshot, videoDir(id), "auto1", false).catch(() => {});
-  await indexVideo(id);
-  const subs = await run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [channelId]);
-  for (const s of subs.rows) await notify({ userId: s.user_id as string, type: "live", actorChannelId: channelId, videoId: id });
-  return id;
-}
 
 export async function liveVideo(id: string) {
   const { rows } = await run(
@@ -69,18 +13,6 @@ export async function liveVideo(id: string) {
     [id],
   );
   return rows[0] ?? null;
-}
-
-export async function endStream(id: string) {
-  await run("update videos set live = 'ended', live_ended_at = ?, status = 'uploading', peak_viewers = max(peak_viewers, ?), updated_at = ? where id = ? and live = 'live'", [
-    Date.now(),
-    viewerCount(id),
-    Date.now(),
-    id,
-  ]);
-  clearViewers(id);
-  publish(`live:${id}`, "ended", {});
-  publish(`broadcast:${id}`, "ended", {});
 }
 
 export type ChatExtra = { kind: "super_chat" | "super_sticker" | "milestone"; amount: number; sticker: string | null };
@@ -222,22 +154,4 @@ export async function chatTickers(videoIdValue: string) {
   const now = Date.now();
   const supers = await chatRows(videoIdValue, " and m.amount >= 500 and m.created_at > ?", [now - 5 * 3_600_000], 50);
   return supers.filter((m) => m.createdAt + superTier(m.amount ?? 0).pin > now);
-}
-
-export async function abandonStream(id: string) {
-  const { rows } = await run("select live from videos where id = ?", [id]);
-  if (rows[0]?.live !== "live") return;
-  await run("update videos set live = 'ended', live_ended_at = ?, status = 'failed', error = 'This live stream recording is not available.', updated_at = ? where id = ?", [Date.now(), Date.now(), id]);
-  clearViewers(id);
-  publish(`live:${id}`, "ended", {});
-}
-
-export async function sweepOrphanedStreams() {
-  const { rows } = await run("select id from videos where live = 'live' and stream is null");
-  for (const r of rows) {
-    const id = r.id as string;
-    setTimeout(() => {
-      if (!hasHost(id)) abandonStream(id).catch(() => {});
-    }, 30_000);
-  }
 }
