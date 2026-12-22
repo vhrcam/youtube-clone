@@ -15,7 +15,7 @@ export default function PlayerSlot({ video, className }: { video: PlayerVideo; c
     const slot = ref.current!;
     attach(slot, latest.current);
     return () => detach(slot);
-  }, [video.id, video.live]);
+  }, [video.id, video.live, video.hls]);
 
   return <div ref={ref} className={className} />;
 }
