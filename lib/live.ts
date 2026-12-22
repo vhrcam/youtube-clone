@@ -1,14 +1,16 @@
 import "server-only";
 
-type Listener = (event: string, data: unknown) => void;
-type Hub = { topics: Map<string, Set<Listener>>; peers: Map<string, Set<string>>; hosts: Map<string, number> };
+type Listener = (topic: string, event: string, data: unknown, id: number) => void;
+type Hub = { topics: Map<string, Set<Listener>>; viewers: Map<string, Map<string, number>>; last: number };
 
-const g = globalThis as typeof globalThis & { __ytHub?: Hub };
-const hub = (g.__ytHub ??= { topics: new Map(), peers: new Map(), hosts: new Map() });
-hub.hosts ??= new Map();
+const LEAVE_MS = 5000;
+
+const g = globalThis as typeof globalThis & { __ytLive?: Hub };
+const hub = (g.__ytLive ??= { topics: new Map(), viewers: new Map(), last: 0 });
 
 export function publish(topic: string, event: string, data: unknown) {
-  for (const listener of hub.topics.get(topic) ?? []) listener(event, data);
+  hub.last = Math.max(hub.last + 1, Date.now());
+  for (const listener of hub.topics.get(topic) ?? []) listener(topic, event, data, hub.last);
 }
 
 export function subscribe(topics: string[], listener: Listener) {
@@ -25,37 +27,25 @@ export function subscribe(topics: string[], listener: Listener) {
   };
 }
 
-export function viewerCount(videoId: string) {
-  return hub.peers.get(videoId)?.size ?? 0;
-}
+export const viewerCount = (videoId: string) => hub.viewers.get(videoId)?.size ?? 0;
 
-export function addViewer(videoId: string, peerId: string) {
-  if (!hub.peers.has(videoId)) hub.peers.set(videoId, new Set());
-  hub.peers.get(videoId)!.add(peerId);
-  return viewerCount(videoId);
-}
+export const clearViewers = (videoId: string) => hub.viewers.delete(videoId);
 
-export function removeViewer(videoId: string, peerId: string) {
-  hub.peers.get(videoId)?.delete(peerId);
-  return viewerCount(videoId);
-}
+export const announceViewers = (videoId: string) => publish(`live:${videoId}`, "viewers", { count: viewerCount(videoId) });
 
-export function clearViewers(videoId: string) {
-  hub.peers.delete(videoId);
-}
-
-export const hasHost = (videoId: string) => Boolean(hub.hosts.get(videoId));
-
-export function hostConnected(videoId: string) {
-  hub.hosts.set(videoId, (hub.hosts.get(videoId) ?? 0) + 1);
-}
-
-export function hostDisconnected(videoId: string, onGone: () => void) {
-  hub.hosts.set(videoId, Math.max(0, (hub.hosts.get(videoId) ?? 1) - 1));
-  setTimeout(() => {
-    if (!hub.hosts.get(videoId)) {
-      hub.hosts.delete(videoId);
-      onGone();
-    }
-  }, 30_000);
+export function watch(videoId: string, peer: string) {
+  const here = hub.viewers.get(videoId) ?? new Map<string, number>();
+  hub.viewers.set(videoId, here);
+  here.set(peer, (here.get(peer) ?? 0) + 1);
+  announceViewers(videoId);
+  return () => {
+    setTimeout(() => {
+      const left = (here.get(peer) ?? 1) - 1;
+      if (left) return here.set(peer, left);
+      here.delete(peer);
+      if (hub.viewers.get(videoId) !== here) return;
+      if (!here.size) hub.viewers.delete(videoId);
+      announceViewers(videoId);
+    }, LEAVE_MS);
+  };
 }
