@@ -226,6 +226,8 @@ type Queue = { chain: Promise<unknown>; pending: Set<string> };
 const g = globalThis as typeof globalThis & { __ytQueue?: Queue };
 const queue = (g.__ytQueue ??= { chain: Promise.resolve(), pending: new Set() });
 
+export const jobsIdle = () => queue.chain;
+
 export function runJob(key: string, job: () => Promise<unknown>) {
   if (queue.pending.has(key)) return false;
   queue.pending.add(key);
