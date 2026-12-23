@@ -99,7 +99,7 @@ function encodeArgs(source: string, dir: string, p: Probe) {
     "-preset", "veryfast", "-profile:v", "high", "-sc_threshold", "0",
     "-force_key_frames", "expr:gte(t,n_forced*2)",
   );
-  if (p.audio) args.push("-c:a", "aac", "-b:a", "128k", "-ac", "2");
+  if (p.audio) args.push("-af", `apad=whole_dur=${p.duration}`, "-c:a", "aac", "-b:a", "128k", "-ac", "2");
   const streams = rungs.map((r, i) => (p.audio ? `v:${i},a:${i},name:${r.p}p` : `v:${i},name:${r.p}p`)).join(" ");
   args.push(
     "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod",
