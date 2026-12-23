@@ -139,7 +139,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     me ? isSaved(me.id, video.id) : false,
     relatedVideos(video.id, me?.id ?? null),
     nextUp(video.id, me?.id ?? null),
-    (video.live === "ended" && !recording) || premiered ? hasChatReplay(video.id) : false,
+    !video.locked && ((video.live === "ended" && !recording) || premiered) ? hasChatReplay(video.id) : false,
     videoProducts(video.id),
     me && me.id !== video.ownerId ? hasReminder(me.id, video.id) : null,
     list ? panelList(list, me?.id ?? null) : null,
@@ -168,7 +168,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
       : null;
   const chatSupers = { chat: supers.chat, stickers: supers.stickers, channel: channel.name };
-  const chatOpen = Boolean(join) && (liveNow || premiere != null);
+  const chatOpen = Boolean(join) && !video.locked && (liveNow || premiere != null);
   const levels = chatOpen ? await channelLevels(channel.id) : [];
   const mine = chatOpen && me ? await membership(me.id, channel.id) : null;
   const chatMembership = join
@@ -245,7 +245,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         )
       }
       chat={
-        stream ? (
+        video.locked ? undefined : stream ? (
           <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
         ) : premiere ? (
           <PremiereChat
