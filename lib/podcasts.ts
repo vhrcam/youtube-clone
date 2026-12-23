@@ -144,16 +144,18 @@ async function renderEpisode(feedId: string, e: Episode, id: string) {
 }
 
 export async function syncFeed(feedId: string, limit = 3) {
-  const { rows } = await run("select url from podcast_feeds where id = ?", [feedId]);
+  const { rows } = await run("select url, created_at from podcast_feeds where id = ?", [feedId]);
   if (!rows[0]) return 0;
   const feed = await fetchFeed(rows[0].url as string);
   await run("update podcast_feeds set checked_at = ? where id = ?", [Date.now(), feedId]);
   const { rows: known } = await run("select guid from podcast_episodes where feed_id = ?", [feedId]);
   const seen = new Set(known.map((r) => r.guid as string));
+  const newest = Math.max(0, ...feed.episodes.filter((e) => seen.has(e.guid)).map((e) => e.published));
+  const since = seen.size ? newest || Number(rows[0].created_at) : 0;
   const fresh = feed.episodes
-    .filter((e) => !seen.has(e.guid))
+    .filter((e) => !seen.has(e.guid) && e.published > since)
     .sort((a, b) => b.published - a.published)
-    .slice(0, limit)
+    .slice(0, seen.size ? undefined : limit)
     .reverse();
   for (const e of fresh) await importEpisode(feedId, e);
   return fresh.length;
