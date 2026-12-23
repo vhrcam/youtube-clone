@@ -81,15 +81,15 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
         </button>
       </div>
       {streams.length ? (
-        <div className="mt-6 overflow-x-auto rounded-lg border border-studio-border bg-studio-card">
-          <table className="w-full min-w-[860px] text-left text-[13px]">
+        <div className="mt-6 rounded-lg border border-studio-border bg-studio-card">
+          <table className="w-full text-left text-[13px]">
             <thead>
               <tr className="h-12 border-b border-studio-border text-muted">
-                <th className="pl-6 font-medium">Live stream</th>
-                <th className="w-40 font-medium">Type</th>
-                <th className="w-32 font-medium">Visibility</th>
-                <th className="w-36 font-medium">Scheduled start</th>
-                <th className="w-28 pr-4 text-right font-medium">Viewers</th>
+                <th className="pl-4 font-medium sm:pl-6">Live stream</th>
+                <th className="hidden w-40 font-medium xl:table-cell">Type</th>
+                <th className="hidden w-32 font-medium md:table-cell">Visibility</th>
+                <th className="w-28 font-medium sm:w-36">Scheduled start</th>
+                <th className="hidden w-28 pr-4 text-right font-medium lg:table-cell">Viewers</th>
                 <th className="w-14" />
               </tr>
             </thead>
@@ -98,8 +98,8 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
                 const [icon, visibility] = VISIBILITY[s.visibility];
                 return (
                   <tr key={s.id} className="h-[92px] border-b border-studio-border last:border-0 hover:bg-studio-bg">
-                    <td className="py-3 pl-6">
-                      <Link href={roomOf(s)} className="flex items-center gap-4">
+                    <td className="py-3 pr-3 pl-4 sm:pl-6">
+                      <Link href={roomOf(s)} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                         <span className="relative h-[68px] w-[120px] shrink-0 overflow-hidden rounded bg-black">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={s.thumbnail} alt="" className="size-full object-cover" />
@@ -111,8 +111,8 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
                         </span>
                       </Link>
                     </td>
-                    <td>{s.settings.source === "webcam" ? "Webcam" : "Streaming software"}</td>
-                    <td>
+                    <td className="hidden xl:table-cell">{s.settings.source === "webcam" ? "Webcam" : "Streaming software"}</td>
+                    <td className="hidden md:table-cell">
                       <span className="flex items-center gap-2">
                         <Icon name={icon} size={18} className={s.visibility === "public" ? "text-[#2ba640]" : "text-muted"} />
                         {visibility}
@@ -130,8 +130,8 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
                         <span className="text-muted">Not scheduled</span>
                       )}
                     </td>
-                    <td className="pr-4 text-right tabular-nums">{s.watching.toLocaleString("en-US")}</td>
-                    <td className="pr-4">
+                    <td className="hidden pr-4 text-right tabular-nums lg:table-cell">{s.watching.toLocaleString("en-US")}</td>
+                    <td className="pr-2 sm:pr-4">
                       <Options stream={s} onEdit={() => setDialog(s)} onDelete={() => setDeleting(s)} />
                     </td>
                   </tr>

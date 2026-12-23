@@ -97,7 +97,7 @@ export default function EncoderSettings({
   };
 
   return (
-    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
       <section className="space-y-3">
         <h3 className="text-[15px] font-medium">Stream key</h3>
         {port === null && <p className="rounded bg-[#cc0000]/10 px-3 py-2 text-[13px] text-[#cc0000] dark:text-[#ff4e45]">Encoders can&apos;t connect right now because another program is using the streaming port.</p>}

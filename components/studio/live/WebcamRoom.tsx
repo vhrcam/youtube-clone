@@ -138,7 +138,7 @@ export default function WebcamRoom({ health: initial, now: start, ...props }: Ro
         {
           label: "Stream settings",
           content: (
-            <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
               <section className="space-y-3">
                 <h3 className="text-[15px] font-medium">Camera and microphone</h3>
                 <Field label="Camera">
