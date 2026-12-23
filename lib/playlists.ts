@@ -26,6 +26,25 @@ export type PlaylistCard = {
 
 export const VISIBILITIES: Visibility[] = ["public", "unlisted", "private"];
 
+export type PlaylistSort = "manual" | "votes" | "added_new" | "added_old" | "popular" | "published_new" | "published_old";
+
+const VOTING = "coalesce(p.voting, case when p.collab_token is null then 'off' else 'collaborators' end)";
+const RANKED = `(p.visibility != 'private' and ${VOTING} != 'off')`;
+const SORT = `case when coalesce(p.sort, 'votes') != 'votes' then p.sort when ${RANKED} then 'votes' else 'manual' end`;
+const VOTES = "from playlist_votes pv where pv.playlist_id = i.playlist_id and pv.video_id = i.video_id";
+const OF_ITEM = "from playlists p where p.id = i.playlist_id";
+
+// Needs playlist_items as i and videos as v. SQLite's order by can't see outer tables, so the playlist is looked up again.
+export const PLAYLIST_ORDER = `(select case ${SORT}
+    when 'votes' then (select -coalesce(sum(pv.value), 0) ${VOTES})
+    when 'added_new' then -i.added_at
+    when 'added_old' then i.added_at
+    when 'popular' then -v.views
+    when 'published_new' then -coalesce(v.published_at, v.created_at)
+    when 'published_old' then coalesce(v.published_at, v.created_at)
+    else 0 end ${OF_ITEM}),
+  (select case ${SORT} when 'votes' then (select -coalesce(max(pv.voted_at), 0) ${VOTES}) else 0 end ${OF_ITEM}), i.position`;
+
 export const VISIBLE = `v.status = 'ready' and (v.visibility = 'unlisted'
   or (v.visibility in ('public', 'members') and v.published_at <= strftime('%s', 'now') * 1000)
   or v.channel_id = (select oc.id from channels oc where oc.user_id = (select id from me)))`;
@@ -38,7 +57,7 @@ const CARD_SQL = (where: string, order: string, join = "") => `
   select p.id, p.title, p.visibility, p.kind, p.updated_at, c.hidden_at, p.collab_token, p.collab_open,
     (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${VISIBLE}) count,
     (select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
-      where i.playlist_id = p.id and ${VISIBLE} order by i.position limit 1) first,
+      where i.playlist_id = p.id and ${VISIBLE} order by ${PLAYLIST_ORDER} limit 1) first,
     u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id, p.user_id, p.description, p.created_at,
     (select count(*) from playlist_items i where i.playlist_id = p.id) total,
     exists (select 1 from saved_playlists sp where sp.user_id = (select id from me) and sp.playlist_id = p.id) saved_by_me
@@ -133,9 +152,8 @@ export async function watchLaterId(userId: string) {
   return id;
 }
 
-const firstVideo = (alias: string) =>
-  `(select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
-    where i.playlist_id = ${alias}.id and v.status = 'ready' order by i.position limit 1)`;
+const FIRST_VIDEO = `(select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
+    where i.playlist_id = p.id and v.status = 'ready' order by ${PLAYLIST_ORDER} limit 1)`;
 
 export function playlistThumb(first: unknown) {
   if (typeof first !== "string") return null;
@@ -146,7 +164,7 @@ export function playlistThumb(first: unknown) {
 export async function saveOptions(userId: string, videoId: string): Promise<SaveOption[]> {
   await watchLaterId(userId);
   const { rows } = await run(
-    `select p.id, p.title, p.visibility, p.kind, ${firstVideo("p")} first,
+    `select p.id, p.title, p.visibility, p.kind, ${FIRST_VIDEO} first,
        exists (select 1 from playlist_items i where i.playlist_id = p.id and i.video_id = ?) saved
      from playlists p where p.user_id = ? or (${MEMBER})
      order by p.kind = 'watch_later' desc, p.updated_at desc`,
@@ -367,7 +385,7 @@ export async function playlistEntries(detail: Pick<PlaylistDetail, "kind" | "dbI
          from playlist_items i join videos v on v.id = i.video_id join channels c on c.id = v.channel_id
            join playlists pl on pl.id = i.playlist_id
            left join users au on au.id = coalesce(i.added_by, pl.user_id) left join channels ac on ac.user_id = au.id
-         where i.playlist_id = ? and ${VISIBLE} order by i.position limit ?`,
+         where i.playlist_id = ? and ${VISIBLE} order by ${PLAYLIST_ORDER} limit ?`,
     liked ? [viewerId, limit] : [viewerId, detail.dbId, limit],
   );
   return rows.map((r) => ({ ...toCard(r), addedAt: Number(r.added_at), position: Number(r.pos), addedBy: adder(r), mine: Boolean(viewerId) && r.a_id === viewerId }));
