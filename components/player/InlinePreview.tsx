@@ -3,6 +3,7 @@
 import type HlsType from "hls.js";
 import { useEffect, useRef, useState } from "react";
 import { formatDuration } from "@/lib/format";
+import { finishAtGap } from "./hls";
 import { VolumeHighIcon, VolumeMutedIcon } from "./icons";
 
 let muted = true;
@@ -24,6 +25,7 @@ export default function InlinePreview({ video, onTime }: { video: { id: string; 
       import("hls.js").then(({ default: Hls }) => {
         if (cancelled || !Hls.isSupported()) return;
         hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 10 });
+        finishAtGap(Hls, hls, el);
         hls.loadSource(video.hls);
         hls.attachMedia(el);
       });

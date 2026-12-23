@@ -4,6 +4,7 @@ import type HlsType from "hls.js";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import { finishAtGap } from "@/components/player/hls";
 import { editorOptions, findChannels, findVideos, type PickChannel, type PickPlaylist, type PickVideo } from "@/lib/actions/endscreens";
 import { formatDuration } from "@/lib/format";
 
@@ -40,6 +41,7 @@ export function useHls(ref: React.RefObject<HTMLVideoElement | null>, src: strin
       import("hls.js").then(({ default: Hls }) => {
         if (cancelled || !Hls.isSupported()) return;
         hls = new Hls({ maxBufferLength: 20 });
+        finishAtGap(Hls, hls, video);
         hls.loadSource(src);
         hls.attachMedia(video);
       });
