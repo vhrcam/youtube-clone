@@ -199,7 +199,7 @@ export async function render(source: string, dir: string, onProgress?: (percent:
   return { info, qualities, sheets, storyboard };
 }
 
-export async function processVideo(id: string, source = path.join(videoDir(id), "source"), onProgress?: (percent: number) => void) {
+export async function processVideo(id: string, source = path.join(videoDir(id), "source"), onProgress?: (percent: number) => void, onReady?: (id: string) => Promise<unknown>) {
   const dir = videoDir(id);
   await run("update videos set status = 'processing', progress = 0, error = null, updated_at = ? where id = ?", [Date.now(), id]);
   try {
@@ -209,20 +209,26 @@ export async function processVideo(id: string, source = path.join(videoDir(id), 
     });
     const short = isShort(info);
     await run(
-      `update videos set status = 'ready', progress = 100, duration = ?, width = ?, height = ?, is_short = case when live is null then ? else 0 end,
+      `update videos set status = 'ready', finishing = 1, progress = 100, duration = ?, width = ?, height = ?, is_short = case when live is null then ? else 0 end,
          qualities = ?, storyboard = ?, updated_at = ? where id = ?`,
       [info.duration, info.width, info.height, short ? 1 : 0, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), Date.now(), id],
     );
-    await fingerprint(id, Math.min(...qualities))
-      .then(() => scanCopyright(id))
-      .catch((e) => console.error(`copyright scan ${id} failed:`, (e as Error).message));
-    await autoCaptions(id).catch((e) => console.error(`auto captions ${id} failed:`, (e as Error).message));
-    const { rows } = await run("select * from videos where id = ?", [id]);
-    if (rows[0] && videoAds(rows[0]).auto) await placeBreaks(id);
   } catch (e) {
     await run("update videos set status = 'failed', error = ?, updated_at = ? where id = ?", [String((e as Error).message).slice(0, 500), Date.now(), id]);
     throw e;
   }
+  await onReady?.(id);
+  await finishVideo(id);
+}
+
+export async function finishVideo(id: string) {
+  const { rows } = await run("select * from videos where id = ?", [id]);
+  if (!rows[0]) return;
+  const step = (name: string, work: Promise<unknown>) => work.catch((e) => console.error(`${name} ${id} failed:`, (e as Error).message));
+  await step("copyright scan", fingerprint(id, Math.min(...(JSON.parse(rows[0].qualities as string) as number[]))).then(() => scanCopyright(id)));
+  await step("auto captions", autoCaptions(id));
+  if (videoAds(rows[0]).auto) await step("ad breaks", placeBreaks(id));
+  await run("update videos set finishing = 0 where id = ?", [id]);
 }
 
 type Queue = { chain: Promise<unknown>; pending: Set<string> };
@@ -245,8 +251,7 @@ export function enqueue(id: string, after?: (id: string) => Promise<unknown>) {
   if (queue.pending.has(id)) return;
   queue.pending.add(id);
   queue.chain = queue.chain
-    .then(() => processVideo(id))
-    .then(() => after?.(id))
+    .then(() => processVideo(id, undefined, undefined, after))
     .catch((e) => console.error(`processing ${id} failed:`, (e as Error).message))
     .finally(() => queue.pending.delete(id));
 }

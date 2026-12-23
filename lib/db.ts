@@ -414,6 +414,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["users", "ads_personalized", "integer not null default 1"],
   ["promotions", "settled", "integer not null default 0"],
   ["videos", "stream", "text"],
+  ["videos", "finishing", "integer not null default 0"],
 ];
 
 async function addMissingColumns() {

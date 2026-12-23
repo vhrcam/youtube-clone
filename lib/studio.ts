@@ -12,7 +12,7 @@ import { notifySubscribers } from "./notifications";
 import { settlePromotions } from "./promotions";
 import type { PlaylistCard } from "./playlists";
 import { streamSettings } from "./streamTypes";
-import { enqueue, videoDir } from "./transcode";
+import { enqueue, finishVideo, runJob, videoDir } from "./transcode";
 import { thumbnailUrl } from "./videos";
 
 export async function publishIfReady(id: string) {
@@ -37,10 +37,13 @@ export async function publishScheduled() {
 
 export async function resumeProcessing() {
   await run("update videos set status = 'failed', error = 'This upload was interrupted.' where status = 'uploading'");
-  const { rows } = await run("select id, stream from videos where status = 'processing' and id not in (select video_id from podcast_episodes where video_id is not null)");
+  const { rows } = await run(
+    "select id, stream, status from videos where (status = 'processing' or finishing = 1) and id not in (select video_id from podcast_episodes where video_id is not null)",
+  );
   for (const r of rows) {
     const id = r.id as string;
-    if (r.stream) await archive(id);
+    if (r.status === "ready") runJob(`finish:${id}`, () => publishIfReady(id).then(() => finishVideo(id)));
+    else if (r.stream) await archive(id);
     else if (existsSync(path.join(videoDir(id), "source"))) enqueue(id, publishIfReady);
   }
   await resumeEpisodes();

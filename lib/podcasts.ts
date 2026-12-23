@@ -12,7 +12,7 @@ import { newId } from "./ids";
 import { mediaFile, saveImage, videoDir } from "./media";
 import { notifySubscribers } from "./notifications";
 import { createPlaylist } from "./playlists";
-import { processVideo, runJob } from "./transcode";
+import { finishVideo, processVideo, runJob } from "./transcode";
 import { createVideo, indexVideo } from "./videos";
 
 const exec = promisify(execFile);
@@ -95,7 +95,7 @@ async function importEpisode(feedId: string, e: Episode) {
 
 export async function resumeEpisodes() {
   const { rows } = await run(
-    "select e.feed_id, e.guid, e.video_id, f.url from podcast_episodes e join podcast_feeds f on f.id = e.feed_id join videos v on v.id = e.video_id where v.status = 'processing' order by v.created_at",
+    "select e.feed_id, e.guid, e.video_id, f.url, f.playlist_id, v.status from podcast_episodes e join podcast_feeds f on f.id = e.feed_id join videos v on v.id = e.video_id where v.status = 'processing' or v.finishing = 1 order by v.created_at",
   );
   const feeds = new Map<string, Feed | null>();
   for (const r of rows) {
@@ -103,9 +103,23 @@ export async function resumeEpisodes() {
     if (!feeds.has(url)) feeds.set(url, await fetchFeed(url).catch(() => null));
     const feed = feeds.get(url);
     const episode = feed?.episodes.find((e) => e.guid === r.guid);
-    if (episode) await renderEpisode(r.feed_id as string, episode, r.video_id as string);
-    else if (feed) await run("update videos set status = 'failed', error = 'This episode is no longer in your RSS feed.' where id = ?", [r.video_id]);
+    const id = r.video_id as string;
+    if (r.status === "ready") runJob(`podcast:${id}`, () => (episode ? publishEpisode(r.playlist_id as string, episode, id) : Promise.resolve()).then(() => finishVideo(id)));
+    else if (episode) await renderEpisode(r.feed_id as string, episode, id);
+    else if (feed) await run("update videos set status = 'failed', error = 'This episode is no longer in your RSS feed.' where id = ?", [id]);
   }
+}
+
+async function publishEpisode(playlistId: string, e: Episode, id: string) {
+  const { rows } = await run("update videos set visibility = 'public', published_at = ?, updated_at = ? where id = ? and status = 'ready' and published_at is null returning id", [
+    Math.min(e.published, Date.now()),
+    Date.now(),
+    id,
+  ]);
+  if (!rows.length) return;
+  await indexVideo(id);
+  await run("insert or ignore into playlist_items (playlist_id, video_id, position, added_at) values (?, ?, ?, ?)", [playlistId, id, -Math.floor(e.published / 1000), Date.now()]);
+  if (Date.now() - e.published < 2 * 24 * HOUR) await notifySubscribers(id);
 }
 
 async function renderEpisode(feedId: string, e: Episode, id: string) {
@@ -126,14 +140,7 @@ async function renderEpisode(feedId: string, e: Episode, id: string) {
         "-nostdin", "-loglevel", "error", "-y", "-loop", "1", "-framerate", "2", "-i", frame, "-i", audio,
         "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-shortest", "-f", "mp4", source,
       ]);
-      await processVideo(id, source);
-      await run(
-        "update videos set title = ?, description = ?, visibility = 'public', published_at = ?, updated_at = ? where id = ? and status = 'ready'",
-        [e.title, e.description, Math.min(e.published, Date.now()), Date.now(), id],
-      );
-      await indexVideo(id);
-      await run("insert or ignore into playlist_items (playlist_id, video_id, position, added_at) values (?, ?, ?, ?)", [feed.playlist_id, id, -Math.floor(e.published / 1000), Date.now()]);
-      if (Date.now() - e.published < 2 * 24 * HOUR) await notifySubscribers(id);
+      await processVideo(id, source, undefined, () => publishEpisode(feed.playlist_id as string, e, id));
     } catch (err) {
       await run("update videos set status = 'failed', error = ?, updated_at = ? where id = ?", [String((err as Error).message).slice(0, 500), Date.now(), id]);
       throw err;
