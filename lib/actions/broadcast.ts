@@ -5,6 +5,7 @@ import { addStreamKey, bindEncoder, closePreview, createBroadcast, discardBroadc
 import { CATEGORIES } from "../categories";
 import { run } from "../db";
 import { connected } from "../ingest";
+import { publish } from "../live";
 import { currentStream, lastStream, liveStats, roomStream } from "../liveroom";
 import { SLOW_OPTIONS } from "../livestream";
 import { videoDir } from "../media";
@@ -118,6 +119,7 @@ export async function removeStream(id: string): Promise<{ ok: true } | { error: 
   await run("delete from videos_fts where id = ?", [id]);
   await run("delete from videos where id = ?", [id]);
   await rm(videoDir(id), { recursive: true, force: true });
+  publish(`live:${id}`, "deleted", {});
   return { ok: true };
 }
 

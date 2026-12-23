@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useLiveEvents } from "./useLiveEvents";
 
@@ -23,6 +24,7 @@ const post = (url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true });
 
 export function useLiveViewer(videoId: string, enabled = true, initialViewers = 0) {
+  const router = useRouter();
   const [status, setStatus] = useState<LiveStatus>("live");
   const [viewers, setViewers] = useState(initialViewers);
   useLiveEvents(
@@ -30,6 +32,7 @@ export function useLiveViewer(videoId: string, enabled = true, initialViewers = 
     (event, data) => {
       if (event === "viewers") setViewers((data as { count: number }).count);
       else if (event === "ended") setStatus("ended");
+      else if (event === "deleted") router.refresh();
     },
     enabled,
   );
@@ -45,6 +48,7 @@ export type LiveChatSettings = { slow: number; subscribersOnly: boolean; members
 export type LivePoll = { id: string; question: string; options: string[]; counts: number[]; total: number; ended: boolean; mine: number | null };
 
 export function useLiveChat(videoId: string, enabled = true) {
+  const router = useRouter();
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
   const [settings, setSettings] = useState<LiveChatSettings>({ slow: 0, subscribersOnly: false });
   const [poll, setPoll] = useState<LivePoll | null>(null);
@@ -82,6 +86,7 @@ export function useLiveChat(videoId: string, enabled = true) {
         setMessages((m) => m.filter((x) => !ids.includes(x.id)));
         setTickers((t) => t.filter((x) => !ids.includes(x.id)));
       } else if (event === "chatSettings") setSettings(data as LiveChatSettings);
+      else if (event === "deleted") router.refresh();
       else if (event === "poll") {
         const next = data as LivePoll;
         setPoll((p) => ({ ...next, mine: p?.id === next.id ? p.mine : null }));

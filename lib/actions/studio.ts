@@ -8,6 +8,7 @@ import { discardBroadcast } from "../broadcast";
 import { CATEGORIES } from "../categories";
 import { saveCommunity } from "../community";
 import { removedBy } from "../copyright";
+import { publish } from "../live";
 import { channelLevels, membershipsOpen } from "../memberships";
 import { INSTANT_COUNTDOWN } from "../premieres";
 import { run } from "../db";
@@ -141,6 +142,7 @@ export async function deleteVideo(id: string) {
   await run("delete from videos_fts where id = ?", [id]);
   await run("delete from videos where id = ?", [id]);
   await rm(videoDir(id), { recursive: true, force: true });
+  if (video.stream) publish(`live:${id}`, "deleted", {});
   return { ok: true as const };
 }
 
