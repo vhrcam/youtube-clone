@@ -14,6 +14,7 @@ import ProductDialog from "@/components/shopping/ProductDialog";
 import ShortcutsDialog from "@/components/shell/ShortcutsDialog";
 import { Content, ShellProvider } from "@/components/shell/ShellProvider";
 import { Toaster } from "@/components/Toast";
+import Impressions from "@/components/video/Impressions";
 import WatchDialogs from "@/components/watch/WatchDialogs";
 import { viewer } from "@/lib/session";
 
@@ -49,6 +50,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
       <AdCenter />
       <FeedbackPanel />
       <HelpPanel />
+      <Impressions />
       <Toaster />
     </ShellProvider>
   );

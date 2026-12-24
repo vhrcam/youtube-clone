@@ -1,6 +1,7 @@
 import "server-only";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { settleTests, startTest } from "./abStudio";
 import { type AdState, adState } from "./adTypes";
 import { archive, sweepLiveFolders } from "./broadcast";
 import { communityFor, type Community } from "./community";
@@ -25,6 +26,7 @@ export async function publishIfReady(id: string) {
   if (!rows.length) return;
   await run("update videos set premiere_at = max(premiere_at, ?) where id = ? and premiere_at is not null", [now + INSTANT_COUNTDOWN, id]);
   await notifySubscribers(id);
+  await startTest(id);
 }
 
 export async function publishScheduled() {
@@ -58,6 +60,7 @@ export function startScheduler() {
     remindSoon().catch(() => {});
     syncFeeds().catch(() => {});
     settlePromotions().catch(() => {});
+    settleTests().catch(() => {});
     sweepLiveFolders().catch(() => {});
   }, 60_000);
 }

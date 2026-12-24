@@ -1,4 +1,5 @@
 import "server-only";
+import { withTests } from "./abTests";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
@@ -77,7 +78,7 @@ export async function channelVideos(
      order by ${ORDER[sort] ?? ORDER.latest} limit ?`,
     [channelId, shorts ? 1 : 0, limit],
   );
-  return rows.map(toCard);
+  return withTests(rows.map(toCard), viewerId);
 }
 
 export async function channelSearch(channelId: string, query: string, viewerId: string | null) {
@@ -90,7 +91,10 @@ export async function channelSearch(channelId: string, query: string, viewerId: 
      order by bm25(videos_fts, 0, 10, 2, 4, 1) limit 50`,
     [channelId, terms],
   );
-  return rows.map((r) => ({ ...toCard(r), description: r.description as string }));
+  return withTests(
+    rows.map((r) => ({ ...toCard(r), description: r.description as string })),
+    viewerId,
+  );
 }
 
 export async function channelCounts(channelId: string) {
@@ -127,7 +131,7 @@ export async function channelCollabs(channelId: string, viewerId: string | null,
        and ${LISTED} and ${await restrictedFilter()} order by v.published_at desc limit ?`,
     [channelId, limit],
   );
-  return rows.map(toCard);
+  return withTests(rows.map(toCard), viewerId);
 }
 
 export async function membersOnlyVideos(channelId: string, viewerId: string | null) {
@@ -137,5 +141,5 @@ export async function membersOnlyVideos(channelId: string, viewerId: string | nu
      where v.channel_id = ? and ${LISTED} and v.visibility = 'members' order by v.published_at desc limit 60`,
     [channelId],
   );
-  return rows.map(toCard);
+  return withTests(rows.map(toCard), viewerId);
 }

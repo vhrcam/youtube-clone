@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { withTests } from "./abTests";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
@@ -29,13 +30,14 @@ async function candidates(viewerId: string | null, shorts: boolean): Promise<Ran
        and not exists (select 1 from hidden_channels hc where hc.user_id = ? and hc.channel_id = v.channel_id)`,
     [me, me, shorts ? 1 : 0, me, me],
   );
-  return rows.map((r) => ({
+  const list = rows.map((r) => ({
     ...toCard(r),
     subscribed: Boolean(r.subscribed),
     watched: Boolean(r.watched),
     category: r.category as string,
     tags: JSON.parse(r.tags as string) as string[],
   }));
+  return withTests(list, viewerId);
 }
 
 function rank(list: Ranked[], seed: string, now: number) {

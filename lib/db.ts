@@ -58,6 +58,19 @@ const TABLES = [
     unique (video_id, channel_id))`,
   "create index if not exists video_collaborators_channel on video_collaborators (channel_id, accepted_at)",
 
+  `create table if not exists ab_tests (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    kind text not null, options text not null, used integer, created_at integer not null,
+    started_at integer, ended_at integer, result text, winner integer)`,
+  "create index if not exists ab_tests_video on ab_tests (video_id, created_at)",
+  `create table if not exists ab_views (
+    test_id text not null references ab_tests(id) on delete cascade, viewer text not null,
+    option integer not null, first_at integer not null, primary key (test_id, viewer))`,
+
+  `create table if not exists impressions (
+    video_id text not null references videos(id) on delete cascade, day integer not null, source text not null,
+    count integer not null default 0, first_at integer not null, primary key (video_id, day, source))`,
+
   `create table if not exists captions (
     id text primary key, video_id text not null references videos(id) on delete cascade,
     lang text not null, label text not null, path text not null, auto integer not null default 0,

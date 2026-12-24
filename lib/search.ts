@@ -1,5 +1,6 @@
 import "server-only";
 import type { Moment } from "@/components/search/KeyMoments";
+import { withTests } from "./abTests";
 import { parseChapters } from "./chapters";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
@@ -70,8 +71,9 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
     const seen = new Set(rows.map((r) => r.id));
     rows.push(...(await select(loose)).rows.filter((r) => !seen.has(r.id)));
   }
-  const all = rows.map((r) => {
-    const card = toCard(r);
+  const cards = await withTests(rows.map(toCard), viewerId);
+  const all = rows.map((r, i) => {
+    const card = cards[i];
     const badges = [
       ...(now - card.publishedAt < 7 * DAY ? ["New"] : []),
       ...(Math.min(Number(r.width), Number(r.height)) >= 2160 ? ["4K"] : []),

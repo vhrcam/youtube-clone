@@ -1,4 +1,5 @@
 import "server-only";
+import { withTests } from "./abTests";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
@@ -39,7 +40,7 @@ export async function subscriptionFeed(userId: string, { shorts = false, limit =
      where s.user_id = ? and ${LISTED} and v.notify_subscribers = 1 and v.is_short = ? and ${await restrictedFilter()} order by v.published_at desc limit ?`,
     [userId, shorts ? 1 : 0, limit],
   );
-  return rows.map(toCard);
+  return withTests(rows.map(toCard), userId);
 }
 
 export type SubscribedChannel = { id: string; handle: string; name: string; avatar: string | null; description: string; subscriberCount: number; verified: boolean; notify: Notify };

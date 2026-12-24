@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { detailsChanged, startTest } from "../abStudio";
 import { discardBroadcast } from "../broadcast";
 import { CATEGORIES } from "../categories";
 import { saveCommunity } from "../community";
@@ -96,7 +97,9 @@ export async function saveDetails(id: string, d: Details) {
     id,
   ]);
   await indexVideo(id);
+  if (title !== video.title || thumb !== video.thumb) await detailsChanged(id);
   if (visibility === "public" || visibility === "members") await publishIfReady(id);
+  await startTest(id);
   if (scheduled) startScheduler();
   return { ok: true as const };
 }
@@ -108,6 +111,7 @@ export async function uploadThumbnail(id: string, form: FormData) {
   if (file.size > 2 * 1024 * 1024) return { error: "Thumbnails can be up to 2 MB" };
   await writeThumbnail(Buffer.from(await file.arrayBuffer()), videoDir(id), "custom", Number(video.height) > Number(video.width));
   await run("update videos set thumb = 'custom', updated_at = ? where id = ?", [Date.now(), id]);
+  await detailsChanged(id);
   return { ok: true as const };
 }
 

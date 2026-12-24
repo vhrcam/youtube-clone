@@ -1,4 +1,5 @@
 import "server-only";
+import { testTitle } from "./abTests";
 import { videoAds } from "./adBreaks";
 import { adState } from "./adTypes";
 import { run } from "./db";
@@ -147,7 +148,8 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const r = rows[0];
   if (!r) return null;
   if ((r.visibility === "private" || r.hidden_at) && r.owner_id !== viewerId) return null;
-  const [captions, music] = await Promise.all([
+  const [title, captions, music] = await Promise.all([
+    testTitle(id, viewerId),
     run("select lang, label, auto from captions where video_id = ? order by auto, label", [id]),
     run("select t.id, t.title, t.artist from video_music m join audio_tracks t on t.id = m.track_id where m.video_id = ? order by m.created_at", [id]),
   ]);
@@ -159,6 +161,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const monetized = r.partner === "partner" && adState(ads.on, ads.rating, Boolean(r.age_restricted)) === "on" && (r.live == null || r.live === "ended");
   return {
     ...toCard(r),
+    ...(title ? { title } : {}),
     description: r.description as string,
     likes: Number(r.likes),
     dislikes: Number(r.dislikes),
