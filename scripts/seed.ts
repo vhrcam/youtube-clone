@@ -20,11 +20,13 @@ import { seedEndScreens } from "./seed/endscreens";
 import { seedAutoCaptions } from "./seed/captions";
 import { seedMemberships } from "./seed/memberships";
 import { seedPodcasts } from "./seed/podcasts";
+import { seedPosts } from "./seed/posts";
 import { seedPromotions } from "./seed/promotions";
+import { rng } from "./seed/random";
 import { seedSearches } from "./seed/searches";
 import { seedWatermarks } from "./seed/watermarks";
 import { poster, sticker, tee } from "./seed/merch";
-import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, POSTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
+import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
 
 const exec = promisify(execFile);
 const SOURCES = path.join(UPLOADS, "seed");
@@ -254,16 +256,6 @@ async function channelArt() {
       await run(`update channels set ${kind}_id = ? where id = ?`, [image.id, c.id]);
     }
   }
-}
-
-function rng(seed: string) {
-  let h = 2166136261;
-  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    return ((h ^= h >>> 16) >>> 0) / 4294967296;
-  };
 }
 
 const SOURCES_LONG: [string, number][] = [["browse", 0.38], ["suggested", 0.3], ["search", 0.16], ["channel", 0.08], ["playlist", 0.05], ["direct", 0.03]];
@@ -538,32 +530,7 @@ async function main() {
   }
   console.log(`playlists: ${PLAYLISTS.length}`);
 
-  const voters = (await run("select u.id from users u where u.email != 'tot@example.com'")).rows.map((r) => r.id as string);
-  for (const p of POSTS) {
-    const { rows } = await run("select 1 from posts where id = ?", [p.id]);
-    if (rows.length) continue;
-    const channel = channelIds.get(p.channel)!;
-    const owner = (await run("select user_id from channels where id = ?", [channel])).rows[0].user_id as string;
-    let imageId: string | null = null;
-    if (p.image) {
-      const source = VIDEOS.find((v) => v.id === p.image!.video)!;
-      const { video: file } = await fetchSource(source.source);
-      imageId = (await saveImage(await grabFrame(file, p.image.at), owner, { width: 1280, height: 1280 }, "seed/posts")).id;
-    }
-    const at = Date.now() - p.daysAgo * 86_400_000 - Math.floor(Math.random() * 6 * 3_600_000);
-    await run("insert into posts (id, channel_id, text, image_id, video_id, poll, likes, comment_count, created_at) values (?, ?, ?, ?, ?, ?, ?, 0, ?)", [
-      p.id, channel, p.text, imageId, p.video ?? null, p.poll ? JSON.stringify({ options: p.poll, base: p.poll.map((_, i) => Math.round((p.likes * 2.4) / (i + 1.3))) }) : null, p.likes, at,
-    ]);
-    if (p.poll) {
-      const random = rng(p.id);
-      for (const voter of voters) {
-        if (random() < 0.3) continue;
-        const option = Math.min(p.poll.length - 1, Math.floor(random() ** 1.6 * p.poll.length));
-        await run("insert or ignore into poll_votes (post_id, user_id, option, created_at) values (?, ?, ?, ?)", [p.id, voter, option, at + 3_600_000]);
-      }
-    }
-  }
-  console.log(`posts: ${POSTS.length}`);
+  await seedPosts(async ({ video, at }) => grabFrame((await fetchSource(VIDEOS.find((v) => v.id === video)!.source)).video, at));
   await seedAnalytics(seeded);
   await seedHypes();
   await seedAudio();

@@ -1507,9 +1507,37 @@ export const PLAYLISTS: { id: string; channel: string; title: string; descriptio
   },
 ];
 
-export type SeedPost = { id: string; channel: string; text: string; daysAgo: number; likes: number; image?: { video: string; at: number }; poll?: string[]; video?: string };
+export type Frame = { video: string; at: number };
+export type SeedPost = { id: string; channel: string; text: string; daysAgo: number; likes: number; images?: Frame[]; video?: string; poll?: string[]; answer?: number; explanation?: string };
 
 export const POSTS: SeedPost[] = [
+  {
+    id: "pQx7Vt2mYk9ZrB4sLw8NcEhA",
+    channel: "orbitdaily",
+    text: "Artemis II on the pad, from dusk to moonrise. Which one is your wallpaper? #artemis",
+    daysAgo: 1,
+    likes: 5_640,
+    images: [70, 120, 150, 205].map((at) => ({ video: "sOqwTc0K1K4", at })),
+  },
+  {
+    id: "Hc3JfW6uTn1XoGd5RyKq0vMb",
+    channel: "aboveearth",
+    text: "Pick the view we should film a full orbit of.",
+    daysAgo: 2,
+    likes: 3_120,
+    poll: ["Clouds on the coast", "The whole horizon", "Desert from above", "Orbital sunrise"],
+    images: [30, 55, 130, 175].map((at) => ({ video: "eMUSL_bzDr8", at })),
+  },
+  {
+    id: "Zk8PsD2aUe6LgVx4CmTb9iQn",
+    channel: "deepfield",
+    text: "How far from Earth does Webb work?",
+    daysAgo: 1,
+    likes: 4_480,
+    poll: ["400 km", "36,000 km", "384,000 km", "1.5 million km"],
+    answer: 3,
+    explanation: "Webb circles a point about four times farther away than the Moon, where its sunshield can block the Sun, Earth and Moon all at once.",
+  },
   {
     id: "_MzFk9WG8geureXef1VUTmAo",
     channel: "orbitdaily",
@@ -1532,7 +1560,7 @@ export const POSTS: SeedPost[] = [
     text: "Spring is up in full. Watch the opening two minutes with the sound on, trust us.",
     daysAgo: 12,
     likes: 1_506,
-    image: { video: "Aw7lXET9Pmk", at: 95 },
+    images: [{ video: "Aw7lXET9Pmk", at: 95 }],
   },
   {
     id: "kAxvkehqWHeSQwNn_GYcTzcA",
@@ -1548,7 +1576,7 @@ export const POSTS: SeedPost[] = [
     text: "Webb sees in infrared, which is why its mirror is coated in a thin layer of gold. About 48 grams of it, spread across 18 segments.",
     daysAgo: 6,
     likes: 7_302,
-    image: { video: "nYsVeeK7GzI", at: 60 },
+    images: [{ video: "nYsVeeK7GzI", at: 60 }],
   },
   {
     id: "JRCvQ462kLYsKS3Vs5dm91CU",
@@ -1556,7 +1584,7 @@ export const POSTS: SeedPost[] = [
     text: "Sunrise from the cupola. The station sees 16 of these every day.",
     daysAgo: 3,
     likes: 3_655,
-    image: { video: "eMUSL_bzDr8", at: 120 },
+    images: [{ video: "eMUSL_bzDr8", at: 120 }],
   },
   {
     id: "jjv5OJuEJc0e3YZBBLLIbxbY",
