@@ -50,7 +50,7 @@ export const PLAYLIST_ORDER = `(select case ${SORT}
   (select case ${SORT} when 'votes' then (select -coalesce(max(pv.voted_at), 0) ${VOTES}) else 0 end ${OF_ITEM}), i.position`;
 
 export const VISIBLE = `v.status = 'ready' and (v.visibility = 'unlisted'
-  or (v.visibility in ('public', 'members') and v.published_at <= strftime('%s', 'now') * 1000)
+  or (v.visibility in ('public', 'members') and v.published_at <= unixepoch('subsec') * 1000)
   or v.channel_id = (select oc.id from channels oc where oc.user_id = (select id from me)))`;
 
 const SHOWN = "(c.hidden_at is null or p.user_id = (select id from me))";
