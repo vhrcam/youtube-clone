@@ -1,6 +1,7 @@
 "use server";
 
 import { parseChapters } from "../chapters";
+import { creditLine } from "../credits";
 import { relatedVideos, type RelatedFilter } from "../feed";
 import { setVideoReaction, type Reaction } from "../reactions";
 import { viewer } from "../session";
@@ -51,14 +52,14 @@ export async function queueVideo(videoId: string) {
   if (!video || (video.status !== "ready" && !video.replay) || video.isShort) return null;
   const live = video.live === "live";
   return {
-    item: { id: video.id, title: video.title, channel: video.channel.name, thumbnail: video.thumbnail, duration: video.duration, live },
+    item: { id: video.id, title: video.title, channel: creditLine(video), thumbnail: video.thumbnail, duration: video.duration, live },
     player: {
       id: video.id,
       title: video.title,
       hls: video.hls,
       duration: video.duration,
       poster: video.thumbnail,
-      channel: { name: video.channel.name, handle: video.channel.handle },
+      channel: { name: creditLine(video), handle: video.channel.handle },
       storyboard: video.storyboard,
       captions: video.captions,
       chapters: parseChapters(video.description, video.duration),

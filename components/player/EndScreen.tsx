@@ -5,6 +5,7 @@ import { useState } from "react";
 import Avatar from "@/components/Avatar";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import { Icon } from "@/components/icons";
+import { creditLine } from "@/lib/credits";
 import type { ShownCard, ShownElement } from "@/lib/endscreens";
 import { formatDuration, formatSubscribers, formatViews } from "@/lib/format";
 import type { Notify } from "@/lib/subscriptions";
@@ -32,7 +33,7 @@ function Element({ e, frame, visible, data, font }: { e: ShownElement; frame: Fr
   if (e.video || e.playlist) {
     const href = e.video ? `/watch?v=${e.video.id}` : `/watch?v=${e.playlist!.firstVideo}&list=${e.playlist!.id}`;
     const title = e.video ? e.video.title : e.playlist!.title;
-    const meta = e.video ? `${e.video.channel.name} • ${formatViews(e.video.views)}` : `${e.playlist!.count} videos`;
+    const meta = e.video ? `${creditLine(e.video)} • ${formatViews(e.video.views)}` : `${e.playlist!.count} videos`;
     return (
       <Link href={href} className={`${fade} group/ce z-10 overflow-hidden rounded-lg bg-black outline-2 -outline-offset-2 outline-transparent hover:outline-white`} style={{ ...box, fontSize: font }}>
         <Thumb src={e.video ? e.video.thumbnail : e.playlist!.thumbnail} />
@@ -101,7 +102,7 @@ function CardRow({ c }: { c: ShownCard }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-sm leading-5 font-medium">{video ? video.title : playlist!.title}</span>
-        <span className="mt-0.5 block truncate text-xs leading-[18px] text-white/70">{video ? `${video.channel.name} • ${formatViews(video.views)}` : "Playlist"}</span>
+        <span className="mt-0.5 block truncate text-xs leading-[18px] text-white/70">{video ? `${creditLine(video)} • ${formatViews(video.views)}` : "Playlist"}</span>
       </span>
     </Link>
   );

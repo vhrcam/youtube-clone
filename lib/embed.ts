@@ -2,6 +2,7 @@ import type { EmbedResult } from "@/components/player/embed";
 import { premiereState } from "@/components/video/premiere";
 import { parseChapters } from "./chapters";
 import { getChannel } from "./channels";
+import { creditLine } from "./credits";
 import { run } from "./db";
 import { getPlaylist, playlistEntries } from "./playlists";
 import { hasReminder } from "./premieres";
@@ -37,7 +38,7 @@ export async function getEmbed(id: string, userId: string | null): Promise<Embed
       duration: video.duration,
       paidPromotion: video.paidPromotion,
       poster: video.thumbnail,
-      channel: { name: video.channel.name, handle: video.channel.handle },
+      channel: { name: creditLine(video), handle: video.channel.handle },
       storyboard: video.storyboard,
       captions: video.captions,
       chapters: parseChapters(video.description, video.duration),
