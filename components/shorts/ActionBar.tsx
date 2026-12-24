@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { useDismiss } from "@/components/Menu";
@@ -11,6 +10,7 @@ import { formatCount } from "@/lib/format";
 import type { Reaction } from "@/lib/reactions";
 import type { Short } from "@/lib/shorts";
 import { CommentIcon, HeartFilledIcon, HeartIcon, RemixIcon } from "./icons";
+import TrackArt from "./TrackArt";
 
 type ActionProps = { label: string; text: string; pressed?: boolean; disabled?: boolean; onClick?: () => void; children: ReactNode };
 
@@ -31,9 +31,9 @@ function Action({ label, text, pressed, disabled, onClick, children }: ActionPro
   );
 }
 
-type Props = { short: Short; signedIn: boolean; reaction: Reaction; likes: number; onLike: () => void; comments: number; onComments: () => void };
+type Props = { short: Short; signedIn: boolean; reaction: Reaction; likes: number; onLike: () => void; comments: number; onComments: () => void; onSource: () => void };
 
-export default function ActionBar({ short, signedIn, reaction, likes, onLike, comments, onComments }: Props) {
+export default function ActionBar({ short, signedIn, reaction, likes, onLike, comments, onComments, onSource }: Props) {
   const [saved, setSaved] = useState(short.saved);
   const [card, setCard] = useState<"like" | "save" | null>(null);
   const close = useCallback(() => setCard(null), []);
@@ -75,9 +75,9 @@ export default function ActionBar({ short, signedIn, reaction, likes, onLike, co
       <Action label="Remix" text="Remix" disabled>
         <RemixIcon className="size-6" />
       </Action>
-      <Link href={`/@${short.channel.handle}/shorts`} aria-label="See more videos using this sound" className="block size-10 overflow-hidden rounded-lg">
-        <Avatar src={short.channel.avatar} name={short.channel.name} size={40} className="scale-[1.42]" />
-      </Link>
+      <button aria-label="See more videos using this sound" className="block size-10 overflow-hidden rounded-md" onClick={onSource}>
+        {short.track ? <TrackArt icon={24} className="size-10" /> : <Avatar src={short.channel.avatar} name={short.channel.name} size={40} className="scale-[1.42]" />}
+      </button>
       {card && (
         <SignInCard
           className="absolute top-0 right-[calc(100%+12px)]"

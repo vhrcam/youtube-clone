@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
-import { Icon } from "@/components/icons";
 import { usePremiereClock } from "@/components/player/premiere";
 import { sprite } from "@/components/player/ProgressBar";
 import { liveStore, seekTo, type Storyboard } from "@/components/player/store";
+import TrackArt from "@/components/shorts/TrackArt";
 import type { Chapter } from "@/lib/chapters";
 import { formatAgo, formatAgoShort, formatCount, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
 import type { HypeState } from "@/lib/hype";
@@ -263,15 +263,13 @@ export default function Description(p: Props) {
               <h2 className="text-xl leading-7 font-bold">Music</h2>
               <div className="no-scrollbar mt-1 flex gap-6 overflow-x-auto">
                 {p.music.map((song) => (
-                  <div key={song.id} className="flex shrink-0 gap-4">
-                    <div className="grid size-[164px] shrink-0 place-items-center rounded-lg bg-chip-hover">
-                      <Icon name="music" size={48} className="text-muted" />
-                    </div>
+                  <Link key={song.id} href={`/source/${song.id}/shorts`} className="flex shrink-0 gap-4">
+                    <TrackArt icon={48} className="size-[164px] rounded-lg" />
                     <div className="w-[160px] min-w-0">
                       <h3 className="line-clamp-2 text-sm leading-5">{song.title}</h3>
                       {song.artist && <p className="mt-0.5 truncate text-xs leading-[18px] text-muted">{song.artist}</p>}
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </section>

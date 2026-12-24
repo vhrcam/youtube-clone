@@ -44,7 +44,7 @@ const SORTS: [CommentSort, string, string][] = [
   ["newest", "Newest", "Show recent comments, including potential spam"],
 ];
 
-function Spinner() {
+export function Spinner() {
   return (
     <div className="flex justify-center py-4">
       <svg viewBox="0 0 32 32" className="size-8 animate-spin text-muted [animation-duration:1.2s]" aria-label="Loading">

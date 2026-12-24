@@ -32,6 +32,7 @@ export type Short = {
   reaction: Reaction;
   notify: Notify | null;
   saved: boolean;
+  track: string | null;
   ad?: Ad;
 };
 
@@ -48,7 +49,8 @@ async function details(ids: string[], viewerId: string | null) {
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, c.user_id owner_id,
        (select r.value from video_reactions r where r.video_id = v.id and r.user_id = ?) reaction,
        (select s.notify from subscriptions s where s.channel_id = v.channel_id and s.user_id = ?) notify,
-       exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where p.user_id = ? and i.video_id = v.id) saved
+       exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where p.user_id = ? and i.video_id = v.id) saved,
+       (select m.track_id from video_music m where m.video_id = v.id order by m.created_at limit 1) track
      from videos v join channels c on c.id = v.channel_id
      where v.id in (${ids.map(() => "?").join(", ")})`,
     [me, me, me, ...ids],
@@ -90,6 +92,7 @@ function toShort(r: Record<string, unknown>): Short {
     reaction: Number(r.reaction ?? 0) as Reaction,
     notify: (r.notify as Notify | null) ?? null,
     saved: Boolean(r.saved),
+    track: (r.track as string | null) ?? null,
   };
 }
 

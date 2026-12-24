@@ -5,6 +5,7 @@ import { relatedVideos, type RelatedFilter } from "../feed";
 import { setVideoReaction, type Reaction } from "../reactions";
 import { viewer } from "../session";
 import { nextShorts, sponsoredShort } from "../shorts";
+import { getSound } from "../sounds";
 import { getVideo } from "../videos";
 import { ensureViewerKey } from "../viewerKey";
 
@@ -38,6 +39,10 @@ export async function loadShorts(seen: string[]) {
 export async function loadShortsAd() {
   await ensureViewerKey();
   return sponsoredShort((await viewer())?.id ?? null);
+}
+
+export async function loadSound(id: string) {
+  return getSound(String(id), (await viewer())?.id ?? null);
 }
 
 export async function queueVideo(videoId: string) {

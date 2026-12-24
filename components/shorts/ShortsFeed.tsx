@@ -15,10 +15,11 @@ import ActionBar from "./ActionBar";
 import DescriptionPanel from "./DescriptionPanel";
 import { ArrowDownIcon, ArrowUpIcon } from "./icons";
 import ShortPlayer from "./ShortPlayer";
+import SoundPanel from "./SoundPanel";
 
 export type Me = { signedIn: boolean; name: string | null; channel: ChannelRef | null };
 export type Sound = { muted: boolean; volume: number };
-export type Panel = "comments" | "description" | null;
+export type Panel = "comments" | "description" | "sound" | null;
 
 const TOP = 8;
 
@@ -231,6 +232,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
                     onLike={() => react(short, 1)}
                     comments={counts[short.id] ?? short.commentCount}
                     onComments={() => setPanel(panel === "comments" ? null : "comments")}
+                    onSource={() => setPanel(panel === "sound" ? null : "sound")}
                   />
                 }
               />
@@ -245,6 +247,8 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
         <div className={`absolute top-2 z-10 h-[calc(100dvh-96px)] overflow-hidden rounded-xl border bg-bg ${LINE}`} style={{ left: panelLeft, width: panelWidth }}>
           {panel === "description" ? (
             <DescriptionPanel key={current.id} short={current} likes={likesOf(current)} onClose={closePanel} />
+          ) : panel === "sound" ? (
+            <SoundPanel key={current.track ?? current.id} id={current.track ?? current.id} onClose={closePanel} />
           ) : (
             <Comments
               key={current.id}
