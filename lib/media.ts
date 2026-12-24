@@ -1,8 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { run } from "./db";
+import { placeholders, run } from "./db";
 
 export const UPLOADS = path.join(process.cwd(), "uploads");
 export const VIDEOS = path.join(UPLOADS, "videos");
@@ -15,7 +15,7 @@ export type Media = { id: string; url: string; width: number; height: number };
 
 export const mediaUrl = (id: string | null | undefined) => (id ? `/media/${id}` : null);
 
-type Fit = { width: number; height: number; cover?: boolean; alpha?: boolean };
+type Fit = { width: number; height: number; cover?: boolean; alpha?: boolean; animated?: boolean };
 
 export async function saveUpload(file: File, ownerId: string, fit?: Fit): Promise<Media> {
   if (!TYPES.has(file.type) || file.size > MAX_IMAGE) throw new Error("This file type isn't supported.");
@@ -25,24 +25,32 @@ export async function saveUpload(file: File, ownerId: string, fit?: Fit): Promis
 export async function saveImage(input: Buffer, ownerId: string | null, fit: Fit = { width: 2048, height: 2048 }, folder?: string): Promise<Media> {
   const sharp = (await import("sharp")).default;
   const id = randomUUID();
-  const resized = sharp(input)
-    .rotate()
-    .resize({ width: fit.width, height: fit.height, fit: fit.cover ? "cover" : "inside", withoutEnlargement: !fit.cover });
-  const { data, info } = await (fit.alpha ? resized.png() : resized.flatten({ background: "#ffffff" }).jpeg({ quality: 85, mozjpeg: true })).toBuffer({ resolveWithObject: true });
+  const [ext, mime] = fit.animated ? ["webp", "image/webp"] : fit.alpha ? ["png", "image/png"] : ["jpg", "image/jpeg"];
+  const source = fit.animated ? sharp(input, { animated: true }) : sharp(input).rotate();
+  const resized = source.resize({ width: fit.width, height: fit.height, fit: fit.cover ? "cover" : "inside", withoutEnlargement: !fit.cover });
+  const encoded = fit.animated ? resized.webp({ quality: 80 }) : fit.alpha ? resized.png() : resized.flatten({ background: "#ffffff" }).jpeg({ quality: 85, mozjpeg: true });
+  const { data, info } = await encoded.toBuffer({ resolveWithObject: true });
+  const height = info.pageHeight ?? info.height;
   const dir = folder ?? new Date().toISOString().slice(0, 7);
   await mkdir(path.join(UPLOADS, dir), { recursive: true });
-  const rel = `${dir}/${id}.${fit.alpha ? "png" : "jpg"}`;
+  const rel = `${dir}/${id}.${ext}`;
   await writeFile(path.join(UPLOADS, rel), data);
   await run("insert into media (id, owner_id, path, mime, width, height, created_at) values (?, ?, ?, ?, ?, ?, ?)", [
     id,
     ownerId,
     rel,
-    fit.alpha ? "image/png" : "image/jpeg",
+    mime,
     info.width,
-    info.height,
+    height,
     Date.now(),
   ]);
-  return { id, url: `/media/${id}`, width: info.width, height: info.height };
+  return { id, url: `/media/${id}`, width: info.width, height };
+}
+
+export async function deleteMedia(ids: string[]) {
+  if (!ids.length) return;
+  const { rows } = await run(`delete from media where id in (${placeholders(ids.length)}) returning path`, ids);
+  await Promise.all(rows.map((r) => rm(path.join(UPLOADS, r.path as string), { force: true })));
 }
 
 export async function mediaFile(id: string) {
