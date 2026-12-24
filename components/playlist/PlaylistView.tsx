@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "@/components/Toast";
 import { SignInModal } from "@/components/watch/Modal";
 import { movePlaylistEntry, removePlaylistEntry, setPlaylistSort, votePlaylistEntry } from "@/lib/actions/playlists";
 import type { PlaylistDetail, PlaylistEntry, PlaylistSort } from "@/lib/playlists";
+import { glide } from "./glide";
 import PlaylistEntries, { sorted } from "./PlaylistEntries";
 import PlaylistHeader from "./PlaylistHeader";
 
@@ -14,6 +15,7 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
   const [items, setItems] = useState(entries);
   const [sort, setSort] = useState(playlist.sort);
   const [signIn, setSignIn] = useState(false);
+  const rows = useRef<HTMLDivElement>(null);
 
   const remove = async (id: string) => {
     const before = items;
@@ -52,27 +54,36 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
   const changeSort = async (next: PlaylistSort) => {
     setSort(next);
     setItems(sorted(items, next));
-    if (await setPlaylistSort(playlist.id, next)) return;
+    if (await setPlaylistSort(playlist.id, next).catch(() => false)) return;
     setSort(sort);
     setItems(items);
     toast("Something went wrong");
   };
 
-  const applyVote = (id: string, vote: number, votedAt: number) =>
-    setItems((list) => sorted(list.map((v) => (v.id === id ? { ...v, vote, votedAt, score: v.score - v.vote + vote } : v)), sort));
-
   const vote = async (id: string, value: number) => {
     if (!signedIn) return setSignIn(true);
-    const old = items.find((v) => v.id === id);
-    if (!old) return;
-    applyVote(id, value, Date.now());
-    if (await votePlaylistEntry(playlist.id, id, value)) return;
-    applyVote(id, old.vote, old.votedAt);
+    const from = items.findIndex((v) => v.id === id);
+    const old = items[from];
+    const cast = (vote: number, votedAt: number) => (list: PlaylistEntry[]) =>
+      sorted(list.map((v) => (v.id === id ? { ...v, vote, votedAt, score: v.score - v.vote + vote } : v)), sort);
+    const next = cast(value, Date.now());
+    const to = next(items).findIndex((v) => v.id === id);
+    const row = rows.current?.children[from];
+    const saved = votePlaylistEntry(playlist.id, id, value).catch(() => false);
+    await glide(rows.current, from, to, () => setItems(next));
+    const { top, bottom } = row?.getBoundingClientRect() ?? { top: 0, bottom: 0 };
+    const spots = Math.abs(from - to);
+    if (spots && (top < 0 || bottom > innerHeight)) toast(`Video moved ${to < from ? "up" : "down"} ${spots} spot${spots === 1 ? "" : "s"}`);
+    if (await saved) return;
+    setItems(cast(old.vote, old.votedAt));
     toast("Something went wrong");
   };
 
   return (
     <div className="flex gap-9 pt-6 pr-8 pl-6 max-[1000px]:flex-col max-[1000px]:gap-6 max-[1000px]:pr-6">
+      <style href="yt-playlist-vote" precedence="default">
+        {`::view-transition-old(.playlist-vote){animation:vote-out .4s ease-out .1s}::view-transition-new(.playlist-vote){animation:vote-in .4s ease-in .1s}@keyframes vote-in{0%{opacity:1}}@keyframes vote-out{to{opacity:0}}`}
+      </style>
       <PlaylistHeader
         playlist={playlist}
         count={items.length}
@@ -81,6 +92,7 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
         signedIn={signedIn}
       />
       <PlaylistEntries
+        ref={rows}
         items={items}
         list={playlist.id}
         kind={playlist.kind}

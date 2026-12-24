@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { type Ref, useCallback, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
@@ -152,6 +152,7 @@ export default function PlaylistEntries({
   onMove,
   onDragOver,
   onDragDone,
+  ref,
 }: {
   items: PlaylistEntry[];
   list: string;
@@ -172,6 +173,7 @@ export default function PlaylistEntries({
   onMove: (id: string, to: "top" | "bottom") => void;
   onDragOver: (dragged: string, over: string) => void;
   onDragDone: (id: string) => void;
+  ref: Ref<HTMLDivElement>;
 }) {
   const [sortOpen, setSortOpen] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -213,7 +215,7 @@ export default function PlaylistEntries({
         </p>
       )}
       {!items.length && <p className="pt-2 text-sm">No videos in this playlist yet</p>}
-      <div className="flex flex-col gap-4 pb-10">
+      <div ref={ref} className="flex flex-col gap-4 pb-10 [overflow-anchor:none]">
         {items.map((video, i) => {
           const href = `/watch?v=${video.id}&list=${list}&index=${i + 1}`;
           return (

@@ -40,7 +40,7 @@ export default function PlayerHost() {
       <div ref={setPark} hidden />
       {box && video && createPortal(<Player key={`${video.id} ${video.hls}`} video={video} mini={!slot} />, box)}
       {docked && video && (
-        <div className="fixed right-4 bottom-4 z-[2000] w-[400px] overflow-hidden rounded-xl bg-bg shadow-[0_4px_32px_0_rgba(0,0,0,0.1)] dark:bg-[#212121]">
+        <div id="miniplayer" className="fixed right-4 bottom-4 z-[2000] w-[400px] overflow-hidden rounded-xl bg-bg shadow-[0_4px_32px_0_rgba(0,0,0,0.1)] dark:bg-[#212121]">
           <div ref={setFrame} className="relative aspect-video bg-black" />
           <div className="flex items-center pr-2">
             <Link href={`/watch?v=${video.id}`} className="block min-w-0 flex-1 px-4 pt-3 pb-[22px]">
