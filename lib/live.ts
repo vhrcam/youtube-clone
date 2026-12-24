@@ -1,12 +1,13 @@
 import "server-only";
 
 type Listener = (topic: string, event: string, data: unknown, id: number) => void;
-type Hub = { topics: Map<string, Set<Listener>>; viewers: Map<string, Map<string, number>>; last: number };
+type Hub = { topics: Map<string, Set<Listener>>; viewers: Map<string, Map<string, number>>; reactions?: Map<string, number[]>; last: number };
 
 const LEAVE_MS = 5000;
+const REACTIONS_MS = 1000;
 
 const g = globalThis as typeof globalThis & { __ytLive?: Hub };
-const hub = (g.__ytLive ??= { topics: new Map(), viewers: new Map(), last: 0 });
+const hub: Hub = (g.__ytLive ??= { topics: new Map(), viewers: new Map(), last: 0 });
 
 export function publish(topic: string, event: string, data: unknown) {
   hub.last = Math.max(hub.last + 1, Date.now());
@@ -32,6 +33,19 @@ export const viewerCount = (videoId: string) => hub.viewers.get(videoId)?.size ?
 export const clearViewers = (videoId: string) => hub.viewers.delete(videoId);
 
 export const announceViewers = (videoId: string) => publish(`live:${videoId}`, "viewers", { count: viewerCount(videoId) });
+
+export function react(videoId: string, kind: number, count: number) {
+  const waiting = (hub.reactions ??= new Map());
+  const counts = waiting.get(videoId);
+  if (counts) return void (counts[kind] = (counts[kind] ?? 0) + count);
+  const fresh: number[] = [];
+  fresh[kind] = count;
+  waiting.set(videoId, fresh);
+  setTimeout(() => {
+    waiting.delete(videoId);
+    publish(`live:${videoId}`, "reactions", { counts: Array.from(fresh, (n) => n ?? 0) });
+  }, REACTIONS_MS);
+}
 
 export function watch(videoId: string, peer: string) {
   const here = hub.viewers.get(videoId) ?? new Map<string, number>();

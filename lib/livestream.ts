@@ -1,18 +1,35 @@
 import "server-only";
+import { isModerator } from "./community";
 import { run } from "./db";
 import { newId } from "./ids";
 import { publish } from "./live";
 import { mediaUrl } from "./media";
-import { memberBadges } from "./memberships";
+import { memberBadges, membership } from "./memberships";
+import { premiereWindow } from "./premieres";
 import { superTier } from "./supers";
 
 export async function liveVideo(id: string) {
   const { rows } = await run(
-    `select v.id, v.live, v.visibility, v.premiere_at, v.duration, v.chat_slow, v.chat_subscribers, v.chat_members, c.user_id, c.id channel_id
+    `select v.id, v.live, v.visibility, v.premiere_at, v.duration, v.chat_slow, v.chat_subscribers, v.chat_members, v.chat_reactions, v.chat_pinned, c.user_id, c.id channel_id
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
   return rows[0] ?? null;
+}
+
+type Video = NonNullable<Awaited<ReturnType<typeof liveVideo>>>;
+
+export const chatOpen = (video: Video, now = Date.now()) => video.live === "live" || video.live === "upcoming" || premiereWindow(video, now) !== null;
+
+export async function chatBlock(video: Video, userId: string, channelId: string): Promise<string | null> {
+  const owner = video.channel_id as string;
+  if (await isModerator(owner, channelId)) return null;
+  const wait = timedOutUntil(video.id as string, channelId);
+  if (wait) return `You've been put in a timeout. You can chat again in ${Math.ceil(wait / 60_000)} minute${wait > 60_000 ? "s" : ""}.`;
+  if (video.chat_members && !(await membership(userId, owner))) return "Members-only mode is on. Join this channel to chat.";
+  if (!video.chat_subscribers) return null;
+  const { rows } = await run("select 1 from subscriptions where user_id = ? and channel_id = ?", [userId, owner]);
+  return rows.length ? null : "Subscribers-only mode is on. Subscribe to this channel to chat.";
 }
 
 export type ChatExtra = { kind: "super_chat" | "super_sticker" | "milestone"; amount: number; sticker: string | null };
@@ -49,7 +66,7 @@ export async function addChat(videoIdValue: string, channel: { id: string; handl
   return message;
 }
 
-export type ChatSettings = { slow: number; subscribersOnly: boolean; membersOnly?: boolean };
+export type ChatSettings = { slow: number; subscribersOnly: boolean; membersOnly?: boolean; reactions?: boolean };
 export const SLOW_OPTIONS = [0, 5, 10, 30, 60, 120, 300];
 
 const g = globalThis as typeof globalThis & { __ytTimeouts?: Map<string, number> };
@@ -59,7 +76,10 @@ export const timeoutUser = (videoId: string, channelId: string, ms = 300_000) =>
 export const timedOutUntil = (videoId: string, channelId: string) => Math.max(0, (timeouts.get(`${videoId}:${channelId}`) ?? 0) - Date.now());
 
 export async function removeChat(videoIdValue: string, ids: string[]) {
-  for (const id of ids) await run("delete from live_chat where id = ? and video_id = ?", [id, videoIdValue]);
+  for (const id of ids) {
+    await run("delete from live_chat where id = ? and video_id = ?", [id, videoIdValue]);
+    await run("update videos set chat_pinned = null where id = ? and chat_pinned = ?", [videoIdValue, id]);
+  }
   publish(`live:${videoIdValue}`, "removed", { ids });
 }
 
@@ -69,8 +89,14 @@ export async function removeUserChat(videoIdValue: string, channelId: string) {
 }
 
 export async function setChatSettings(videoIdValue: string, s: ChatSettings) {
-  const settings = { slow: SLOW_OPTIONS.includes(s.slow) ? s.slow : 0, subscribersOnly: Boolean(s.subscribersOnly), membersOnly: Boolean(s.membersOnly) };
-  await run("update videos set chat_slow = ?, chat_subscribers = ?, chat_members = ? where id = ?", [settings.slow, settings.subscribersOnly ? 1 : 0, settings.membersOnly ? 1 : 0, videoIdValue]);
+  const settings = { slow: SLOW_OPTIONS.includes(s.slow) ? s.slow : 0, subscribersOnly: Boolean(s.subscribersOnly), membersOnly: Boolean(s.membersOnly), reactions: s.reactions !== false };
+  await run("update videos set chat_slow = ?, chat_subscribers = ?, chat_members = ?, chat_reactions = ? where id = ?", [
+    settings.slow,
+    settings.subscribersOnly ? 1 : 0,
+    settings.membersOnly ? 1 : 0,
+    settings.reactions ? 1 : 0,
+    videoIdValue,
+  ]);
   publish(`live:${videoIdValue}`, "chatSettings", settings);
   return settings;
 }
@@ -91,7 +117,7 @@ async function pollState(pollId: string, userId: string | null | undefined): Pro
 }
 
 export async function currentPoll(videoIdValue: string, userId: string | null | undefined) {
-  const { rows } = await run("select id from live_polls where video_id = ? order by created_at desc limit 1", [videoIdValue]);
+  const { rows } = await run("select id from live_polls where video_id = ? and ended_at is null order by created_at desc limit 1", [videoIdValue]);
   return rows[0] ? pollState(rows[0].id as string, userId) : null;
 }
 
@@ -102,16 +128,25 @@ const broadcastPoll = async (videoIdValue: string, pollId: string) => {
 };
 
 export async function startPoll(videoIdValue: string, question: string, options: string[]) {
-  const now = Date.now();
-  await run("update live_polls set ended_at = ? where video_id = ? and ended_at is null", [now, videoIdValue]);
+  await endPoll(videoIdValue);
   const id = newId();
-  await run("insert into live_polls (id, video_id, question, options, created_at) values (?, ?, ?, ?, ?)", [id, videoIdValue, question, JSON.stringify(options), now]);
+  await run("insert into live_polls (id, video_id, question, options, created_at) values (?, ?, ?, ?, ?)", [id, videoIdValue, question, JSON.stringify(options), Date.now()]);
   return broadcastPoll(videoIdValue, id);
 }
 
 export async function endPoll(videoIdValue: string) {
   const { rows } = await run("update live_polls set ended_at = ? where video_id = ? and ended_at is null returning id", [Date.now(), videoIdValue]);
-  for (const r of rows) await broadcastPoll(videoIdValue, r.id as string);
+  for (const r of rows) {
+    const poll = await broadcastPoll(videoIdValue, r.id as string);
+    if (poll) await postResults(videoIdValue, poll);
+  }
+}
+
+async function postResults(videoIdValue: string, { question, options, counts, total }: LivePoll) {
+  const id = newId();
+  const results = { question, options: options.map((text, i) => ({ text, percent: total ? Math.round((counts[i] / total) * 100) : 0 })), total };
+  await run("insert into live_chat (id, video_id, channel_id, text, created_at, kind) select ?, v.id, v.channel_id, ?, ?, 'poll' from videos v where v.id = ?", [id, JSON.stringify(results), Date.now(), videoIdValue]);
+  publish(`live:${videoIdValue}`, "chat", await pinnedChat(videoIdValue, id));
 }
 
 export async function votePoll(videoIdValue: string, pollId: string, userId: string, option: number) {
@@ -122,22 +157,27 @@ export async function votePoll(videoIdValue: string, pollId: string, userId: str
   return pollState(pollId, userId);
 }
 
-const chatRows = async (videoIdValue: string, where: string, args: (string | number)[], limit: number) => {
+async function chatRows(videoIdValue: string, where: string, args: (string | number)[], limit: number) {
   const { rows } = await run(
     `select m.id, m.text, m.created_at, m.kind, m.amount, m.sticker, m.gifter, c.id channel_id, c.handle, c.name, c.avatar_id, v.channel_id owner
      from live_chat m join channels c on c.id = m.channel_id join videos v on v.id = m.video_id
      where m.video_id = ?${where} order by m.created_at desc limit ${limit}`,
     [videoIdValue, ...args],
   );
+  return toMessages(rows.reverse());
+}
+
+export async function toMessages(rows: Record<string, unknown>[]) {
   const badges = rows.length ? await memberBadges(rows[0].owner as string, rows.map((r) => r.channel_id as string)) : {};
-  return rows.reverse().map((r) => {
+  return rows.map((r) => {
     const badge = badges[r.channel_id as string];
     return {
       id: r.id as string,
-      text: r.text as string,
+      text: r.kind === "poll" ? "" : (r.text as string),
+      poll: r.kind === "poll" ? (JSON.parse(r.text as string) as { question: string; options: { text: string; percent: number }[]; total: number }) : undefined,
       createdAt: Number(r.created_at),
       author: { id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) },
-      kind: (r.kind === "gift" || r.kind === "gift_received" || r.kind === "milestone" ? "member" : r.kind) as "text" | "super_chat" | "super_sticker" | "member",
+      kind: (r.kind === "gift" || r.kind === "gift_received" || r.kind === "milestone" ? "member" : r.kind) as "text" | "super_chat" | "super_sticker" | "member" | "poll",
       amount: r.amount == null || r.kind === "gift" || r.kind === "milestone" ? undefined : Number(r.amount),
       milestone: r.kind === "milestone" ? { months: Number(r.amount) } : undefined,
       gift: r.kind === "gift" ? { count: Number(r.amount) } : undefined,
@@ -146,9 +186,20 @@ const chatRows = async (videoIdValue: string, where: string, args: (string | num
       badge: badge ? { url: badge.url, label: badge.label } : undefined,
     };
   });
-};
+}
 
 export const recentChat = (videoIdValue: string) => chatRows(videoIdValue, "", [], 100);
+
+export async function pinnedChat(videoIdValue: string, messageId: unknown) {
+  return typeof messageId === "string" ? ((await chatRows(videoIdValue, " and m.id = ?", [messageId], 1))[0] ?? null) : null;
+}
+
+export async function pinChat(videoIdValue: string, messageId: string | null) {
+  const message = await pinnedChat(videoIdValue, messageId);
+  await run("update videos set chat_pinned = ? where id = ?", [message?.id ?? null, videoIdValue]);
+  publish(`live:${videoIdValue}`, "pinned", message);
+  return message;
+}
 
 export async function chatTickers(videoIdValue: string) {
   const now = Date.now();

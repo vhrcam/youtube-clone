@@ -1,9 +1,27 @@
 import { isModerator, screenComment, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
-import { addChat, chatTickers, currentPoll, endPoll, liveVideo, recentChat, removeChat, removeUserChat, setChatSettings, startPoll, timedOutUntil, timeoutUser, votePoll } from "@/lib/livestream";
-import { giftMemberships, membership, milestoneChat } from "@/lib/memberships";
+import {
+  addChat,
+  chatBlock,
+  chatOpen,
+  chatTickers,
+  currentPoll,
+  endPoll,
+  liveVideo,
+  pinChat,
+  pinnedChat,
+  recentChat,
+  removeChat,
+  removeUserChat,
+  setChatSettings,
+  startPoll,
+  timeoutUser,
+  votePoll,
+} from "@/lib/livestream";
+import { giftMemberships, milestoneChat } from "@/lib/memberships";
 import { premiereWindow } from "@/lib/premieres";
 import { channelSupers, recordPurchase } from "@/lib/purchases";
+import { currentQna, deleteQuestions } from "@/lib/qna";
 import { viewer } from "@/lib/session";
 import { streamAccess } from "@/lib/stream";
 import { formatMoney, SUPER_MAX, SUPER_MIN, superTier } from "@/lib/supers";
@@ -19,8 +37,10 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
   return Response.json({
     messages: await recentChat(id),
     tickers: await chatTickers(id),
-    settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers), membersOnly: Boolean(video.chat_members) },
+    settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers), membersOnly: Boolean(video.chat_members), reactions: Boolean(video.chat_reactions) },
     poll: await currentPoll(id, me?.id),
+    qna: await currentQna(id),
+    pinned: await pinnedChat(id, video.chat_pinned),
   });
 }
 
@@ -36,6 +56,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     slow?: number;
     subscribersOnly?: boolean;
     membersOnly?: boolean;
+    reactions?: boolean;
     question?: string;
     options?: string[];
     end?: boolean;
@@ -50,7 +71,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     const me = await viewer();
     if (!me) return bad("Sign in to chat", 401);
     if (!me.channel) return bad("Create a channel to chat", 403);
-    if (video.live !== "live" && video.live !== "upcoming" && !premiereWindow(video, Date.now())) return bad("Chat is disabled for this live stream", 410);
+    if (!chatOpen(video)) return bad("Chat is disabled for this live stream", 410);
     const text = String(body.text ?? "").trim();
     const amount = body.amount == null ? null : Math.round(Number(body.amount));
     const sticker = typeof body.sticker === "string" && /^[\w-]{1,40}$/.test(body.sticker) ? body.sticker : null;
@@ -66,20 +87,13 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
       const chars = superTier(amount).chars;
       if (!sticker && text.length > chars) return bad(chars ? `At ${formatMoney(amount)} your message can be up to ${chars} characters` : `Send ${formatMoney(200)} or more to add a message`);
     }
-    if (!(await isModerator(owner, me.channel.id))) {
-      const wait = timedOutUntil(id, me.channel.id);
-      if (wait) return bad(`You've been put in a timeout. You can chat again in ${Math.ceil(wait / 60_000)} minute${wait > 60_000 ? "s" : ""}.`, 403);
-      if (video.chat_members && !(await membership(me.id, owner))) return bad("Members-only mode is on. Join this channel to chat.", 403);
-      if (video.chat_subscribers) {
-        const { rows } = await run("select 1 from subscriptions where user_id = ? and channel_id = ?", [me.id, owner]);
-        if (!rows.length) return bad("Subscribers-only mode is on. Subscribe to this channel to chat.", 403);
-      }
-      const slow = amount == null && !milestone ? Number(video.chat_slow) : 0;
-      if (slow) {
-        const { rows } = await run("select max(created_at) last from live_chat where video_id = ? and channel_id = ?", [id, me.channel.id]);
-        const left = Number(rows[0]?.last ?? 0) + slow * 1000 - Date.now();
-        if (left > 0) return bad(`Slow mode is on. You can send another message in ${Math.ceil(left / 1000)} seconds.`, 429);
-      }
+    const blocked = await chatBlock(video, me.id, me.channel.id);
+    if (blocked) return bad(blocked, 403);
+    const slow = amount == null && !milestone ? Number(video.chat_slow) : 0;
+    if (slow && !(await isModerator(owner, me.channel.id))) {
+      const { rows } = await run("select max(created_at) last from live_chat where video_id = ? and channel_id = ?", [id, me.channel.id]);
+      const left = Number(rows[0]?.last ?? 0) + slow * 1000 - Date.now();
+      if (left > 0) return bad(`Slow mode is on. You can send another message in ${Math.ceil(left / 1000)} seconds.`, 429);
     }
     if (text && (await screenComment(video.channel_id as string, me.channel.id, text)) !== "published") {
       if (amount != null) return bad("Your message can't be sent in this chat", 403);
@@ -127,8 +141,12 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     const owner = video.channel_id as string;
     if (!me?.channel || !(await isModerator(owner, me.channel.id))) return bad("Only the channel and its moderators can do that", 403);
     if (action === "settings")
-      return Response.json({ settings: await setChatSettings(id, { slow: Number(body.slow) || 0, subscribersOnly: Boolean(body.subscribersOnly), membersOnly: Boolean(body.membersOnly) }) });
+      return Response.json({ settings: await setChatSettings(id, { slow: Number(body.slow) || 0, subscribersOnly: Boolean(body.subscribersOnly), membersOnly: Boolean(body.membersOnly), reactions: body.reactions }) });
     const target = typeof body.channelId === "string" ? body.channelId : "";
+    if (body.op === "pin" || body.op === "unpin") {
+      if (me.channel.id !== owner) return bad("Only the channel can pin messages", 403);
+      return Response.json({ pinned: await pinChat(id, body.op === "pin" && typeof body.messageId === "string" ? body.messageId : null) });
+    }
     if (body.op === "remove" && typeof body.messageId === "string") await removeChat(id, [body.messageId]);
     else if (body.op === "timeout" && target && target !== owner) {
       timeoutUser(id, target);
@@ -136,6 +154,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     } else if (body.op === "hide" && target && target !== owner) {
       await setPerson(owner, target, "hidden", true);
       await removeUserChat(id, target);
+      await deleteQuestions(id, { channelId: target });
     } else return bad("Unknown moderation action");
     return Response.json({ ok: true });
   }

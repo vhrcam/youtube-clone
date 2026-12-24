@@ -9,9 +9,11 @@ import { autoStarts, type Camera, cameraChunk, chosenFor, closeBroadcast, connec
 import { clearViewers, publish, viewerCount } from "./live";
 import { lastSegment, liveReady, liveSeconds } from "./livehls";
 import { startSampling } from "./liveroom";
+import { endPoll } from "./livestream";
 import { UPLOADS, videoDir } from "./media";
 import { canWatchMembersOnly } from "./memberships";
 import { notify } from "./notifications";
+import { endQna } from "./qna";
 import { startRtmp } from "./rtmp";
 import { NEW_STREAM, type StreamKey, type StreamSettings, streamSettings, type StreamVisibility } from "./streamTypes";
 import { enqueue, ffmpeg, grabFrame, writeThumbnail } from "./transcode";
@@ -222,6 +224,7 @@ export async function finishBroadcast(id: string) {
       [now, await liveSeconds(id, video.settings.from), video.settings.unlist ? 1 : 0, watching, now, id],
     );
     clearViewers(id);
+    await Promise.all([endQna(id), endPoll(id)]);
     publish(`live:${id}`, "ended", {});
     if (!(await archive(id))) await run("update videos set status = 'failed', error = 'This live stream recording is not available.', updated_at = ? where id = ?", [Date.now(), id]);
   } finally {

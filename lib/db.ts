@@ -162,6 +162,16 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     option integer not null, created_at integer not null, primary key (poll_id, user_id))`,
 
+  `create table if not exists live_qna (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    prompt text not null, created_at integer not null, ended_at integer)`,
+  "create index if not exists live_qna_video on live_qna (video_id, created_at)",
+  `create table if not exists live_questions (
+    id text primary key, qna_id text not null references live_qna(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    text text not null, created_at integer not null, selected_at integer, closed_at integer)`,
+  "create index if not exists live_questions_qna on live_questions (qna_id, created_at)",
+
   `create table if not exists live_chat (
     id text primary key, video_id text not null references videos(id) on delete cascade,
     channel_id text not null references channels(id) on delete cascade,
@@ -415,6 +425,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["promotions", "settled", "integer not null default 0"],
   ["videos", "stream", "text"],
   ["videos", "finishing", "integer not null default 0"],
+  ["videos", "chat_pinned", "text"],
+  ["videos", "chat_reactions", "integer not null default 1"],
 ];
 
 async function addMissingColumns() {

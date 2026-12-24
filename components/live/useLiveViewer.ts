@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import type { LiveQna } from "@/lib/qna";
 import { useLiveEvents } from "./useLiveEvents";
 
 export type LiveStatus = "live" | "ended";
@@ -11,13 +12,14 @@ export type LiveChatMessage = {
   text: string;
   createdAt: number;
   author: { id: string; handle: string; name: string; avatar: string | null };
-  kind?: "text" | "super_chat" | "super_sticker" | "member";
+  kind?: "text" | "super_chat" | "super_sticker" | "member" | "poll";
   amount?: number;
   sticker?: string;
   badge?: { url: string; label: string };
   gift?: { count: number };
   giftedBy?: string;
   milestone?: { months: number };
+  poll?: { question: string; options: { text: string; percent: number }[]; total: number };
 };
 
 const post = (url: string, body: unknown) =>
@@ -44,7 +46,7 @@ export function usePremiere(videoId: string, enabled = true, initialViewers = 0)
   return { viewers };
 }
 
-export type LiveChatSettings = { slow: number; subscribersOnly: boolean; membersOnly?: boolean };
+export type LiveChatSettings = { slow: number; subscribersOnly: boolean; membersOnly?: boolean; reactions?: boolean };
 export type LivePoll = { id: string; question: string; options: string[]; counts: number[]; total: number; ended: boolean; mine: number | null };
 
 export function useLiveChat(videoId: string, enabled = true) {
@@ -52,7 +54,10 @@ export function useLiveChat(videoId: string, enabled = true) {
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
   const [settings, setSettings] = useState<LiveChatSettings>({ slow: 0, subscribersOnly: false });
   const [poll, setPoll] = useState<LivePoll | null>(null);
+  const [qna, setQna] = useState<LiveQna | null>(null);
+  const [pinned, setPinned] = useState<LiveChatMessage | null>(null);
   const [tickers, setTickers] = useState<LiveChatMessage[]>([]);
+  const [ended, setEnded] = useState(false);
 
   const [shown, setShown] = useState(videoId);
   if (shown !== videoId) {
@@ -60,17 +65,22 @@ export function useLiveChat(videoId: string, enabled = true) {
     setMessages([]);
     setTickers([]);
     setPoll(null);
+    setQna(null);
+    setPinned(null);
+    setEnded(false);
   }
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/live/${videoId}/chat`).catch(() => null);
     if (!res?.ok) return;
-    const d = (await res.json()) as { messages: LiveChatMessage[]; tickers: LiveChatMessage[]; settings: LiveChatSettings; poll: LivePoll | null };
+    const d = (await res.json()) as { messages: LiveChatMessage[]; tickers: LiveChatMessage[]; settings: LiveChatSettings; poll: LivePoll | null; qna: LiveQna | null; pinned: LiveChatMessage | null };
     const newest = d.messages.at(-1)?.createdAt ?? 0;
     setMessages((m) => [...d.messages, ...m.filter((x) => x.createdAt > newest && !d.messages.some((y) => y.id === x.id))]);
     setTickers(d.tickers);
     setSettings(d.settings);
     setPoll(d.poll);
+    setQna(d.qna);
+    setPinned(d.pinned);
   }, [videoId]);
 
   useLiveEvents(
@@ -85,11 +95,15 @@ export function useLiveChat(videoId: string, enabled = true) {
         const { ids } = data as { ids: string[] };
         setMessages((m) => m.filter((x) => !ids.includes(x.id)));
         setTickers((t) => t.filter((x) => !ids.includes(x.id)));
+        setPinned((p) => (p && ids.includes(p.id) ? null : p));
       } else if (event === "chatSettings") setSettings(data as LiveChatSettings);
       else if (event === "deleted") router.refresh();
+      else if (event === "ended") setEnded(true);
+      else if (event === "qna") setQna(data as LiveQna | null);
+      else if (event === "pinned") setPinned(data as LiveChatMessage | null);
       else if (event === "poll") {
         const next = data as LivePoll;
-        setPoll((p) => ({ ...next, mine: p?.id === next.id ? p.mine : null }));
+        setPoll((p) => (next.ended ? null : { ...next, mine: p?.id === next.id ? p.mine : null }));
       }
     },
     enabled,
@@ -126,6 +140,15 @@ export function useLiveChat(videoId: string, enabled = true) {
     [videoId],
   );
 
-  return { messages, send, settings, poll, vote, tickers, gift };
+  const ask = useCallback(
+    async (text: string) => {
+      const res = await post(`/api/live/${videoId}/qna`, { op: "ask", text });
+      const d = (await res.json().catch(() => ({}))) as { error?: string };
+      return d.error ? { error: d.error } : { ok: true as const };
+    },
+    [videoId],
+  );
+
+  return { messages, send, settings, poll, vote, tickers, gift, qna, ask, pinned, ended };
 }
 
