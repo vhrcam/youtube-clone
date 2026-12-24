@@ -46,7 +46,7 @@ export default function VideoListItem({
           <p className="text-xs leading-[18px] text-muted">{videoMeta(video, now)}</p>
           {(showChannel || video.collaborators) && (
             <div className="flex items-center gap-2 py-3 text-xs leading-[18px] text-muted">
-              <CollabAvatars video={video} size={24} />
+              <CollabAvatars video={video} size={video.collaborators ? 36 : 24} row />
               <CollabNames video={video} />
             </div>
           )}

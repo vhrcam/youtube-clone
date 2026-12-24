@@ -27,7 +27,7 @@ export function CollabNames({ video, className = "" }: { video: Credited; classN
   );
 }
 
-export function CollabAvatars({ video, size = 36, className = "" }: { video: Credited; size?: number; className?: string }) {
+export function CollabAvatars({ video, size = 36, row = false, className = "" }: { video: Credited; size?: number; row?: boolean; className?: string }) {
   const { channel, collaborators } = video;
   if (!collaborators?.length) {
     return (
@@ -37,10 +37,25 @@ export function CollabAvatars({ video, size = 36, className = "" }: { video: Cre
     );
   }
   const small = Math.round(size * 0.68);
+  const cut = `radial-gradient(circle at ${size * 0.05}px ${size * 0.05}px, transparent ${size * 0.375}px, #000 ${size * 0.375 + 0.5}px)`;
   return (
-    <button type="button" aria-label={creditLine(video)} onClick={() => openCollaborators(video.id)} className={`relative shrink-0 self-start ${className}`} style={{ width: size, height: size }}>
-      <Avatar src={collaborators[0].avatar} name={collaborators[0].name} size={small} className="absolute right-0 bottom-0" />
-      <Avatar src={channel.avatar} name={channel.name} size={small} className="absolute top-0 left-0 ring-2 ring-bg" />
+    <button
+      type="button"
+      aria-label={creditLine(video)}
+      onClick={() => openCollaborators(video.id)}
+      className={`relative flex shrink-0 self-start ${className}`}
+      style={{ width: row ? size * 2 : size, height: size }}
+    >
+      {row ? (
+        [channel, collaborators[0]].map((c) => <Avatar key={c.id} src={c.avatar} name={c.name} size={size} />)
+      ) : (
+        <>
+          <span className="absolute right-0 bottom-0" style={{ mask: cut }}>
+            <Avatar src={collaborators[0].avatar} name={collaborators[0].name} size={small} />
+          </span>
+          <Avatar src={channel.avatar} name={channel.name} size={small} className="absolute top-0 left-0" />
+        </>
+      )}
     </button>
   );
 }
