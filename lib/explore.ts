@@ -2,7 +2,7 @@ import "server-only";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import type { Destination, Tab } from "./destinations";
-import type { PlaylistCard } from "./playlists";
+import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import { categoryPosts, type Post } from "./posts";
 import { shoppableVideos, trendingProducts, type Product } from "./shopping";
 import { CARD_COLUMNS, progressColumn, PUBLIC, thumbnailUrl, toCard, type VideoCard } from "./videos";
@@ -68,7 +68,7 @@ export async function formatPlaylists(
   const { rows } = await run(
     `select p.id, p.title, p.visibility, p.kind, p.updated_at, c.name channel_name, c.handle,
        (select count(*) ${items}) count,
-       (select v.id || ':' || v.updated_at ${items} order by i.position limit 1) first
+       (select v.id || ':' || v.updated_at ${items} order by ${PLAYLIST_ORDER} limit 1) first
      from playlists p join channels c on c.user_id = p.user_id
      where p.format = ? and p.visibility = 'public' and p.kind = 'custom' and c.hidden_at is null${channelId ? " and c.id = ?" : ""}
      order by ${sort === "recent" ? "p.created_at desc" : "(select count(*) from video_views vv join playlist_items pi on pi.video_id = vv.video_id where pi.playlist_id = p.id and vv.created_at > ?) desc"}

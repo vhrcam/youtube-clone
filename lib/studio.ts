@@ -10,7 +10,7 @@ import { resumeEpisodes, syncFeeds } from "./podcasts";
 import { INSTANT_COUNTDOWN, remindSoon, startPremieres } from "./premieres";
 import { notifySubscribers } from "./notifications";
 import { settlePromotions } from "./promotions";
-import type { PlaylistCard } from "./playlists";
+import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import { streamSettings } from "./streamTypes";
 import { enqueue, finishVideo, runJob, videoDir } from "./transcode";
 import { thumbnailUrl } from "./videos";
@@ -202,7 +202,7 @@ export async function studioPlaylists(userId: string): Promise<StudioPlaylist[]>
   const { rows } = await run(
     `select p.id, p.title, p.visibility, p.updated_at, p.format, c.name, c.handle,
        (select count(*) ${items}) count,
-       (select v.id || ':' || v.updated_at ${items} order by i.position limit 1) first
+       (select v.id || ':' || v.updated_at ${items} order by ${PLAYLIST_ORDER} limit 1) first
      from playlists p left join channels c on c.user_id = p.user_id
      where p.user_id = ? and p.kind = 'custom' order by p.updated_at desc`,
     [userId],

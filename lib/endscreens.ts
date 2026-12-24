@@ -15,6 +15,7 @@ import {
   type InfoCard,
 } from "./endscreenLayout";
 import { mediaUrl } from "./media";
+import { PLAYLIST_ORDER } from "./playlists";
 import { restrictedFilter } from "./restricted";
 import { CARD_COLUMNS, progressColumn, PUBLIC, thumbnailUrl, toCard, type VideoCard } from "./videos";
 
@@ -155,8 +156,8 @@ async function playlistsById(ids: string[]) {
   const { rows } = await run(
     `select p.id, p.title,
        (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC}) count,
-       (select v.id from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC} order by i.position limit 1) first,
-       (select v.updated_at from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC} order by i.position limit 1) first_version
+       (select v.id from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC} order by ${PLAYLIST_ORDER} limit 1) first,
+       (select v.updated_at from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC} order by ${PLAYLIST_ORDER} limit 1) first_version
      from playlists p where p.id in (${placeholders(ids.length)}) and p.visibility = 'public' and p.user_id not in (select user_id from channels where hidden_at is not null)`,
     ids,
   );

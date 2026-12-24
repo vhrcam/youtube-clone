@@ -4,6 +4,7 @@ import { placeholders, run } from "../db";
 import type { EndScreenElement, InfoCard } from "../endscreenLayout";
 import { cleanCards, cleanElements, getCards, getEndScreen, saveCardsRow, saveEndScreenRow } from "../endscreens";
 import { mediaUrl } from "../media";
+import { PLAYLIST_ORDER } from "../playlists";
 import { searchVideos } from "../search";
 import { viewer } from "../session";
 import { ownedVideo } from "../studio";
@@ -51,7 +52,7 @@ export async function editorOptions(videoId: string) {
     run(
       `select p.id, p.title,
          (select count(*) from playlist_items i where i.playlist_id = p.id) count,
-         (select i.video_id from playlist_items i where i.playlist_id = p.id order by i.position limit 1) first
+         (select v.id from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id order by ${PLAYLIST_ORDER} limit 1) first
        from playlists p join channels c on c.user_id = p.user_id
        where c.id = ? and p.visibility = 'public' and p.kind = 'custom' order by p.updated_at desc`,
       [video.channel_id],
