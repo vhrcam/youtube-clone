@@ -20,6 +20,7 @@ export type VideoCard = {
   views: number;
   publishedAt: number;
   channel: ChannelRef;
+  collaborators?: ChannelRef[];
   progress: number | null;
   live?: "live" | "ended" | null;
   watching?: number;
@@ -69,8 +70,12 @@ export type VideoDetail = VideoCard & {
 
 type Row = Record<string, unknown>;
 
+export const COLLABS = `(select json_group_array(json_array(k.id, k.handle, k.name, k.avatar_id, k.verified) order by x.accepted_at)
+    from video_collaborators x join channels k on k.id = x.channel_id
+    where x.video_id = v.id and x.accepted_at is not null and k.hidden_at is null) collabs`;
+
 export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at, v.live_scheduled_at, v.visibility,
-  c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified`;
+  c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, ${COLLABS}`;
 
 export const progressColumn = (viewerId: string | null | undefined) =>
   viewerId && /^[0-9a-f-]{36}$/.test(viewerId)
@@ -83,8 +88,15 @@ export const LISTED = PUBLIC.replace("v.visibility = 'public'", "v.visibility in
 
 export const thumbnailUrl = (id: string, version: unknown, size: "hq720" | "mqdefault" = "hq720") => `/vi/${id}/${size}.jpg?v=${version}`;
 
+export function toCollaborators(json: unknown): ChannelRef[] {
+  if (!json || json === "[]") return [];
+  const list = JSON.parse(json as string) as [string, string, string, string | null, number][];
+  return list.map(([id, handle, name, avatar, verified]) => ({ id, handle, name, avatar: mediaUrl(avatar), verified: Boolean(verified) }));
+}
+
 export function toCard(r: Row): VideoCard {
   const duration = Number(r.duration);
+  const collaborators = toCollaborators(r.collabs);
   const position = r.position == null ? null : Number(r.position);
   return {
     id: r.id as string,
@@ -101,6 +113,7 @@ export function toCard(r: Row): VideoCard {
       avatar: mediaUrl(r.avatar_id as string | null),
       verified: Boolean(r.verified),
     },
+    ...(collaborators.length ? { collaborators } : {}),
     progress: position == null || !duration ? null : Math.min(1, position / duration),
     live: r.live === "live" || r.live === "ended" ? r.live : null,
     watching: r.live === "live" || r.live === "upcoming" || r.premiere_at != null ? viewerCount(r.id as string) : 0,
@@ -127,7 +140,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const { rows } = await run(
     `select v.*, ${progressColumn(viewerId)} position,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id,
-       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner
+       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, ${COLLABS}
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
@@ -209,11 +222,13 @@ export async function createVideo(channelId: string, fileName: string) {
 export async function indexVideo(id: string) {
   await run("delete from videos_fts where id = ?", [id]);
   const { rows } = await run(
-    "select v.title, v.description, v.tags, c.name from videos v join channels c on c.id = v.channel_id where v.id = ?",
+    `select v.title, v.description, v.tags, c.name,
+       (select group_concat(k.name, ' ') from video_collaborators x join channels k on k.id = x.channel_id where x.video_id = v.id and x.accepted_at is not null) partners
+     from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
   const r = rows[0];
   if (!r) return;
   const tags = (JSON.parse(r.tags as string) as string[]).join(" ");
-  await run("insert into videos_fts (id, title, description, tags, channel) values (?, ?, ?, ?, ?)", [id, r.title, r.description, tags, r.name]);
+  await run("insert into videos_fts (id, title, description, tags, channel) values (?, ?, ?, ?, ?)", [id, r.title, r.description, tags, [r.name, r.partners].filter(Boolean).join(" ")]);
 }

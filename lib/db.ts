@@ -51,6 +51,13 @@ const TABLES = [
   `create virtual table if not exists videos_fts using fts5(
     id unindexed, title, description, tags, channel, tokenize = 'porter unicode61 remove_diacritics 2')`,
 
+  `create table if not exists video_collaborators (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    analytics integer not null default 0, created_at integer not null, accepted_at integer,
+    unique (video_id, channel_id))`,
+  "create index if not exists video_collaborators_channel on video_collaborators (channel_id, accepted_at)",
+
   `create table if not exists captions (
     id text primary key, video_id text not null references videos(id) on delete cascade,
     lang text not null, label text not null, path text not null, auto integer not null default 0,
@@ -427,6 +434,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "finishing", "integer not null default 0"],
   ["videos", "chat_pinned", "text"],
   ["videos", "chat_reactions", "integer not null default 1"],
+  ["channels", "show_collabs", "integer not null default 1"],
 ];
 
 async function addMissingColumns() {
