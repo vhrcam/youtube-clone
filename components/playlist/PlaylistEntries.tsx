@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { type Ref, useCallback, useState } from "react";
 import Avatar from "@/components/Avatar";
+import { CollabNames } from "@/components/channel/Collaborators";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
-import { ChannelName } from "@/components/video/VideoCard";
 import MembersOnly from "@/components/video/MembersOnly";
 import Thumbnail from "@/components/video/Thumbnail";
 import { addToQueue, openSave, openShare, saveToWatchLater } from "@/components/watch/events";
@@ -257,7 +257,7 @@ export default function PlaylistEntries({
                   <h3 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
                 </Link>
                 <div className="mt-0.5 text-xs leading-[18px] text-muted">
-                  <ChannelName channel={video.channel} />
+                  <CollabNames video={video} />
                   <p className="flex items-center">
                     <Icon name="playSmall" size={12} className="mr-1 shrink-0" />
                     {formatCount(video.views)}

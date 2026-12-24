@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChannelName } from "@/components/video/VideoCard";
+import { CollabNames } from "@/components/channel/Collaborators";
 import Thumbnail from "@/components/video/Thumbnail";
 import VideoMenu from "@/components/video/VideoMenu";
 import { formatAgo, formatViews } from "@/lib/format";
@@ -17,7 +17,7 @@ export default function ShelfVideo({ video, now, href }: { video: VideoCard; now
           <h3 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
         </Link>
         <div className="mt-1 text-xs leading-[18px] text-muted">
-          <ChannelName channel={video.channel} />
+          <CollabNames video={video} />
           <p>
             {formatViews(video.views)} • {formatAgo(video.publishedAt, now)}
           </p>

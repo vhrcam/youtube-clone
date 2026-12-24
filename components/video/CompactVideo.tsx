@@ -1,11 +1,11 @@
 import Link from "next/link";
+import { CollabNames } from "@/components/channel/Collaborators";
 import { Icon } from "@/components/icons";
 import { formatAgoShort, formatCount } from "@/lib/format";
 import type { VideoCard } from "@/lib/videos";
 import { premiereMeta, premiereState } from "./premiere";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
-import { ChannelName } from "./VideoCard";
 import VideoMenu from "./VideoMenu";
 
 export default function CompactVideo({
@@ -33,7 +33,7 @@ export default function CompactVideo({
             <h3 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
           </Link>
           <div className="mt-1 text-xs leading-[18px] text-muted">
-            <ChannelName channel={video.channel} />
+            <CollabNames video={video} />
             {premiereMeta(video, now) ? (
               <p>{premiereMeta(video, now)}</p>
             ) : video.live === "live" ? (

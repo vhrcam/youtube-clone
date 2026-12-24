@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CollabNames } from "@/components/channel/Collaborators";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
-import { ShortsCard, ChannelName } from "@/components/video/VideoCard";
+import { ShortsCard } from "@/components/video/VideoCard";
 import MembersOnly from "@/components/video/MembersOnly";
 import Thumbnail from "@/components/video/Thumbnail";
 import VideoMenu from "@/components/video/VideoMenu";
@@ -41,7 +42,7 @@ function Row({ video, onRemove }: { video: HistoryItem; onRemove: () => void }) 
           <h3 className="line-clamp-2 text-lg leading-[26px]">{video.title}</h3>
         </Link>
         <div className="flex min-w-0 items-center text-xs leading-[18px] text-muted">
-          <ChannelName channel={video.channel} className="min-w-0" />
+          <CollabNames video={video} className="min-w-0" />
           <span className="shrink-0 whitespace-pre"> • {formatViews(video.views)}</span>
         </div>
         {video.membersOnly && <MembersOnly className="mt-1" />}

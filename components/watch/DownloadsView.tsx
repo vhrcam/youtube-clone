@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import Avatar from "@/components/Avatar";
+import { CollabAvatars, CollabNames } from "@/components/channel/Collaborators";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { playInMini } from "@/components/player/store";
-import { ChannelName } from "@/components/video/VideoCard";
 import Thumbnail from "@/components/video/Thumbnail";
 import { BRAND } from "@/lib/brand";
+import { creditLine } from "@/lib/credits";
 import { formatAgo, formatViews } from "@/lib/format";
 import { DownloadConfirm, ProgressRing } from "./DownloadButton";
 import { type Download, formatSize, percent, storedFile, useDownloads } from "./downloads";
@@ -108,7 +108,7 @@ function DownloadCard({ rec, now, online }: { rec: Download; now: number; online
       hls: `/stream/${rec.id}/master.m3u8`,
       duration: rec.duration,
       poster: thumb,
-      channel: { name: rec.channel.name, handle: rec.channel.handle },
+      channel: { name: creditLine(rec), handle: rec.channel.handle },
       storyboard: null,
       captions: rec.captions,
       chapters: [],
@@ -130,15 +130,13 @@ function DownloadCard({ rec, now, online }: { rec: Download; now: number; online
         )}
       </Link>
       <div className="mt-3 flex">
-        <Link href={`/@${rec.channel.handle}`} className="mr-3 shrink-0" aria-label={rec.channel.name}>
-          <Avatar src={rec.channel.avatar} name={rec.channel.name} size={36} />
-        </Link>
+        <CollabAvatars video={rec} size={36} className="mr-3" />
         <div className="min-w-0 flex-1 pr-6">
           <Link href={href} onClick={playOffline} title={rec.title}>
             <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{rec.title}</h3>
           </Link>
           <div className="mt-1 text-sm leading-5 text-muted">
-            <ChannelName channel={rec.channel} />
+            <CollabNames video={rec} />
             <p>
               {formatViews(rec.views)} • {formatAgo(rec.publishedAt, now)}
             </p>

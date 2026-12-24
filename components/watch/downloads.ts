@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "@/components/Toast";
+import type { ChannelRef } from "@/lib/session";
 
 export type DownloadVideo = {
   id: string;
@@ -8,7 +9,8 @@ export type DownloadVideo = {
   views: number;
   publishedAt: number;
   thumbnail: string;
-  channel: { id: string; name: string; handle: string; avatar: string | null; verified: boolean };
+  channel: ChannelRef;
+  collaborators?: ChannelRef[];
 };
 
 export type Rung = { quality: number; inf: string; url: string; playlist: string; files: string[]; bytes: number };
