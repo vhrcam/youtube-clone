@@ -102,7 +102,7 @@ export async function mostReplayed(videoId: string, views: number): Promise<Heat
 }
 
 export async function hasChatReplay(videoId: string) {
-  const { rows } = await run("select 1 from live_chat where video_id = ? limit 1", [videoId]);
+  const { rows } = await run("select 1 from live_chat where video_id = ? and kind != 'poll' union all select 1 from live_qna where video_id = ? limit 1", [videoId, videoId]);
   return rows.length > 0;
 }
 
@@ -111,7 +111,7 @@ export async function chatReplay(videoId: string) {
     `select m.id, m.text, m.created_at, m.kind, m.amount, m.sticker, (m.created_at - coalesce(v.live_started_at, v.premiere_at)) / 1000.0 at_seconds,
        c.id channel_id, c.handle, c.name, c.avatar_id, v.channel_id owner
      from live_chat m join videos v on v.id = m.video_id join channels c on c.id = m.channel_id
-     where m.video_id = ? order by m.created_at`,
+     where m.video_id = ? and m.kind != 'poll' order by m.created_at`,
     [videoId],
   );
   const badges = rows.length ? await memberBadges(rows[0].owner as string, rows.map((r) => r.channel_id as string)) : {};
