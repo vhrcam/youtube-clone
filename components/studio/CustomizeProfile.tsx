@@ -10,6 +10,7 @@ import { checkHandle, updateChannel } from "@/lib/actions/channel";
 import { useOrigin } from "@/components/useOrigin";
 import CustomizeTabs from "./CustomizeTabs";
 import { Box } from "./DetailsForm";
+import { Toggle } from "./live/EncoderSettings";
 
 type Profile = {
   name: string;
@@ -22,6 +23,7 @@ type Profile = {
   watermark: string | null;
   watermarkMode: "end" | "custom" | "entire";
   watermarkStart: number;
+  showCollabs: boolean;
 };
 type ImageKind = "avatar" | "banner" | "watermark";
 
@@ -99,6 +101,7 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
     form.set("links", JSON.stringify(p.links));
     form.set("watermark_mode", p.watermarkMode);
     form.set("watermark_start", String(p.watermarkStart));
+    form.set("show_collabs", p.showCollabs ? "1" : "0");
     for (const kind of ["avatar", "banner", "watermark"] as const) {
       if (files[kind]) form.set(kind, files[kind]);
       if (removed[kind]) form.set(`remove_${kind}`, "1");
@@ -268,6 +271,10 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
               <Icon name="add" />
               Add link
             </button>
+          </div>
+          <div>
+            <h3 className="mb-1 text-[15px] font-medium">Collaborations</h3>
+            <Toggle label="Show collaborations you've joined in your Videos, Shorts, and Live tabs" on={p.showCollabs} onChange={(showCollabs) => setP({ ...p, showCollabs })} />
           </div>
           <div>
             <h3 className="text-[15px] font-medium">Contact info</h3>

@@ -84,12 +84,13 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
   }
   const mode = String(form.get("watermark_mode") ?? "end");
   const start = Math.max(0, Math.floor(Number(form.get("watermark_start")) || 0));
+  const collabs = form.get("show_collabs");
   await run(
-    `update channels set name = ?, handle = ?, description = ?, links = ?, contact_email = ?, watermark_mode = ?, watermark_start = ?${updates.map(([c]) => `, ${c} = ?`).join("")} where id = ?`,
-    [name, handle, description, JSON.stringify(links), email || null, ["end", "custom", "entire"].includes(mode) ? mode : "end", start, ...updates.map(([, v]) => v), me.channel.id],
+    `update channels set name = ?, handle = ?, description = ?, links = ?, contact_email = ?, watermark_mode = ?, watermark_start = ?, show_collabs = coalesce(?, show_collabs)${updates.map(([c]) => `, ${c} = ?`).join("")} where id = ?`,
+    [name, handle, description, JSON.stringify(links), email || null, ["end", "custom", "entire"].includes(mode) ? mode : "end", start, collabs == null ? null : Number(collabs === "1"), ...updates.map(([, v]) => v), me.channel.id],
   );
   if (name !== me.channel.name) {
-    const { rows } = await run("select id from videos where channel_id = ?", [me.channel.id]);
+    const { rows } = await run("select id from videos where channel_id = ?1 union select video_id from video_collaborators where channel_id = ?1 and accepted_at is not null", [me.channel.id]);
     for (const r of rows) await indexVideo(r.id as string);
   }
   return { ok: true };

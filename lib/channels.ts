@@ -63,14 +63,17 @@ const ORDER: Record<ChannelSort, string> = {
   oldest: "v.published_at asc",
 };
 
+const ON_CHANNEL = `v.id in (select id from videos where channel_id = ?1 union all
+  select x.video_id from video_collaborators x join channels k on k.id = x.channel_id where x.channel_id = ?1 and x.accepted_at is not null and k.show_collabs = 1)`;
+
 export async function channelVideos(
   channelId: string,
-  { shorts = false, live, sort = "latest", viewerId = null, limit = 60 }: { shorts?: boolean; live?: boolean; sort?: ChannelSort; viewerId?: string | null; limit?: number } = {},
+  { shorts = false, live, sort = "latest", viewerId = null, limit = 60, collabs = false }: { shorts?: boolean; live?: boolean; sort?: ChannelSort; viewerId?: string | null; limit?: number; collabs?: boolean } = {},
 ) {
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position
      from videos v join channels c on c.id = v.channel_id
-     where v.channel_id = ? and ${LISTED} and v.is_short = ? and ${await restrictedFilter()}${live === undefined ? "" : ` and v.live is ${live ? "not " : ""}null`}
+     where ${collabs ? ON_CHANNEL : "v.channel_id = ?1"} and ${LISTED} and v.is_short = ? and ${await restrictedFilter()}${live === undefined ? "" : ` and v.live is ${live ? "not " : ""}null`}
      order by ${ORDER[sort] ?? ORDER.latest} limit ?`,
     [channelId, shorts ? 1 : 0, limit],
   );
@@ -83,9 +86,9 @@ export async function channelSearch(channelId: string, query: string, viewerId: 
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description
      from videos_fts f join videos v on v.id = f.id join channels c on c.id = v.channel_id
-     where videos_fts match ? and v.channel_id = ? and ${LISTED} and ${await restrictedFilter()}
+     where videos_fts match ?2 and ${ON_CHANNEL} and ${LISTED} and ${await restrictedFilter()}
      order by bm25(videos_fts, 0, 10, 2, 4, 1) limit 50`,
-    [terms, channelId],
+    [channelId, terms],
   );
   return rows.map((r) => ({ ...toCard(r), description: r.description as string }));
 }
@@ -93,7 +96,7 @@ export async function channelSearch(channelId: string, query: string, viewerId: 
 export async function channelCounts(channelId: string) {
   const [videos, playlists, posts] = await Promise.all([
     run(
-      `select sum(v.is_short = 0 and v.live is null) videos, sum(v.is_short = 1) shorts, sum(v.live is not null) live from videos v where v.channel_id = ? and ${LISTED}`,
+      `select sum(v.is_short = 0 and v.live is null) videos, sum(v.is_short = 1) shorts, sum(v.live is not null) live from videos v where ${ON_CHANNEL} and ${LISTED}`,
       [channelId],
     ),
     run(
@@ -114,6 +117,17 @@ export async function channelCounts(channelId: string) {
     posts: Number(posts.rows[0]?.n ?? 0),
     products: Number(posts.rows[0]?.products ?? 0),
   };
+}
+
+export async function channelCollabs(channelId: string, viewerId: string | null, limit = 24) {
+  const { rows } = await run(
+    `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position
+     from videos v join channels c on c.id = v.channel_id
+     where v.id in (select x.video_id from video_collaborators x join videos w on w.id = x.video_id where x.accepted_at is not null and (x.channel_id = ?1 or w.channel_id = ?1))
+       and ${LISTED} and ${await restrictedFilter()} order by v.published_at desc limit ?`,
+    [channelId, limit],
+  );
+  return rows.map(toCard);
 }
 
 export async function membersOnlyVideos(channelId: string, viewerId: string | null) {

@@ -1,4 +1,4 @@
-export type SectionType = "videos" | "popular" | "shorts" | "popular_shorts" | "live" | "upcoming" | "past_live" | "playlists" | "playlist" | "channels";
+export type SectionType = "videos" | "popular" | "shorts" | "popular_shorts" | "live" | "upcoming" | "past_live" | "playlists" | "playlist" | "collabs" | "channels";
 export type HomeSection = { type: SectionType; playlistId?: string; channelIds?: string[]; title?: string };
 
 export const SECTION_LABEL: Record<SectionType, string> = {
@@ -11,6 +11,7 @@ export const SECTION_LABEL: Record<SectionType, string> = {
   past_live: "Past live streams",
   playlists: "Created playlists",
   playlist: "Single playlist",
+  collabs: "Collaborations",
   channels: "Featured channels",
 };
 

@@ -44,12 +44,12 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/studio/cust
   const [me, params] = await Promise.all([viewer(), searchParams]);
   if (!me?.channel) return <NoChannel />;
   if (params.tab === "home") return <Home channelId={me.channel.id} handle={me.channel.handle} />;
-  const [channel, extra] = await Promise.all([getChannel(me.channel.id), run("select contact_email, watermark_id, watermark_mode, watermark_start from channels where id = ?", [me.channel.id])]);
+  const [channel, extra] = await Promise.all([getChannel(me.channel.id), run("select contact_email, watermark_id, watermark_mode, watermark_start, show_collabs from channels where id = ?", [me.channel.id])]);
   if (!channel) return <NoChannel />;
   const x = extra.rows[0];
   return (
     <CustomizeProfile
-      key={`${channel.name}:${channel.handle}:${channel.avatar}:${channel.banner}:${x?.watermark_id}:${x?.watermark_mode}:${x?.watermark_start}`}
+      key={`${channel.name}:${channel.handle}:${channel.avatar}:${channel.banner}:${x?.watermark_id}:${x?.watermark_mode}:${x?.watermark_start}:${x?.show_collabs}`}
       initial={{
         name: channel.name,
         handle: channel.handle,
@@ -61,6 +61,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/studio/cust
         watermark: mediaUrl(x?.watermark_id as string | null),
         watermarkMode: x?.watermark_mode === "custom" || x?.watermark_mode === "entire" ? x.watermark_mode : "end",
         watermarkStart: Number(x?.watermark_start ?? 0),
+        showCollabs: Boolean(x?.show_collabs),
       }}
     />
   );

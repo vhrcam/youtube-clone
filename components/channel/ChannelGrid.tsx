@@ -14,7 +14,7 @@ export default async function ChannelGrid({ handle, sortParam, kind }: { handle:
   const [me, now] = await Promise.all([viewer(), requestTime()]);
   const active = typeof sortParam === "string" && SORTS.includes(sortParam) ? sortParam : "Latest";
   const shorts = kind === "shorts";
-  const videos = await channelVideos(channel.id, { shorts, live: shorts ? undefined : kind === "live", sort: active.toLowerCase() as ChannelSort, viewerId: me?.id ?? null });
+  const videos = await channelVideos(channel.id, { shorts, live: shorts ? undefined : kind === "live", sort: active.toLowerCase() as ChannelSort, viewerId: me?.id ?? null, collabs: true });
   const signedIn = Boolean(me);
   return (
     <div className="pt-4">

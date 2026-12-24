@@ -14,7 +14,7 @@ import Thumbnail from "@/components/video/Thumbnail";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
 import { homeLayout } from "@/lib/channelHome";
 import { joinState, recognitionShelf } from "@/lib/memberships";
-import { channelVideos, getChannel } from "@/lib/channels";
+import { channelCollabs, channelVideos as channelUploads, getChannel } from "@/lib/channels";
 import { formatAgo, formatSubscribers, formatViews } from "@/lib/format";
 import { SECTION_LABEL, type HomeSection } from "@/lib/homeSections";
 import { channelPlaylists, getPlaylist, playlistEntries } from "@/lib/playlists";
@@ -28,6 +28,8 @@ export async function generateMetadata({ params }: PageProps<"/[handle]">): Prom
   const channel = await channelFromParam((await params).handle);
   return { title: channel?.name ?? "This page isn't available" };
 }
+
+const channelVideos: typeof channelUploads = (id, options) => channelUploads(id, { ...options, collabs: true });
 
 type Ctx = { channelId: string; viewerId: string | null; signedIn: boolean; now: number; own: boolean };
 
@@ -100,6 +102,16 @@ async function Section({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
       const list = detail ? await playlistEntries(detail, viewerId, 12) : [];
       return detail && list.length ? <Shelf title={detail.title} playAll={`/watch?v=${list[0].id}&list=${detail.id}`} items={list.map(card)} /> : null;
     }
+    case "collabs": {
+      const list = await channelCollabs(channelId, viewerId);
+      const [shorts, videos] = [list.filter((v) => v.isShort), list.filter((v) => !v.isShort)];
+      return (
+        <>
+          {videos.length > 0 && <Shelf title={SECTION_LABEL.collabs} items={videos.map(card)} />}
+          {shorts.length > 0 && <Shelf title={SECTION_LABEL.collabs} icon={shortsIcon} itemClass="w-[203px]" items={shorts.map(short)} />}
+        </>
+      );
+    }
     case "channels":
       return <FeaturedChannels section={section} ctx={ctx} />;
   }
@@ -144,7 +156,8 @@ async function Home({ params }: { params: PageProps<"/[handle]">["params"] }) {
   const subscribed = own || (me ? (await subscription(me.id, channel.id)) != null : false);
   const spotlight = subscribed ? layout.featured : layout.trailer;
   const [hasVideos] = await Promise.all([channelVideos(channel.id, { viewerId: null, limit: 1 }), channelVideos(channel.id, { viewerId: null, shorts: true, limit: 1 })]).then((r) => [r.some((x) => x.length)]);
-  if (!hasVideos) return <EmptyChannel own={own} />;
+  const collabs = layout.sections.some((s) => s.type === "collabs") ? await channelCollabs(channel.id, null, 1) : [];
+  if (!hasVideos && !collabs.length) return <EmptyChannel own={own} />;
   const [shelf, join] = await Promise.all([recognitionShelf(channel.id, me?.id), own ? null : joinState(channel.id, me?.id)]);
   return (
     <div>
