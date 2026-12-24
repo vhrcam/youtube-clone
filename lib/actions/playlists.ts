@@ -17,6 +17,7 @@ import {
   setCollabOpen,
   setCollaborate,
   sortPlaylist,
+  thumbColor,
   updatePlaylist,
   VISIBILITIES,
   voteEntry,
@@ -91,6 +92,10 @@ export async function setPlaylistSort(list: string, sort: PlaylistSort) {
 
 export async function votePlaylistEntry(list: string, videoId: string, value: number) {
   return voteEntry((await me()).id, String(list), String(videoId), value > 0 ? 1 : value < 0 ? -1 : 0);
+}
+
+export async function playlistColor(videoId: string | null) {
+  return thumbColor(videoId && String(videoId));
 }
 
 export async function removeWatchedVideos() {

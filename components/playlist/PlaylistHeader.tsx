@@ -11,7 +11,7 @@ import { sharePlaylist } from "@/components/watch/events";
 import { MoreVertIcon, PlayTriangleIcon, SaveFilledIcon, SaveIcon, ShareIcon, EditIcon } from "@/components/watch/icons";
 import Modal, { Confirm, SignInModal } from "@/components/watch/Modal";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
-import { editPlaylist, joinCollaboration, removePlaylist, removeWatchedVideos, setPlaylistSaved } from "@/lib/actions/playlists";
+import { editPlaylist, joinCollaboration, playlistColor, removePlaylist, removeWatchedVideos, setPlaylistSaved } from "@/lib/actions/playlists";
 import { formatFullViews } from "@/lib/format";
 import type { PlaylistDetail, Visibility } from "@/lib/playlists";
 import CollaborateDialog from "./CollaborateDialog";
@@ -70,6 +70,7 @@ export default function PlaylistHeader({
   const [description, setDescription] = useState(playlist.description);
   const [visibility, setVisibility] = useState(playlist.visibility);
   const [saved, setSaved] = useState(playlist.saved);
+  const [paint, setPaint] = useState({ id: playlist.firstVideo, color: playlist.color });
   const [editing, setEditing] = useState<"title" | "description" | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [clamped, setClamped] = useState(false);
@@ -90,6 +91,14 @@ export default function PlaylistHeader({
   useEffect(() => {
     if (playlist.collab.invite === "invalid") toast("This invite link is no longer valid");
   }, [playlist.collab.invite]);
+
+  const firstId = first?.id ?? null;
+  useEffect(() => {
+    if (firstId === paint.id) return;
+    let stale = false;
+    void playlistColor(firstId).then((color) => !stale && setPaint({ id: firstId, color }));
+    return () => void (stale = true);
+  }, [firstId, paint.id]);
 
   const custom = playlist.kind === "custom";
   const editable = playlist.own && custom;
@@ -142,7 +151,7 @@ export default function PlaylistHeader({
   return (
     <>
       <header
-        style={{ background: playlist.color }}
+        style={{ background: paint.color }}
         className="relative shrink-0 rounded-2xl p-6 text-white min-[1000px]:sticky min-[1000px]:top-20 min-[1000px]:h-[calc(100vh-104px)] min-[1000px]:w-[360px] min-[1000px]:overflow-y-auto min-[1000px]:[scrollbar-width:none]"
       >
         <div className="flex flex-col gap-6 max-[1000px]:sm:flex-row min-[1000px]:block">
@@ -180,7 +189,7 @@ export default function PlaylistHeader({
                 {collaborative ? (
                   <button aria-label="Collaborators" onClick={() => setDialog("collab")} className="flex shrink-0 items-center">
                     {[playlist.owner, ...people].slice(0, 4).map((p, i) => (
-                      <span key={p.userId} style={{ background: playlist.color }} className={`rounded-full p-0.5 ${i ? "-ml-2.5" : "-ml-0.5"}`}>
+                      <span key={p.userId} style={{ background: paint.color }} className={`rounded-full p-0.5 ${i ? "-ml-2.5" : "-ml-0.5"}`}>
                         <Avatar src={p.avatar} name={p.name} size={24} />
                       </span>
                     ))}
@@ -250,7 +259,7 @@ export default function PlaylistHeader({
                     clamped && (
                       <button
                         onClick={() => setExpanded(true)}
-                        style={{ background: `linear-gradient(to right, transparent, ${playlist.color} 20px)` }}
+                        style={{ background: `linear-gradient(to right, transparent, ${paint.color} 20px)` }}
                         className="absolute right-0 bottom-0 pl-6 font-medium text-white"
                       >
                         ...more
