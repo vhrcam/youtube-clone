@@ -4,14 +4,22 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import type { Details } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
+import type { AbTest } from "@/lib/abStudio";
+import type { AbKind } from "@/lib/abTests";
+import { AbReport, AbSetup, isOpen, type OnTest } from "./AbTesting";
 import CollaborationField from "./Collaboration";
 
-export function Box({ label, count, max, error, children }: { label: string; count?: number; max?: number; error?: string | null; children: React.ReactNode }) {
+export function Box({ label, count, max, error, action, children }: { label: string; count?: number; max?: number; error?: string | null; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <label className={`block rounded border px-3 pt-2 pb-2 focus-within:border-2 focus-within:px-[11px] ${error ? "border-[#cc0000]" : "border-studio-border focus-within:border-blue"}`}>
       <span className={`block text-xs ${error ? "text-[#cc0000]" : "text-muted"}`}>{label}</span>
       {children}
-      {max != null && <span className="mt-1 block text-right text-xs text-muted">{`${count ?? 0}/${max}`}</span>}
+      {max != null && (
+        <span className="mt-1 flex items-center text-xs text-muted">
+          {action}
+          <span className="ml-auto">{`${count ?? 0}/${max}`}</span>
+        </span>
+      )}
     </label>
   );
 }
@@ -45,6 +53,7 @@ export default function DetailsForm({
   customThumb,
   onUploadThumb,
   vertical,
+  ab,
 }: {
   videoId: string;
   value: Details;
@@ -53,14 +62,36 @@ export default function DetailsForm({
   customThumb: string | null;
   onUploadThumb: (file: File) => void;
   vertical: boolean;
+  ab: { test: AbTest | null; blocked: boolean; onTest: OnTest };
 }) {
   const [more, setMore] = useState(false);
+  const [testing, setTesting] = useState<AbKind | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Details>(key: K, v: Details[K]) => onChange({ ...value, [key]: v });
+  const all = [...(customThumb ? [{ key: "custom", url: customThumb }] : []), ...thumbnails];
+  const canTest = !ab.blocked && !vertical && !value.madeForKids && !value.ageRestricted && !isOpen(ab.test);
+  const onTest: OnTest = (test, applied) => {
+    ab.onTest(test, applied);
+    const used = applied && test?.used != null ? test.options[test.used] : null;
+    if (used) onChange({ ...value, title: used.title ?? value.title, thumb: used.thumb ?? value.thumb });
+  };
   const tile = `relative shrink-0 overflow-hidden rounded ${vertical ? "h-[120px] w-[68px]" : "h-[68px] w-[120px]"}`;
   return (
     <div className="space-y-6">
-      <Box label="Title (required)" count={value.title.length} max={100} error={value.title.trim() ? null : "Your video needs a title"}>
+      <Box
+        label="Title (required)"
+        count={value.title.length}
+        max={100}
+        error={value.title.trim() ? null : "Your video needs a title"}
+        action={
+          canTest && (
+            <button type="button" onClick={() => setTesting("title")} className="-mb-0.5 -ml-1.5 flex h-7 items-center gap-1.5 rounded-sm px-1.5 text-[13px] font-medium text-blue hover:bg-blue-hover">
+              <Icon name="flask" size={18} />
+              A/B Testing
+            </button>
+          )
+        }
+      >
         <textarea value={value.title} onChange={(e) => set("title", e.target.value.replace(/\n/g, "").slice(0, 100))} rows={2} placeholder="Add a title that describes your video" className="mt-1 w-full resize-none bg-transparent text-[15px] outline-none" />
       </Box>
       <Box label="Description" count={value.description.length} max={5000}>
@@ -85,7 +116,13 @@ export default function DetailsForm({
               e.target.value = "";
             }}
           />
-          {[...(customThumb ? [{ key: "custom", url: customThumb }] : []), ...thumbnails].map((t) => (
+          {canTest && (
+            <button type="button" onClick={() => setTesting("thumbnail")} className={`${tile} flex flex-col items-center justify-center gap-1 border border-dashed border-studio-border text-[11px] text-muted hover:bg-hover`}>
+              <Icon name="flask" size={20} />
+              A/B Testing
+            </button>
+          )}
+          {all.map((t) => (
             <button
               key={t.key}
               type="button"
@@ -102,6 +139,22 @@ export default function DetailsForm({
               <div key={i} className={`${tile} bg-skeleton`} />
             ))}
         </div>
+        {ab.test && (
+          <div className="mt-4">
+            <AbReport videoId={videoId} test={ab.test} onTest={onTest} />
+          </div>
+        )}
+        {testing && (
+          <AbSetup
+            videoId={videoId}
+            start={testing}
+            title={value.title}
+            thumb={all.find((t) => t.key === value.thumb) ?? null}
+            thumbnails={all}
+            onClose={() => setTesting(null)}
+            onTest={onTest}
+          />
+        )}
       </section>
       <section>
         <h3 className="text-[15px] font-medium">Audience</h3>

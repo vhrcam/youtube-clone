@@ -6,7 +6,7 @@ import { videoDir } from "@/lib/media";
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/upload/[id]/thumb/[key]">) {
   const { id, key } = await ctx.params;
-  if (!["auto1", "auto2", "auto3", "custom"].includes(key)) return new Response("Not found", { status: 404 });
+  if (!/^(auto[123]|custom|ab-[\w-]{24}-[012])$/.test(key)) return new Response("Not found", { status: 404 });
   const me = await viewer();
   if (!me || !(await ownedVideo(id, me.id))) return new Response("Not found", { status: 404 });
   const body = await readFile(path.join(videoDir(id), "thumbs", `${key}_mq.jpg`)).catch(() => null);

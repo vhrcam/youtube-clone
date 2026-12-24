@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
+import type { AbTest } from "@/lib/abStudio";
 import { saveDetails, uploadThumbnail, type Details } from "@/lib/actions/studio";
 import DetailsForm, { Box } from "./DetailsForm";
 
@@ -19,6 +20,8 @@ export default function EditVideo({
   extras,
   shopping,
   levels = null,
+  test: saved,
+  canTest,
 }: {
   id: string;
   initial: Details;
@@ -31,11 +34,15 @@ export default function EditVideo({
   extras?: React.ReactNode;
   shopping?: React.ReactNode;
   levels?: { id: string; name: string }[] | null;
+  test: AbTest | null;
+  canTest: boolean;
 }) {
   const router = useRouter();
   const [details, setDetails] = useState(initial);
   const [custom, setCustom] = useState(customThumb);
   const [saving, setSaving] = useState(false);
+  const [test, setTest] = useState({ saved, now: saved });
+  if (test.saved !== saved) setTest({ saved, now: saved });
   const dirty = JSON.stringify(details) !== JSON.stringify(initial);
   const link = `/watch?v=${id}`;
 
@@ -77,6 +84,16 @@ export default function EditVideo({
               if ("error" in result) return toast(result.error ?? "Couldn't upload that thumbnail");
               setCustom(`/api/upload/${id}/thumb/custom?t=${file.lastModified}`);
               setDetails((d) => ({ ...d, thumb: "custom" }));
+              router.refresh();
+            }}
+            ab={{
+              test: test.now,
+              blocked: !canTest,
+              onTest: (now, applied) => {
+                setTest({ saved, now });
+                if (applied && now?.used != null && now.options[now.used].thumb === "custom") setCustom(`/api/upload/${id}/thumb/custom?t=${Date.now()}`);
+                router.refresh();
+              },
             }}
           />
         </div>

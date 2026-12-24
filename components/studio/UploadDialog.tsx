@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { useOrigin } from "@/components/useOrigin";
+import type { AbTest } from "@/lib/abStudio";
 import { saveVideoAds } from "@/lib/actions/monetization";
 import { saveDetails, uploadCaptions, uploadThumbnail, type Details } from "@/lib/actions/studio";
 import type { VideoAds } from "@/lib/adBreaks";
@@ -62,6 +63,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
   const [status, setStatus] = useState<Status | null>(null);
   const [details, setDetails] = useState<Details>(blank(""));
   const [customThumb, setCustomThumb] = useState<string | null>(null);
+  const [test, setTest] = useState<AbTest | null>(null);
   const [subtitles, setSubtitles] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [ads, setAds] = useState(NEW_ADS);
@@ -103,6 +105,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
     setAds(NEW_ADS);
     setError(null);
     setCustomThumb(null);
+    setTest(null);
     setSubtitles(null);
     setPublished(null);
     if (params.get("upload")) router.replace("/studio/content");
@@ -268,6 +271,14 @@ export default function UploadDialog({ members = false, partner = false }: { mem
                       if ("error" in result) return toast(result.error ?? "Couldn't upload that thumbnail");
                       setCustomThumb(`/api/upload/${id}/thumb/custom?t=${file.lastModified}`);
                       setDetails((d) => ({ ...d, thumb: "custom" }));
+                    }}
+                    ab={{
+                      test,
+                      blocked: false,
+                      onTest: (now, applied) => {
+                        setTest(now);
+                        if (applied && now?.options[0].thumb === "custom") setCustomThumb(`/api/upload/${id}/thumb/custom?t=${Date.now()}`);
+                      },
                     }}
                   />
                 </>

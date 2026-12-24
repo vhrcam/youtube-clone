@@ -10,9 +10,7 @@ import type { PickChannel } from "@/lib/actions/endscreens";
 import type { Collaboration, Collaborator } from "@/lib/collabs";
 import { formatDate } from "@/lib/format";
 import { ChannelPicker } from "./EditorParts";
-
-const textButton = "h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover disabled:text-muted disabled:hover:bg-transparent";
-const blueButton = "h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted";
+import Dialog, { blueButton, textButton } from "./StudioDialog";
 
 const inviteLink = (id: string) => `${location.origin}/collab/${id}`;
 
@@ -26,23 +24,6 @@ const STATUS: Record<Collaborator["state"], (c: Collaborator) => string> = {
   pending: (c) => `Invited • Link expires ${formatDate(c.expiresAt)}`,
   expired: () => "Invitation expired",
 };
-
-function Dialog({ title, wide = true, onClose, children, actions }: { title: string; wide?: boolean; onClose: () => void; children: React.ReactNode; actions: React.ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-label={title} className={`flex max-h-full max-w-full flex-col rounded-lg bg-studio-card ${wide ? "w-[560px]" : "w-[440px]"}`}>
-        <div className="flex items-center justify-between gap-4 pt-4 pr-3 pl-6">
-          <h2 className="text-xl font-medium">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
-            <Icon name="close" />
-          </button>
-        </div>
-        <div className="px-6 pt-3 pb-2">{children}</div>
-        <div className="flex justify-end gap-2 px-6 py-4">{actions}</div>
-      </div>
-    </div>
-  );
-}
 
 function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChange: (list: Collaborator[]) => void; onClose: () => void }) {
   const [channel, setChannel] = useState<PickChannel | null>(null);
@@ -216,7 +197,7 @@ export function ManageDialog({ videoId, onChange, onClose }: { videoId: string; 
     return (
       <Dialog
         title={own ? "Remove collaborator?" : "Withdraw from this video?"}
-        wide={false}
+        width={440}
         onClose={() => setAsking(null)}
         actions={
           <>

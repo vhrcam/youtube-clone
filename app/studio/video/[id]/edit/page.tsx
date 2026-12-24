@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import EditVideo from "@/components/studio/EditVideo";
 import VideoExtras from "@/components/studio/VideoExtras";
 import VideoProducts from "@/components/studio/VideoProducts";
+import { abReport, cantTest } from "@/lib/abStudio";
 import { run } from "@/lib/db";
 import { cardsFor, getCards, getEndScreen } from "@/lib/endscreens";
 import { channelLevels, membershipsOpen } from "@/lib/memberships";
@@ -58,6 +59,8 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
       qualities={JSON.parse(v.qualities as string)}
       preview={thumbnailUrl(id, v.updated_at)}
       levels={levels}
+      test={await abReport(id)}
+      canTest={!cantTest(v)}
       extras={
         v.is_short ? null : (
           <VideoExtras videoId={id} duration={Number(v.duration)} hls={`/stream/${id}/master.m3u8`} endScreen={endScreen} cards={cards} titles={titles} />
