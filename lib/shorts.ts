@@ -7,8 +7,9 @@ import { mediaUrl } from "./media";
 import type { Reaction } from "./reactions";
 import { canWatchMembersOnly } from "./memberships";
 import { restrictedMode } from "./restricted";
+import type { ChannelRef } from "./session";
 import type { Notify } from "./subscriptions";
-import { thumbnailUrl } from "./videos";
+import { COLLABS, thumbnailUrl, toCollaborators } from "./videos";
 
 export type Short = {
   id: string;
@@ -29,6 +30,7 @@ export type Short = {
   altered: boolean;
   publishedAt: number;
   channel: { id: string; handle: string; name: string; avatar: string | null; verified: boolean; subscribers: number };
+  collaborators?: ChannelRef[];
   reaction: Reaction;
   notify: Notify | null;
   saved: boolean;
@@ -46,7 +48,7 @@ async function details(ids: string[], viewerId: string | null) {
   const { rows } = await run(
     `select v.id, v.title, v.description, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments, v.comments_sort, v.paid_promotion, v.altered,
        v.published_at, v.created_at, v.updated_at, v.visibility, v.status, v.is_short, v.age_restricted,
-       c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, c.user_id owner_id,
+       c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, c.user_id owner_id, ${COLLABS},
        (select r.value from video_reactions r where r.video_id = v.id and r.user_id = ?) reaction,
        (select s.notify from subscriptions s where s.channel_id = v.channel_id and s.user_id = ?) notify,
        exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where p.user_id = ? and i.video_id = v.id) saved,
@@ -63,6 +65,7 @@ async function details(ids: string[], viewerId: string | null) {
 }
 
 function toShort(r: Record<string, unknown>): Short {
+  const collaborators = toCollaborators(r.collabs);
   return {
     id: r.id as string,
     title: r.title as string,
@@ -89,6 +92,7 @@ function toShort(r: Record<string, unknown>): Short {
       verified: Boolean(r.verified),
       subscribers: Number(r.subscriber_count),
     },
+    ...(collaborators.length ? { collaborators } : {}),
     reaction: Number(r.reaction ?? 0) as Reaction,
     notify: (r.notify as Notify | null) ?? null,
     saved: Boolean(r.saved),

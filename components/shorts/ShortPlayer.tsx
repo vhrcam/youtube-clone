@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
+import { CollabAvatars, openCollaborators } from "@/components/channel/Collaborators";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import AdLink from "@/components/player/AdLink";
 import { showAdInfo } from "@/components/player/ads";
@@ -12,8 +13,10 @@ import PaidPromotion from "@/components/player/PaidPromotion";
 import Slider from "@/components/player/Slider";
 import { useViewTracking } from "@/components/player/tracking";
 import { useAdTracking } from "@/components/player/useAdTracking";
+import { CollabSubscribe } from "@/components/watch/CollabOwner";
 import { MoreVertIcon } from "@/components/watch/icons";
 import type { Ad } from "@/lib/adTypes";
+import { creditLine } from "@/lib/credits";
 import type { Short } from "@/lib/shorts";
 import { openReport } from "@/components/shell/ReportDialog";
 import { FullscreenIcon, PauseIcon, PlayIcon, VolumeIcon } from "./icons";
@@ -102,6 +105,8 @@ function Media({ short, active, sound, rate, onElement, onBlocked, onPlaying, on
     />
   );
 }
+
+const handle = (c: { handle: string }) => ({ name: `@${c.handle}` });
 
 function Title({ text }: { text: string }) {
   const parts = text.split(/(#[\p{L}\p{N}_]+)/u);
@@ -340,15 +345,32 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
           ) : (
             <>
               <div className="flex h-10 min-w-0 items-center">
-                <Link href={`/@${short.channel.handle}`} className="shrink-0" aria-label={short.channel.name}>
-                  <Avatar src={short.channel.avatar} name={short.channel.name} size={32} />
-                </Link>
-                <Link href={`/@${short.channel.handle}`} className="ml-2 truncate text-sm leading-5">
-                  @{short.channel.handle}
-                </Link>
+                {short.collaborators ? (
+                  <>
+                    <div className="shrink-0 [--bg:transparent]">
+                      <CollabAvatars video={short} size={32} />
+                    </div>
+                    <button className="ml-2 truncate text-sm leading-5" onClick={() => openCollaborators(short.id)}>
+                      {creditLine({ channel: handle(short.channel), collaborators: short.collaborators.map(handle) })}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link href={`/@${short.channel.handle}`} className="shrink-0" aria-label={short.channel.name}>
+                      <Avatar src={short.channel.avatar} name={short.channel.name} size={32} />
+                    </Link>
+                    <Link href={`/@${short.channel.handle}`} className="ml-2 truncate text-sm leading-5">
+                      @{short.channel.handle}
+                    </Link>
+                  </>
+                )}
                 {!own && (
                   <div className="ml-2 shrink-0 [--chip-hover:rgba(255,255,255,0.3)] [--chip:rgba(255,255,255,0.2)] [&_button[aria-label^=Subscribed]]:text-white">
-                    <SubscribeButton key={short.channel.id} channel={{ id: short.channel.id, name: short.channel.name }} initial={short.notify} signedIn={me.signedIn} size="lg" up />
+                    {short.collaborators ? (
+                      <CollabSubscribe videoId={short.id} channelId={short.channel.id} initial={short.notify} />
+                    ) : (
+                      <SubscribeButton key={short.channel.id} channel={{ id: short.channel.id, name: short.channel.name }} initial={short.notify} signedIn={me.signedIn} size="lg" up />
+                    )}
                   </div>
                 )}
               </div>
