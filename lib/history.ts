@@ -1,4 +1,5 @@
 import "server-only";
+import { withTests } from "./abTests";
 import { batch, run } from "./db";
 import { removeChat } from "./livestream";
 import { VISIBLE } from "./playlists";
@@ -42,12 +43,15 @@ export async function historyPage(userId: string, { query = "", before = null, n
      where ${where} order by h.watched_at desc limit ?`,
     args,
   );
-  const items: HistoryItem[] = rows.slice(0, limit).map((r) => ({
-    ...toCard(r),
-    description: r.description as string,
-    watchedAt: Number(r.watched_at),
-    day: dayLabel(Number(r.watched_at), now),
-  }));
+  const items: HistoryItem[] = await withTests(
+    rows.slice(0, limit).map((r) => ({
+      ...toCard(r),
+      description: r.description as string,
+      watchedAt: Number(r.watched_at),
+      day: dayLabel(Number(r.watched_at), now),
+    })),
+    userId,
+  );
   return { items, next: rows.length > limit ? items[items.length - 1].watchedAt : null };
 }
 

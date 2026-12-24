@@ -1,5 +1,6 @@
 import "server-only";
 import path from "node:path";
+import { withTests } from "./abTests";
 import { chartList } from "./charts";
 import { batch, run } from "./db";
 import { newId, playlistId } from "./ids";
@@ -429,16 +430,19 @@ export async function playlistEntries(detail: Pick<PlaylistDetail, "kind" | "dbI
          where i.playlist_id = ? and ${VISIBLE} order by ${PLAYLIST_ORDER} limit ?`,
     liked ? [viewerId, limit] : [viewerId, detail.dbId, limit],
   );
-  return rows.map((r) => ({
-    ...toCard(r),
-    addedAt: Number(r.added_at),
-    position: Number(r.pos),
-    addedBy: adder(r),
-    mine: Boolean(viewerId) && r.a_id === viewerId,
-    score: Number(r.score ?? 0),
-    vote: Number(r.vote ?? 0),
-    votedAt: Number(r.voted_at ?? 0),
-  }));
+  return withTests(
+    rows.map((r) => ({
+      ...toCard(r),
+      addedAt: Number(r.added_at),
+      position: Number(r.pos),
+      addedBy: adder(r),
+      mine: Boolean(viewerId) && r.a_id === viewerId,
+      score: Number(r.score ?? 0),
+      vote: Number(r.vote ?? 0),
+      votedAt: Number(r.voted_at ?? 0),
+    })),
+    viewerId,
+  );
 }
 
 async function ownList(userId: string, list: string) {
