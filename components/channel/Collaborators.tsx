@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import ChannelName, { ChannelLabel } from "@/components/video/ChannelName";
 import Modal, { CloseButton } from "@/components/watch/Modal";
 import { videoChannels } from "@/lib/actions/collabs";
+import { creditLine } from "@/lib/credits";
 import { formatSubscribers } from "@/lib/format";
 import type { ChannelRef } from "@/lib/session";
 import SubscribeButton from "./SubscribeButton";
@@ -15,11 +16,6 @@ type Credited = { id: string; channel: ChannelRef; collaborators?: ChannelRef[] 
 const OPEN = "yt:collaborators";
 
 export const openCollaborators = (videoId: string) => window.dispatchEvent(new CustomEvent(OPEN, { detail: videoId }));
-
-export function creditLine({ channel, collaborators = [] }: Credited) {
-  if (!collaborators.length) return channel.name;
-  return `${channel.name} and ${collaborators.length === 1 ? collaborators[0].name : `${collaborators.length} more`}`;
-}
 
 export function CollabNames({ video, className = "" }: { video: Credited; className?: string }) {
   if (!video.collaborators?.length) return <ChannelName channel={video.channel} className={className} />;
