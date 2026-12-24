@@ -26,6 +26,7 @@ import EmbedTitle, { type EmbedChannel } from "./EmbedTitle";
 import EndScreen from "./EndScreen";
 import Watermark from "./Watermark";
 import * as I from "./icons";
+import MoreVideos, { useMoreVideos } from "./MoreVideos";
 import PaidPromotion from "./PaidPromotion";
 import { usePremiereClock } from "./premiere";
 import PremiereSlate from "./PremiereSlate";
@@ -198,6 +199,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const sound = embed?.sound;
   const show = !mini && !held && embed?.controls !== false && (active || !on || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
+  const grid = useMoreVideos(root, video.id, fullscreen && !mini && !embed && !ad && !held && !ended, () => setPanel(null));
+  const covered = grid.open || grid.scrolling;
   const jumpTo = video.jump && !mini && !embed ? nextJump(video.heat, time, duration) : null;
 
   useViewTracking(media, video.id, live ? 0 : initial.duration, undefined, embed?.privacy ? cpn : undefined);
@@ -566,7 +569,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     } else if (k === "m" || k === "M") toggleMute();
     else if ((k === "f" || k === "F") && !mini) toggleFullscreen();
     else if ((k === "t" || k === "T") && !mini && !fullscreen) setTheater(!theater);
-    else if (k === "i" || k === "I") {
+    else if ((k === "v" || k === "V") && grid.ready) {
+      if (!e.repeat) grid.toggle();
+    } else if (k === "i" || k === "I") {
       if (mini) expand();
       else goMini();
     } else if (k === "c" || k === "C") toggleCaptions();
@@ -654,7 +659,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       ref={root}
       data-player=""
       tabIndex={-1}
-      className={`group/player absolute inset-0 overflow-hidden bg-black font-sans text-white outline-none select-none ${!mini && !show ? "cursor-none" : ""}`}
+      className={`group/player absolute inset-0 overflow-hidden bg-black font-sans text-white outline-none select-none ${!mini && !show && !grid.open ? "cursor-none" : ""}`}
       onMouseMove={() => !mini && wake()}
       onMouseLeave={() => {
         window.clearTimeout(hideTimer.current);
@@ -726,7 +731,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         onRateChange={(e) => setRate(e.currentTarget.playbackRate)}
       />
 
-      {captionLines.length > 0 && (
+      {captionLines.length > 0 && !covered && (
         <div
           className="pointer-events-none absolute inset-x-[2%] flex justify-center text-center leading-[normal] transition-[bottom] duration-200"
           style={{ bottom: size.h * 0.02 + (show ? 70 : 0) }}
@@ -813,7 +818,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         </div>
       )}
 
-      {!mini && !ad && !held && Boolean(video.products) && (show || time < 8) && (
+      {!mini && !ad && !held && !covered && Boolean(video.products) && (show || time < 8) && (
         <button
           className="absolute left-3 z-10 flex h-9 items-center gap-1.5 rounded-full bg-black/60 pr-3.5 pl-2.5 text-sm font-medium transition-[bottom] duration-200 hover:bg-black/80"
           style={{ bottom: show ? 72 : 16 }}
@@ -824,11 +829,11 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         </button>
       )}
 
-      {video.watermark && !mini && !ad && !embed && !isLive && !held && !ended && time >= video.watermark.from && (
+      {video.watermark && !covered && !mini && !ad && !embed && !isLive && !held && !ended && time >= video.watermark.from && (
         <Watermark data={video.watermark} bottom={show ? 76 : 16} size={Math.round(Math.min(56, Math.max(32, size.w / 24)))} />
       )}
 
-      {video.endscreen && !mini && !ad && !isLive && !held && !premiering && (
+      {video.endscreen && !covered && !mini && !ad && !isLive && !held && !premiering && (
         <EndScreen
           data={video.endscreen}
           time={time}
@@ -843,7 +848,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />
       )}
 
-      {promo === "shown" && !mini && !ad && (
+      {promo === "shown" && !covered && !mini && !ad && (
         <PaidPromotion
           className="absolute z-10"
           style={{ top: embed ? 60 : fullscreen ? 48 : 8, left: fullscreen ? 24 : 12 }}
@@ -863,7 +868,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         />
       )}
 
-      {fullscreen && show && !embed && !ad && (
+      {fullscreen && show && !embed && !ad && !covered && (
         <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/50 to-transparent px-6 pt-4 pb-10 text-lg leading-[23px]">
           {video.title}
         </div>
@@ -871,7 +876,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
       {!mini && embed?.controls !== false && (
         <div
-          className={`absolute inset-x-3 bottom-0 z-20 transition-opacity duration-200 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className={`absolute inset-x-3 bottom-0 z-20 ${covered ? `pointer-events-none ${grid.scrolling ? "" : "hidden"}` : `transition-opacity duration-200 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`}`}
+          style={grid.scrolling ? (grid.open ? { bottom: "calc(70% - var(--grid) * 100%)", opacity: "var(--grid)" } : { bottom: "calc(var(--grid) * 100%)", opacity: "calc(1 - var(--grid) * 3)" }) : undefined}
           onPointerEnter={() => setOverControls(true)}
           onPointerLeave={() => {
             setOverControls(false);
@@ -1114,7 +1120,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         </div>
       )}
 
-      {tip?.text && show && !panel && (
+      <MoreVideos grid={grid} show={show} />
+
+      {tip?.text && show && !panel && !covered && (
         <div
           className="pointer-events-none absolute bottom-[74px] -translate-x-1/2 rounded-[4px] bg-[rgba(28,28,28,0.9)] px-[9px] py-[5px] text-[13px] leading-[15px] font-medium whitespace-nowrap"
           style={{ left: Math.min(Math.max(tip.x, 60), size.w - 60) }}
@@ -1129,7 +1137,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
       {menuAt && !mini && <ContextMenu x={menuAt.x} y={menuAt.y} width={size.w} height={size.h} items={contextItems} onPick={pick} onClose={closeMenu} />}
 
-      {panel && !mini && (
+      {panel && !mini && !covered && (
         <SettingsMenu
           panel={panel}
           setPanel={setPanel}
