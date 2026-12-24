@@ -105,7 +105,7 @@ function jump(time: number) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-export function Linkified({ text }: { text: string }) {
+export function Linkified({ text, times = true }: { text: string; times?: boolean }) {
   const parts: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(TOKEN)) {
@@ -118,6 +118,7 @@ export function Linkified({ text }: { text: string }) {
           {url}
         </a>,
       );
+    else if (stamp && !times) parts.push(stamp);
     else if (stamp)
       parts.push(
         <a

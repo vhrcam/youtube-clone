@@ -11,6 +11,7 @@
   --chip-active: #0f0f0f;
   --chip-active-text: #ffffff;
   --divider: rgba(0, 0, 0, 0.1);
+  --outline: rgba(0, 0, 0, 0.2);
   --hover: rgba(0, 0, 0, 0.05);
   --press: rgba(0, 0, 0, 0.1);
   --menu: #ffffff;
@@ -43,6 +44,7 @@
   --chip-active: #f1f1f1;
   --chip-active-text: #0f0f0f;
   --divider: rgba(255, 255, 255, 0.2);
+  --outline: rgba(255, 255, 255, 0.2);
   --hover: rgba(255, 255, 255, 0.1);
   --press: rgba(255, 255, 255, 0.2);
   --menu: #282828;
@@ -75,6 +77,7 @@
   --color-chip-active: var(--chip-active);
   --color-chip-active-text: var(--chip-active-text);
   --color-divider: var(--divider);
+  --color-outline: var(--outline);
   --color-hover: var(--hover);
   --color-press: var(--press);
   --color-menu: var(--menu);

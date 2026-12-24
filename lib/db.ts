@@ -448,6 +448,10 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "chat_pinned", "text"],
   ["videos", "chat_reactions", "integer not null default 1"],
   ["channels", "show_collabs", "integer not null default 1"],
+  ["posts", "images", "text"],
+  ["posts", "playlist_id", "text references playlists(id) on delete set null"],
+  ["posts", "scheduled_at", "integer"],
+  ["posts", "comments", "text not null default 'on'"],
 ];
 
 async function addMissingColumns() {

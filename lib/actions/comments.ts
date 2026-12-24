@@ -19,7 +19,7 @@ async function open(target: Target, userId: string | null) {
   if (typeof target?.id !== "string") return false;
   if (target.kind === "post") {
     const post = await getPost(target.id, userId);
-    return Boolean(post && !post.locked);
+    return Boolean(post && !post.locked && post.comments !== "off");
   }
   if (target.kind !== "video") return false;
   const video = await getVideo(target.id, userId);

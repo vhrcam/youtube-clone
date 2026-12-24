@@ -2,31 +2,100 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useTransition } from "react";
 import Avatar from "@/components/Avatar";
+import JoinButton from "@/components/channel/JoinButton";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { openReport } from "@/components/shell/ReportDialog";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
-import { deletePost, reactToPost, votePoll } from "@/lib/actions/posts";
-import JoinButton from "@/components/channel/JoinButton";
 import MembersOnly from "@/components/video/MembersOnly";
-import { formatCount, formatDuration, formatViews } from "@/lib/format";
+import { Linkified } from "@/components/watch/Description";
+import { ShareIcon } from "@/components/watch/icons";
+import { Confirm } from "@/components/watch/Modal";
+import ShareDialog from "@/components/watch/ShareDialog";
+import { deletePost, editPost, reactToPost } from "@/lib/actions/posts";
+import { formatCount } from "@/lib/format";
 import type { Post } from "@/lib/posts";
+import { fromZoned, localZone, toZoned } from "@/lib/zones";
+import PostAttachment from "./PostAttachment";
+import PostImages from "./PostImages";
+import PostPoll from "./PostPoll";
+import SchedulePicker from "./SchedulePicker";
+
+const PROMPTS = {
+  like: ["Like this post?", "Sign in to make your opinion count."],
+  dislike: ["Don't like this post?", "Sign in to make your opinion count."],
+  vote: ["Want to vote?", "Sign in to vote in this poll."],
+};
+
+const longDate = (ms: number) => new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+function EditForm({ post, onClose }: { post: Post; onClose: () => void }) {
+  const router = useRouter();
+  const [text, setText] = useState(post.text);
+  const [when, setWhen] = useState(() => (post.scheduledAt === null ? null : toZoned(post.scheduledAt, localZone())));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const save = () =>
+    start(async () => {
+      const at = when && fromZoned(when);
+      if (when && !at) return setError("Choose a date and time");
+      const result = await editPost(post.id, { text, ...(at && { scheduledAt: at }) });
+      if ("error" in result) return setError(result.error);
+      router.refresh();
+      onClose();
+    });
+
+  return (
+    <div className="mt-1 space-y-3">
+      <textarea
+        autoFocus
+        value={text}
+        maxLength={5000}
+        onChange={(e) => setText(e.target.value)}
+        rows={Math.min(12, Math.max(3, text.split("\n").length))}
+        aria-label="Post text"
+        className="w-full resize-none rounded-lg border border-outline bg-transparent p-3 text-base leading-[22px] outline-none focus:border-text"
+      />
+      {when && <SchedulePicker value={when} onChange={setWhen} />}
+      {error && (
+        <p role="alert" className="text-sm text-[#cc0000]">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <button onClick={onClose} className="h-9 rounded-full px-4 text-sm font-medium hover:bg-hover">
+          Cancel
+        </button>
+        <button disabled={pending} onClick={save} className="h-9 rounded-full bg-blue px-4 text-sm font-medium text-bg disabled:bg-chip disabled:text-muted">
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function PostCard({ post, ago, signedIn, own, standalone = false }: { post: Post; ago: string; signedIn: boolean; own: boolean; standalone?: boolean }) {
   const router = useRouter();
   const [reaction, setReaction] = useState(post.reaction);
   const [counts, setCounts] = useState({ likes: post.likes, dislikes: post.dislikes });
-  const [poll, setPoll] = useState(post.poll);
   const [expanded, setExpanded] = useState(standalone);
-  const [prompt, setPrompt] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState<keyof typeof PROMPTS | null>(null);
   const [menu, setMenu] = useState(false);
+  const [open, setOpen] = useState<"edit" | "delete" | "share" | null>(null);
+  const [gone, setGone] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu);
-  const [gone, setGone] = useState(false);
   if (gone) return null;
+
+  const { channel, video, playlist, scheduledAt } = post;
+  const href = `/post/${post.id}`;
+  const home = `/@${channel.handle}`;
+  const long = post.text.length > 280 || post.text.split("\n").length > 4;
+  const editable = own && (scheduledAt !== null || !post.poll);
 
   const react = async (value: 1 | -1) => {
     if (!signedIn) return setPrompt(value === 1 ? "like" : "dislike");
@@ -36,167 +105,133 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
     await reactToPost(post.id, next);
   };
 
-  const vote = async (option: number) => {
-    if (!signedIn) return setPrompt("vote");
-    if (!poll || (poll.quiz && poll.mine != null)) return;
-    const options = poll.options.map((o, i) => ({ ...o, votes: o.votes + (i === option ? 1 : 0) - (i === poll.mine ? 1 : 0) }));
-    const next = { ...poll, options, total: options.reduce((sum, o) => sum + o.votes, 0), mine: option };
-    setPoll(next);
-    const result = await votePoll(post.id, option);
-    if (result && next.quiz) setPoll({ ...next, quiz: result });
+  const remove = async () => {
+    await deletePost(post.id);
+    toast("Post deleted");
+    if (standalone) return router.push(`${home}/posts`);
+    setGone(true);
+    router.refresh();
   };
 
-  const long = post.text.length > 280 || post.text.split("\n").length > 4;
-  const href = `/post/${post.id}`;
-
   return (
-    <article className="rounded-xl border border-divider p-4">
-      <div className="flex gap-3">
-        <Link href={`/@${post.channel.handle}`} className="shrink-0">
-          <Avatar src={post.channel.avatar} name={post.channel.name} size={40} />
+    <article className="grid grid-cols-[56px_minmax(0,1fr)_40px] rounded-xl border border-outline px-4 pt-4 pb-2">
+      <Link href={home} className="self-start justify-self-start sm:row-span-2">
+        <Avatar src={channel.avatar} name={channel.name} size={40} />
+      </Link>
+      <p className="col-start-2 self-center text-xs leading-5 sm:self-start">
+        <Link href={home} className="mr-2 font-medium">
+          {channel.name}
         </Link>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start">
-            <p className="flex-1 text-[13px] leading-[18px]">
-              <Link href={`/@${post.channel.handle}`} className="font-medium">
-                {post.channel.name}
-              </Link>{" "}
-              <Link href={href} className="text-muted hover:text-text">
-                {ago}
-                {post.edited ? " (edited)" : ""}
-              </Link>
-            </p>
-            <div ref={menuRef} className="relative -mt-2 -mr-2">
-              <button aria-label="Action menu" onClick={() => setMenu(!menu)} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
-                <Icon name="more" />
-              </button>
-              {menu && (
-                <MenuPanel className="top-10 right-0 w-max min-w-[160px]">
-                  {own ? (
-                    <MenuItem
-                      icon={<Icon name="trash" />}
-                      onClick={async () => {
-                        closeMenu();
-                        await deletePost(post.id);
-                        toast("Post deleted");
-                        if (standalone) router.push(`/@${post.channel.handle}/posts`);
-                        else setGone(true);
-                      }}
-                    >
-                      Delete
-                    </MenuItem>
-                  ) : (
-                    <MenuItem
-                      icon={<Icon name="flag" />}
-                      onClick={() => {
-                        closeMenu();
-                        openReport({ postId: post.id });
-                      }}
-                    >
-                      Report
-                    </MenuItem>
-                  )}
-                </MenuPanel>
-              )}
-            </div>
+        <Link href={href} className="text-muted hover:text-text" suppressHydrationWarning>
+          {scheduledAt === null ? `${ago}${post.edited ? " (edited)" : ""}` : `Scheduled for ${longDate(scheduledAt)}`}
+        </Link>
+      </p>
+      <div ref={menuRef} className="relative col-start-3 row-start-1 h-10 sm:row-span-2">
+        <button aria-label="Action menu" onClick={() => setMenu(!menu)} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+          <Icon name="more" />
+        </button>
+        {menu && (
+          <MenuPanel className="top-10 right-0 w-max min-w-[160px]">
+            {editable && (
+              <MenuItem
+                icon={<Icon name="edit" />}
+                onClick={() => {
+                  closeMenu();
+                  setOpen("edit");
+                }}
+              >
+                Edit
+              </MenuItem>
+            )}
+            {own ? (
+              <MenuItem
+                icon={<Icon name="trash" />}
+                onClick={() => {
+                  closeMenu();
+                  setOpen("delete");
+                }}
+              >
+                Delete
+              </MenuItem>
+            ) : (
+              <MenuItem
+                icon={<Icon name="flag" />}
+                onClick={() => {
+                  closeMenu();
+                  openReport({ postId: post.id });
+                }}
+              >
+                Report
+              </MenuItem>
+            )}
+          </MenuPanel>
+        )}
+      </div>
+      <div className="col-span-3 mt-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:mt-0">
+        {post.membersOnly && <MembersOnly className="mt-1" />}
+        {post.locked && (
+          <div className="mt-3 flex flex-wrap items-center gap-4 rounded-xl bg-chip px-4 py-4">
+            <Icon name="lock" className="shrink-0 text-muted" />
+            <p className="min-w-[200px] flex-1 text-sm">Join this channel to get access to members-only content like this post, and other exclusive perks.</p>
+            <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={signedIn} />
           </div>
-          {post.membersOnly && <MembersOnly className="mt-1" />}
-          {post.locked && (
-            <div className="mt-3 flex flex-wrap items-center gap-4 rounded-xl bg-chip px-4 py-4">
-              <Icon name="lock" className="shrink-0 text-muted" />
-              <p className="min-w-[200px] flex-1 text-sm">Join this channel to get access to members-only content like this post, and other exclusive perks.</p>
-              <JoinButton channel={{ id: post.channel.id, name: post.channel.name }} signedIn={signedIn} />
-            </div>
-          )}
-          {post.text && (
-            <div className="mt-1 text-sm leading-5">
-              <p className={`whitespace-pre-wrap ${expanded ? "" : "line-clamp-4"}`}>{post.text}</p>
-              {long && !expanded && (
-                <button onClick={() => setExpanded(true)} className="mt-1 text-sm font-medium text-muted hover:text-text">
-                  Read more
+        )}
+        {open === "edit" ? (
+          <EditForm post={post} onClose={() => setOpen(null)} />
+        ) : (
+          post.text && (
+            <div className="mt-0.5 text-base leading-[22px]">
+              <p className={`break-words whitespace-pre-wrap ${expanded ? "" : "line-clamp-4"}`}>
+                <Linkified text={post.text} times={false} />
+              </p>
+              {long && !standalone && (
+                <button onClick={() => setExpanded(!expanded)} className="mt-1 text-sm font-medium text-muted hover:text-text">
+                  {expanded ? "Show less" : "Read more"}
                 </button>
               )}
             </div>
-          )}
-          {post.image && (
-            <Link href={href} className="mt-3 block max-w-[560px] overflow-hidden rounded-xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={post.image} alt="" className="w-full object-cover" />
-            </Link>
-          )}
-          {poll && (
-            <div className="mt-3 max-w-[560px] space-y-2">
-              <p className="text-xs text-muted">
-                {poll.quiz && "Quiz • "}
-                {poll.total.toLocaleString("en-US")} {poll.quiz ? "answer" : "vote"}
-                {poll.total === 1 ? "" : "s"}
-              </p>
-              {poll.options.map((o, i) => {
-                const pct = poll.total ? Math.round((o.votes / poll.total) * 100) : 0;
-                const voted = poll.mine != null || poll.quiz?.answer != null;
-                const right = poll.quiz?.answer === i;
-                const wrong = poll.quiz != null && poll.mine === i && !right && poll.quiz.answer != null;
-                return (
-                  <button
-                    key={i}
-                    onClick={() => vote(i)}
-                    disabled={Boolean(poll.quiz && voted)}
-                    className={`relative flex h-10 w-full items-center gap-2 overflow-hidden rounded-lg border px-4 text-left text-sm ${right ? "border-[#2ba640] font-medium" : wrong ? "border-[#cc0000] font-medium" : poll.mine === i ? "border-text font-medium" : "border-divider enabled:hover:bg-hover"}`}
-                  >
-                    {voted && <span className={`absolute inset-y-0 left-0 ${right ? "bg-[#2ba640]/20" : wrong ? "bg-[#cc0000]/15" : "bg-chip-hover"}`} style={{ width: `${pct}%` }} />}
-                    {right && <Icon name="check" size={18} className="relative text-[#2ba640]" />}
-                    {wrong && <Icon name="close" size={18} className="relative text-[#cc0000]" />}
-                    <span className="relative flex-1">{o.text}</span>
-                    {voted && <span className="relative">{pct}%</span>}
-                  </button>
-                );
-              })}
-              {poll.quiz?.explanation && (
-                <div className="rounded-lg bg-chip p-3 text-sm">
-                  <p className="font-medium">Explanation</p>
-                  <p className="mt-1 whitespace-pre-line text-muted">{poll.quiz.explanation}</p>
-                </div>
-              )}
-            </div>
-          )}
-          {post.video && (
-            <Link href={`/watch?v=${post.video.id}`} className="mt-3 flex max-w-[560px] gap-3 rounded-xl border border-divider p-2 hover:bg-hover">
-              <span className="relative w-[160px] shrink-0 overflow-hidden rounded-lg">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={post.video.thumbnail} alt="" className="aspect-video w-full object-cover" />
-                <span className="absolute right-1 bottom-1 rounded px-1 text-xs font-medium text-white [background:rgba(0,0,0,0.6)]">{formatDuration(post.video.duration)}</span>
-              </span>
-              <span className="min-w-0">
-                <span className="line-clamp-2 text-sm font-medium">{post.video.title}</span>
-                <span className="mt-1 block text-xs text-muted">{post.video.channel.name}</span>
-                <span className="block text-xs text-muted">{formatViews(post.video.views)}</span>
-              </span>
-            </Link>
-          )}
-          {!post.locked && (
-            <div className="relative mt-2 -ml-2 flex items-center text-xs text-muted">
-              <button aria-label="Like this post" aria-pressed={reaction === 1} onClick={() => react(1)} className="flex size-8 items-center justify-center rounded-full text-text hover:bg-hover">
-                <Icon name={reaction === 1 ? "likedFilled" : "liked"} size={20} />
-              </button>
-              {counts.likes > 0 && <span className="mr-2">{formatCount(counts.likes)}</span>}
-              <button aria-label="Dislike this post" aria-pressed={reaction === -1} onClick={() => react(-1)} className="flex size-8 items-center justify-center rounded-full text-text hover:bg-hover">
-                <Icon name={reaction === -1 ? "thumbDownFilled" : "thumbDown"} size={20} />
-              </button>
-              {!standalone && (
-                <Link href={href} aria-label="Comments" className="ml-2 flex h-8 items-center gap-1.5 rounded-full px-2 text-text hover:bg-hover">
-                  <Icon name="comment" size={20} />
-                  {post.commentCount > 0 && <span className="text-xs text-muted">{formatCount(post.commentCount)}</span>}
-                </Link>
-              )}
-              {prompt && (
-                <div className="absolute top-9 left-0 z-50">
-                  <SignInCard title={prompt === "vote" ? "Want to vote?" : prompt === "like" ? "Like this post?" : "Don't like this post?"} text={prompt === "vote" ? "Sign in to vote in this poll." : "Sign in to make your opinion count."} />
-                </div>
-              )}
-            </div>
-          )}
+          )
+        )}
+        <div className="mt-3 empty:hidden">
+          {post.images.length > 0 && <PostImages images={post.images} href={href} />}
+          {post.poll && <PostPoll postId={post.id} initial={post.poll} closed={scheduledAt !== null} onSignIn={signedIn ? null : () => setPrompt("vote")} />}
+          {video && <PostAttachment item={{ ...video, channel: video.channel.name }} href={video.isShort ? `/shorts/${video.id}` : `/watch?v=${video.id}`} />}
+          {playlist && <PostAttachment item={{ ...playlist, channel: playlist.owner }} href={`/playlist?list=${playlist.id}`} />}
         </div>
+        {!post.locked && scheduledAt === null && (
+          <div className="relative mt-1 -ml-2 flex h-10 items-center text-xs">
+            <button aria-label="Like this post" aria-pressed={reaction === 1} onClick={() => react(1)} className="grid size-8 place-items-center rounded-full hover:bg-hover">
+              <Icon name={reaction === 1 ? "likedFilled" : "liked"} />
+            </button>
+            {counts.likes > 0 && formatCount(counts.likes)}
+            <button aria-label="Dislike this post" aria-pressed={reaction === -1} onClick={() => react(-1)} className="ml-2 grid size-8 place-items-center rounded-full hover:bg-hover">
+              <Icon name={reaction === -1 ? "thumbDownFilled" : "thumbDown"} />
+            </button>
+            <button aria-label="Share" onClick={() => setOpen("share")} className="ml-4 grid size-10 place-items-center rounded-full hover:bg-hover">
+              <ShareIcon className="size-6" />
+            </button>
+            {!standalone && post.comments === "on" && (
+              <Link href={`${href}#comments`} aria-label="Comments" className="ml-4 flex h-8 items-center gap-1 rounded-full px-3 font-medium hover:bg-hover">
+                <Icon name="comment" size={18} />
+                {post.commentCount > 0 && formatCount(post.commentCount)}
+              </Link>
+            )}
+          </div>
+        )}
+        {prompt && (
+          <div className="relative">
+            <div className="absolute top-1 left-0 z-50">
+              <SignInCard title={PROMPTS[prompt][0]} text={PROMPTS[prompt][1]} />
+            </div>
+          </div>
+        )}
       </div>
+      {open === "share" && <ShareDialog post={{ id: post.id, title: post.text.split("\n")[0].slice(0, 100) || channel.name, image: post.cover }} onClose={() => setOpen(null)} />}
+      {open === "delete" && (
+        <Confirm title="Delete post" action="Delete" onConfirm={remove} onClose={() => setOpen(null)}>
+          <p>Delete your post permanently?</p>
+        </Confirm>
+      )}
     </article>
   );
 }

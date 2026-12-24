@@ -10,6 +10,7 @@ import { run } from "./db";
 import { resumeEpisodes, syncFeeds } from "./podcasts";
 import { INSTANT_COUNTDOWN, remindSoon, startPremieres } from "./premieres";
 import { notifySubscribers } from "./notifications";
+import { publishPosts } from "./posts";
 import { settlePromotions } from "./promotions";
 import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import { streamSettings } from "./streamTypes";
@@ -61,6 +62,7 @@ export function startScheduler() {
     syncFeeds().catch(() => {});
     settlePromotions().catch(() => {});
     settleTests().catch(() => {});
+    publishPosts().catch(() => {});
     sweepLiveFolders().catch(() => {});
   }, 60_000);
 }

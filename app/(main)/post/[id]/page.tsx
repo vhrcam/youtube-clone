@@ -20,13 +20,14 @@ async function PostPage({ params }: { params: PageProps<"/post/[id]">["params"] 
   if (!post) return <Unavailable />;
   const [emoji, member] = await Promise.all([channelEmoji(post.channel.id), me?.id === post.ownerId ? true : membership(me?.id, post.channel.id).then(Boolean)]);
   return (
-    <div className="mx-auto max-w-[852px] px-6 pt-6 pb-16">
+    <div className="mx-auto max-w-[1138px] px-6 pt-6 pb-16 *:max-w-[642px]">
       <PostCard post={post} ago={formatAgo(post.createdAt, now)} signedIn={Boolean(me)} own={me?.id === post.ownerId} standalone />
-      {!post.locked && (
+      {!post.locked && post.scheduledAt === null && (
         <section id="comments" className="mt-6">
           <Comments
             postId={post.id}
             count={post.commentCount}
+            mode={post.comments}
             owner={post.channel}
             me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
             emoji={{ channelId: post.channel.id, channel: { name: post.channel.name, avatar: post.channel.avatar }, list: emoji, member }}

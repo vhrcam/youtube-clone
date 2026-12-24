@@ -1,10 +1,11 @@
 "use server";
 
-import { batch, run } from "../db";
+import { batch, placeholders, run } from "../db";
 import { newId } from "../ids";
-import { saveUpload } from "../media";
+import { deleteMedia } from "../media";
 import { membershipsOpen } from "../memberships";
-import { notify } from "../notifications";
+import { getPlaylist } from "../playlists";
+import { announcePost, type StoredPoll } from "../posts";
 import { viewer } from "../session";
 
 async function me() {
@@ -15,78 +16,122 @@ async function me() {
 
 const lockedFor = async (postId: string, userId: string) => {
   const { rows } = await run(
-    `select 1 from posts p join channels c on c.id = p.channel_id where p.id = ? and p.members_only = 1 and c.user_id != ?
-       and not exists (select 1 from memberships m where m.user_id = ? and m.channel_id = p.channel_id and (m.cancelled_at is null or m.renews_at > ?))`,
+    `select 1 from posts p join channels c on c.id = p.channel_id where p.id = ? and (p.scheduled_at is not null or p.members_only = 1 and c.user_id != ?
+       and not exists (select 1 from memberships m where m.user_id = ? and m.channel_id = p.channel_id and (m.cancelled_at is null or m.renews_at > ?)))`,
     [postId, userId, userId, Date.now()],
   );
   return rows.length > 0;
 };
 
-const videoIdFrom = (raw: string) => {
-  const text = raw.trim();
-  const match = text.match(/[?&]v=([\w-]{11})/) ?? text.match(/\/shorts\/([\w-]{11})/) ?? text.match(/^([\w-]{11})$/);
-  return match?.[1] ?? null;
+export type PostInput = {
+  text: string;
+  images?: string[];
+  poll?: { options: { text: string; image: string | null }[]; answer: number | null; explanation: string };
+  videoId?: string;
+  membersOnly?: boolean;
+  scheduledAt?: number | null;
 };
 
-export async function createPost(form: FormData): Promise<{ error: string } | { id: string }> {
+const LONGEST = 5000;
+const YEAR = 365 * 86_400_000;
+
+function toPoll({ options: raw, answer, explanation }: NonNullable<PostInput["poll"]>): StoredPoll | { error: string } {
+  const quiz = answer != null;
+  const options = raw.map((o, i) => ({ text: String(o.text).trim(), image: o.image, i })).filter((o) => o.text || o.image);
+  const pictures = options.filter((o) => o.image).length;
+  if (options.length < 2 || options.length > 4) return { error: quiz ? "Quizzes need 2 to 4 answers" : "Polls need 2 to 4 options" };
+  if (pictures && pictures < options.length) return { error: quiz ? "Add an image to every answer" : "Add an image to every option" };
+  if (quiz && options.some((o) => !o.text)) return { error: "Every answer needs some text" };
+  const longest = quiz ? (pictures ? 30 : 80) : pictures ? 36 : 65;
+  const right = options.findIndex((o) => o.i === answer);
+  if (quiz && right < 0) return { error: "Mark the correct answer" };
+  return {
+    options: options.map((o) => o.text.slice(0, longest)),
+    ...(pictures && { images: options.map((o) => o.image!) }),
+    ...(quiz && { answer: right, explanation: String(explanation).trim().slice(0, 500) }),
+  };
+}
+
+const badTime = (at: number) => (!(at > Date.now()) ? "Choose a time in the future" : at > Date.now() + 2 * YEAR ? "Choose a time in the next 2 years" : null);
+
+export async function createPost(input: PostInput): Promise<{ error: string } | { id: string }> {
   const user = await me();
   if (!user.channel) return { error: "Create a channel to post" };
-  const text = String(form.get("text") ?? "").trim().slice(0, 5000);
-  const kept = (JSON.parse(String(form.get("poll") ?? "[]")) as string[]).map((o, i) => [String(o).trim().slice(0, 65), i] as const).filter(([o]) => o);
-  const options = kept.map(([o]) => o);
-  const quiz = form.get("answer") != null;
-  const answer = kept.findIndex(([, i]) => i === Number(form.get("answer")));
-  const explanation = String(form.get("explanation") ?? "").trim().slice(0, 350);
-  const link = String(form.get("video") ?? "");
-  const file = form.get("image");
-  if (quiz && (options.length < 2 || options.length > 4)) return { error: "Quizzes need 2 to 4 options" };
-  if (quiz && answer < 0) return { error: "Mark the correct answer" };
-  if (options.length === 1 || options.length > 5) return { error: "Polls need 2 to 5 options" };
-  if (options.length && !text) return { error: "Add a question for your poll" };
-  let videoId: string | null = null;
-  if (link.trim()) {
-    videoId = videoIdFrom(link);
-    const { rows } = videoId ? await run("select 1 from videos where id = ? and visibility != 'private' and status = 'ready'", [videoId]) : { rows: [] };
+  const text = String(input.text).trim().slice(0, LONGEST);
+  const scheduledAt = input.scheduledAt == null ? null : Number(input.scheduledAt);
+  const late = scheduledAt == null ? null : badTime(scheduledAt);
+  if (late) return { error: late };
+  const poll = input.poll ? toPoll(input.poll) : null;
+  if (poll && "error" in poll) return poll;
+  if (poll && !text) return { error: "Add a question" };
+  const images = poll ? [] : (input.images ?? []).map(String).slice(0, 10);
+  const media = [...images, ...(poll?.images ?? [])];
+  if (media.length) {
+    const { rows } = await run(`select id from media where owner_id = ? and id in (${placeholders(media.length)})`, [user.id, ...media]);
+    if (rows.length < new Set(media).size) return { error: "Something went wrong with an image. Try again." };
+  }
+  const attached = Boolean(poll || images.length);
+  const videoId = !attached && input.videoId ? String(input.videoId) : null;
+  if (videoId) {
+    const { rows } = await run("select 1 from videos where id = ? and visibility != 'private' and status = 'ready'", [videoId]);
     if (!rows.length) return { error: "We couldn't find that video" };
   }
-  const image = file instanceof File && file.size ? await saveUpload(file, user.id, { width: 1600, height: 1600 }) : null;
-  if (!text && !image && !videoId) return { error: "Write something to post" };
-  const membersOnly = form.get("membersOnly") === "1" && (await membershipsOpen(user.channel.id));
+  const link = !attached && !videoId ? text.match(/[?&]list=([\w-]+)/)?.[1] : null;
+  const list = link ? await getPlaylist(link, user.id) : null;
+  if (!text && !images.length && !videoId) return { error: "Write something to post" };
+  const membersOnly = Boolean(input.membersOnly) && (await membershipsOpen(user.channel.id));
   const id = newId();
-  await run("insert into posts (id, channel_id, text, image_id, video_id, poll, created_at, members_only) values (?, ?, ?, ?, ?, ?, ?, ?)", [
+  await run("insert into posts (id, channel_id, text, image_id, images, video_id, playlist_id, poll, created_at, scheduled_at, members_only) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
     id,
     user.channel.id,
     text,
-    image?.id ?? null,
+    media[0] ?? null,
+    images.length ? JSON.stringify(images) : null,
     videoId,
-    options.length ? JSON.stringify(quiz ? { options, answer, explanation } : { options }) : null,
+    list?.kind === "custom" && list.visibility !== "private" ? list.dbId : null,
+    poll && JSON.stringify(poll),
     Date.now(),
+    scheduledAt,
     membersOnly ? 1 : 0,
   ]);
-  const subs = membersOnly
-    ? await run("select user_id from memberships where channel_id = ? and (cancelled_at is null or renews_at > ?)", [user.channel.id, Date.now()])
-    : await run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [user.channel.id]);
-  for (const s of subs.rows) await notify({ userId: s.user_id as string, type: "post", actorChannelId: user.channel.id, postId: id });
+  if (scheduledAt == null) await announcePost(id);
   return { id };
 }
 
 async function ownPost(id: string) {
   const user = await me();
-  const { rows } = await run("select p.id from posts p join channels c on c.id = p.channel_id where p.id = ? and c.user_id = ?", [id, user.id]);
+  const { rows } = await run("select p.* from posts p join channels c on c.id = p.channel_id where p.id = ? and c.user_id = ?", [id, user.id]);
   if (!rows.length) throw new Error("Post not found");
-  return user;
+  return rows[0];
 }
 
-export async function editPost(id: string, text: string) {
+export async function editPost(id: string, change: { text: string; scheduledAt?: number }): Promise<{ error: string } | { ok: true }> {
+  const post = await ownPost(id);
+  const text = String(change.text).trim().slice(0, LONGEST);
+  const waiting = post.scheduled_at != null;
+  if (post.poll && !waiting) return { error: "You can't edit a poll after it's posted" };
+  if (!text && (post.poll || !(post.image_id || post.video_id))) return { error: post.poll ? "Add a question" : "Write something to post" };
+  const at = waiting ? Number(change.scheduledAt ?? post.scheduled_at) : null;
+  const late = at != null && at !== Number(post.scheduled_at) ? badTime(at) : null;
+  if (late) return { error: late };
+  const { rows } = await run(
+    waiting ? "update posts set text = ?, scheduled_at = ? where id = ? and scheduled_at is not null returning id" : "update posts set text = ?, edited_at = ? where id = ? returning id",
+    [text, waiting ? at : Date.now(), id],
+  );
+  return rows.length ? { ok: true } : { error: "This post was just published" };
+}
+
+export async function setPostComments(id: string, on: boolean) {
   await ownPost(id);
-  await run("update posts set text = ?, edited_at = ? where id = ?", [text.trim().slice(0, 5000), Date.now(), id]);
-  return { ok: true as const };
+  await run("update posts set comments = ? where id = ?", [on ? "on" : "off", id]);
 }
 
 export async function deletePost(id: string) {
-  await ownPost(id);
+  const post = await ownPost(id);
+  const poll = post.poll ? (JSON.parse(post.poll as string) as StoredPoll) : null;
+  const media = [post.image_id as string | null, ...(post.images ? (JSON.parse(post.images as string) as string[]) : []), ...(poll?.images ?? [])];
   await run("delete from posts where id = ?", [id]);
-  return { ok: true as const };
+  await deleteMedia([...new Set(media.filter((m) => m !== null))]);
 }
 
 export async function reactToPost(id: string, value: 1 | -1 | 0) {

@@ -4,7 +4,7 @@ import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { thumbnailUrl } from "./videos";
 
-export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift";
+export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_mention" | "post_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift";
 
 export async function notify({
   userId,
@@ -27,7 +27,7 @@ export async function notify({
     const { rows } = await run("select user_id from channels where id = ?", [actorChannelId]);
     if (rows[0]?.user_id === userId) return;
   }
-  const settings: Partial<Record<NotificationType, string>> = { upload: "notify_subscriptions", post: "notify_subscriptions", live: "notify_subscriptions", premiere: "notify_subscriptions", premiere_upcoming: "notify_subscriptions", comment_reply: "notify_replies", comment_heart: "notify_comment_activity", comment_mention: "notify_mentions", video_comment: "notify_channel_activity" };
+  const settings: Partial<Record<NotificationType, string>> = { upload: "notify_subscriptions", post: "notify_subscriptions", live: "notify_subscriptions", premiere: "notify_subscriptions", premiere_upcoming: "notify_subscriptions", comment_reply: "notify_replies", comment_heart: "notify_comment_activity", comment_mention: "notify_mentions", post_mention: "notify_mentions", video_comment: "notify_channel_activity" };
   const setting = settings[type];
   if (setting) {
     const { rows: prefs } = await run(`select ${setting} on_ from users where id = ?`, [userId]);

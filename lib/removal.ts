@@ -36,10 +36,11 @@ export async function restoreChannel(channelId: string) {
 
 export async function deleteChannel(channelId: string, userId: string) {
   const media = `select avatar_id from channels where id = ? union select banner_id from channels where id = ? union select watermark_id from channels where id = ?
-    union select thumbnail_id from videos where channel_id = ? union select image_id from posts where channel_id = ? union select image_id from products where channel_id = ?`;
+    union select thumbnail_id from videos where channel_id = ? union select image_id from posts where channel_id = ?
+    union select value from posts, json_each(posts.images) where channel_id = ? union select value from posts, json_each(posts.poll, '$.images') where channel_id = ? union select image_id from products where channel_id = ?`;
   const [videos, mediaIds, { rows: doomed }] = await Promise.all([
     column("select id from videos where channel_id = ?", [channelId]),
-    column(media, Array(6).fill(channelId)),
+    column(media, Array(8).fill(channelId)),
     run(
       `select c.id, c.parent_id, c.video_id, c.post_id, c.status from comments c
        left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id

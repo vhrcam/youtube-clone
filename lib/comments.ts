@@ -166,7 +166,7 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
   if (!text && !amount) return null;
   const { rows } = await run(
     target.kind === "post"
-      ? "select 'on' comments, p.channel_id, o.user_id owner from posts p join channels o on o.id = p.channel_id where p.id = ?"
+      ? "select p.comments, p.channel_id, o.user_id owner from posts p join channels o on o.id = p.channel_id where p.id = ? and p.scheduled_at is null"
       : "select v.comments, v.channel_id, o.user_id owner from videos v join channels o on o.id = v.channel_id where v.id = ? and v.status = 'ready'",
     [target.id],
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import Chips from "@/components/home/Chips";
 import PostCard from "@/components/posts/PostCard";
 import PostComposer from "@/components/posts/PostComposer";
 import Unavailable from "@/components/Unavailable";
@@ -17,21 +18,27 @@ export async function generateMetadata({ params }: PageProps<"/[handle]/posts">)
 }
 
 async function Posts({ params, searchParams }: PageProps<"/[handle]/posts">) {
-  const [{ handle }, { cursor }, me, now] = await Promise.all([params, searchParams, viewer(), requestTime()]);
+  const [{ handle }, { cursor, view }, me, now] = await Promise.all([params, searchParams, viewer(), requestTime()]);
   const channel = await channelFromParam(handle);
   if (!channel) return <Unavailable />;
   const own = me?.id === channel.userId;
-  const { items, next } = await channelPosts(channel.id, me?.id ?? null, { cursor: typeof cursor === "string" ? cursor : null });
+  const scheduled = own && view === "Scheduled";
+  const { items, next } = await channelPosts(channel.id, me?.id ?? null, { cursor: typeof cursor === "string" ? cursor : null, view: scheduled ? "scheduled" : "published" });
   return (
-    <div className="max-w-[852px] space-y-4 pt-6">
-      {own && me?.channel && <PostComposer channel={me.channel} members={await membershipsOpen(channel.id)} />}
+    <div className="max-w-[642px] space-y-6 pt-6">
+      {own && me?.channel && (
+        <>
+          <PostComposer channel={me.channel} members={await membershipsOpen(channel.id)} />
+          <Chips chips={["Published", "Scheduled"]} active={scheduled ? "Scheduled" : "Published"} param="view" />
+        </>
+      )}
       {items.length ? (
         items.map((p) => <PostCard key={p.id} post={p} ago={formatAgo(p.createdAt, now)} signedIn={Boolean(me)} own={own} />)
       ) : (
-        <p className="py-16 text-center text-base text-muted">{own ? "Posts appear here after you publish them." : "This channel hasn't posted yet"}</p>
+        <p className="py-16 text-center text-base text-muted">{scheduled ? "Posts you schedule appear here until they're published." : own ? "Posts appear here after you publish them." : "This channel hasn't posted yet"}</p>
       )}
       {next && (
-        <Link href={`/@${channel.handle}/posts?cursor=${next}`} className="inline-flex h-9 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
+        <Link href={`/@${channel.handle}/posts?cursor=${next}${scheduled ? "&view=Scheduled" : ""}`} className="inline-flex h-9 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
           Show more
         </Link>
       )}

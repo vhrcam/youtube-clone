@@ -6,7 +6,7 @@ import type { Post } from "@/lib/posts";
 
 export default function PostTile({ post, ago }: { post: Post; ago: string }) {
   const href = `/post/${post.id}`;
-  const thumb = post.image ?? post.video?.thumbnail ?? null;
+  const thumb = post.cover;
   return (
     <article className="flex h-[236px] flex-col rounded-xl border border-divider p-4">
       <div className="flex items-center gap-2 text-[13px]">
@@ -19,7 +19,7 @@ export default function PostTile({ post, ago }: { post: Post; ago: string }) {
       <Link href={href} className="mt-2 flex min-h-0 flex-1 gap-3">
         <p className="line-clamp-6 min-w-0 flex-1 text-sm leading-5 whitespace-pre-wrap">
           {post.text}
-          {post.poll && <span className="mt-1 block text-xs text-muted">Poll · {post.poll.total.toLocaleString("en-US")} votes</span>}
+          {post.poll && <span className="mt-1 block text-xs text-muted">{post.poll.quiz ? `Quiz • ${formatCount(post.poll.total)} answered` : `Poll • ${formatCount(post.poll.total)} votes`}</span>}
         </p>
         {thumb && (
           // eslint-disable-next-line @next/next/no-img-element
