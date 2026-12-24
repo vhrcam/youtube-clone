@@ -62,7 +62,7 @@ const CARD_SQL = (where: string, order: string, join = "") => `
     (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${VISIBLE}) count,
     (select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
       where i.playlist_id = p.id and ${VISIBLE} order by ${PLAYLIST_ORDER} limit 1) first,
-    u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id, p.user_id, p.description, p.created_at, ${SORT} sort, ${VOTING} voting, ${RANKED} ranked,
+    u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id, p.user_id, p.description, p.created_at, ${SORT} sort, p.voting voting_pick, ${VOTING} voting, ${RANKED} ranked,
     (select count(*) from playlist_items i where i.playlist_id = p.id) total,
     exists (select 1 from saved_playlists sp where sp.user_id = (select id from me) and sp.playlist_id = p.id) saved_by_me
   from playlists p join users u on u.id = p.user_id left join channels c on c.user_id = p.user_id ${join}
@@ -243,7 +243,7 @@ export type PlaylistDetail = Omit<PlaylistCard, "owner"> & {
   hidden: number;
   color: string;
   sort: PlaylistSort;
-  voting: Voting;
+  voting: Voting | null;
   ranked: boolean;
   canVote: boolean;
   collab: Collab;
@@ -255,7 +255,7 @@ export type Person = { userId: string; name: string; handle: string | null; avat
 export type Collab = { on: boolean; open: boolean; token: string | null; member: boolean; invite: "valid" | "invalid" | null; people: Person[] };
 
 const NO_COLLAB: Collab = { on: false, open: false, token: null, member: false, invite: null, people: [] };
-const UNRANKED = { sort: "manual", voting: "off", ranked: false, canVote: false } as const;
+const UNRANKED = { sort: "manual", voting: null, ranked: false, canVote: false } as const;
 
 const COUNTED = "(v.is_short = 1 or w.watch_seconds >= case when v.duration > 0 then min(30, v.duration * 0.9) else 30 end)";
 
@@ -369,7 +369,7 @@ export async function getPlaylist(list: string, viewerId: string | null, jct: st
     hidden: Number(r.total) - card.count,
     color,
     sort: r.sort as PlaylistSort,
-    voting: r.voting as Voting,
+    voting: r.voting_pick as Voting | null,
     ranked: Boolean(r.ranked),
     canVote: Boolean(r.ranked) && (own || member || r.voting === "everyone"),
     views,
@@ -478,8 +478,10 @@ export async function removeWatched(userId: string) {
   return rowsAffected;
 }
 
-export async function updatePlaylist(userId: string, id: string, patch: { title?: string; description?: string; visibility?: Visibility }) {
-  const fields = (["title", "description", "visibility"] as const).filter((k) => patch[k] !== undefined);
+export type PlaylistPatch = { title?: string; description?: string; visibility?: Visibility; voting?: Voting };
+
+export async function updatePlaylist(userId: string, id: string, patch: PlaylistPatch) {
+  const fields = (["title", "description", "visibility", "voting"] as const).filter((k) => patch[k] !== undefined);
   if (!fields.length) return false;
   const { rowsAffected } = await run(
     `update playlists set ${fields.map((k) => `${k} = ?`).join(", ")}, updated_at = ? where id = ? and user_id = ? and kind = 'custom'`,

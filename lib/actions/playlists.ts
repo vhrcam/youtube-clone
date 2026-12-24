@@ -21,7 +21,9 @@ import {
   updatePlaylist,
   VISIBILITIES,
   voteEntry,
+  VOTING_OPTIONS,
   watchLaterId,
+  type PlaylistPatch,
   type PlaylistSort,
   type Visibility,
 } from "../playlists";
@@ -102,9 +104,9 @@ export async function removeWatchedVideos() {
   return removeWatched((await me()).id);
 }
 
-export async function editPlaylist(id: string, patch: { title?: string; description?: string; visibility?: Visibility }) {
+export async function editPlaylist(id: string, patch: PlaylistPatch) {
   const user = await me();
-  const clean: { title?: string; description?: string; visibility?: Visibility } = {};
+  const clean: PlaylistPatch = {};
   if (typeof patch.title === "string") {
     clean.title = patch.title.trim().slice(0, 150);
     if (!clean.title) return null;
@@ -114,6 +116,10 @@ export async function editPlaylist(id: string, patch: { title?: string; descript
     if (!VISIBILITIES.includes(patch.visibility)) return null;
     if (patch.visibility === "public" && !user.channel) return { needsChannel: true as const };
     clean.visibility = patch.visibility;
+  }
+  if (patch.voting !== undefined) {
+    if (!VOTING_OPTIONS.includes(patch.voting)) return null;
+    clean.voting = patch.voting;
   }
   return (await updatePlaylist(user.id, id, clean)) ? { ok: true as const } : null;
 }

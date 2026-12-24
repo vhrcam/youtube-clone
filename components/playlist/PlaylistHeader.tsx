@@ -16,41 +16,10 @@ import { formatFullViews } from "@/lib/format";
 import type { PlaylistDetail, Visibility } from "@/lib/playlists";
 import CollaborateDialog from "./CollaborateDialog";
 import { PlaylistIcon } from "./icons";
-
-const VIS: Record<Visibility, { label: string; text: string; icon: "public" | "unlisted" | "lock" }> = {
-  public: { label: "Public", text: "Anyone can search for and view", icon: "public" },
-  unlisted: { label: "Unlisted", text: "Anyone with the link can view", icon: "unlisted" },
-  private: { label: "Private", text: "Only you can view", icon: "lock" },
-};
+import SettingsDialog, { type Settings } from "./SettingsDialog";
+import { VIS } from "./visibility";
 
 const round = "grid size-10 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30";
-
-function Editable({ value, multiline, placeholder, onSave, onCancel }: { value: string; multiline?: boolean; placeholder: string; onSave: (v: string) => Promise<void>; onCancel: () => void }) {
-  const [text, setText] = useState(value);
-  const [busy, setBusy] = useState(false);
-  const save = async () => {
-    setBusy(true);
-    await onSave(text);
-  };
-  const field = "w-full border-b border-white bg-transparent pb-1 text-white outline-none placeholder:text-white/60 focus:border-b-2";
-  return (
-    <div>
-      {multiline ? (
-        <textarea autoFocus value={text} onChange={(e) => setText(e.target.value.slice(0, 5000))} rows={4} placeholder={placeholder} className={`${field} resize-none text-sm`} />
-      ) : (
-        <input autoFocus value={text} onChange={(e) => setText(e.target.value.slice(0, 150))} placeholder={placeholder} onKeyDown={(e) => e.key === "Enter" && save()} className={`${field} text-xl font-bold`} />
-      )}
-      <div className="mt-2 flex justify-end gap-2">
-        <button onClick={onCancel} className="h-9 rounded-full px-4 text-sm font-medium text-white hover:bg-white/10">
-          Cancel
-        </button>
-        <button disabled={busy || (!multiline && !text.trim())} onClick={save} className="h-9 rounded-full bg-white px-4 text-sm font-medium text-black disabled:bg-white/30 disabled:text-white/60">
-          Save
-        </button>
-      </div>
-    </div>
-  );
-}
 
 export default function PlaylistHeader({
   playlist,
@@ -71,7 +40,9 @@ export default function PlaylistHeader({
   const [visibility, setVisibility] = useState(playlist.visibility);
   const [saved, setSaved] = useState(playlist.saved);
   const [paint, setPaint] = useState({ id: playlist.firstVideo, color: playlist.color });
-  const [editing, setEditing] = useState<"title" | "description" | null>(null);
+  const [collab, setCollab] = useState(playlist.collab);
+  const [editing, setEditing] = useState(false);
+  const stale = useRef(false);
   const [expanded, setExpanded] = useState(false);
   const [clamped, setClamped] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
@@ -86,7 +57,7 @@ export default function PlaylistHeader({
   useLayoutEffect(() => {
     const el = descRef.current;
     if (el && !expanded) setClamped(el.scrollHeight > el.clientHeight + 1);
-  }, [description, editing, expanded]);
+  }, [description, expanded]);
 
   useEffect(() => {
     if (playlist.collab.invite === "invalid") toast("This invite link is no longer valid");
@@ -108,8 +79,9 @@ export default function PlaylistHeader({
     router.push(`/watch?v=${ids[Math.floor(Math.random() * ids.length)]}&list=${playlist.id}&shuffle=1`);
   };
 
-  const save = async (patch: { title?: string; description?: string; visibility?: Visibility }) => {
-    const result = await editPlaylist(playlist.dbId, patch);
+  const save = async (patch: Partial<Settings>) => {
+    const { voting, ...rest } = patch;
+    const result = await editPlaylist(playlist.dbId, voting ? { ...rest, voting } : rest);
     if (result && "needsChannel" in result) {
       if (await openCreateChannel()) return save(patch);
       return;
@@ -118,8 +90,13 @@ export default function PlaylistHeader({
     if (patch.title !== undefined) setTitle(patch.title.trim());
     if (patch.description !== undefined) setDescription(patch.description.trim());
     if (patch.visibility) setVisibility(patch.visibility);
-    setEditing(null);
+    setEditing(false);
     router.refresh();
+  };
+
+  const closeSettings = () => {
+    setEditing(false);
+    if (stale.current) router.refresh();
   };
 
   const toggleSaved = async () => {
@@ -170,18 +147,7 @@ export default function PlaylistHeader({
             </div>
           )}
           <div className="min-w-0 flex-1 min-[1000px]:mt-4">
-            {editing === "title" ? (
-              <Editable value={title} placeholder="Title" onCancel={() => setEditing(null)} onSave={(v) => save({ title: v })} />
-            ) : (
-              <div className="flex items-start gap-2">
-                <h1 className="line-clamp-3 min-w-0 flex-1 text-[28px] leading-[38px] font-bold break-words">{title}</h1>
-                {editable && (
-                  <button aria-label="Edit title" onClick={() => setEditing("title")} className={round}>
-                    <EditIcon className="size-6" />
-                  </button>
-                )}
-              </div>
-            )}
+            <h1 className="line-clamp-3 text-[28px] leading-[38px] font-bold break-words">{title}</h1>
             {chart ? (
               playlist.owner.name && <p className="mt-3 text-xs leading-[18px] font-medium">{playlist.owner.name}</p>
             ) : (
@@ -241,45 +207,27 @@ export default function PlaylistHeader({
                 )}
               </div>
             )}
-            {editing === "description" ? (
-              <div className="mt-4">
-                <Editable value={description} multiline placeholder="Description" onCancel={() => setEditing(null)} onSave={(v) => save({ description: v })} />
-              </div>
-            ) : description ? (
-              <div className="mt-4 flex items-start gap-2">
-                <div className="relative min-w-0 flex-1 text-xs leading-[18px] text-white/70">
-                  <p ref={descRef} className={`break-words whitespace-pre-line ${expanded ? "" : "line-clamp-2"}`}>
-                    {description}
-                  </p>
-                  {expanded ? (
-                    <button onClick={() => setExpanded(false)} className="font-medium text-white">
-                      Show less
-                    </button>
-                  ) : (
-                    clamped && (
-                      <button
-                        onClick={() => setExpanded(true)}
-                        style={{ background: `linear-gradient(to right, transparent, ${paint.color} 20px)` }}
-                        className="absolute right-0 bottom-0 pl-6 font-medium text-white"
-                      >
-                        ...more
-                      </button>
-                    )
-                  )}
-                </div>
-                {editable && (
-                  <button aria-label="Edit description" onClick={() => setEditing("description")} className={round}>
-                    <EditIcon className="size-6" />
+            {description && (
+              <div className="relative mt-4 text-xs leading-[18px] text-white/70">
+                <p ref={descRef} className={`break-words whitespace-pre-line ${expanded ? "" : "line-clamp-2"}`}>
+                  {description}
+                </p>
+                {expanded ? (
+                  <button onClick={() => setExpanded(false)} className="font-medium text-white">
+                    Show less
                   </button>
+                ) : (
+                  clamped && (
+                    <button
+                      onClick={() => setExpanded(true)}
+                      style={{ background: `linear-gradient(to right, transparent, ${paint.color} 20px)` }}
+                      className="absolute right-0 bottom-0 pl-6 font-medium text-white"
+                    >
+                      ...more
+                    </button>
+                  )
                 )}
               </div>
-            ) : (
-              editable && (
-                <button onClick={() => setEditing("description")} className="mt-4 flex items-center gap-2 text-xs font-medium text-white/70 hover:text-white">
-                  <EditIcon className="size-4" />
-                  Add description
-                </button>
-              )
             )}
             {chart && (
               <div className="mt-4 flex gap-2">
@@ -308,6 +256,11 @@ export default function PlaylistHeader({
                   className={round}
                 >
                   {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
+                </button>
+              )}
+              {editable && (
+                <button aria-label="Edit playlist" onClick={() => setEditing(true)} className={round}>
+                  <EditIcon className="size-6" />
                 </button>
               )}
               {chart && (
@@ -409,15 +362,29 @@ export default function PlaylistHeader({
       )}
       {dialog === "signin" && <SignInModal title="Want to watch this again later?" text="Sign in to save this playlist." onClose={() => setDialog(null)} />}
       {dialog === "joinSignIn" && <SignInModal title="Want to collaborate on this playlist?" text="Sign in to join this playlist." onClose={() => setDialog(null)} />}
+      {editing && (
+        <SettingsDialog
+          playlist={{ title, description, visibility, voting: playlist.voting }}
+          thumbnail={first?.thumbnail ?? null}
+          collaborative={collab.on}
+          covered={dialog === "collab"}
+          onCollaborate={() => setDialog("collab")}
+          onSave={save}
+          onClose={closeSettings}
+        />
+      )}
       {dialog === "collab" && (
         <CollaborateDialog
           playlist={{ id: playlist.id, dbId: playlist.dbId, title, visibility }}
           owner={playlist.owner}
-          collab={playlist.collab}
+          collab={collab}
           own={editable}
-          onClose={(changed) => {
+          onClose={(changed, next) => {
             setDialog(null);
-            if (changed) router.refresh();
+            setCollab(next);
+            if (!changed) return;
+            if (editing) stale.current = true;
+            else router.refresh();
           }}
         />
       )}

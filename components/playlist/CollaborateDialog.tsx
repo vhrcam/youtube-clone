@@ -40,7 +40,7 @@ export default function CollaborateDialog({
   owner: Person;
   collab: Collab;
   own: boolean;
-  onClose: (changed: boolean) => void;
+  onClose: (changed: boolean, collab: Collab) => void;
 }) {
   const origin = useOrigin();
   const [token, setToken] = useState(collab.token);
@@ -50,7 +50,7 @@ export default function CollaborateDialog({
   const [confirm, setConfirm] = useState(false);
   const on = own ? token != null : collab.on;
   const link = token ? `${origin}/playlist?list=${playlist.id}&jct=${token}` : "";
-  const close = () => onClose(changed);
+  const close = () => onClose(changed, { ...collab, on, open, token, people });
 
   const turn = async (next: boolean) => {
     if (next && playlist.visibility === "private" && !confirm) return setConfirm(true);
