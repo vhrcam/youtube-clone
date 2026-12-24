@@ -42,6 +42,7 @@ import UpNext from "./UpNext";
 
 const SEEK_KEYS = /^([jJlL0-9,.<>]|ArrowLeft|ArrowRight|Home|End)$/;
 const CAPTION_KEYS = /^[cCoOwW+=_-]$/;
+const TAIL = 30;
 
 const KEYFRAMES = `@keyframes bezel{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(2)}}@keyframes bezelText{0%,70%{opacity:1}to{opacity:0}}`;
 
@@ -228,7 +229,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       local = stored;
       if (cancelled) return local?.revoke();
       if (Hls.isSupported()) {
-        const player = new Hls(fromLive ? { startPosition: start || -1, backBufferLength: 90 } : { startPosition: start });
+        const from = !fromLive && start > initial.duration - TAIL ? Math.max(0, initial.duration - TAIL) : start;
+        const player = new Hls(fromLive ? { startPosition: start || -1, backBufferLength: 90 } : { startPosition: from });
+        if (from < start) player.once(Hls.Events.FRAG_BUFFERED, () => (el.currentTime = start));
         instance = player;
         hls.current = player;
         instance.on(Hls.Events.MANIFEST_PARSED, (_, data) =>
