@@ -19,6 +19,7 @@ import {
   sortPlaylist,
   updatePlaylist,
   VISIBILITIES,
+  voteEntry,
   watchLaterId,
   type PlaylistSort,
   type Visibility,
@@ -86,6 +87,10 @@ export async function movePlaylistEntry(list: string, videoId: string, before: s
 export async function setPlaylistSort(list: string, sort: PlaylistSort) {
   const { id } = await me();
   return PLAYLIST_SORTS.includes(sort) && sortPlaylist(id, String(list), sort);
+}
+
+export async function votePlaylistEntry(list: string, videoId: string, value: number) {
+  return voteEntry((await me()).id, String(list), String(videoId), value > 0 ? 1 : value < 0 ? -1 : 0);
 }
 
 export async function removeWatchedVideos() {

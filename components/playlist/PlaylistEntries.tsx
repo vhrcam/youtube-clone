@@ -16,6 +16,7 @@ import { PlaylistIcon } from "./icons";
 
 const SORTS: [PlaylistSort, string][] = [
   ["manual", "Manual"],
+  ["votes", "Top voted"],
   ["added_new", "Date added (newest)"],
   ["added_old", "Date added (oldest)"],
   ["popular", "Most popular"],
@@ -26,7 +27,7 @@ const SORTS: [PlaylistSort, string][] = [
 export function sorted(items: PlaylistEntry[], sort: PlaylistSort) {
   const by: Record<PlaylistSort, (a: PlaylistEntry, b: PlaylistEntry) => number> = {
     manual: () => 0,
-    votes: () => 0,
+    votes: (a, b) => b.score - a.score || b.votedAt - a.votedAt,
     added_new: (a, b) => b.addedAt - a.addedAt,
     added_old: (a, b) => a.addedAt - b.addedAt,
     popular: (a, b) => b.views - a.views,
@@ -34,6 +35,31 @@ export function sorted(items: PlaylistEntry[], sort: PlaylistSort) {
     published_old: (a, b) => a.publishedAt - b.publishedAt,
   };
   return [...items].sort((a, b) => by[sort](a, b) || a.position - b.position);
+}
+
+function Votes({ video, allowed, onVote }: { video: PlaylistEntry; allowed: boolean; onVote: (value: number) => void }) {
+  const faded = allowed ? "" : "text-[#909090] dark:text-[#717171]";
+  const arrow = (value: 1 | -1, name: string) => {
+    const on = video.vote === value;
+    return (
+      <button
+        aria-label={name}
+        aria-pressed={on}
+        disabled={!allowed}
+        onClick={() => onVote(on ? 0 : value)}
+        className={`grid size-8 place-items-center rounded-full ${allowed ? "hover:bg-hover active:bg-press" : "cursor-default"}`}
+      >
+        <PlaylistIcon name={on ? "voted" : "vote"} className={`size-5 ${value < 0 ? "rotate-180" : ""}`} />
+      </button>
+    );
+  };
+  return (
+    <div className={`-ml-1.5 flex items-center ${faded}`}>
+      {arrow(1, "Upvote")}
+      <span className="mx-2 text-sm leading-5">{video.score < 0 ? `-${formatCount(-video.score)}` : formatCount(video.score)}</span>
+      {arrow(-1, "Downvote")}
+    </div>
+  );
 }
 
 function EntryMenu({
@@ -114,11 +140,14 @@ export default function PlaylistEntries({
   own,
   collab,
   member,
+  ranked,
+  canVote,
   hidden,
   now,
   signedIn,
   sort,
   onSort,
+  onVote,
   onRemove,
   onMove,
   onDragOver,
@@ -131,11 +160,14 @@ export default function PlaylistEntries({
   own: boolean;
   collab: boolean;
   member: boolean;
+  ranked: boolean;
+  canVote: boolean;
   hidden: number;
   now: number;
   signedIn: boolean;
   sort: PlaylistSort;
   onSort: (s: PlaylistSort) => void;
+  onVote: (id: string, value: number) => void;
   onRemove: (id: string) => void;
   onMove: (id: string, to: "top" | "bottom") => void;
   onDragOver: (dragged: string, over: string) => void;
@@ -157,7 +189,7 @@ export default function PlaylistEntries({
           </button>
           {sortOpen && (
             <MenuPanel className="top-10 left-0 w-max min-w-[220px]">
-              {SORTS.map(([key, label]) => (
+              {SORTS.filter(([key]) => key !== "votes" || ranked).map(([key, label]) => (
                 <button
                   key={key}
                   role="menuitemradio"
@@ -232,11 +264,14 @@ export default function PlaylistEntries({
                   {video.badge && <p className="font-medium">{video.badge}</p>}
                   {video.membersOnly && <MembersOnly className="mt-1" />}
                 </div>
-                {collab && video.addedBy && (
-                  <span title={`Added by ${video.addedBy.name}`} className="mt-1.5 block w-fit">
-                    <Avatar src={video.addedBy.avatar} name={video.addedBy.name} size={20} />
-                  </span>
-                )}
+                <div className="mt-1.5 flex items-center gap-3 empty:hidden">
+                  {ranked && <Votes video={video} allowed={canVote} onVote={(value) => onVote(video.id, value)} />}
+                  {collab && video.addedBy && (
+                    <span title={`Added by ${video.addedBy.name}`}>
+                      <Avatar src={video.addedBy.avatar} name={video.addedBy.name} size={20} />
+                    </span>
+                  )}
+                </div>
               </div>
               <EntryMenu
                 video={video}

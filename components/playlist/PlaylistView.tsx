@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "@/components/Toast";
-import { movePlaylistEntry, removePlaylistEntry, setPlaylistSort } from "@/lib/actions/playlists";
+import { SignInModal } from "@/components/watch/Modal";
+import { movePlaylistEntry, removePlaylistEntry, setPlaylistSort, votePlaylistEntry } from "@/lib/actions/playlists";
 import type { PlaylistDetail, PlaylistEntry, PlaylistSort } from "@/lib/playlists";
 import PlaylistEntries, { sorted } from "./PlaylistEntries";
 import PlaylistHeader from "./PlaylistHeader";
@@ -12,6 +13,7 @@ const numbered = (items: PlaylistEntry[]) => items.map((v, position) => ({ ...v,
 export default function PlaylistView({ playlist, entries, now, signedIn }: { playlist: PlaylistDetail; entries: PlaylistEntry[]; now: number; signedIn: boolean }) {
   const [items, setItems] = useState(entries);
   const [sort, setSort] = useState(playlist.sort);
+  const [signIn, setSignIn] = useState(false);
 
   const remove = async (id: string) => {
     const before = items;
@@ -56,6 +58,19 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
     toast("Something went wrong");
   };
 
+  const applyVote = (id: string, vote: number, votedAt: number) =>
+    setItems((list) => sorted(list.map((v) => (v.id === id ? { ...v, vote, votedAt, score: v.score - v.vote + vote } : v)), sort));
+
+  const vote = async (id: string, value: number) => {
+    if (!signedIn) return setSignIn(true);
+    const old = items.find((v) => v.id === id);
+    if (!old) return;
+    applyVote(id, value, Date.now());
+    if (await votePlaylistEntry(playlist.id, id, value)) return;
+    applyVote(id, old.vote, old.votedAt);
+    toast("Something went wrong");
+  };
+
   return (
     <div className="flex gap-9 pt-6 pr-8 pl-6 max-[1000px]:flex-col max-[1000px]:gap-6 max-[1000px]:pr-6">
       <PlaylistHeader
@@ -73,16 +88,20 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
         own={playlist.own}
         collab={playlist.collab.on || playlist.collab.people.length > 0}
         member={playlist.collab.member}
+        ranked={playlist.ranked}
+        canVote={playlist.canVote}
         hidden={playlist.hidden}
         now={now}
         signedIn={signedIn}
         sort={sort}
         onSort={changeSort}
+        onVote={vote}
         onRemove={remove}
         onMove={move}
         onDragOver={dragOver}
         onDragDone={dragDone}
       />
+      {signIn && <SignInModal title="Want to vote on this video?" text="Sign in to make your opinion count." onClose={() => setSignIn(false)} />}
     </div>
   );
 }
