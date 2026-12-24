@@ -7,7 +7,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { openStudioSettings } from "./SettingsDialog";
 
-export default function VideoNav({ video, partner }: { video: { id: string; title: string; thumbnail: string }; partner: boolean }) {
+export default function VideoNav({ video, partner, shared = false }: { video: { id: string; title: string; thumbnail: string }; partner: boolean; shared?: boolean }) {
   const pathname = usePathname();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
@@ -17,7 +17,7 @@ export default function VideoNav({ video, partner }: { video: { id: string; titl
     return () => window.removeEventListener("studio:nav", toggle);
   }, []);
   const base = `/studio/video/${video.id}`;
-  const items: { label: string; href: string; icon: IconName }[] = [
+  const all: { label: string; href: string; icon: IconName }[] = [
     { label: "Details", href: `${base}/edit`, icon: "edit" },
     { label: "Analytics", href: `${base}/analytics`, icon: "analytics" },
     { label: "Editor", href: `${base}/editor`, icon: "clip" },
@@ -26,20 +26,21 @@ export default function VideoNav({ video, partner }: { video: { id: string; titl
     { label: "Copyright", href: "/studio/copyright", icon: "copyright" },
     ...(partner ? [{ label: "Monetization", href: `${base}/monetization`, icon: "purchases" as const }] : []),
   ];
+  const items = shared ? all.filter((i) => i.label === "Analytics") : all;
   return (
     <>
       {open && <div className="fixed inset-0 top-16 z-20 bg-scrim lg:hidden" onClick={() => setOpenAt(null)} />}
       <nav className={`fixed top-16 bottom-0 left-0 z-30 w-[255px] flex-col overflow-y-auto border-r border-studio-border bg-studio-card lg:flex ${open ? "flex" : "hidden"}`}>
-        <Link href="/studio/content" className="flex h-12 shrink-0 items-center gap-4 px-4 text-[15px] hover:bg-hover">
+        <Link href={shared ? "/studio/content?tab=collaborations" : "/studio/content"} className="flex h-12 shrink-0 items-center gap-4 px-4 text-[15px] hover:bg-hover">
           <Icon name="back" className="text-muted" />
-          Channel content
+          {shared ? "Collaborations" : "Channel content"}
         </Link>
         <div className="px-4 pt-2 pb-4">
           <a href={`/watch?v=${video.id}`} target="_blank" rel="noreferrer" title="Watch on YouTube" className="block aspect-video overflow-hidden rounded-lg bg-skeleton">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={video.thumbnail} alt="" className="size-full object-cover" />
           </a>
-          <p className="mt-3 text-[15px] font-medium">Your video</p>
+          <p className="mt-3 text-[15px] font-medium">{shared ? "Collaboration" : "Your video"}</p>
           <p className="line-clamp-2 text-[13px] text-muted" title={video.title}>
             {video.title}
           </p>

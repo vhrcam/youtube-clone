@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Icon } from "@/components/icons";
+import CollabTable, { CollabShelf } from "@/components/studio/CollabTable";
 import ContentTable from "@/components/studio/ContentTable";
 import NoChannel from "@/components/studio/NoChannel";
 import PlaylistTable from "@/components/studio/PlaylistTable";
 import PostTable from "@/components/studio/PostTable";
 import PromotionsTable from "@/components/studio/PromotionsTable";
+import { collabVideos } from "@/lib/collabs";
 import { channelPosts } from "@/lib/posts";
 import { averageCosts, channelPromotions, promotableVideos } from "@/lib/promotions";
 import { viewer } from "@/lib/session";
@@ -33,11 +36,27 @@ async function Promotions({ channel, promote }: { channel: { id: string; name: s
 async function Content({ searchParams }: { searchParams: PageProps<"/studio/content">["searchParams"] }) {
   const [me, params] = await Promise.all([viewer(), searchParams]);
   if (!me?.channel) return <NoChannel />;
+  if (params.tab === "collaborations") {
+    return (
+      <div className="px-8 pt-6 pb-10">
+        <div className="mb-4 flex items-center gap-2">
+          <Link href="/studio/content" aria-label="Back to channel content" className="-ml-2 flex size-10 items-center justify-center rounded-full hover:bg-hover">
+            <Icon name="back" />
+          </Link>
+          <h1 className="text-[25px] font-medium">Collaborations</h1>
+        </div>
+        <div className="overflow-x-auto">
+          <CollabTable videos={await collabVideos(me.channel.id)} />
+        </div>
+      </div>
+    );
+  }
   const tab = TABS.find(([key]) => key === params.tab)?.[0] ?? "videos";
   const lists = tab === "playlists" || tab === "podcasts";
   const q = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
   const posts = tab === "posts" ? (await channelPosts(me.channel.id, me.id, { limit: 100 })).items : [];
   const videos = lists || tab === "posts" || tab === "promotions" ? [] : (await studioVideos(me.channel.id, tab)).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
+  const collabs = tab === "videos" && !q ? await collabVideos(me.channel.id) : [];
   const playlists = lists ? (await studioPlaylists(me.id)).filter((p) => tab === "playlists" || p.format === "podcast") : [];
   return (
     <div className="px-8 pt-6 pb-10">
@@ -49,6 +68,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
           </Link>
         ))}
       </div>
+      {collabs.length > 0 && <CollabShelf videos={collabs} />}
       {q && <p className="py-3 text-[13px] text-muted">Showing results for &quot;{q}&quot;</p>}
       <div className="overflow-x-auto">
         {tab === "promotions" ? (

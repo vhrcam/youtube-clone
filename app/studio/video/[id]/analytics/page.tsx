@@ -5,6 +5,7 @@ import { Panel, Realtime, Sources } from "@/components/studio/AnalyticsParts";
 import { LineChart } from "@/components/studio/Charts";
 import MetricTabs from "@/components/studio/MetricTabs";
 import { daily, realtime, retentionCurve, totals, trafficSources } from "@/lib/analytics";
+import { analyticsVideo } from "@/lib/collabs";
 import { formatDuration } from "@/lib/format";
 import { viewer } from "@/lib/session";
 import { ownedVideo } from "@/lib/studio";
@@ -17,7 +18,8 @@ const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { mon
 
 async function VideoAnalytics({ params }: { params: PageProps<"/studio/video/[id]/analytics">["params"] }) {
   const [{ id }, me, now] = await Promise.all([params, viewer(), requestTime()]);
-  const v = me && (await ownedVideo(id, me.id));
+  const own = me && (await ownedVideo(id, me.id));
+  const v = own || (me?.channel && (await analyticsVideo(id, me.channel.id)));
   if (!v) return <p className="px-8 pt-10 text-[15px]">This video isn&apos;t available.</p>;
   const scope = { videoId: id };
   const [series, current, hours, sources, curve, lifetime] = await Promise.all([
@@ -33,14 +35,14 @@ async function VideoAnalytics({ params }: { params: PageProps<"/studio/video/[id
   return (
     <div className="px-8 pt-6 pb-10">
       <p className="text-[13px] text-muted">
-        <Link href="/studio/content" className="hover:underline">
-          Channel content
+        <Link href={own ? "/studio/content" : "/studio/content?tab=collaborations"} className="hover:underline">
+          {own ? "Channel content" : "Collaborations"}
         </Link>{" "}
         › Video analytics
       </p>
       <h1 className="mt-1 line-clamp-1 text-[25px] font-medium">{v.title as string}</h1>
       <h2 className="mt-8 text-center text-[28px]">
-        Your video has gotten {Number(v.views).toLocaleString("en-US")} view{Number(v.views) === 1 ? "" : "s"} since it was published
+        {own ? "Your" : "This"} video has gotten {Number(v.views).toLocaleString("en-US")} view{Number(v.views) === 1 ? "" : "s"} since it was published
       </h2>
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-6">

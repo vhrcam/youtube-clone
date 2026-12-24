@@ -255,6 +255,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
                 <>
                   <h3 className="mb-4 text-2xl font-medium">Details</h3>
                   <DetailsForm
+                    videoId={id}
                     value={details}
                     onChange={setDetails}
                     thumbnails={status?.thumbnails ?? []}

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import type { Details } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
+import CollaborationField from "./Collaboration";
 
 export function Box({ label, count, max, error, children }: { label: string; count?: number; max?: number; error?: string | null; children: React.ReactNode }) {
   return (
@@ -37,6 +38,7 @@ function Check({ checked, onChange, label }: { checked: boolean; onChange: (v: b
 }
 
 export default function DetailsForm({
+  videoId,
   value,
   onChange,
   thumbnails,
@@ -44,6 +46,7 @@ export default function DetailsForm({
   onUploadThumb,
   vertical,
 }: {
+  videoId: string;
   value: Details;
   onChange: (d: Details) => void;
   thumbnails: { key: string; url: string }[];
@@ -130,6 +133,7 @@ export default function DetailsForm({
             <Radio checked={Boolean(value.altered)} onChange={() => set("altered", true)} label="Yes" />
             <Radio checked={!value.altered} onChange={() => set("altered", false)} label="No" />
           </section>
+          <CollaborationField videoId={videoId} />
           <Box label="Tags">
             <input
               value={value.tags.join(", ")}
