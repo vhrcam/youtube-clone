@@ -54,7 +54,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
   const tab = TABS.find(([key]) => key === params.tab)?.[0] ?? "videos";
   const lists = tab === "playlists" || tab === "podcasts";
   const q = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
-  const posts = tab === "posts" ? (await channelPosts(me.channel.id, me.id, { limit: 100 })).items : [];
+  const posts = tab === "posts" ? (await channelPosts(me.channel.id, me.id, { limit: 100, view: "all" })).items : [];
   const videos = lists || tab === "posts" || tab === "promotions" ? [] : (await studioVideos(me.channel.id, tab)).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
   const collabs = tab === "videos" && !q ? await collabVideos(me.channel.id) : [];
   const playlists = lists ? (await studioPlaylists(me.id)).filter((p) => tab === "playlists" || p.format === "podcast") : [];
