@@ -212,6 +212,23 @@ export async function addToPlaylist(userId: string, id: string, videoId: string)
   return list.title;
 }
 
+export async function addAllToPlaylist(userId: string, id: string, videoIds: string[]) {
+  const list = await writable(userId, id);
+  if (!list) return null;
+  const now = Date.now();
+  await batch([
+    {
+      sql: `with me (id) as (select ?), picked (id, n) as (select value, key + 1 from json_each(?))
+            insert or ignore into playlist_items (playlist_id, video_id, position, added_at, added_by)
+            select ?, v.id, coalesce((select max(position) from playlist_items where playlist_id = ?), 0) + picked.n, ?, ?
+            from picked join videos v on v.id = picked.id where ${VISIBLE}`,
+      args: [userId, JSON.stringify(videoIds), id, id, now, userId],
+    },
+    { sql: "update playlists set updated_at = ? where id = ?", args: [now, id] },
+  ]);
+  return list.title;
+}
+
 export async function removeFromPlaylist(userId: string, id: string, videoId: string) {
   const list = await writable(userId, id);
   if (!list) return null;

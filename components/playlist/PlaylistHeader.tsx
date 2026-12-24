@@ -14,6 +14,7 @@ import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { editPlaylist, joinCollaboration, playlistColor, removePlaylist, removeWatchedVideos, setPlaylistSaved } from "@/lib/actions/playlists";
 import { formatFullViews } from "@/lib/format";
 import type { PlaylistDetail, Visibility } from "@/lib/playlists";
+import AddVideosDialog from "./AddVideosDialog";
 import CollaborateDialog from "./CollaborateDialog";
 import { PlaylistIcon } from "./icons";
 import SettingsDialog, { type Settings } from "./SettingsDialog";
@@ -47,7 +48,7 @@ export default function PlaylistHeader({
   const [clamped, setClamped] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
   const [menu, setMenu] = useState<"more" | "visibility" | null>(null);
-  const [dialog, setDialog] = useState<"delete" | "watched" | "signin" | "collab" | "join" | "joinSignIn" | "leave" | null>(
+  const [dialog, setDialog] = useState<"add" | "delete" | "watched" | "signin" | "collab" | "join" | "joinSignIn" | "leave" | null>(
     playlist.collab.invite === "valid" ? (signedIn ? "join" : "joinSignIn") : null,
   );
   const closeMenu = useCallback(() => setMenu(null), []);
@@ -282,6 +283,17 @@ export default function PlaylistHeader({
                 )}
                 {menu === "more" && (
                   <MenuPanel className="top-11 left-0 w-max min-w-[200px] text-text">
+                    {(editable || playlist.collab.member) && (
+                      <MenuItem
+                        icon={<PlaylistIcon name="add" />}
+                        onClick={() => {
+                          setMenu(null);
+                          setDialog("add");
+                        }}
+                      >
+                        Add videos
+                      </MenuItem>
+                    )}
                     <MenuItem
                       icon={<PlaylistIcon name="shuffle" />}
                       onClick={() => {
@@ -331,6 +343,18 @@ export default function PlaylistHeader({
           </div>
         </div>
       </header>
+      {dialog === "add" && (
+        <AddVideosDialog
+          list={playlist.dbId}
+          has={ids}
+          onClose={() => setDialog(null)}
+          onAdded={(name) => {
+            setDialog(null);
+            toast(`Saved to ${name}`);
+            router.refresh();
+          }}
+        />
+      )}
       {dialog === "delete" && (
         <Confirm
           title="Delete playlist"

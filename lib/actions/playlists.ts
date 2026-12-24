@@ -1,6 +1,8 @@
 "use server";
 
+import { pickerLink, pickerSearch, pickerUploads } from "../picker";
 import {
+  addAllToPlaylist,
   addToPlaylist,
   createPlaylist,
   deletePlaylist,
@@ -71,6 +73,16 @@ export async function createPlaylistWith(videoId: string, title: string, visibil
   const id = await createPlaylist(user.id, name, visibility);
   if (await playable(videoId, user.id)) await addToPlaylist(user.id, id, videoId);
   return { id, title: name, saved: await isSaved(user.id, videoId) };
+}
+
+export async function pickVideos(tab: "search" | "url" | "uploads", query: string) {
+  const { id } = await me();
+  if (tab === "uploads") return pickerUploads(id);
+  return (tab === "url" ? pickerLink : pickerSearch)(String(query).slice(0, 500), id);
+}
+
+export async function addVideos(id: string, videoIds: string[]) {
+  return addAllToPlaylist((await me()).id, String(id), videoIds.slice(0, 200));
 }
 
 export async function removePlaylistEntry(list: string, videoId: string) {
