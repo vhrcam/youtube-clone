@@ -357,9 +357,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   useEffect(() => {
     born.current = lastActive.current = performance.now();
     const el = root.current!;
-    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
-    observer.observe(el);
     const onFullscreen = () => setFullscreen(Boolean(document.fullscreenElement && document.fullscreenElement === el.parentElement));
+    const observer = new ResizeObserver(([entry]) => {
+      setSize({ w: entry.contentRect.width, h: entry.contentRect.height });
+      onFullscreen();
+    });
+    observer.observe(el);
     document.addEventListener("fullscreenchange", onFullscreen);
     return () => {
       observer.disconnect();
