@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Avatar from "@/components/Avatar";
+import { CollabAvatars, CollabNames } from "@/components/channel/Collaborators";
 import KeyMoments, { type Moment } from "@/components/search/KeyMoments";
 import type { VideoCard } from "@/lib/videos";
 import HoverPreview from "./HoverPreview";
@@ -8,7 +8,7 @@ import NotifyMe from "./NotifyMe";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
 import { premiereState } from "./premiere";
-import { ChannelName, videoMeta } from "./VideoCard";
+import { videoMeta } from "./VideoCard";
 import VideoMenu from "./VideoMenu";
 
 export default function VideoListItem({
@@ -44,12 +44,10 @@ export default function VideoListItem({
             <h3 className="line-clamp-2 text-lg leading-[26px] font-normal">{video.title}</h3>
           </Link>
           <p className="text-xs leading-[18px] text-muted">{videoMeta(video, now)}</p>
-          {showChannel && (
+          {(showChannel || video.collaborators) && (
             <div className="flex items-center gap-2 py-3 text-xs leading-[18px] text-muted">
-              <Link href={`/@${video.channel.handle}`} aria-label={video.channel.name}>
-                <Avatar src={video.channel.avatar} name={video.channel.name} size={24} />
-              </Link>
-              <ChannelName channel={video.channel} />
+              <CollabAvatars video={video} size={24} />
+              <CollabNames video={video} />
             </div>
           )}
           {description && <p className={`line-clamp-2 text-xs leading-[18px] text-muted ${showChannel ? "" : "mt-2"}`}>{description}</p>}

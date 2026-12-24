@@ -20,7 +20,8 @@ async function candidates(viewerId: string | null, shorts: boolean): Promise<Ran
   const me = viewerId ?? "";
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.category, v.tags,
-       exists (select 1 from subscriptions s where s.user_id = ? and s.channel_id = v.channel_id) subscribed,
+       exists (select 1 from subscriptions s where s.user_id = ? and (s.channel_id = v.channel_id
+         or s.channel_id in (select x.channel_id from video_collaborators x where x.video_id = v.id and x.accepted_at is not null))) subscribed,
        exists (select 1 from watch_history h where h.user_id = ? and h.video_id = v.id) watched
      from videos v join channels c on c.id = v.channel_id
      where ${PUBLIC} and v.is_short = ? and ${await restrictedFilter()}
@@ -130,6 +131,7 @@ function strip(v: Ranked): VideoCard {
     views: v.views,
     publishedAt: v.publishedAt,
     channel: v.channel,
+    collaborators: v.collaborators,
     progress: v.progress,
     live: v.live,
     watching: v.watching,

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import AdCenter from "@/components/ads/AdCenter";
+import CollaboratorsDialog from "@/components/channel/Collaborators";
 import CreateChannelHost from "@/components/channel/CreateChannel";
 import JoinDialogHost from "@/components/channel/JoinDialog";
 import PlayerHost from "@/components/player/PlayerHost";
@@ -36,6 +37,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
       <WatchDialogs />
       <CreateChannelHost />
       <JoinDialogHost />
+      <CollaboratorsDialog />
       <ShortcutsDialog />
       <Suspense>
         <Report />

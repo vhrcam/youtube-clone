@@ -1,6 +1,5 @@
 import Link from "next/link";
-import Avatar from "@/components/Avatar";
-import { Icon } from "@/components/icons";
+import { CollabAvatars, CollabNames } from "@/components/channel/Collaborators";
 import { formatAgo, formatAgoShort, formatCount, formatViews } from "@/lib/format";
 import type { VideoCard as Card } from "@/lib/videos";
 import HoverPreview from "./HoverPreview";
@@ -11,14 +10,7 @@ import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
 import VideoMenu from "./VideoMenu";
 
-export function ChannelName({ channel, className = "" }: { channel: Card["channel"]; className?: string }) {
-  return (
-    <Link href={`/@${channel.handle}`} className={`inline-flex max-w-full items-center gap-1 hover:text-text ${className}`} title={channel.name}>
-      <span className="truncate">{channel.name}</span>
-      {channel.verified && <Icon name="verified" size={14} className="shrink-0" />}
-    </Link>
-  );
-}
+export { default as ChannelName } from "./ChannelName";
 
 export const videoMeta = (video: Card, now: number) =>
   premiereMeta(video, now) ??
@@ -37,17 +29,13 @@ export default function VideoCard({ video, now, signedIn, showChannel = true }: 
           </HoverPreview>
         </Link>
         <div className="mt-3 flex">
-          {showChannel && (
-            <Link href={`/@${video.channel.handle}`} className="mr-3 shrink-0" aria-label={video.channel.name}>
-              <Avatar src={video.channel.avatar} name={video.channel.name} size={36} />
-            </Link>
-          )}
+          {showChannel && <CollabAvatars video={video} className="mr-3" />}
           <div className="min-w-0 flex-1 pr-6">
             <Link href={href} title={video.title}>
               <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{video.title}</h3>
             </Link>
             <div className="mt-1 text-sm leading-5 text-muted">
-              {showChannel && <ChannelName channel={video.channel} />}
+              {(showChannel || video.collaborators) && <CollabNames video={video} />}
               <p>{videoMeta(video, now)}</p>
             </div>
             {video.membersOnly && <MembersOnly className="mt-1" />}
