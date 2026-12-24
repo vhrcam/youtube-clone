@@ -7,7 +7,7 @@ import { run } from "../db";
 import { connected } from "../ingest";
 import { publish } from "../live";
 import { currentStream, lastStream, liveStats, roomStream } from "../liveroom";
-import { SLOW_OPTIONS } from "../livestream";
+import { setChatSettings, SLOW_OPTIONS } from "../livestream";
 import { videoDir } from "../media";
 import { membershipsOpen } from "../memberships";
 import { viewer } from "../session";
@@ -37,11 +37,12 @@ async function check(channelId: string, form: StreamForm): Promise<StreamForm | 
     at,
     who: form.who === "subscribers" || form.who === "members" ? form.who : "anyone",
     slow: SLOW_OPTIONS.includes(form.slow) ? form.slow : 0,
+    reactions: form.reactions !== false,
   };
 }
 
 const saveChat = (id: string, form: StreamForm) =>
-  run("update videos set chat_slow = ?, chat_subscribers = ?, chat_members = ? where id = ?", [form.slow, form.who === "subscribers" ? 1 : 0, form.who === "members" ? 1 : 0, id]);
+  setChatSettings(id, { slow: form.slow, subscribersOnly: form.who === "subscribers", membersOnly: form.who === "members", reactions: form.reactions });
 
 export async function createStream(source: StreamSettings["source"], input: StreamForm): Promise<{ id: string } | { error: string }> {
   const me = await viewer();

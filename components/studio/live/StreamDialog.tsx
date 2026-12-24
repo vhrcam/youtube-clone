@@ -40,9 +40,9 @@ export const SLOW = [
   [300, "5 minutes"],
 ] as const;
 
-export const blankStream = (title = ""): StreamForm => ({ title, description: "", category: "People & Blogs", visibility: "public", at: null, who: "anyone", slow: 0 });
+export const blankStream = (title = ""): StreamForm => ({ title, description: "", category: "People & Blogs", visibility: "public", at: null, who: "anyone", slow: 0, reactions: true });
 
-const formOf = ({ title, description, category, visibility, at, who, slow }: StreamForm): StreamForm => ({ title, description, category, visibility, at, who, slow });
+const formOf = ({ title, description, category, visibility, at, who, slow, reactions }: StreamForm): StreamForm => ({ title, description, category, visibility, at, who, slow, reactions });
 
 function Reuse({ recent, onPick }: { recent: RoomStream[]; onPick: (s: RoomStream) => void }) {
   const [open, setOpen] = useState(false);
@@ -249,6 +249,16 @@ export default function StreamDialog({
                     ))}
                   </select>
                 </Box>
+              </section>
+              <section>
+                <h3 className="mb-2 text-[15px] font-medium">Reactions</h3>
+                <label className="flex cursor-pointer items-start gap-3 text-[15px]">
+                  <input type="checkbox" checked={form.reactions} onChange={(e) => set("reactions", e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-blue" />
+                  <span>
+                    Live reactions
+                    <span className="block text-[13px] text-muted">Viewers can react to moments in your stream. Reactions are anonymous</span>
+                  </span>
+                </label>
               </section>
             </>
           )}

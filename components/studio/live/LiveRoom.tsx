@@ -3,13 +3,13 @@
 import { type ReactNode, useCallback, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
-import type { LivePoll } from "@/components/live/useLiveViewer";
+import type { LiveChatSettings } from "@/components/live/useLiveViewer";
 import { toast } from "@/components/Toast";
 import type { EmojiSet } from "@/components/watch/emoji";
 import LiveChat from "@/components/watch/LiveChat";
 import { formatDuration } from "@/lib/format";
 import type { RoomStream, StreamVisibility } from "@/lib/streamTypes";
-import ChatTools, { type ChatMode } from "./ChatTools";
+import ChatTools from "./ChatTools";
 import LiveAnalytics, { StreamFinished, useLiveStats } from "./LiveAnalytics";
 import StreamDialog from "./StreamDialog";
 
@@ -56,8 +56,7 @@ export default function LiveRoom({
   onFinished: () => void;
 }) {
   const [watching, setWatching] = useState(stream.watching);
-  const [poll, setPoll] = useState<LivePoll | null>(null);
-  const [mode, setMode] = useState<ChatMode>({ slow: stream.slow, subscribersOnly: stream.who === "subscribers", membersOnly: stream.who === "members" });
+  const [mode, setMode] = useState<LiveChatSettings>({ slow: stream.slow, subscribersOnly: stream.who === "subscribers", membersOnly: stream.who === "members", reactions: stream.reactions });
   const [tab, setTab] = useState(tabs[0].label);
   const [editing, setEditing] = useState(false);
   const stats = useLiveStats(stream.id, phase !== "upcoming" && tab === "Analytics");
@@ -68,8 +67,7 @@ export default function LiveRoom({
 
   useLiveEvents([`broadcast:${stream.id}`, `live:${stream.id}`], (event, data) => {
     if (event === "viewers") setWatching((data as { count: number }).count);
-    else if (event === "poll") setPoll(data as LivePoll);
-    else if (event === "chatSettings") setMode(data as ChatMode);
+    else if (event === "chatSettings") setMode(data as LiveChatSettings);
     onEvent(event, data);
   });
 
@@ -155,9 +153,9 @@ export default function LiveRoom({
           </section>
         </div>
         <aside className="flex w-full shrink-0 flex-col gap-2 xl:w-[380px]">
-          <ChatTools id={stream.id} poll={poll} mode={mode} members={members} />
+          <ChatTools id={stream.id} mode={mode} members={members} />
           <div className="h-[560px] xl:h-[calc(100vh-220px)] xl:min-h-[480px]">
-            <LiveChat videoId={stream.id} ownerId={channel.id} ended={phase === "ended"} me={{ signedIn: true, channel }} emojiSet={emojiSet} />
+            <LiveChat videoId={stream.id} owner={channel} ended={phase === "ended"} me={{ signedIn: true, channel }} emojiSet={emojiSet} />
           </div>
         </aside>
       </div>

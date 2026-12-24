@@ -246,12 +246,12 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
       chat={
         video.locked ? undefined : stream ? (
-          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
+          <LiveChat key={video.id} videoId={video.id} owner={channel} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
         ) : premiere ? (
           <PremiereChat
             key={video.id}
             videoId={video.id}
-            ownerId={channel.id}
+            owner={channel}
             at={video.premiereAt!}
             duration={video.duration}
             now={now}
@@ -261,9 +261,9 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             membership={chatMembership}
           />
         ) : liveNow || recording ? (
-          <LiveChat key={video.id} videoId={video.id} ownerId={channel.id} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
+          <LiveChat key={video.id} videoId={video.id} owner={channel} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
         ) : replayChat ? (
-          <ChatReplay key={video.id} videoId={video.id} ownerId={channel.id} emojiSet={emojiSet} />
+          <ChatReplay key={video.id} videoId={video.id} owner={channel} emojiSet={emojiSet} />
         ) : undefined
       }
       panel={

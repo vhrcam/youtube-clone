@@ -27,7 +27,7 @@ export function streamSettings(json: unknown): StreamSettings | null {
 }
 
 export type ChatWho = "anyone" | "subscribers" | "members";
-export type StreamForm = { title: string; description: string; category: string; visibility: StreamVisibility; at: number | null; who: ChatWho; slow: number };
+export type StreamForm = { title: string; description: string; category: string; visibility: StreamVisibility; at: number | null; who: ChatWho; slow: number; reactions: boolean };
 
 export type RoomStream = StreamForm & {
   id: string;

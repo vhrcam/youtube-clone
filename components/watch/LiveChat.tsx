@@ -2,164 +2,40 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
+import JoinButton from "@/components/channel/JoinButton";
 import { Icon } from "@/components/icons";
+import { liveAction, PinnedBanner, PollBanner, QnaBanner } from "@/components/live/Banners";
+import { AddMenu, type Adding, AskForm, PollForm, QnaForm } from "@/components/live/ChatAdd";
+import ChatPanel, { type ChatMessage, type Moderate } from "@/components/live/ChatPanel";
+import { matchPeople, MentionList, mentionQuery } from "@/components/live/Mentions";
+import Questions from "@/components/live/Questions";
+import Reactions from "@/components/live/Reactions";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
-import { useLiveChat, type LiveChatMessage, type LivePoll } from "@/components/live/useLiveViewer";
-import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { useLiveChat } from "@/components/live/useLiveViewer";
 import { usePremiereClock } from "@/components/player/premiere";
 import { liveStore, mediaTime } from "@/components/player/store";
 import { toast } from "@/components/Toast";
 import { canModerate } from "@/lib/actions/community";
-import { formatDuration } from "@/lib/format";
-import { ArrowDownIcon, ChevronDownIcon, EmojiIcon, MoreVertIcon, SendIcon, SuperChatIcon } from "./icons";
-import { EmojiContext, EmojiPicker, type EmojiSet, EmojiText } from "./emoji";
-import JoinButton from "@/components/channel/JoinButton";
-import { MemberBadge, MilestonePanel, milestoneLabel, PaidMessage, SuperPanel, Tickers } from "./Supers";
+import type { QnaReplay } from "@/lib/qna";
+import { EmojiContext, EmojiPicker, type EmojiSet } from "./emoji";
+import { EmojiIcon, SendIcon, SuperChatIcon } from "./icons";
+import { MilestonePanel, milestoneLabel, SuperPanel, Tickers } from "./Supers";
 
-type Me = { signedIn: boolean; channel: { id: string; handle: string; name: string; avatar: string | null } | null };
-
-type Supers = { chat: boolean; stickers: boolean; channel: string };
+type Person = { id: string; handle: string; name: string; avatar: string | null };
 
 export type ChatMembership = { member: boolean; gift: { price: number; level: string } | null; milestone: { months: number } | null };
 
-type Message = LiveChatMessage & { offset?: number };
-
-const SORTS = [
-  { id: "top", title: "Top chat", text: "Some messages, such as potential spam, may not be visible" },
-  { id: "live", title: "Live chat", text: "All messages are visible" },
-] as const;
-
-const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-
-function PollBanner({ poll, onVote }: { poll: LivePoll; onVote: (option: number) => void }) {
-  const [open, setOpen] = useState(!poll.ended);
-  const results = poll.ended || poll.mine !== null;
-  const pct = (i: number) => (poll.total ? Math.round((poll.counts[i] / poll.total) * 100) : 0);
-  return (
-    <div className="shrink-0 border-b border-divider px-4 pt-2 pb-3">
-      <div className="flex items-center gap-2 text-[13px] leading-4 text-muted">
-        <Icon name="poll" size={20} />
-        <span className="flex-1">{poll.ended ? "Poll ended" : "Poll"}</span>
-        <button aria-label={open ? "Collapse" : "Expand"} className="grid size-8 place-items-center rounded-full hover:bg-chip-hover" onClick={() => setOpen(!open)}>
-          <Icon name={open ? "chevronUp" : "chevronDown"} />
-        </button>
-      </div>
-      <p className={`text-sm leading-5 font-medium ${open ? "mt-1" : "truncate"}`}>{poll.question}</p>
-      {open && (
-        <>
-          <div className="mt-3 space-y-2">
-            {poll.options.map((option, i) =>
-              results ? (
-                <div key={i} className="relative h-9 overflow-hidden rounded-lg bg-chip">
-                  <div className="absolute inset-y-0 left-0 bg-chip-hover transition-[width] duration-500" style={{ width: `${pct(i)}%` }} />
-                  <div className={`relative flex h-full items-center gap-2 px-3 text-sm ${poll.mine === i ? "font-medium" : ""}`}>
-                    <span className="min-w-0 flex-1 truncate">{option}</span>
-                    {poll.mine === i && <Icon name="check" size={20} />}
-                    <span className="tabular-nums">{pct(i)}%</span>
-                  </div>
-                </div>
-              ) : (
-                <button key={i} className="block h-9 w-full truncate rounded-lg border border-divider px-3 text-left text-sm hover:bg-chip-hover" onClick={() => onVote(i)}>
-                  {option}
-                </button>
-              ),
-            )}
-          </div>
-          <p className="mt-2 text-xs leading-[18px] text-muted">
-            {poll.total.toLocaleString("en-US")} {poll.total === 1 ? "vote" : "votes"}
-          </p>
-        </>
-      )}
-    </div>
-  );
-}
-
-type Moderate = (op: "remove" | "timeout" | "hide", m: Message) => void;
-
-function ModMenu({ m, owner, self, onModerate }: { m: Message; owner: boolean; self: boolean; onModerate: Moderate }) {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const ref = useDismiss<HTMLDivElement>(open, close);
-  const pick = (op: "remove" | "timeout" | "hide") => () => {
-    close();
-    onModerate(op, m);
-  };
-  return (
-    <div ref={ref} className={`absolute top-0 right-2 ${open ? "" : "opacity-0 group-hover/row:opacity-100"}`}>
-      <button aria-label="Chat actions" className="grid size-8 place-items-center rounded-full bg-bg hover:bg-chip-hover" onClick={() => setOpen(!open)}>
-        <MoreVertIcon className="size-5" />
-      </button>
-      {open && (
-        <MenuPanel className="top-8 right-0 w-max min-w-[220px]">
-          <MenuItem icon={<Icon name="trash" />} onClick={pick("remove")}>
-            Remove
-          </MenuItem>
-          {!owner && !self && (
-            <>
-              <MenuItem icon={<Icon name="watchLater" />} onClick={pick("timeout")}>
-                Put user in timeout
-              </MenuItem>
-              <MenuItem icon={<Icon name="personRemove" />} onClick={pick("hide")}>
-                Hide user on this channel
-              </MenuItem>
-            </>
-          )}
-        </MenuPanel>
-      )}
-    </div>
-  );
-}
-
-function Row({ m, owner, stamps, actions }: { m: Message; owner: boolean; stamps: boolean; actions?: ReactNode }) {
-  const stamp = stamps && <span className="mr-2 text-[11px] font-normal opacity-80">{m.offset == null ? clock(m.createdAt) : formatDuration(m.offset)}</span>;
-  if (m.kind === "member" && m.giftedBy) {
-    return (
-      <div className="group/row relative flex items-start px-6 py-1 text-[13px] leading-4">
-        {actions}
-        <Avatar src={m.author.avatar} name={m.author.name} size={24} className="shrink-0" />
-        <div className="ml-4 min-w-0 py-1 break-words">
-          {stamps && <span className="mr-2 text-[11px] text-muted">{m.offset == null ? clock(m.createdAt) : formatDuration(m.offset)}</span>}
-          <span className="font-medium text-[#2ba640]">@{m.author.handle}</span>
-          {m.badge && (
-            <span className="ml-1">
-              <MemberBadge badge={m.badge} />
-            </span>
-          )}
-          <span className="ml-2 text-muted italic">{m.text}</span>
-        </div>
-      </div>
-    );
-  }
-  if (m.kind && m.kind !== "text") {
-    return (
-      <div className="group/row relative px-6 py-1">
-        {actions}
-        <PaidMessage m={m} stamp={stamp} />
-      </div>
-    );
-  }
-  return (
-    <div className="group/row relative flex items-start px-6 py-1 text-[13px] leading-4">
-      {actions}
-      <Avatar src={m.author.avatar} name={m.author.name} size={24} className="shrink-0" />
-      <div className="ml-4 min-w-0 py-1 break-words">
-        {stamps && <span className="mr-2 text-[11px] text-muted">{m.offset == null ? clock(m.createdAt) : formatDuration(m.offset)}</span>}
-        <span className={`font-medium ${owner ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : m.badge ? "text-[#2ba640]" : "text-muted"}`}>@{m.author.handle}</span>
-        {m.badge && (
-          <span className="ml-1">
-            <MemberBadge badge={m.badge} />
-          </span>
-        )}
-        <span className="ml-2">
-          <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} />
-        </span>
-      </div>
-    </div>
-  );
-}
+type ChatProps = {
+  videoId: string;
+  owner: Person;
+  me: { signedIn: boolean; channel: Person | null };
+  supers?: { chat: boolean; stickers: boolean; channel: string };
+  emojiSet?: EmojiSet;
+  membership?: ChatMembership;
+};
 
 function ShowButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -169,196 +45,13 @@ function ShowButton({ label, onClick }: { label: string; onClick: () => void }) 
   );
 }
 
-function ChatPanel({
-  messages,
-  ownerId,
-  replay,
-  onClose,
-  footer,
-  moderate,
-  selfId,
-  banner,
-  ticker,
-}: {
-  messages: Message[];
-  ownerId: string;
-  replay: boolean;
-  onClose: () => void;
-  footer: ReactNode;
-  moderate?: Moderate;
-  selfId?: string | null;
-  banner?: ReactNode;
-  ticker?: ReactNode;
-}) {
-  const [sort, setSort] = useState<"top" | "live">("top");
-  const [menu, setMenu] = useState<"sort" | "more" | null>(null);
-  const [participants, setParticipants] = useState(false);
-  const [stamps, setStamps] = useState(replay);
-  const [stuck, setStuck] = useState(true);
-  const list = useRef<HTMLDivElement>(null);
-  const closeMenu = useCallback(() => setMenu(null), []);
-  const menuRef = useDismiss<HTMLDivElement>(menu !== null, closeMenu);
-  const suffix = replay ? " replay" : "";
-
-  useLayoutEffect(() => {
-    if (stuck && list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [messages, stuck, participants]);
-
-  const people = [...new Map(messages.map((m) => [m.author.id, m.author])).values()];
-
-  return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-black/20 bg-bg min-[1008px]:[.theater_&]:rounded-b-none dark:border-white/20">
-      <div ref={menuRef} className="relative flex h-12 shrink-0 items-center border-b border-divider pr-1 pl-4">
-        {participants ? (
-          <>
-            <button aria-label="Back" className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-chip-hover" onClick={() => setParticipants(false)}>
-              <Icon name="back" />
-            </button>
-            <span className="ml-2 text-base leading-[22px]">Participants</span>
-          </>
-        ) : (
-          <>
-            <button
-              className="-ml-2 flex h-10 items-center gap-1 rounded-lg px-2 text-base leading-[22px] hover:bg-chip-hover"
-              onClick={() => setMenu(menu === "sort" ? null : "sort")}
-            >
-              {sort === "top" ? "Top chat" : "Live chat"}
-              {suffix}
-              <ChevronDownIcon className="size-6" />
-            </button>
-            <div className="flex-1" />
-            <button aria-label="More options" className="grid size-10 place-items-center rounded-full hover:bg-chip-hover" onClick={() => setMenu(menu === "more" ? null : "more")}>
-              <MoreVertIcon className="size-6" />
-            </button>
-            <button aria-label="Close" className="grid size-10 place-items-center rounded-full hover:bg-chip-hover" onClick={onClose}>
-              <Icon name="close" />
-            </button>
-          </>
-        )}
-        {menu === "sort" && (
-          <MenuPanel className="top-11 left-2 w-[300px]">
-            {SORTS.map((s) => (
-              <button
-                key={s.id}
-                className={`block w-full px-4 py-2.5 text-left hover:bg-hover ${sort === s.id ? "bg-hover" : ""}`}
-                onClick={() => {
-                  setSort(s.id);
-                  setMenu(null);
-                }}
-              >
-                <div className="text-sm leading-5">
-                  {s.title}
-                  {suffix}
-                </div>
-                <div className="text-xs leading-[18px] text-muted">{s.text}</div>
-              </button>
-            ))}
-          </MenuPanel>
-        )}
-        {menu === "more" && (
-          <MenuPanel className="top-11 right-2 w-[220px]">
-            {(
-              [
-                ["Participants", () => setParticipants(true)],
-                ["Toggle timestamps", () => setStamps((v) => !v)],
-              ] as const
-            ).map(([label, run]) => (
-              <button
-                key={label}
-                className="flex h-10 w-full items-center px-4 text-sm hover:bg-hover"
-                onClick={() => {
-                  run();
-                  setMenu(null);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </MenuPanel>
-        )}
-      </div>
-
-      {!participants && ticker}
-      {!participants && banner}
-      <div className="relative min-h-0 flex-1">
-        <div
-          ref={list}
-          className="h-full overflow-y-auto py-2"
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            setStuck(el.scrollHeight - el.scrollTop - el.clientHeight < 40);
-          }}
-        >
-          {participants ? (
-            people.map((p) => (
-              <Link key={p.id} href={`/@${p.handle}`} className="flex items-center px-6 py-2 text-[13px] leading-4 hover:bg-hover">
-                <Avatar src={p.avatar} name={p.name} size={24} />
-                <span className={`ml-4 font-medium ${p.id === ownerId ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : "text-muted"}`}>@{p.handle}</span>
-              </Link>
-            ))
-          ) : (
-            <>
-              {!replay && (
-                <div className="flex items-start px-6 py-2 text-[13px] leading-4 text-muted">
-                  <Icon name="info" size={20} className="mr-4 shrink-0" />
-                  <p className="py-0.5">
-                    Welcome to live chat! Remember to guard your privacy and abide by our community guidelines.{" "}
-                    <Link href="/unavailable" className="font-medium text-blue uppercase">
-                      Learn more
-                    </Link>
-                  </p>
-                </div>
-              )}
-              {messages.map((m) => (
-                <Row
-                  key={m.id}
-                  m={m}
-                  owner={m.author.id === ownerId}
-                  stamps={stamps}
-                  actions={moderate && <ModMenu m={m} owner={m.author.id === ownerId} self={m.author.id === selfId} onModerate={moderate} />}
-                />
-              ))}
-            </>
-          )}
-        </div>
-        {!stuck && (
-          <button
-            aria-label="Jump to bottom"
-            className="absolute bottom-3 left-1/2 grid size-8 -translate-x-1/2 place-items-center rounded-full bg-menu shadow-[0_1px_4px_rgba(0,0,0,0.3)]"
-            onClick={() => setStuck(true)}
-          >
-            <ArrowDownIcon className="size-5" />
-          </button>
-        )}
-      </div>
-
-      {footer && <div className="relative shrink-0 border-t border-divider">{footer}</div>}
-    </div>
-  );
-}
-
-export default function LiveChat({
-  videoId,
-  ownerId,
-  ended,
-  me,
-  supers,
-  emojiSet,
-  membership,
-}: {
-  videoId: string;
-  ownerId: string;
-  ended: boolean;
-  me: Me;
-  supers?: Supers;
-  emojiSet?: EmojiSet;
-  membership?: ChatMembership;
-}) {
+export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, membership, popout = false }: ChatProps & { ended: boolean; popout?: boolean }) {
   const router = useRouter();
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const endedHere = live?.id === videoId && live.status === "ended";
-  const over = ended || endedHere;
-  const { messages, send, settings, poll, vote, tickers, gift } = useLiveChat(videoId, !endedHere);
+  const chat = useLiveChat(videoId, !endedHere);
+  const { messages, send, settings, poll, vote, tickers, gift, qna, ask, pinned } = chat;
+  const over = ended || endedHere || (popout && chat.ended);
   const [paying, setPaying] = useState(false);
   const [milestone, setMilestone] = useState(false);
   const [celebrated, setCelebrated] = useState(false);
@@ -367,8 +60,12 @@ export default function LiveChat({
   const [hidden, setHidden] = useState(false);
   const [text, setText] = useState("");
   const [emoji, setEmoji] = useState(false);
+  const [form, setForm] = useState<Adding | "ask" | null>(null);
+  const [caret, setCaret] = useState<number | null>(null);
+  const [option, setOption] = useState(0);
   const [channel, setChannel] = useState(me.channel);
   const input = useRef<HTMLInputElement>(null);
+  const own = channel?.id === owner.id;
 
   useLiveEvents([`live:${videoId}`], (event) => event === "replay" && router.refresh(), over);
 
@@ -382,20 +79,14 @@ export default function LiveChat({
   useEffect(() => {
     if (!channel) return;
     let live = true;
-    canModerate(ownerId).then((yes) => live && setModerator(yes));
+    canModerate(owner.id).then((yes) => live && setModerator(yes));
     return () => {
       live = false;
     };
-  }, [channel, ownerId]);
+  }, [channel, owner.id]);
 
   const moderate: Moderate = async (op, m) => {
-    const res = await fetch(`/api/live/${videoId}/moderate`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ op, messageId: m.id, channelId: m.author.id }),
-    });
-    const d = (await res.json().catch(() => ({}))) as { error?: string };
-    if (d.error) return toast(d.error);
+    if (!(await liveAction(videoId, "moderate", { op, messageId: m.id, channelId: m.author.id }))) return;
     if (op === "timeout") toast(`@${m.author.handle} was put in timeout for 5 minutes`);
     if (op === "hide") toast("User hidden from channel");
   };
@@ -412,15 +103,18 @@ export default function LiveChat({
     </div>
   );
 
+  const withChannel = async () => {
+    if (channel) return true;
+    const made = await openCreateChannel();
+    if (made) setChannel(made);
+    return Boolean(made);
+  };
+
   const submit = async () => {
     const value = text.trim();
-    if (!value) return;
-    if (!channel) {
-      const made = await openCreateChannel();
-      if (!made) return;
-      setChannel(made);
-    }
+    if (!value || !(await withChannel())) return;
     setText("");
+    setCaret(null);
     setEmoji(false);
     const result = await send(value);
     if ("error" in result && result.error) {
@@ -429,27 +123,46 @@ export default function LiveChat({
     }
   };
 
-  const canPay = Boolean(supers && (supers.chat || supers.stickers || membership?.gift) && channel?.id !== ownerId);
-  const locked = Boolean(settings.membersOnly && !membership?.member && !moderator && channel?.id !== ownerId);
+  const canPay = Boolean(supers && (supers.chat || supers.stickers || membership?.gift) && !own);
+  const locked = Boolean(settings.membersOnly && !membership?.member && !moderator && !own);
 
   const openPay = async () => {
-    if (!channel) {
-      const made = await openCreateChannel();
-      if (!made) return;
-      setChannel(made);
-    }
+    if (!(await withChannel())) return;
     setEmoji(false);
     setPaying(true);
   };
 
-  const addEmoji = (e: string) => {
+  const signIn = `/signin?next=${encodeURIComponent(`/watch?v=${videoId}`)}`;
+
+  const openAsk = async () => {
+    if (!me.signedIn) return router.push(signIn);
+    if (!(await withChannel())) return;
+    setEmoji(false);
+    setForm("ask");
+  };
+
+  const insert = (value: string, from: number, to: number) => {
     const el = input.current;
-    const at = el?.selectionStart ?? text.length;
-    setText((text.slice(0, at) + e + text.slice(el?.selectionEnd ?? at)).slice(0, 200));
+    setText((text.slice(0, from) + value + text.slice(to)).slice(0, 200));
+    setCaret(null);
     requestAnimationFrame(() => {
       el?.focus();
-      el?.setSelectionRange(at + e.length, at + e.length);
+      el?.setSelectionRange(from + value.length, from + value.length);
     });
+  };
+
+  const addEmoji = (e: string) => {
+    const at = input.current?.selectionStart ?? text.length;
+    insert(e, at, input.current?.selectionEnd ?? at);
+  };
+
+  const mention = caret === null ? null : mentionQuery(text, caret);
+  const people = mention ? matchPeople([...new Map([owner, ...messages.map((m) => m.author)].map((p) => [p.id, p])).values()], mention.query, channel?.id ?? null) : [];
+  const addMention = (p: Person) => mention && insert(`${p.handle} `, mention.from, mention.from + mention.query.length);
+
+  const popOut = () => {
+    window.open(`/live_chat?is_popout=1&v=${videoId}`, "", "popup,width=400,height=640");
+    setHidden(true);
   };
 
   if (hidden) return <ShowButton label="Show chat" onClick={() => setHidden(false)} />;
@@ -459,7 +172,7 @@ export default function LiveChat({
   ) : !me.signedIn ? (
     <div className="flex justify-center px-6 py-4">
       <Link
-        href={`/signin?next=${encodeURIComponent(`/watch?v=${videoId}`)}`}
+        href={signIn}
         className="flex h-9 items-center rounded-full border border-divider px-4 text-sm font-medium text-blue hover:border-transparent hover:bg-blue-hover"
       >
         Sign in to chat
@@ -505,10 +218,25 @@ export default function LiveChat({
         return true;
       }}
     />
+  ) : form === "poll" ? (
+    <PollForm videoId={videoId} onClose={() => setForm(null)} />
+  ) : form === "qna" ? (
+    <QnaForm videoId={videoId} onClose={() => setForm(null)} />
+  ) : form === "ask" && qna ? (
+    <AskForm
+      prompt={qna.prompt}
+      handle={owner.handle}
+      onClose={() => setForm(null)}
+      onAsk={async (value) => {
+        const result = await ask(value);
+        toast("error" in result ? (result.error ?? "") : "Question sent");
+        return !("error" in result);
+      }}
+    />
   ) : locked ? (
     <div className="flex flex-col items-center gap-3 px-6 py-4 text-center">
       <p className="text-[13px] leading-4 text-muted">Members-only mode is on. Join this channel to chat.</p>
-      <JoinButton channel={{ id: ownerId, name: supers?.channel ?? "" }} signedIn member={false} />
+      <JoinButton channel={{ id: owner.id, name: owner.name }} signedIn member={false} />
     </div>
   ) : (
     <form
@@ -518,7 +246,8 @@ export default function LiveChat({
         void submit();
       }}
     >
-      {emoji && <EmojiPicker className="absolute inset-x-0 bottom-full border-t border-divider bg-bg p-3" onPick={addEmoji} />}
+      {emoji && <EmojiPicker className="absolute inset-x-0 bottom-full z-20 border-t border-divider bg-bg p-3" onPick={addEmoji} />}
+      {!emoji && people.length > 0 && <MentionList people={people} active={Math.min(option, people.length - 1)} onPick={addMention} />}
       {membership?.milestone && !celebrated && (
         <button
           type="button"
@@ -541,8 +270,21 @@ export default function LiveChat({
         maxLength={200}
         placeholder="Chat..."
         className="mt-1 ml-10 block w-[calc(100%-40px)] border-b border-divider bg-transparent py-1 text-sm leading-5 outline-none placeholder:text-muted focus:border-current"
-        onChange={(e) => setText(e.target.value)}
-        onPointerDown={() => !channel && void openCreateChannel().then((made) => made && setChannel(made))}
+        onChange={(e) => {
+          setText(e.target.value);
+          setCaret(e.target.selectionStart);
+          setOption(0);
+        }}
+        onKeyDown={(e) => {
+          if (!people.length) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") setOption((option + (e.key === "ArrowDown" ? 1 : people.length - 1)) % people.length);
+          else if (e.key === "Enter" || e.key === "Tab") addMention(people[Math.min(option, people.length - 1)]);
+          else if (e.key === "Escape") setCaret(null);
+          else return;
+          e.preventDefault();
+        }}
+        onBlur={() => setCaret(null)}
+        onPointerDown={() => !channel && void withChannel()}
       />
       <div className="mt-1 flex items-center">
         <button
@@ -557,6 +299,16 @@ export default function LiveChat({
           <button type="button" aria-label="Show your support" title="Show your support" className="grid size-10 place-items-center rounded-full text-muted hover:bg-chip-hover" onClick={() => void openPay()}>
             <SuperChatIcon className="size-6" />
           </button>
+        )}
+        {own && (
+          <AddMenu
+            polling={poll !== null}
+            asking={qna !== null}
+            onPick={(what) => {
+              setEmoji(false);
+              setForm(what);
+            }}
+          />
         )}
         <div className="flex-1" />
         <span className="mr-2 text-xs text-muted tabular-nums">{text.length}/200</span>
@@ -576,37 +328,59 @@ export default function LiveChat({
     <EmojiContext value={emojiSet ?? null}>
       <ChatPanel
         messages={messages}
-        ownerId={ownerId}
-        replay={false}
-        onClose={() => setHidden(true)}
+        ownerId={owner.id}
+        me={channel}
+        bare={popout}
+        onClose={popout ? undefined : () => setHidden(true)}
+        onPopout={popout || over ? undefined : popOut}
+        moderate={moderator && !over ? moderate : undefined}
+        ticker={!over && <Tickers items={tickers} now={now} />}
+        banner={
+          !over && (
+            <>
+              {poll && (
+                <PollBanner
+                  key={poll.id}
+                  poll={poll}
+                  owner={own}
+                  onEnd={() => void liveAction(videoId, "poll", { end: true })}
+                  onVote={(choice) =>
+                    void vote(choice).then((r) => {
+                      if ("error" in r && r.error) toast(r.error);
+                    })
+                  }
+                />
+              )}
+              {qna && (
+                <QnaBanner
+                  key={qna.id}
+                  prompt={qna.prompt}
+                  question={qna.question}
+                  channel={owner}
+                  owner={own}
+                  crowded={poll !== null}
+                  onAsk={own || locked || form === "ask" ? undefined : () => void openAsk()}
+                  onAction={(body) => void liveAction(videoId, "qna", body)}
+                />
+              )}
+              {pinned && <PinnedBanner key={pinned.id} message={pinned} owner={own} handle={owner.handle} crowded={poll !== null || qna !== null} onUnpin={() => void liveAction(videoId, "moderate", { op: "unpin" })} />}
+            </>
+          )
+        }
+        questions={own && qna && !over ? { id: qna.id, list: <Questions videoId={videoId} qna={qna} /> } : undefined}
+        overlay={!over && settings.reactions !== false && <Reactions videoId={videoId} canSend={me.signedIn} />}
         footer={
           <>
             {notice}
             {footer}
           </>
         }
-        moderate={moderator && !over ? moderate : undefined}
-        banner={
-          poll && (
-            <PollBanner
-              key={`${poll.id}:${poll.ended}`}
-              poll={poll}
-              onVote={(option) =>
-                void vote(option).then((r) => {
-                  if ("error" in r && r.error) toast(r.error);
-                })
-              }
-            />
-          )
-        }
-        selfId={channel?.id ?? null}
-        ticker={!over && <Tickers items={tickers} now={now} />}
       />
     </EmojiContext>
   );
 }
 
-function upTo(messages: Message[], t: number) {
+function upTo(messages: ChatMessage[], t: number) {
   let lo = 0;
   let hi = messages.length;
   while (lo < hi) {
@@ -617,16 +391,21 @@ function upTo(messages: Message[], t: number) {
   return lo;
 }
 
-export function ChatReplay({ videoId, ownerId, emojiSet }: { videoId: string; ownerId: string; emojiSet?: EmojiSet }) {
+export function ChatReplay({ videoId, owner, emojiSet }: Pick<ChatProps, "videoId" | "owner" | "emojiSet">) {
   const [hidden, setHidden] = useState(false);
-  const [all, setAll] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [sessions, setSessions] = useState<QnaReplay[]>([]);
   const [t, setT] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/watch/chat?v=${encodeURIComponent(videoId)}`)
       .then((r) => r.json())
-      .then((d: { messages?: Message[] }) => !cancelled && setAll(d.messages ?? []))
+      .then((d: { messages?: ChatMessage[]; qna?: QnaReplay[] }) => {
+        if (cancelled) return;
+        setMessages(d.messages ?? []);
+        setSessions(d.qna ?? []);
+      })
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -641,39 +420,23 @@ export function ChatReplay({ videoId, ownerId, emojiSet }: { videoId: string; ow
 
   if (hidden) return <ShowButton label="Show chat replay" onClick={() => setHidden(false)} />;
 
-  const end = upTo(all, t);
+  const end = upTo(messages, t);
+  const during = (x: { from: number; to: number }) => t >= x.from && t < x.to;
+  const qna = sessions.find(during);
   return (
     <EmojiContext value={emojiSet ?? null}>
-      <ChatPanel messages={all.slice(Math.max(0, end - 200), end)} ownerId={ownerId} replay onClose={() => setHidden(true)} footer={null} />
+      <ChatPanel
+        messages={messages.slice(Math.max(0, end - 200), end)}
+        ownerId={owner.id}
+        replay
+        onClose={() => setHidden(true)}
+        banner={qna && <QnaBanner key={qna.id} prompt={qna.prompt} question={qna.questions.findLast(during) ?? null} channel={owner} />}
+      />
     </EmojiContext>
   );
 }
 
-export function PremiereChat({
-  videoId,
-  ownerId,
-  at,
-  duration,
-  now,
-  me,
-  supers,
-  emojiSet,
-  membership,
-}: {
-  videoId: string;
-  ownerId: string;
-  at: number;
-  duration: number;
-  now: number;
-  me: Me;
-  supers?: Supers;
-  emojiSet?: EmojiSet;
-  membership?: ChatMembership;
-}) {
+export function PremiereChat({ at, duration, now, ...chat }: ChatProps & { at: number; duration: number; now: number }) {
   const { phase } = usePremiereClock(at, duration, now, 5000);
-  return phase ? (
-    <LiveChat videoId={videoId} ownerId={ownerId} ended={false} me={me} supers={supers} emojiSet={emojiSet} membership={membership} />
-  ) : (
-    <ChatReplay videoId={videoId} ownerId={ownerId} emojiSet={emojiSet} />
-  );
+  return phase ? <LiveChat {...chat} ended={false} /> : <ChatReplay videoId={chat.videoId} owner={chat.owner} emojiSet={chat.emojiSet} />;
 }

@@ -27,6 +27,7 @@ const toRoom = (r: Record<string, unknown>): RoomStream => ({
   watching: viewerCount(r.id as string),
   who: r.chat_members ? "members" : r.chat_subscribers ? "subscribers" : "anyone",
   slow: Number(r.chat_slow),
+  reactions: Boolean(r.chat_reactions),
   settings: streamSettings(r.stream)!,
 });
 
