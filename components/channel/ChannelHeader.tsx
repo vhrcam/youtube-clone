@@ -53,9 +53,9 @@ export default function ChannelHeader({
         </div>
       )}
       <div className="mt-4 flex items-center gap-4">
-        <Avatar src={channel.avatar} name={channel.name} size={160} />
+        <Avatar src={channel.avatar} name={channel.name} size={160} className="max-sm:size-20! max-sm:self-start" />
         <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2 text-4xl leading-[50px] font-bold">
+          <h1 className="flex items-center gap-2 text-4xl leading-[50px] font-bold max-sm:text-2xl max-sm:leading-8">
             <span className="truncate">{channel.name}</span>
             {channel.verified && <Icon name="verified" size={20} className="shrink-0 text-muted" />}
           </h1>
@@ -84,13 +84,13 @@ export default function ChannelHeader({
               )}
             </p>
           )}
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             {own ? (
               <>
-                <Link href="/studio/customization" className="flex h-9 items-center rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
+                <Link href="/studio/customization" className="flex h-9 shrink-0 items-center rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover">
                   Customize channel
                 </Link>
-                <Link href="/studio/content" className="flex h-9 items-center rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
+                <Link href="/studio/content" className="flex h-9 shrink-0 items-center rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover">
                   Manage videos
                 </Link>
               </>
