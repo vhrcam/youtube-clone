@@ -155,7 +155,7 @@ export default function MoreVideos({ grid, show }: { grid: ReturnType<typeof use
           </span>
         </button>
         <div ref={content} inert={!open && !scrolling} className={`mt-3 [scrollbar-width:none] ${open ? "absolute inset-0 overflow-y-scroll overscroll-contain" : scrolling ? "" : "opacity-50"}`}>
-          <div className={`grid grid-cols-3 gap-4 px-6 max-md:grid-cols-2 max-[525px]:grid-cols-1 min-[2200px]:grid-cols-4 ${open || scrolling ? "pointer-events-auto" : ""}`}>
+          <div className={`grid grid-cols-3 gap-4 px-6 max-md:grid-cols-2 min-[2200px]:grid-cols-4 ${open || scrolling ? "pointer-events-auto" : ""}`}>
             {list.items.map((v) => (
               <Tile key={v.id} video={v} now={list.now} />
             ))}
