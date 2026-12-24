@@ -8,6 +8,7 @@ import PlayerSlot from "@/components/player/PlayerSlot";
 import Actions from "@/components/watch/Actions";
 import ProductShelf from "@/components/shopping/ProductShelf";
 import ClipPanel from "@/components/watch/ClipPanel";
+import CollabOwner, { CollabSubscribe } from "@/components/watch/CollabOwner";
 import Description from "@/components/watch/Description";
 import { VerifiedIcon } from "@/components/watch/icons";
 import LikeButtons from "@/components/watch/LikeButtons";
@@ -27,6 +28,7 @@ import { getChannel } from "@/lib/channels";
 import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
 import { chartList, isChart } from "@/lib/charts";
+import { creditLine } from "@/lib/credits";
 import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
 import { hypeState } from "@/lib/hype";
@@ -99,7 +101,7 @@ export function Unavailable({ wide, reason }: { wide: boolean; reason: string })
 
 const ownButton = "flex h-9 items-center rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover";
 
-const panelItem = (v: VideoCard) => ({ id: v.id, title: v.title, channel: v.channel.name, thumbnail: v.thumbnail, duration: v.duration, live: v.live === "live" });
+const panelItem = (v: VideoCard) => ({ id: v.id, title: v.title, channel: creditLine(v), thumbnail: v.thumbnail, duration: v.duration, live: v.live === "live" });
 
 async function panelList(list: string, viewerId: string | null): Promise<PanelList | null> {
   if (isChart(list)) {
@@ -199,7 +201,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               hls: video.hls,
               duration: video.duration,
               poster: video.thumbnail,
-              channel: { name: channel.name, handle: channel.handle },
+              channel: { name: creditLine(video), handle: channel.handle },
               storyboard: video.storyboard,
               captions: video.captions,
               chapters,
@@ -235,7 +237,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               next: liveNow || !upNext ? null : {
                 id: upNext.id,
                 title: upNext.title,
-                channel: upNext.channel.name,
+                channel: creditLine(upNext),
                 thumbnail: upNext.thumbnail,
                 views: upNext.views,
                 duration: upNext.duration,
@@ -287,16 +289,22 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
           {video.membersOnly && <MembersOnly className="mt-1" />}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <div className="flex min-w-0 items-center">
-              <Link href={`/@${channel.handle}`} className="shrink-0">
-                <Avatar src={channel.avatar} name={channel.name} size={40} />
-              </Link>
-              <div className="mr-6 ml-3 min-w-0">
-                <Link href={`/@${channel.handle}`} className="flex items-center gap-1 text-base leading-[22px] font-medium">
-                  <span className="truncate">{channel.name}</span>
-                  {channel.verified && <VerifiedIcon className="size-3.5 shrink-0 text-muted" />}
-                </Link>
-                <div className="truncate text-xs leading-[18px] text-muted">{formatSubscribers(subscribers)}</div>
-              </div>
+              {video.collaborators ? (
+                <CollabOwner video={{ id: video.id, channel: video.channel, collaborators: video.collaborators }} />
+              ) : (
+                <>
+                  <Link href={`/@${channel.handle}`} className="shrink-0">
+                    <Avatar src={channel.avatar} name={channel.name} size={40} />
+                  </Link>
+                  <div className="mr-6 ml-3 min-w-0">
+                    <Link href={`/@${channel.handle}`} className="flex items-center gap-1 text-base leading-[22px] font-medium">
+                      <span className="truncate">{channel.name}</span>
+                      {channel.verified && <VerifiedIcon className="size-3.5 shrink-0 text-muted" />}
+                    </Link>
+                    <div className="truncate text-xs leading-[18px] text-muted">{formatSubscribers(subscribers)}</div>
+                  </div>
+                </>
+              )}
               {join && (
                 <div className="mr-2">
                   <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={Boolean(me)} member={join.member} size="lg" />
@@ -316,6 +324,8 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                     </Link>
                   )}
                 </div>
+              ) : video.collaborators ? (
+                <CollabSubscribe key={video.id} videoId={video.id} channelId={channel.id} initial={notify} />
               ) : (
                 <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} size="lg" />
               )}
@@ -343,6 +353,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                           publishedAt: video.publishedAt,
                           thumbnail: video.thumbnail,
                           channel: { id: channel.id, name: channel.name, handle: channel.handle, avatar: channel.avatar, verified: channel.verified },
+                          collaborators: video.collaborators,
                         },
                       }
                     : null
