@@ -78,7 +78,7 @@ export const progressColumn = (viewerId: string | null | undefined) =>
        (select h.position from watch_history h where h.user_id = '${viewerId}' and h.video_id = v.id)`
     : "null reminder, null";
 
-export const PUBLIC = "v.visibility = 'public' and v.status = 'ready' and v.published_at <= strftime('%s', 'now') * 1000 and v.channel_id not in (select id from channels where hidden_at is not null)";
+export const PUBLIC = "v.visibility = 'public' and v.status = 'ready' and v.published_at <= unixepoch('subsec') * 1000 and v.channel_id not in (select id from channels where hidden_at is not null)";
 export const LISTED = PUBLIC.replace("v.visibility = 'public'", "v.visibility in ('public', 'members')");
 
 export const thumbnailUrl = (id: string, version: unknown, size: "hq720" | "mqdefault" = "hq720") => `/vi/${id}/${size}.jpg?v=${version}`;
