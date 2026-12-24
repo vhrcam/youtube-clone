@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import { toast } from "@/components/Toast";
-import { movePlaylistEntry, removePlaylistEntry } from "@/lib/actions/playlists";
-import type { PlaylistDetail, PlaylistEntry } from "@/lib/playlists";
-import PlaylistEntries, { type Sort } from "./PlaylistEntries";
+import { movePlaylistEntry, removePlaylistEntry, setPlaylistSort } from "@/lib/actions/playlists";
+import type { PlaylistDetail, PlaylistEntry, PlaylistSort } from "@/lib/playlists";
+import PlaylistEntries, { sorted } from "./PlaylistEntries";
 import PlaylistHeader from "./PlaylistHeader";
+
+const numbered = (items: PlaylistEntry[]) => items.map((v, position) => ({ ...v, position }));
 
 export default function PlaylistView({ playlist, entries, now, signedIn }: { playlist: PlaylistDetail; entries: PlaylistEntry[]; now: number; signedIn: boolean }) {
   const [items, setItems] = useState(entries);
-  const [sort, setSort] = useState<Sort>("manual");
+  const [sort, setSort] = useState(playlist.sort);
 
   const remove = async (id: string) => {
     const before = items;
@@ -26,7 +28,7 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
     const video = items.find((v) => v.id === id);
     if (!video) return;
     const rest = items.filter((v) => v.id !== id);
-    setItems(to === "top" ? [video, ...rest] : [...rest, video]);
+    setItems(numbered(to === "top" ? [video, ...rest] : [...rest, video]));
     void movePlaylistEntry(playlist.id, id, to === "top" ? (rest[0]?.id ?? null) : null);
   };
 
@@ -37,12 +39,21 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
       if (from < 0 || to < 0 || from === to) return list;
       const next = [...list];
       next.splice(to, 0, ...next.splice(from, 1));
-      return next;
+      return numbered(next);
     });
 
   const dragDone = (id: string) => {
     const i = items.findIndex((v) => v.id === id);
     if (i >= 0) void movePlaylistEntry(playlist.id, id, items[i + 1]?.id ?? null);
+  };
+
+  const changeSort = async (next: PlaylistSort) => {
+    setSort(next);
+    setItems(sorted(items, next));
+    if (await setPlaylistSort(playlist.id, next)) return;
+    setSort(sort);
+    setItems(items);
+    toast("Something went wrong");
   };
 
   return (
@@ -66,7 +77,7 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
         now={now}
         signedIn={signedIn}
         sort={sort}
-        setSort={setSort}
+        onSort={changeSort}
         onRemove={remove}
         onMove={move}
         onDragOver={dragOver}

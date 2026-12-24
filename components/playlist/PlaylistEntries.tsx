@@ -11,12 +11,10 @@ import Thumbnail from "@/components/video/Thumbnail";
 import { addToQueue, openSave, openShare, saveToWatchLater } from "@/components/watch/events";
 import { SortIcon } from "@/components/watch/icons";
 import { formatAgoShort, formatCount } from "@/lib/format";
-import type { PlaylistEntry, PlaylistKind } from "@/lib/playlists";
+import type { PlaylistEntry, PlaylistKind, PlaylistSort } from "@/lib/playlists";
 import { PlaylistIcon } from "./icons";
 
-export type Sort = "manual" | "added_new" | "added_old" | "popular" | "published_new" | "published_old";
-
-export const SORTS: [Sort, string][] = [
+const SORTS: [PlaylistSort, string][] = [
   ["manual", "Manual"],
   ["added_new", "Date added (newest)"],
   ["added_old", "Date added (oldest)"],
@@ -25,23 +23,24 @@ export const SORTS: [Sort, string][] = [
   ["published_old", "Date published (oldest)"],
 ];
 
-export function sorted(items: PlaylistEntry[], sort: Sort) {
-  const by: Record<Sort, (a: PlaylistEntry, b: PlaylistEntry) => number> = {
+export function sorted(items: PlaylistEntry[], sort: PlaylistSort) {
+  const by: Record<PlaylistSort, (a: PlaylistEntry, b: PlaylistEntry) => number> = {
     manual: () => 0,
+    votes: () => 0,
     added_new: (a, b) => b.addedAt - a.addedAt,
     added_old: (a, b) => a.addedAt - b.addedAt,
     popular: (a, b) => b.views - a.views,
     published_new: (a, b) => b.publishedAt - a.publishedAt,
     published_old: (a, b) => a.publishedAt - b.publishedAt,
   };
-  return sort === "manual" ? items : [...items].sort(by[sort]);
+  return [...items].sort((a, b) => by[sort](a, b) || a.position - b.position);
 }
 
 function EntryMenu({
   video,
   kind,
   title,
-  own,
+  movable,
   removable,
   signedIn,
   onRemove,
@@ -50,7 +49,7 @@ function EntryMenu({
   video: PlaylistEntry;
   kind: PlaylistKind;
   title: string;
-  own: boolean;
+  movable: boolean;
   removable: boolean;
   signedIn: boolean;
   onRemove: () => void;
@@ -90,7 +89,7 @@ function EntryMenu({
           <MenuItem icon={<Icon name="upload" />} onClick={run(() => openShare(video.id))}>
             Share
           </MenuItem>
-          {own && kind !== "liked" && (
+          {movable && (
             <>
               <MenuDivider />
               <MenuItem icon={<PlaylistIcon name="top" />} onClick={run(() => onMove("top"))}>
@@ -119,7 +118,7 @@ export default function PlaylistEntries({
   now,
   signedIn,
   sort,
-  setSort,
+  onSort,
   onRemove,
   onMove,
   onDragOver,
@@ -135,8 +134,8 @@ export default function PlaylistEntries({
   hidden: number;
   now: number;
   signedIn: boolean;
-  sort: Sort;
-  setSort: (s: Sort) => void;
+  sort: PlaylistSort;
+  onSort: (s: PlaylistSort) => void;
   onRemove: (id: string) => void;
   onMove: (id: string, to: "top" | "bottom") => void;
   onDragOver: (dragged: string, over: string) => void;
@@ -146,8 +145,7 @@ export default function PlaylistEntries({
   const [dragging, setDragging] = useState<string | null>(null);
   const closeSort = useCallback(() => setSortOpen(false), []);
   const sortRef = useDismiss<HTMLDivElement>(sortOpen, closeSort);
-  const draggable = own && kind !== "liked" && sort === "manual";
-  const shown = sorted(items, sort);
+  const movable = own && kind !== "liked" && sort === "manual";
 
   return (
     <div className="min-w-0 flex-1 pt-4 max-[1000px]:pt-0">
@@ -165,8 +163,8 @@ export default function PlaylistEntries({
                   role="menuitemradio"
                   aria-checked={key === sort}
                   onClick={() => {
-                    setSort(key);
                     setSortOpen(false);
+                    if (key !== sort) onSort(key);
                   }}
                   className={`flex h-12 w-full items-center px-4 text-left text-sm hover:bg-hover ${key === sort ? "bg-chip" : ""}`}
                 >
@@ -182,9 +180,9 @@ export default function PlaylistEntries({
           {hidden} unavailable video{hidden === 1 ? " is" : "s are"} hidden
         </p>
       )}
-      {!shown.length && <p className="pt-2 text-sm">No videos in this playlist yet</p>}
+      {!items.length && <p className="pt-2 text-sm">No videos in this playlist yet</p>}
       <div className="flex flex-col gap-4 pb-10">
-        {shown.map((video, i) => {
+        {items.map((video, i) => {
           const href = `/watch?v=${video.id}&list=${list}&index=${i + 1}`;
           return (
             <div
@@ -197,7 +195,7 @@ export default function PlaylistEntries({
               onDrop={(e) => e.preventDefault()}
               className={`group relative flex gap-3 pr-10 ${dragging === video.id ? "opacity-50" : ""}`}
             >
-              {draggable && (
+              {movable && (
                 <span
                   draggable
                   aria-label="Drag to reorder"
@@ -244,7 +242,7 @@ export default function PlaylistEntries({
                 video={video}
                 kind={kind}
                 title={title}
-                own={own}
+                movable={movable}
                 removable={own || (member && video.mine)}
                 signedIn={signedIn}
                 onRemove={() => onRemove(video.id)}

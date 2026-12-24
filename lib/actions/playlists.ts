@@ -7,6 +7,7 @@ import {
   isSaved,
   joinPlaylist,
   moveEntry,
+  PLAYLIST_SORTS,
   removeCollaborator,
   removeEntry,
   removeFromPlaylist,
@@ -15,9 +16,11 @@ import {
   saveOptions,
   setCollabOpen,
   setCollaborate,
+  sortPlaylist,
   updatePlaylist,
   VISIBILITIES,
   watchLaterId,
+  type PlaylistSort,
   type Visibility,
 } from "../playlists";
 import { setVideoReaction } from "../reactions";
@@ -78,6 +81,11 @@ export async function removePlaylistEntry(list: string, videoId: string) {
 
 export async function movePlaylistEntry(list: string, videoId: string, before: string | null) {
   return moveEntry((await me()).id, list, videoId, before);
+}
+
+export async function setPlaylistSort(list: string, sort: PlaylistSort) {
+  const { id } = await me();
+  return PLAYLIST_SORTS.includes(sort) && sortPlaylist(id, String(list), sort);
 }
 
 export async function removeWatchedVideos() {

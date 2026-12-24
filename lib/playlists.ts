@@ -26,7 +26,8 @@ export type PlaylistCard = {
 
 export const VISIBILITIES: Visibility[] = ["public", "unlisted", "private"];
 
-export type PlaylistSort = "manual" | "votes" | "added_new" | "added_old" | "popular" | "published_new" | "published_old";
+export const PLAYLIST_SORTS = ["manual", "votes", "added_new", "added_old", "popular", "published_new", "published_old"] as const;
+export type PlaylistSort = (typeof PLAYLIST_SORTS)[number];
 
 const VOTING = "coalesce(p.voting, case when p.collab_token is null then 'off' else 'collaborators' end)";
 const RANKED = `(p.visibility != 'private' and ${VOTING} != 'off')`;
@@ -58,7 +59,7 @@ const CARD_SQL = (where: string, order: string, join = "") => `
     (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${VISIBLE}) count,
     (select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
       where i.playlist_id = p.id and ${VISIBLE} order by ${PLAYLIST_ORDER} limit 1) first,
-    u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id, p.user_id, p.description, p.created_at,
+    u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id, p.user_id, p.description, p.created_at, ${SORT} sort,
     (select count(*) from playlist_items i where i.playlist_id = p.id) total,
     exists (select 1 from saved_playlists sp where sp.user_id = (select id from me) and sp.playlist_id = p.id) saved_by_me
   from playlists p join users u on u.id = p.user_id left join channels c on c.user_id = p.user_id ${join}
@@ -238,6 +239,7 @@ export type PlaylistDetail = Omit<PlaylistCard, "owner"> & {
   saved: boolean;
   hidden: number;
   color: string;
+  sort: PlaylistSort;
   collab: Collab;
   views: number;
 };
@@ -325,6 +327,7 @@ export async function getPlaylist(list: string, viewerId: string | null, jct: st
       saved: false,
       hidden: Number(total.rows[0].n) - card.count,
       color: await thumbColor(card.firstVideo),
+      sort: "manual",
       collab: NO_COLLAB,
       views: 0,
     };
@@ -349,6 +352,7 @@ export async function getPlaylist(list: string, viewerId: string | null, jct: st
     saved: Boolean(r.saved_by_me),
     hidden: Number(r.total) - card.count,
     color,
+    sort: r.sort as PlaylistSort,
     views,
     collab: {
       on,
@@ -392,8 +396,8 @@ export async function playlistEntries(detail: Pick<PlaylistDetail, "kind" | "dbI
 }
 
 async function ownList(userId: string, list: string) {
-  const { rows } = await run("select id, title, kind from playlists where id = ? and user_id = ?", [listId(list, userId), userId]);
-  return rows[0] ? { id: rows[0].id as string, title: rows[0].title as string, kind: rows[0].kind as PlaylistKind } : null;
+  const { rows } = await run(`select p.id, ${SORT} sort from playlists p where p.id = ? and p.user_id = ?`, [listId(list, userId), userId]);
+  return rows[0] ? { id: rows[0].id as string, sort: rows[0].sort as PlaylistSort } : null;
 }
 
 export async function removeEntry(userId: string, list: string, videoId: string) {
@@ -403,7 +407,7 @@ export async function removeEntry(userId: string, list: string, videoId: string)
 
 export async function moveEntry(userId: string, list: string, videoId: string, before: string | null) {
   const own = await ownList(userId, list);
-  if (!own) return false;
+  if (own?.sort !== "manual") return false;
   const { rows } = await run("select video_id, position from playlist_items where playlist_id = ? order by position", [own.id]);
   const rest = rows.filter((r) => r.video_id !== videoId).map((r) => ({ id: r.video_id as string, pos: Number(r.position) }));
   if (rest.length === rows.length) return false;
@@ -415,6 +419,11 @@ export async function moveEntry(userId: string, list: string, videoId: string, b
     { sql: "update playlists set updated_at = ? where id = ?", args: [Date.now(), own.id] },
   ]);
   return true;
+}
+
+export async function sortPlaylist(userId: string, list: string, sort: PlaylistSort) {
+  const { rowsAffected } = await run("update playlists set sort = ? where id = ? and user_id = ?", [sort, listId(list, userId), userId]);
+  return rowsAffected > 0;
 }
 
 export async function removeWatched(userId: string) {
@@ -524,6 +533,7 @@ export async function chartPlaylist(list: string, viewerId: string | null) {
     saved: false,
     hidden: 0,
     color: await thumbColor(first?.id ?? null),
+    sort: "manual",
     collab: NO_COLLAB,
     views: await playlistViews(list),
   };
