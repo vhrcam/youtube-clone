@@ -1,3 +1,7 @@
+import { formatDuration } from "@/lib/format";
+
+export type Unit = "%" | "time";
+
 const W = 640;
 const H = 200;
 
@@ -10,7 +14,7 @@ function nice(max: number) {
 
 const shortNumber = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(Math.round(n * 10) / 10));
 
-export function LineChart({ values, labels, percent = false }: { values: number[]; labels: string[]; percent?: boolean }) {
+export function LineChart({ values, labels, percent = false, unit }: { values: number[]; labels: string[]; percent?: boolean; unit?: Unit }) {
   const max = percent ? 1 : nice(Math.max(...values, 0));
   const x = (i: number) => (values.length < 2 ? W / 2 : (i / (values.length - 1)) * W);
   const y = (v: number) => H - (Math.min(v, max) / max) * H;
@@ -24,7 +28,7 @@ export function LineChart({ values, labels, percent = false }: { values: number[
           <g key={t}>
             <line x1={0} x2={W} y1={y(t)} y2={y(t)} className="stroke-studio-border" strokeWidth={1} />
             <text x={W + 8} y={y(t) + 4} className="fill-muted text-[11px]">
-              {percent ? `${Math.round(t * 100)}%` : shortNumber(t)}
+              {percent ? `${Math.round(t * 100)}%` : unit === "time" ? formatDuration(t) : `${shortNumber(t)}${unit ?? ""}`}
             </text>
           </g>
         ))}

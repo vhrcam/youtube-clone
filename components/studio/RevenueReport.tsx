@@ -31,7 +31,7 @@ function Bars({ rows }: { rows: { label: React.ReactNode; amount: number }[] }) 
 export default function RevenueReport({ labels, revenue, rpm, cpm, months, sources, top }: { labels: string[]; revenue: Metric; rpm: Metric; cpm: Metric; months: Month[]; sources: Source[]; top: Top[] }) {
   return (
     <>
-      <h2 className="mt-8 text-center text-[28px]">Your channel earned {revenue.total} in the last 28 days</h2>
+      <h2 className="mt-8 text-center text-[28px] leading-9">Your channel earned {revenue.total} in the last 28 days</h2>
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <Panel>

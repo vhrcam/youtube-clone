@@ -36,7 +36,7 @@ async function Overview({ channelId, now }: { channelId: string; now: number }) 
   ]);
   return (
     <>
-      <h2 className="mt-8 text-center text-[28px]">
+      <h2 className="mt-8 text-center text-[28px] leading-9">
         Your channel got {current.views.toLocaleString("en-US")} view{current.views === 1 ? "" : "s"} in the last 28 days
       </h2>
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
@@ -118,7 +118,11 @@ async function Analytics({ searchParams }: { searchParams: PageProps<"/studio/an
           {shortDate(now - 27 * DAY)} – {shortDate(now)} · Last 28 days
         </span>
       </div>
-      <AnalyticsTabs active={tab} revenue={partner} />
+      <AnalyticsTabs
+        base="/studio/analytics"
+        tabs={[["overview", "Overview"], ["content", "Content"], ["audience", "Audience"], ...(partner ? [["revenue", "Revenue"] as const] : []), ["research", "Research"]]}
+        active={tab}
+      />
       {tab === "overview" && <Overview channelId={me.channel.id} now={now} />}
       {tab === "revenue" && <Revenue channelId={me.channel.id} now={now} />}
       {tab === "research" && <Research channelId={me.channel.id} now={now} q={typeof params.q === "string" ? params.q.trim().slice(0, 100) : ""} />}
@@ -129,7 +133,7 @@ async function Analytics({ searchParams }: { searchParams: PageProps<"/studio/an
       )}
       {tab === "audience" && (
         <div className="mt-6">
-          <AudienceReport stats={await audience(me.channel.id, from)} hours={await viewerHours(me.channel.id, from)} />
+          <AudienceReport stats={await audience({ channelId: me.channel.id }, from)} hours={await viewerHours(me.channel.id, from)} />
         </div>
       )}
     </div>

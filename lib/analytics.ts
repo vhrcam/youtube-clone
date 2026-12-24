@@ -137,13 +137,63 @@ export async function contentTable(channelId: string, from: number) {
   }));
 }
 
-export async function audience(channelId: string, from: number) {
+const WHO = "case when vv.viewer = 'seed' then 'seed' || substr(vv.id, 1, 2) else coalesce(vv.user_id, vv.viewer, vv.id) end";
+
+export async function reach(scope: Scope, days: number, now: number) {
+  const [where, arg] = scopeSql(scope);
+  const start = daysAgo(now, days);
+  const [shown, viewers, everyone] = await Promise.all([
+    run(
+      `select day, sum(shown) shown, sum(clicks) clicks, sum(seconds) seconds from (
+         select i.day, i.count shown, count(w.id) clicks, coalesce(sum(w.watch_seconds), 0) seconds
+         from impressions i join videos v on v.id = i.video_id
+           left join video_views w on w.video_id = i.video_id and w.source = i.source and w.created_at >= i.first_at and w.created_at < i.day + ${DAY}
+         where ${"videoId" in scope ? "v.id" : "v.channel_id"} = ? and i.day >= ? group by i.video_id, i.day, i.source)
+       group by day`,
+      [arg, start],
+    ),
+    run(
+      `select cast((vv.created_at - ?) / ${DAY} as integer) bucket, count(distinct ${WHO}) n
+       from video_views vv join videos v on v.id = vv.video_id where ${where} and vv.created_at >= ? group by bucket`,
+      [start, arg, start],
+    ),
+    run(`select count(distinct ${WHO}) n from video_views vv join videos v on v.id = vv.video_id where ${where} and vv.created_at >= ?`, [arg, start]),
+  ]);
+  const byDay = () => Array<number>(days).fill(0);
+  const out = { impressions: byDay(), ctr: byDay(), viewers: byDay(), total: { impressions: 0, clicks: 0, ctr: 0, hours: 0, viewers: Number(everyone.rows[0].n) } };
+  const rate = (clicks: number, impressions: number) => (impressions ? Math.min(100, (clicks / impressions) * 100) : 0);
+  for (const r of shown.rows) {
+    const i = Math.round((Number(r.day) - start) / DAY);
+    out.impressions[i] = Number(r.shown);
+    out.ctr[i] = rate(Number(r.clicks), Number(r.shown));
+    out.total.impressions += Number(r.shown);
+    out.total.clicks += Number(r.clicks);
+    out.total.hours += Number(r.seconds) / 3600;
+  }
+  out.total.ctr = rate(out.total.clicks, out.total.impressions);
+  for (const r of viewers.rows) if (Number(r.bucket) < days) out.viewers[Number(r.bucket)] = Number(r.n);
+  return out;
+}
+
+export async function watchFromSubscribers(scope: Scope, from: number) {
+  const [where, arg] = scopeSql(scope);
   const { rows } = await run(
-    `select case when vv.viewer = 'seed' then 'seed' || substr(vv.id, 1, 2) else coalesce(vv.user_id, vv.viewer, vv.id) end who, count(*) n, min(vv.created_at) first_seen,
+    `select sum(vv.watch_seconds) total, sum(case when s.user_id is null then 0 else vv.watch_seconds end) subscribed
+     from video_views vv join videos v on v.id = vv.video_id left join subscriptions s on s.user_id = vv.user_id and s.channel_id = v.channel_id
+     where ${where} and vv.created_at >= ?`,
+    [arg, from],
+  );
+  return Number(rows[0].total) ? Number(rows[0].subscribed) / Number(rows[0].total) : null;
+}
+
+export async function audience(scope: Scope, from: number) {
+  const [where, arg] = scopeSql(scope);
+  const { rows } = await run(
+    `select ${WHO} who, count(*) n, min(vv.created_at) first_seen,
        max(case when vv.user_id is not null and exists (select 1 from subscriptions s where s.user_id = vv.user_id and s.channel_id = v.channel_id) then 1 else 0 end) subscribed
      from video_views vv join videos v on v.id = vv.video_id
-     where v.channel_id = ? and vv.created_at >= ? group by who`,
-    [channelId, from],
+     where ${where} and vv.created_at >= ? group by who`,
+    [arg, from],
   );
   const unique = rows.length;
   const returning = rows.filter((r) => Number(r.n) > 1).length;
