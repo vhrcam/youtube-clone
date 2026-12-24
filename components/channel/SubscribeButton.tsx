@@ -47,6 +47,7 @@ export default function SubscribeButton({
   const update = (value: Notify | null) => {
     setLocal(value);
     onChange?.(value);
+    window.dispatchEvent(new CustomEvent("yt:subscription", { detail: { channelId: channel.id, notify: value } }));
   };
 
   const doSubscribe = async () => {
