@@ -347,9 +347,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
               <div className="flex h-10 min-w-0 items-center">
                 {short.collaborators ? (
                   <>
-                    <div className="shrink-0 [--bg:transparent]">
-                      <CollabAvatars video={short} size={32} />
-                    </div>
+                    <CollabAvatars video={short} size={32} />
                     <button className="ml-2 truncate text-sm leading-5" onClick={() => openCollaborators(short.id)}>
                       {creditLine({ channel: handle(short.channel), collaborators: short.collaborators.map(handle) })}
                     </button>

@@ -10,9 +10,7 @@ export default function CollabOwner({ video }: { video: { id: string; channel: C
   const { id, channel, collaborators } = video;
   return (
     <>
-      <div className="shrink-0">
-        <CollabAvatars video={video} size={32} />
-      </div>
+      <CollabAvatars video={video} size={32} className="self-center" />
       <button onClick={() => openCollaborators(id)} className="mr-6 ml-3 flex min-w-0 items-center gap-1 text-base leading-[22px] font-medium">
         <ChannelLabel name={channel.name} verified={channel.verified} />
         <span className="shrink-0">and</span>
