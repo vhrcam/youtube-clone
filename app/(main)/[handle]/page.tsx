@@ -7,6 +7,7 @@ import MemberShelf from "@/components/channel/MemberShelf";
 import Shelf from "@/components/channel/Shelf";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import { Icon } from "@/components/icons";
+import PostTile from "@/components/posts/PostTile";
 import Unavailable from "@/components/Unavailable";
 import HoverPreview from "@/components/video/HoverPreview";
 import PlaylistCard from "@/components/video/PlaylistCard";
@@ -18,6 +19,7 @@ import { channelCollabs, channelVideos as channelUploads, getChannel } from "@/l
 import { formatAgo, formatSubscribers, formatViews } from "@/lib/format";
 import { SECTION_LABEL, type HomeSection } from "@/lib/homeSections";
 import { channelPlaylists, getPlaylist, playlistEntries } from "@/lib/playlists";
+import { channelPosts } from "@/lib/posts";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
 import { requestTime } from "@/lib/time";
@@ -111,6 +113,11 @@ async function Section({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
           {shorts.length > 0 && <Shelf title={SECTION_LABEL.collabs} icon={shortsIcon} itemClass="w-[203px]" items={shorts.map(short)} />}
         </>
       );
+    }
+    case "posts": {
+      const { items } = await channelPosts(channelId, viewerId, { limit: 9 });
+      const list = items.filter((p) => !p.locked);
+      return list.length ? <Shelf title="Posts" itemClass="w-[min(412px,100%)]" items={list.map((p) => <PostTile key={p.id} post={p} ago={formatAgo(p.createdAt, now)} />)} /> : null;
     }
     case "channels":
       return <FeaturedChannels section={section} ctx={ctx} />;
