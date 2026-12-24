@@ -1,0 +1,66 @@
+import type { EmbedResult } from "@/components/player/embed";
+import { premiereState } from "@/components/video/premiere";
+import { parseChapters } from "./chapters";
+import { getChannel } from "./channels";
+import { run } from "./db";
+import { getPlaylist, playlistEntries } from "./playlists";
+import { hasReminder } from "./premieres";
+import { requestTime } from "./time";
+import { getVideo, PUBLIC } from "./videos";
+import { mostReplayed } from "./watch";
+
+const MAX = 200;
+
+export async function getEmbed(id: string, userId: string | null): Promise<EmbedResult> {
+  if (!/^[\w-]{11}$/.test(id)) return { id, error: 2 };
+  const video = await getVideo(id, userId);
+  const live = video?.live === "live";
+  if (!video || video.visibility === "private" || (video.status !== "ready" && !live && !video.replay && !video.waiting)) return { id, error: 100 };
+  if (video.locked) return { id, error: 150 };
+  if (!video.embeddable) return { id, error: 150, reason: "Playback on other websites has been disabled by the video owner." };
+  const now = await requestTime();
+  const stream = video.waiting || video.liveAt != null;
+  const premiere = stream ? "upcoming" : premiereState(video, now);
+  const [info, reminder, heat] = await Promise.all([
+    getChannel(video.channel.id),
+    premiere && userId && userId !== video.ownerId ? hasReminder(userId, id) : null,
+    live || premiere || video.isShort ? null : mostReplayed(id, video.views),
+  ]);
+
+  return {
+    id,
+    channel: { name: video.channel.name, handle: video.channel.handle, avatar: info?.avatar ?? video.channel.avatar },
+    video: {
+      id,
+      title: video.title,
+      hls: video.hls,
+      duration: video.duration,
+      paidPromotion: video.paidPromotion,
+      poster: video.thumbnail,
+      channel: { name: video.channel.name, handle: video.channel.handle },
+      storyboard: video.storyboard,
+      captions: video.captions,
+      chapters: parseChapters(video.description, video.duration),
+      heat,
+      start: 0,
+      live: live || undefined,
+      dvr: video.dvr,
+      latency: video.latency,
+      watching: video.watching,
+      next: null,
+      premiere: stream ? { at: video.liveAt ?? null, reminder, stream } : premiere ? { at: video.premiereAt!, reminder } : undefined,
+    },
+  };
+}
+
+export async function getEmbedList(list: string, type: string) {
+  if (type === "user_uploads") {
+    const { rows } = await run(
+      `select v.id from videos v join channels c on c.id = v.channel_id where c.handle = ? collate nocase and ${PUBLIC} order by v.published_at desc limit ?`,
+      [list.replace(/^@/, ""), MAX],
+    );
+    return rows.map((r) => r.id as string);
+  }
+  const playlist = await getPlaylist(list, null);
+  return playlist ? (await playlistEntries(playlist, null, MAX)).map((v) => v.id) : [];
+}

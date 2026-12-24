@@ -35,7 +35,7 @@ import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu
 import Slider from "./Slider";
 import StatsForNerds, { debugInfo, newCpn } from "./StatsForNerds";
 import ThanksBurst from "@/components/watch/ThanksBurst";
-import { closeMini, openMini, playerStore, setAmbient, setLive, setMedia, setTheater, type PlayerVideo } from "./store";
+import { closeMini, keep, openMini, playerStore, setAmbient, setLive, setMedia, setTheater, stored, type PlayerVideo } from "./store";
 import { fromAd, useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
 
@@ -53,17 +53,6 @@ function waitAtEdge(hls: HlsType, el: HTMLVideoElement) {
     if (el.currentTime <= details.edge) sync(details);
   };
 }
-
-function stored<T>(key: string, fallback: T): T {
-  try {
-    const value = localStorage.getItem(key);
-    return value === null ? fallback : (JSON.parse(value) as T);
-  } catch {
-    return fallback;
-  }
-}
-
-const keep = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
 
 type Graph = { src: MediaElementAudioSourceNode; eq: BiquadFilterNode; comp: DynamicsCompressorNode };
 
@@ -84,7 +73,20 @@ function graphFor(el: HTMLMediaElement) {
   return { ctx: audioCtx, ...graph };
 }
 
-export type Embed = { controls: boolean; privacy: boolean; muted: boolean; loop: boolean; channel: EmbedChannel };
+export type Embed = {
+  controls: boolean;
+  keyboard: boolean;
+  fullscreen: boolean;
+  privacy: boolean;
+  channel: EmbedChannel;
+  end: number | null;
+  prev: (() => void) | null;
+  next: (() => void) | null;
+  sound: () => { volume: number; muted: boolean };
+  onSeek: () => void;
+  onEnded: () => boolean;
+  onBlocked: (error: unknown) => void;
+};
 
 function nextJump(heat: PlayerVideo["heat"], time: number, duration: number) {
   if (!heat || !duration) return null;
@@ -111,6 +113,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const queued = queue.findIndex((q) => q.id === video.id);
   const nav = useSyncExternalStore(listStore.subscribe, listStore.get, () => null);
   const listNav = nav?.videoId === video.id ? nav : null;
+  const goPrev = embed ? embed.prev : listNav?.prev ? () => router.push(listNav.prev!) : null;
+  const goNext = embed ? embed.next : listNav?.next ? () => router.push(listNav.next!) : null;
   const ads = useSyncExternalStore(adStore.subscribe, adStore.get, adStore.server);
   const ad = ads.videoId === video.id ? ads.pod[ads.index] : undefined;
 
@@ -158,7 +162,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [scrubbing, setScrubbing] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  const [loop, setLoop] = useState(Boolean(embed?.loop));
+  const [loop, setLoop] = useState(false);
   const [nerds, setNerds] = useState(false);
   const [burst, setBurst] = useState<{ key: number; amount: number } | null>(null);
   const [enhanced, setEnhanced] = useState(false);
@@ -191,7 +195,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const notice = ads.next && !ads.held ? Math.ceil(ads.next.at - time) : 0;
   const atEdge = isLive ? following && head.at - time < head.slack : playing && edge - time < 4;
   const total = isLive ? (atEdge || !rewind ? time : head.at) : premiering ? Math.max(edge, 1) : duration;
-  const embedMuted = Boolean(embed?.muted);
+  const sound = embed?.sound;
   const show = !mini && !held && embed?.controls !== false && (active || !on || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
   const jumpTo = video.jump && !mini && !embed ? nextJump(video.heat, time, duration) : null;
@@ -199,14 +203,20 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   useViewTracking(media, video.id, live ? 0 : initial.duration, undefined, embed?.privacy ? cpn : undefined);
   const lines = caption ? cues.filter((c) => c.start <= time && time < c.end) : [];
 
+  const onBlocked = useEffectEvent((error: unknown) => {
+    setWaiting(false);
+    embed?.onBlocked(error);
+  });
+
   useEffect(() => {
     const el = media.current!;
     let instance: HlsType | undefined;
     let cancelled = false;
     let retry = 0;
     setMedia(el);
-    el.volume = stored("player-volume", 1);
-    el.muted = embedMuted || stored("player-muted", false);
+    const { volume, muted } = sound?.() ?? { volume: stored("player-volume", 1), muted: stored("player-muted", false) };
+    el.volume = volume;
+    el.muted = muted;
     if (held) return () => setMedia(null);
     const behind = premiereAt == null ? -1 : (Date.now() - premiereAt) / 1000;
     const start = behind >= 0 && behind < initial.duration ? behind : initial.start > 0 && initial.start < initial.duration - 5 ? initial.start : 0;
@@ -238,7 +248,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         el.src = video.hls;
         if (start) el.addEventListener("loadedmetadata", () => (el.currentTime = start), { once: true });
       }
-      if (!adStore.get().held) el.play().catch(() => setWaiting(false));
+      if (!adStore.get().held) el.play().catch(onBlocked);
     });
     return () => {
       cancelled = true;
@@ -248,7 +258,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       hls.current = null;
       setMedia(null);
     };
-  }, [video.hls, fromLive, video.id, video.offline, initial, held, premiereAt, embedMuted]);
+  }, [video.hls, fromLive, video.id, video.offline, initial, held, premiereAt, sound]);
 
   useEffect(() => {
     const el = media.current!;
@@ -420,6 +430,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const seek = (t: number) => {
     const el = media.current!;
     const end = lastTime(el);
+    embed?.onSeek();
     el.currentTime = Math.max(0, Math.min(t, end));
     if (isLive) setFollowing(end - t < 2);
     if (ended && t < end) play();
@@ -466,6 +477,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   };
 
   const toggleFullscreen = () => {
+    if (embed && !embed.fullscreen) return;
     if (document.fullscreenElement) void document.exitFullscreen();
     else void root.current?.parentElement?.requestFullscreen();
   };
@@ -506,7 +518,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     if (((isLive && !rewind) || ads.held) && SEEK_KEYS.test(k)) return;
     if (ads.held && CAPTION_KEYS.test(k)) return;
     if (held && !/^[fFtTiI]$/.test(k)) return;
-    if (embed && /^[tTiI]$/.test(k)) return;
+    if (embed && (!embed.keyboard || /^[tTiI]$/.test(k))) return;
     if (premiering && (k === "<" || k === ">")) return;
     let handled = true;
     const jump = e.altKey && k === "ArrowRight" && video.jump ? nextJump(video.heat, el.currentTime, end) : null;
@@ -514,7 +526,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       seek(jump);
       flash(undefined, "Jump ahead");
     } else if (e.shiftKey && (k === "N" || k === "P")) {
-      if (!stepQueue(k === "N" ? 1 : -1, router.push)) {
+      if (embed) (k === "N" ? goNext : goPrev)?.();
+      else if (!stepQueue(k === "N" ? 1 : -1, router.push)) {
         const to = k === "N" ? (listNav ? listNav.next : video.next ? `/watch?v=${video.next.id}` : null) : listNav?.prev;
         if (to) router.push(to);
       }
@@ -602,6 +615,23 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     else if (label === "Stats for nerds") setNerds(true);
   };
 
+  const finish = () => {
+    if (range) {
+      seek(range.start);
+      play();
+      return;
+    }
+    if (queue.length && stepQueue(1, router.push)) return;
+    if (listNav?.next && !mini) {
+      router.push(listNav.next);
+      return;
+    }
+    if (embed?.onEnded()) return;
+    setEnded(true);
+    setPlaying(false);
+    if (sleep === "end") setSleep(null);
+  };
+
   const captions = captionCss(captionStyle, captionBase(size.w, size.h, aspect));
   const captionLines = lines.length ? lines.flatMap((c) => c.text.split("\n")) : sample ? ["Captions look like this"] : [];
   const tracks = ad ? [] : video.captions;
@@ -656,21 +686,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         onPlaying={() => setWaiting(false)}
         onWaiting={() => setWaiting(true)}
         onCanPlay={() => setWaiting(false)}
-        onEnded={() => {
-          if (range) {
-            seek(range.start);
-            play();
-            return;
-          }
-          if (queue.length && stepQueue(1, router.push)) return;
-          if (listNav?.next && !mini) {
-            router.push(listNav.next);
-            return;
-          }
-          setEnded(true);
-          setPlaying(false);
-          if (sleep === "end") setSleep(null);
-        }}
+        onEnded={finish}
         onEmptied={() => moveTo(0)}
         onDurationChange={(e) => setDuration(e.currentTarget.duration || video.duration)}
         onLoadedMetadata={(e) => {
@@ -683,6 +699,11 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
             return;
           }
           moveTo(t);
+          if (embed?.end != null && t >= embed.end && !e.currentTarget.paused) {
+            e.currentTarget.pause();
+            finish();
+            return;
+          }
           if (!e.currentTarget.paused) watchBreaks(t);
         }}
         onProgress={(e) => {
@@ -916,22 +937,22 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
               >
                 {on ? <I.PauseIcon className="size-6" /> : <I.PlayIcon className="size-6" />}
               </button>
-              {listNav?.prev && (
+              {goPrev && (
                 <button
                   aria-label="Previous (SHIFT+p)"
                   data-tip="Previous (SHIFT+p)"
                   className="ml-2 grid size-10 shrink-0 place-items-center rounded-full bg-black/30"
-                  onClick={() => router.push(listNav.prev!)}
+                  onClick={goPrev}
                 >
                   <I.PrevIcon className="size-6" />
                 </button>
               )}
-              {listNav?.next && (
+              {goNext && (
                 <button
                   aria-label="Next (SHIFT+n)"
                   data-tip="Next (SHIFT+n)"
                   className="ml-2 grid size-10 shrink-0 place-items-center rounded-full bg-black/30"
-                  onClick={() => router.push(listNav.next!)}
+                  onClick={goNext}
                 >
                   <I.NextIcon className="size-6" />
                 </button>
@@ -1073,14 +1094,16 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                       {theater ? <I.TheaterExitIcon className="size-6" /> : <I.TheaterIcon className="size-6" />}
                     </button>
                   )}
-                  <button
-                    aria-label={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
-                    data-tip={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
-                    className={`grid h-10 ${ctl} place-items-center`}
-                    onClick={toggleFullscreen}
-                  >
-                    {fullscreen ? <I.FullscreenExitIcon className="size-6" /> : <I.FullscreenIcon className="size-6" />}
-                  </button>
+                  {embed?.fullscreen !== false && (
+                    <button
+                      aria-label={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
+                      data-tip={fullscreen ? "Exit full screen (f)" : "Full screen (f)"}
+                      className={`grid h-10 ${ctl} place-items-center`}
+                      onClick={toggleFullscreen}
+                    >
+                      {fullscreen ? <I.FullscreenExitIcon className="size-6" /> : <I.FullscreenIcon className="size-6" />}
+                    </button>
+                  )}
                 </>
               )}
             </div>

@@ -45,6 +45,17 @@ export type QueueItem = { id: string; title: string; channel: string; thumbnail:
 
 type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; ambient: boolean; range: Range | null; queue: QueueItem[] };
 
+export function stored<T>(key: string, fallback: T): T {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : (JSON.parse(value) as T);
+  } catch {
+    return fallback;
+  }
+}
+
+export const keep = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
+
 const listeners = new Set<() => void>();
 let state: State = {
   video: null,
