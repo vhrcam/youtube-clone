@@ -10,10 +10,10 @@ const CSS = `
 .watch{overflow-x:clip}.watch>.w-player{grid-area:player;min-width:0;position:relative}.watch>.w-info{grid-area:info;min-width:0}.watch>.w-side{grid-area:side;min-width:0;padding-top:12px}.watch>.w-comments{grid-area:comments;min-width:0}
 .watch.has-chat{--chat:max(596px,calc(var(--player) * 9 / 16 + 16px))}
 .watch.has-chat:has(>.w-chat>[data-hidden]){--chat:40px}
-.watch>.w-chat{grid-area:side;min-width:0;align-self:start;margin-top:12px;height:var(--chat)}
+.watch>.w-chat{position:relative;grid-area:side;min-width:0;align-self:start;margin-top:12px;height:var(--chat)}
 .watch.has-chat>.w-side{padding-top:calc(var(--chat) + 28px)}
 .watch{--panel:max(596px,calc(var(--player) * 9 / 16 + 16px))}
-.watch>.w-panel{grid-area:side;min-width:0;align-self:start;margin-top:12px;height:var(--panel)}
+.watch>.w-panel{position:relative;grid-area:side;min-width:0;align-self:start;margin-top:12px;height:var(--panel)}
 .watch>.w-panel:not(:has(>[data-open])){display:none}
 .watch>.w-panel>[data-open]~[data-open]{display:none}
 .watch:has(>.w-panel>[data-open])>.w-chat{display:none}
