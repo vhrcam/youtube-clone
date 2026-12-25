@@ -17,6 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={roboto.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME }} />
+        <link rel="search" type="application/opensearchdescription+xml" href="/opensearch?locale=en_US" title={BRAND} />
       </head>
       <body className="min-h-screen font-sans">{children}</body>
     </html>
