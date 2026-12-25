@@ -1,23 +1,40 @@
 import Link from "next/link";
 import { formatDuration } from "@/lib/format";
-import { BarChart, LineChart } from "./Charts";
+import TrendChart from "./TrendChart";
 
-export function Panel({ title, children, className = "" }: { title?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export function Panel({ title, children, more }: { title?: React.ReactNode; children: React.ReactNode; more?: string }) {
   return (
-    <section className={`rounded-lg border border-studio-border bg-studio-card ${className}`}>
+    <section className="flex flex-col rounded-lg border border-studio-border bg-studio-card">
       {title && <h3 className="px-6 pt-5 pb-2 text-[17px] font-medium">{title}</h3>}
       {children}
+      {more && (
+        <Link href={more} className="mt-auto mb-4 ml-4 self-start rounded-full px-3 py-1.5 text-sm font-medium text-blue hover:bg-blue-hover">
+          See more
+        </Link>
+      )}
     </section>
   );
 }
 
-export function Realtime({ subscribers, hours }: { subscribers: number | null; hours: number[] }) {
+function BarChart({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values);
+  const w = 120 / values.length;
+  return (
+    <svg viewBox="0 0 120 40" className="h-16 w-full" preserveAspectRatio="none" role="img" aria-label="Views, last 48 hours">
+      {values.map((v, i) => (
+        <rect key={i} x={i * w + 0.2} y={40 - (v / max) * 40} width={Math.max(0.3, w - 0.4)} height={(v / max) * 40} fill="var(--viz-1)" />
+      ))}
+    </svg>
+  );
+}
+
+export function Realtime({ subscribers, hours, more }: { subscribers: number | null; hours: number[]; more?: string }) {
   const total = hours.reduce((a, b) => a + b, 0);
   return (
-    <Panel title="Realtime">
+    <Panel title="Realtime" more={more}>
       <div className="px-6 pb-5">
         <p className="flex items-center gap-2 text-xs text-muted">
-          <span className="size-2 animate-pulse rounded-full bg-[#3ea6ff]" />
+          <span className="size-2 animate-pulse rounded-full bg-[var(--viz-1)]" />
           Updating live
         </p>
         {subscribers != null && (
@@ -42,9 +59,9 @@ export function Realtime({ subscribers, hours }: { subscribers: number | null; h
   );
 }
 
-export function Shares({ title, rows, empty }: { title: string; rows: { label: string; share: number }[]; empty: string }) {
+export function Shares({ title, rows, empty = "Not enough views to show this report", more }: { title: string; rows: { label: string; share: number }[]; empty?: string; more?: string }) {
   return (
-    <Panel title={title}>
+    <Panel title={title} more={more}>
       <div className="px-6 pb-5">
         {rows.length ? (
           rows.map((r) => (
@@ -54,7 +71,7 @@ export function Shares({ title, rows, empty }: { title: string; rows: { label: s
                 <span>{(r.share * 100).toFixed(1)}%</span>
               </div>
               <div className="mt-1 h-1.5 rounded-full bg-studio-bg">
-                <div className="h-full rounded-full bg-[#3ea6ff]" style={{ width: `${r.share * 100}%` }} />
+                <div className="h-full rounded-full bg-[var(--viz-1)]" style={{ width: `${r.share * 100}%` }} />
               </div>
             </div>
           ))
@@ -66,13 +83,9 @@ export function Shares({ title, rows, empty }: { title: string; rows: { label: s
   );
 }
 
-export function Sources({ title = "How viewers find you", rows }: { title?: string; rows: { label: string; share: number }[] }) {
-  return <Shares title={title} rows={rows} empty="Not enough views to show this report" />;
-}
-
-export function Retention({ curve, duration, average }: { curve: number[] | null; duration: number; average: number }) {
+export function Retention({ curve, duration, average, more }: { curve: number[] | null; duration: number; average: number; more?: string }) {
   return (
-    <Panel title="Audience retention">
+    <Panel title="Audience retention" more={more}>
       <div className="px-6 pb-5">
         <p className="text-[13px] text-muted">
           Average view duration <span className="text-text">{formatDuration(average)}</span>
@@ -80,7 +93,7 @@ export function Retention({ curve, duration, average }: { curve: number[] | null
         </p>
         {curve ? (
           <div className="mt-4">
-            <LineChart values={curve} labels={curve.map((_, i) => formatDuration((i / 99) * duration))} percent />
+            <TrendChart name="Still watching" values={curve.map((n) => n * 100)} labels={curve.map((_, i) => formatDuration((i / 99) * duration))} unit="%" cap={100} />
           </div>
         ) : (
           <p className="py-10 text-center text-[13px] text-muted">Not enough views to show audience retention yet</p>
@@ -102,7 +115,7 @@ export function Funnel({ impressions, ctr, clicks, hours }: { impressions: numbe
         <div className="px-6 pt-2 pb-6 text-center">
           {steps.map((s) => (
             <div key={s.label}>
-              <div className="mx-auto rounded bg-[#3ea6ff]/15 px-2 py-3" style={{ width: s.width }}>
+              <div className="mx-auto rounded bg-[color-mix(in_srgb,var(--viz-1)_15%,transparent)] px-2 py-3" style={{ width: s.width }}>
                 <p className="text-[13px] text-muted">{s.label}</p>
                 <p className="text-xl font-medium">{s.value}</p>
               </div>
@@ -117,16 +130,16 @@ export function Funnel({ impressions, ctr, clicks, hours }: { impressions: numbe
   );
 }
 
-export function TopContent({ rows }: { rows: { id: string; title: string; thumbnail: string; views: number; avgDuration: number; duration: number }[] }) {
+export function TopContent({ rows, more }: { more?: string; rows: { id: string; title: string; thumbnail: string; views: number; avgDuration: number; duration: number }[] }) {
   return (
-    <Panel title="Your top content in this period">
+    <Panel title="Your top content in this period" more={more}>
       <div className="px-6 pb-5">
         {rows.length ? (
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-xs text-muted">
                 <th className="py-2 font-normal">Content</th>
-                <th className="w-40 py-2 text-right font-normal">Average view duration</th>
+                <th className="hidden w-40 py-2 text-right font-normal sm:table-cell">Average view duration</th>
                 <th className="w-20 py-2 text-right font-normal">Views</th>
               </tr>
             </thead>
@@ -137,11 +150,11 @@ export function TopContent({ rows }: { rows: { id: string; title: string; thumbn
                     <Link href={`/studio/video/${r.id}/analytics`} className="flex items-center gap-3 hover:underline">
                       <span className="w-4 text-muted">{i + 1}</span>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={r.thumbnail} alt="" className="h-9 w-16 rounded-sm object-cover" />
-                      <span className="line-clamp-1">{r.title}</span>
+                      <img src={r.thumbnail} alt="" className="h-9 w-16 shrink-0 rounded-sm object-cover" />
+                      <span className="line-clamp-2">{r.title}</span>
                     </Link>
                   </td>
-                  <td className="py-2 text-right">
+                  <td className="hidden py-2 text-right sm:table-cell">
                     {formatDuration(r.avgDuration)} ({r.duration ? Math.round((r.avgDuration / r.duration) * 100) : 0}%)
                   </td>
                   <td className="py-2 text-right">{r.views.toLocaleString("en-US")}</td>

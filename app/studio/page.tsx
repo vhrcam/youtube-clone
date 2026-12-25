@@ -39,7 +39,7 @@ async function Dashboard() {
         <UploadButton icon />
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
-        <Card title="Latest video performance" footer={s.latest && <Link href={`/studio/video/${s.latest.id}/analytics`} className={footerLink}>Go to video analytics</Link>}>
+        <Card title="Latest video performance" footer={s.latest && <Link href={`/studio/video/${s.latest.id}/analytics`} className={footerLink}>Go to video insights</Link>}>
           {s.latest ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -68,7 +68,7 @@ async function Dashboard() {
             </div>
           )}
         </Card>
-        <Card title="Channel analytics" footer={<Link href="/studio/analytics" className={footerLink}>Go to channel analytics</Link>}>
+        <Card title="Channel insights" footer={<Link href="/studio/analytics" className={footerLink}>Go to channel insights</Link>}>
           <p className="text-[13px] text-muted">Current subscribers</p>
           <p className="text-[34px] leading-tight">{s.subscribers.toLocaleString("en-US")}</p>
           <div className="mt-4 border-t border-studio-border pt-4">

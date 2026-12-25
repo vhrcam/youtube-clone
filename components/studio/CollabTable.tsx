@@ -88,7 +88,7 @@ export default function CollabTable({ videos }: { videos: CollabVideo[] }) {
                         <Icon name="community" size={20} />
                       </button>
                       {v.analytics && (
-                        <Link href={`/studio/video/${v.id}/analytics`} aria-label="Analytics" title="Analytics" className={icon}>
+                        <Link href={`/studio/video/${v.id}/analytics`} aria-label="Insights" title="Insights" className={icon}>
                           <Icon name="barChart" size={20} />
                         </Link>
                       )}

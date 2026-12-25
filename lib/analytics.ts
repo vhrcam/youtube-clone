@@ -116,27 +116,6 @@ export async function retentionCurve(videoId: string) {
   return counts.map((c) => Math.min(1.2, c / base));
 }
 
-export async function contentTable(channelId: string, from: number) {
-  const { rows } = await run(
-    `select v.id, v.title, v.updated_at, v.duration, v.is_short, v.published_at,
-       count(vv.id) views, coalesce(sum(vv.watch_seconds), 0) seconds
-     from videos v left join video_views vv on vv.video_id = v.id and vv.created_at >= ?
-     where v.channel_id = ? and v.status = 'ready' group by v.id order by views desc`,
-    [from, channelId],
-  );
-  return rows.map((r) => ({
-    id: r.id as string,
-    title: r.title as string,
-    thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"),
-    duration: Number(r.duration),
-    isShort: Boolean(r.is_short),
-    publishedAt: r.published_at == null ? null : Number(r.published_at),
-    views: Number(r.views),
-    hours: Number(r.seconds) / 3600,
-    avgDuration: Number(r.seconds) / Math.max(1, Number(r.views)),
-  }));
-}
-
 export const WHO = "case when vv.viewer = 'seed' then 'seed' || substr(vv.id, 1, 2) else coalesce(vv.user_id, vv.viewer, vv.id) end";
 
 export async function reach(scope: Scope, days: number, now: number) {

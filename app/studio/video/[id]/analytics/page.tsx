@@ -2,18 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AbPanel } from "@/components/studio/AbTesting";
-import { Funnel, Panel, Realtime, Retention, Shares, Sources } from "@/components/studio/AnalyticsParts";
+import { Funnel, Panel, Realtime, Retention, Shares } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
 import MetricTabs from "@/components/studio/MetricTabs";
 import { abReport } from "@/lib/abStudio";
 import { audience, daily, daysAgo, reach, realtime, retentionCurve, totals, trafficSources, watchFromSubscribers } from "@/lib/analytics";
 import { analyticsVideo } from "@/lib/collabs";
 import { formatDuration } from "@/lib/format";
+import { reportHref } from "@/lib/insightTypes";
 import { viewer } from "@/lib/session";
 import { ownedVideo } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
-export const metadata: Metadata = { title: "Video analytics" };
+export const metadata: Metadata = { title: "Video insights" };
 
 type Props = PageProps<"/studio/video/[id]/analytics">;
 type Tab = { id: string; now: number; own: boolean; video: Record<string, unknown> };
@@ -37,9 +38,11 @@ function Columns({ children, side }: { children: React.ReactNode; side: React.Re
   );
 }
 
-async function Watched({ id, now, video }: Tab) {
+const more = (id: string, own: boolean, q: Parameters<typeof reportHref>[0] = {}) => (own ? reportHref({ entity: `video:${id}`, by: "source", ...q }) : undefined);
+
+async function Watched({ id, now, own, video }: Tab) {
   const [curve, lifetime] = await Promise.all([retentionCurve(id), totals({ videoId: id }, 0, now)]);
-  return <Retention curve={curve} duration={Number(video.duration)} average={lifetime.views ? (lifetime.hours * 3600) / lifetime.views : 0} />;
+  return <Retention curve={curve} duration={Number(video.duration)} average={lifetime.views ? (lifetime.hours * 3600) / lifetime.views : 0} more={more(id, own, { special: "retention" })} />;
 }
 
 async function Overview(tab: Tab) {
@@ -54,8 +57,8 @@ async function Overview(tab: Tab) {
       <Columns
         side={
           <>
-            <Realtime subscribers={null} hours={hours} />
-            <Sources title="How viewers find this video" rows={sources} />
+            <Realtime subscribers={null} hours={hours} more={more(id, own, { special: "realtime" })} />
+            <Shares title="How viewers find this video" rows={sources} more={more(id, own)} />
           </>
         }
       >
@@ -78,7 +81,7 @@ async function Reach({ id, now, own }: Tab) {
   const scope = { videoId: id };
   const [series, r, sources, test] = await Promise.all([daily(scope, 28, now), reach(scope, 28, now), trafficSources(scope, daysAgo(now, 28)), own ? abReport(id) : null]);
   return (
-    <Columns side={<Sources title="How viewers find this video" rows={sources} />}>
+    <Columns side={<Shares title="How viewers find this video" rows={sources} more={more(id, own)} />}>
       <Panel>
         <MetricTabs
           labels={series.labels.map(shortDate)}
@@ -203,9 +206,16 @@ async function VideoAnalytics({ params, searchParams }: Props) {
         <Link href={own ? "/studio/content" : "/studio/content?tab=collaborations"} className="hover:underline">
           {own ? "Channel content" : "Collaborations"}
         </Link>{" "}
-        › Video analytics
+        › Video insights
       </p>
-      <h1 className="mt-1 line-clamp-1 text-[25px] leading-9 font-medium">{video.title as string}</h1>
+      <div className="mt-1 flex items-center justify-between gap-4">
+        <h1 className="line-clamp-1 text-[25px] leading-9 font-medium">{video.title as string}</h1>
+        {own && (
+          <Link href={more(id, true)!} className="flex h-9 shrink-0 items-center rounded-full border border-studio-border px-4 text-sm font-medium hover:bg-hover">
+            Advanced mode
+          </Link>
+        )}
+      </div>
       <AnalyticsTabs base={`/studio/video/${id}/analytics`} tabs={TABS} active={tab} />
       <View id={id} now={now} own={Boolean(own)} video={video} />
     </div>

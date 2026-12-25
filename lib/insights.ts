@@ -1,8 +1,9 @@
 import "server-only";
+import type { Unit } from "@/components/studio/TrendChart";
 import { retentionCurve, SOURCE_LABELS, WHO } from "./analytics";
 import { placeholders, run } from "./db";
 import { formatDate, formatDuration } from "./format";
-import { bucketLabel, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, type Metric, METRIC_KEYS, parseReport, type ReportQuery, type Special } from "./insightTypes";
+import { bucketLabel, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, type Metric, METRIC_KEYS, METRICS, parseReport, type ReportQuery, type Special } from "./insightTypes";
 import { regionName } from "./regions";
 import { channelRevenue, dailyRevenue, topEarning, videoRevenue } from "./revenue";
 import { isPartner } from "./studio";
@@ -335,6 +336,42 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
     },
     rows: rows.slice(0, 500).map((r, i) => (i < 50 ? r : { ...r, series: [] })),
     available: Object.fromEntries(METRIC_KEYS.map((m) => [m, works(m, q.by, c)])) as Record<Metric, boolean>,
+  };
+}
+
+type Shared = Exclude<Dimension, "date" | "content" | "playlist">;
+
+export async function breakdowns<D extends Shared>(channelId: string, q: Partial<ReportQuery>, now: number, dimensions: D[]) {
+  const c = await context(channelId, { ...parseReport({}), ...q }, now);
+  const lists = await Promise.all(
+    dimensions.map(async (d) => {
+      const rows = [...(await measure(c, d, null, ["views", "hours"]))].filter(([key]) => key || d !== "age").map(([key, cells]) => ({ key, label: labelFor(d, key), views: Number(cells.get("")?.views), hours: Number(cells.get("")?.hours) }));
+      const [views, hours] = [rows.reduce((sum, r) => sum + r.views, 0), rows.reduce((sum, r) => sum + r.hours, 0)];
+      return [d, rows.map((r) => ({ ...r, share: r.views / views, time: hours ? r.hours / hours : 0 })).sort((a, b) => b.views - a.views)] as const;
+    }),
+  );
+  return Object.fromEntries(lists) as Record<D, (typeof lists)[number][1]>;
+}
+
+const UNITS: Partial<Record<Metric, Unit>> = { hours: "hours", average: "time", percentage: "%", ctr: "%", revenue: "$" };
+
+export async function trend(channelId: string, q: Partial<ReportQuery>, metrics: Metric[], now: number) {
+  const report = await getReport(channelId, { ...parseReport({ by: "date" }), ...q, columns: metrics, vs: "previous" }, now);
+  const { values, before } = report.total;
+  return {
+    values,
+    before,
+    text: report.text,
+    labels: report.buckets.map((b) => bucketLabel(b, "day")),
+    tips: report.buckets.map((b) => bucketLabel(b, "day", true)),
+    metrics: metrics.map((m) => ({
+      key: m,
+      label: METRICS[m].label,
+      total: `${m === "subscribers" ? "+" : ""}${formatMetric(m, values[m])}`,
+      change: before?.[m] ? (Number(values[m]) - before[m]) / before[m] : null,
+      values: report.rows.map((r) => (m === "revenue" ? Number(r.values[m]) / 100 : (r.values[m] ?? null))),
+      unit: UNITS[m],
+    })),
   };
 }
 

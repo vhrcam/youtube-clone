@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { reportHref } from "@/lib/insightTypes";
 import { formatMoney } from "@/lib/supers";
 import { thumbnailUrl } from "@/lib/videos";
 import { Panel } from "./AnalyticsParts";
@@ -28,23 +29,24 @@ function Bars({ rows }: { rows: { label: React.ReactNode; amount: number }[] }) 
   );
 }
 
-export default function RevenueReport({ labels, revenue, rpm, cpm, months, sources, top }: { labels: string[]; revenue: Metric; rpm: Metric; cpm: Metric; months: Month[]; sources: Source[]; top: Top[] }) {
+export default function RevenueReport({ days, labels, revenue, rpm, cpm, months, sources, top }: { days: number; labels: string[]; revenue: Metric; rpm: Metric; cpm: Metric; months: Month[]; sources: Source[]; top: Top[] }) {
   return (
     <>
-      <h2 className="mt-8 text-center text-[28px] leading-9">Your channel earned {revenue.total} in the last 28 days</h2>
+      <h2 className="mt-8 text-center text-[28px] leading-9">Your channel earned {revenue.total} in the last {days} days</h2>
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <Panel>
             <MetricTabs
+              days={days}
               labels={labels}
               metrics={[
-                { key: "revenue", label: "Your estimated revenue", ...revenue },
-                { key: "rpm", label: "RPM", ...rpm },
-                { key: "cpm", label: "CPM", ...cpm },
+                { key: "revenue", label: "Your estimated revenue", unit: "$", ...revenue },
+                { key: "rpm", label: "RPM", unit: "$", ...rpm },
+                { key: "cpm", label: "CPM", unit: "$", ...cpm },
               ]}
             />
           </Panel>
-          <Panel title="Top-earning content">
+          <Panel title="Top-earning content" more={top.length ? reportHref({ period: String(days), metric: "revenue", sort: "revenue", columns: ["views", "revenue"] }) : undefined}>
             <div className="overflow-x-auto px-6 pb-5">
               {top.length ? (
                 <table className="w-full min-w-[520px] text-[13px]">
@@ -97,7 +99,7 @@ export default function RevenueReport({ labels, revenue, rpm, cpm, months, sourc
             />
           </Panel>
           <Panel title="How you make money">
-            <p className="px-6 pb-1 text-xs text-muted">Last 28 days · Estimated</p>
+            <p className="px-6 pb-1 text-xs text-muted">Last {days} days · Estimated</p>
             <Bars rows={sources} />
           </Panel>
         </div>

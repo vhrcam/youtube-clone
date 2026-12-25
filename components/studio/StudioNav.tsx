@@ -11,7 +11,7 @@ import { openStudioSettings } from "./SettingsDialog";
 const ITEMS: { label: string; href: string; icon: IconName }[] = [
   { label: "Dashboard", href: "/studio", icon: "dashboard" },
   { label: "Content", href: "/studio/content", icon: "content" },
-  { label: "Analytics", href: "/studio/analytics", icon: "analytics" },
+  { label: "Insights", href: "/studio/analytics", icon: "analytics" },
   { label: "Community", href: "/studio/comments", icon: "community" },
   { label: "Subtitles", href: "/studio/subtitles", icon: "subtitles" },
   { label: "Copyright", href: "/studio/copyright", icon: "copyright" },

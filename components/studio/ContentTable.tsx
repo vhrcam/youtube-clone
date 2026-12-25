@@ -248,7 +248,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                         {(
                           [
                             ["edit", "Details", `/studio/video/${v.id}/edit`],
-                            ["barChart", "Analytics", `/studio/video/${v.id}/analytics`],
+                            ["barChart", "Insights", `/studio/video/${v.id}/analytics`],
                             ["comment", "Comments", `/studio/comments?video=${v.id}`],
                             ["playSmall", "View on YouTube", v.isShort ? `/shorts/${v.id}` : `/watch?v=${v.id}`],
                           ] as [IconName, string, string][]

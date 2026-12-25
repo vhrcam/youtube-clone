@@ -19,14 +19,14 @@ export default function VideoNav({ video, partner, shared = false }: { video: { 
   const base = `/studio/video/${video.id}`;
   const all: { label: string; href: string; icon: IconName }[] = [
     { label: "Details", href: `${base}/edit`, icon: "edit" },
-    { label: "Analytics", href: `${base}/analytics`, icon: "analytics" },
+    { label: "Insights", href: `${base}/analytics`, icon: "analytics" },
     { label: "Editor", href: `${base}/editor`, icon: "clip" },
     { label: "Comments", href: `/studio/comments?video=${video.id}`, icon: "comment" },
     { label: "Subtitles", href: "/studio/subtitles", icon: "subtitles" },
     { label: "Copyright", href: "/studio/copyright", icon: "copyright" },
     ...(partner ? [{ label: "Monetization", href: `${base}/monetization`, icon: "purchases" as const }] : []),
   ];
-  const items = shared ? all.filter((i) => i.label === "Analytics") : all;
+  const items = shared ? all.filter((i) => i.label === "Insights") : all;
   return (
     <>
       {open && <div className="fixed inset-0 top-16 z-20 bg-scrim lg:hidden" onClick={() => setOpenAt(null)} />}
