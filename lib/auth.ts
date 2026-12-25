@@ -48,6 +48,11 @@ export async function activateToken(token: string, tokens: string[], theme: stri
   await setThemeCookie(theme);
 }
 
+export async function actAs(channelId: string | null, token?: string) {
+  const session = token ?? (await cookies()).get(SESSION_COOKIE)?.value;
+  if (session) await run("update sessions set channel_id = ? where id = ?", [channelId, tokenHash(session)]);
+}
+
 export async function tokenFor(userId: string, tokens: string[]) {
   if (!tokens.length) return null;
   const { rows } = await run(

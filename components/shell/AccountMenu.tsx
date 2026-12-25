@@ -7,16 +7,18 @@ import Avatar from "@/components/Avatar";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { toast } from "@/components/Toast";
 import { setLocation, setRestrictedMode, setTheme, signOut, switchAccount } from "@/lib/actions/account";
 import { formatSubscribers } from "@/lib/format";
 import { regionName, regionsByName } from "@/lib/regions";
-import type { SignedInAccount } from "@/lib/session";
+import { ROLES } from "@/lib/roles";
+import type { AccountChannel, SignedInAccount } from "@/lib/session";
 import { useLocationCode } from "./CountryCode";
 import { openFeedback } from "./FeedbackPanel";
 import { openHelp } from "./HelpPanel";
 import { openShortcuts } from "./ShortcutsDialog";
 
-type Me = { name: string; avatar: string | null; handle: string | null; theme: "device" | "dark" | "light" };
+type Me = { name: string; avatar: string | null; handle: string | null; studio: string | null; theme: "device" | "dark" | "light" };
 
 const THEMES = [
   ["device", "Use device theme"],
@@ -38,6 +40,19 @@ function currentTheme(): Me["theme"] {
   return (m?.[1] as Me["theme"]) ?? "device";
 }
 
+export function AccountRow({ name, detail, avatar, active, onClick }: { name: string; detail: string; avatar: string | null; active: boolean; onClick: () => void }) {
+  return (
+    <button role="menuitem" onClick={onClick} className="flex w-full items-center gap-4 px-4 py-2 text-left hover:bg-hover">
+      <Avatar src={avatar} name={name} size={40} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm leading-5">{name}</span>
+        <span className="block truncate text-xs leading-[18px] text-muted">{detail}</span>
+      </span>
+      {active && <Icon name="check" />}
+    </button>
+  );
+}
+
 export default function AccountMenu({ me, accounts = [] }: { me: Me | null; accounts?: SignedInAccount[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -55,6 +70,16 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
     await signOut();
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the signed-in pages kept in memory
     location.assign("/");
+  };
+
+  const switchTo = async (account: SignedInAccount, channel?: AccountChannel) => {
+    const handle = channel?.handle ?? null;
+    if (account.active && handle === me?.handle && handle === me?.studio) return close();
+    const result = await switchAccount(account.id, channel && channel.role !== "owner" ? channel.id : null);
+    if ("error" in result) return toast(result.error ?? "Something went wrong");
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the other channel's pages kept in memory
+    if (result.studio || pathname.startsWith("/studio")) location.assign("/studio");
+    else location.reload();
   };
 
   const choose = (t: Me["theme"]) => {
@@ -264,24 +289,17 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
             <div key={a.id} className="pt-3">
               <p className="truncate px-4 text-base leading-[22px]">{a.name}</p>
               <p className="truncate px-4 pb-1 text-sm leading-5 text-muted">{a.email}</p>
-              <button
-                role="menuitem"
-                onClick={async () => {
-                  if (a.active) return close();
-                  const result = await switchAccount(a.id);
-                  if ("ok" in result) location.reload();
-                }}
-                className="flex w-full items-center gap-4 px-4 py-2 text-left hover:bg-hover"
-              >
-                <Avatar src={a.avatar} name={a.name} size={40} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm leading-5">{a.name}</span>
-                  <span className="block truncate text-xs leading-[18px] text-muted">
-                    {a.handle ? `@${a.handle} • ${formatSubscribers(a.subscribers)}` : "No channel"}
-                  </span>
-                </span>
-                {a.active && <Icon name="check" />}
-              </button>
+              {a.channels[0]?.role !== "owner" && <AccountRow name={a.name} detail="No channel" avatar={null} active={a.active && !me?.handle} onClick={() => switchTo(a)} />}
+              {a.channels.map((c) => (
+                <AccountRow
+                  key={c.id}
+                  name={c.name}
+                  detail={`@${c.handle} • ${c.role === "owner" ? formatSubscribers(c.subscribers) : ROLES[c.role].label}`}
+                  avatar={c.avatar}
+                  active={a.active && c.handle === me?.handle}
+                  onClick={() => switchTo(a, c)}
+                />
+              ))}
             </div>
           ))}
           <MenuDivider />

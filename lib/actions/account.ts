@@ -1,11 +1,14 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { accountTokens, activateToken, endSession, setThemeCookie, tokenFor } from "../auth";
+import { access, DENIED } from "../access";
+import { accountTokens, activateToken, actAs, endSession, setThemeCookie, tokenFor } from "../auth";
 import { run } from "../db";
+import { memberRole } from "../members";
 import { checkPassword } from "../password";
 import { deleteChannel, hideChannel, restoreChannel } from "../removal";
 import { RESTRICTED_COOKIE } from "../restricted";
+import { can } from "../roles";
 import { viewer } from "../session";
 
 export async function signOut() {
@@ -19,13 +22,16 @@ export async function setTheme(theme: "device" | "dark" | "light") {
   await setThemeCookie(theme);
 }
 
-export async function switchAccount(userId: string) {
+export async function switchAccount(userId: string, channelId: string | null = null) {
   const tokens = await accountTokens();
   const token = await tokenFor(userId, tokens);
   if (!token) return { error: "Sign in again to use this account" };
+  const role = channelId ? await memberRole(channelId, userId) : null;
+  if (channelId && !role) return { error: "You don't have access to this channel anymore" };
+  await actAs(channelId, token);
   const { rows } = await run("select theme from users where id = ?", [userId]);
   await activateToken(token, tokens, (rows[0]?.theme as string | undefined) ?? "device");
-  return { ok: true as const };
+  return { ok: true as const, studio: Boolean(role) && !can(role, "edit") };
 }
 
 export async function setRestrictedMode(on: boolean) {
@@ -40,8 +46,8 @@ export async function setLocation(code: string) {
 }
 
 export async function setChannelHidden(hide: boolean) {
-  const me = await viewer();
-  if (!me?.channel) return { error: "You don't have a channel" };
+  const me = await access("own");
+  if (!me) return { error: DENIED };
   if (hide) await hideChannel(me.channel.id);
   else await restoreChannel(me.channel.id);
   return { ok: true as const };
@@ -58,8 +64,8 @@ export async function verifyPassword(password: string) {
 }
 
 export async function removeContent(password: string, mode: "hide" | "delete") {
-  const me = await viewer();
-  if (!me?.channel) return { error: "You don't have a channel" };
+  const me = await access("own");
+  if (!me) return { error: DENIED };
   if (!(await passwordMatches(me.id, password))) return { error: "Your session ended. Verify it's you again." };
   if (mode === "hide") await hideChannel(me.channel.id);
   else await deleteChannel(me.channel.id, me.id);

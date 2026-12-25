@@ -30,7 +30,7 @@ async function End() {
       <CreateMenu handle={me.channel?.handle ?? null} />
       <Notifications initial={await unseenCount(me.id)} />
       <AccountMenu
-        me={{ name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null, handle: me.channel?.handle ?? null, theme: me.theme }}
+        me={{ name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null, handle: me.channel?.handle ?? null, studio: me.studio?.channel.handle ?? null, theme: me.theme }}
         accounts={await signedInAccounts()}
       />
     </div>
