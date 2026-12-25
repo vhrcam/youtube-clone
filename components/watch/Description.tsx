@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
 import { usePremiereClock } from "@/components/player/premiere";
 import { sprite } from "@/components/player/ProgressBar";
@@ -103,6 +103,45 @@ function seconds(stamp: string) {
 function jump(time: number) {
   seekTo(time);
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+const LINE = 20;
+
+function Snippet({ text }: { text: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLSpanElement>(null);
+  const [at, setAt] = useState<{ x: number; y: number; cut: boolean } | null>(null);
+
+  useEffect(() => {
+    const el = box.current!;
+    const observer = new ResizeObserver(() => {
+      const frame = el.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const line = Math.max(0, Math.round(frame.height / LINE) - 1);
+      const ends = [...range.getClientRects()].filter((r) => Math.floor((r.top + r.height / 2 - frame.top) / LINE) === line).map((r) => r.right - frame.left);
+      const end = Math.max(0, ...ends);
+      const limit = frame.width - more.current!.offsetWidth;
+      const x = end > 0 ? end + 4 : 0;
+      setAt({ x: Math.min(x, limit), y: line * LINE, cut: x > limit });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text]);
+
+  return (
+    <div className="relative">
+      <div
+        ref={box}
+        className={`max-h-[60px] min-h-5 overflow-hidden break-words whitespace-pre-wrap ${at?.cut ? "[mask:linear-gradient(#000_0_0)_top/100%_calc(100%-20px)_no-repeat,linear-gradient(to_left,transparent_48px,#000_72px)_bottom/100%_20px_no-repeat]" : ""}`}
+      >
+        <Linkified text={text} />
+      </div>
+      <span ref={more} className={`absolute font-medium ${at ? "" : "invisible"}`} style={{ left: at?.x ?? 0, top: at?.y ?? 0 }}>
+        ...more
+      </span>
+    </div>
+  );
 }
 
 export function Linkified({ text, times = true }: { text: string; times?: boolean }) {
@@ -318,12 +357,7 @@ export default function Description(p: Props) {
           </button>
         </>
       ) : (
-        <div className="flex">
-          <div className="line-clamp-3 break-words whitespace-pre-wrap before:float-right before:h-[calc(100%-20px)] before:content-['']">
-            <span className="float-right clear-both pl-1 font-medium">...more</span>
-            <Linkified text={p.text} />
-          </div>
-        </div>
+        <Snippet text={p.text} />
       )}
     </div>
   );
