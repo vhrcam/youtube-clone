@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
@@ -56,9 +56,12 @@ export default function PlaylistHeader({
   const moreRef = useDismiss<HTMLDivElement>(menu === "more", closeMenu);
   const visRef = useDismiss<HTMLDivElement>(menu === "visibility", closeMenu);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = descRef.current;
-    if (el && !expanded) setClamped(el.scrollHeight > el.clientHeight + 1);
+    if (!el || expanded) return;
+    const observer = new ResizeObserver(() => setClamped(el.scrollHeight > el.clientHeight + 1));
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [description, expanded]);
 
   useEffect(() => {
@@ -131,11 +134,18 @@ export default function PlaylistHeader({
     <>
       <header
         style={{ background: paint.color }}
-        className="relative shrink-0 rounded-2xl p-6 text-white min-[1000px]:sticky min-[1000px]:top-20 min-[1000px]:h-[calc(100vh-104px)] min-[1000px]:w-[360px] min-[1000px]:overflow-y-auto min-[1000px]:[scrollbar-width:none]"
+        className="relative shrink-0 px-4 py-6 text-white min-[792px]:px-[107px] min-[1096px]:sticky min-[1096px]:top-20 min-[1096px]:h-[calc(100vh-104px)] min-[1096px]:w-[360px] min-[1096px]:overflow-y-auto min-[1096px]:rounded-2xl min-[1096px]:px-6 min-[1096px]:[scrollbar-width:none]"
       >
-        <div className="flex flex-col gap-6 max-[1000px]:sm:flex-row min-[1000px]:block">
+        {first && (
+          <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={first.thumbnail} alt="" className="absolute top-1/2 left-1/2 w-[200%] max-w-none -translate-1/2 blur-2xl min-[1096px]:top-[180px]" />
+            <div className="absolute inset-0" style={{ background: `linear-gradient(color-mix(in srgb, ${paint.color} 80%, transparent), color-mix(in srgb, ${paint.color} 30%, transparent) 33%, color-mix(in srgb, ${paint.color} 80%, transparent))` }} />
+          </div>
+        )}
+        <div className="relative flex flex-col gap-4 min-[840px]:max-[1096px]:flex-row min-[840px]:max-[1096px]:items-center">
           {play && first ? (
-            <Link href={play} className="group relative block aspect-video w-full shrink-0 overflow-hidden rounded-lg max-[1000px]:sm:w-[300px]">
+            <Link href={play} className="group relative block aspect-video w-full shrink-0 overflow-hidden rounded-lg min-[840px]:max-[1024px]:w-[284px] min-[1024px]:max-[1096px]:w-[427px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={first.thumbnail} alt="" className="absolute inset-0 size-full object-cover" />
               <span className="absolute inset-0 hidden items-center justify-center gap-2 bg-black/60 text-sm font-medium group-hover:flex">
@@ -144,40 +154,43 @@ export default function PlaylistHeader({
               </span>
             </Link>
           ) : (
-            <div className="grid aspect-video w-full shrink-0 place-items-center rounded-lg bg-black/20 max-[1000px]:sm:w-[300px]">
+            <div className="grid aspect-video w-full shrink-0 place-items-center rounded-lg bg-black/20 min-[840px]:max-[1024px]:w-[284px] min-[1024px]:max-[1096px]:w-[427px]">
               <Icon name="playlists" size={40} className="text-white/70" />
             </div>
           )}
-          <div className="min-w-0 flex-1 min-[1000px]:mt-4">
-            <h1 className="line-clamp-3 text-[28px] leading-[38px] font-bold break-words">{title}</h1>
-            {chart ? (
-              playlist.owner.name && <p className="mt-3 text-xs leading-[18px] font-medium">{playlist.owner.name}</p>
-            ) : (
-              <div className="mt-3 flex items-center gap-2 text-xs leading-[18px]">
-                {collaborative ? (
-                  <button aria-label="Collaborators" onClick={() => setDialog("collab")} className="flex shrink-0 items-center">
-                    {[playlist.owner, ...people].slice(0, 4).map((p, i) => (
-                      <span key={p.userId} style={{ background: paint.color }} className={`rounded-full p-0.5 ${i ? "-ml-2.5" : "-ml-0.5"}`}>
-                        <Avatar src={p.avatar} name={p.name} size={24} />
-                      </span>
-                    ))}
-                  </button>
-                ) : (
-                  <Avatar src={playlist.owner.avatar} name={playlist.owner.name} size={24} />
-                )}
-                <span className="font-medium">
-                  {playlist.owner.handle ? (
-                    <Link href={`/@${playlist.owner.handle}`} className="hover:underline">
-                      by {playlist.owner.name}
-                    </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="line-clamp-3 text-2xl leading-8 font-bold break-words min-[600px]:text-4xl min-[600px]:leading-[50px] min-[1096px]:text-[28px] min-[1096px]:leading-[38px]">{title}</h1>
+            <div className="text-xs leading-[18px] min-[600px]:max-[1096px]:flex min-[600px]:max-[1096px]:flex-wrap min-[600px]:max-[1096px]:items-center">
+              {chart ? (
+                playlist.owner.name && <p className="flex h-[34px] items-center font-medium">{playlist.owner.name}</p>
+              ) : (
+                <div className="flex h-[34px] items-center gap-2">
+                  {collaborative ? (
+                    <button aria-label="Collaborators" onClick={() => setDialog("collab")} className="flex shrink-0 items-center">
+                      {[playlist.owner, ...people].slice(0, 4).map((p, i) => (
+                        <span key={p.userId} style={{ background: paint.color }} className={`rounded-full p-0.5 ${i ? "-ml-2.5" : "-ml-0.5"}`}>
+                          <Avatar src={p.avatar} name={p.name} size={24} />
+                        </span>
+                      ))}
+                    </button>
                   ) : (
-                    <>by {playlist.owner.name}</>
+                    <Avatar src={playlist.owner.avatar} name={playlist.owner.name} size={24} />
                   )}
-                  {collaborative && ` and ${people.length === 1 ? "1 collaborator" : `${people.length} collaborators`}`}
-                </span>
-              </div>
-            )}
-            <p className="mt-2 text-xs leading-[18px] text-white/70">{meta.join(" • ")}</p>
+                  <span className="font-medium">
+                    {playlist.owner.handle ? (
+                      <Link href={`/@${playlist.owner.handle}`} className="hover:underline">
+                        by {playlist.owner.name}
+                      </Link>
+                    ) : (
+                      <>by {playlist.owner.name}</>
+                    )}
+                    {collaborative && ` and ${people.length === 1 ? "1 collaborator" : `${people.length} collaborators`}`}
+                  </span>
+                </div>
+              )}
+              <span className="mx-1 hidden text-white/70 min-[600px]:max-[1096px]:inline">•</span>
+              <p className="mt-0.5 text-white/70 min-[600px]:max-[1096px]:mt-0">{meta.join(" • ")}</p>
+            </div>
             {editable && (
               <div ref={visRef} className="relative mt-3">
                 <button onClick={() => setMenu(menu === "visibility" ? null : "visibility")} className="flex h-8 items-center gap-1.5 rounded-lg bg-white/10 pr-2 pl-3 text-xs font-medium hover:bg-white/20">
@@ -210,8 +223,11 @@ export default function PlaylistHeader({
               </div>
             )}
             {description && (
-              <div className="relative mt-4 text-xs leading-[18px] text-white/70">
-                <p ref={descRef} className={`break-words whitespace-pre-line ${expanded ? "" : "line-clamp-2"}`}>
+              <div className="relative mt-3 text-xs leading-[18px] text-white/70">
+                <p
+                  ref={descRef}
+                  className={`break-words whitespace-pre-line ${expanded ? "" : "max-h-9 overflow-hidden min-[600px]:max-[1096px]:max-h-[18px]"} ${clamped && !expanded ? "[mask:linear-gradient(#000_0_0)_top/100%_calc(100%-18px)_no-repeat,linear-gradient(to_left,transparent_40px,#000_72px)_bottom/100%_18px_no-repeat]" : ""}`}
+                >
                   {description}
                 </p>
                 {expanded ? (
@@ -220,11 +236,7 @@ export default function PlaylistHeader({
                   </button>
                 ) : (
                   clamped && (
-                    <button
-                      onClick={() => setExpanded(true)}
-                      style={{ background: `linear-gradient(to right, transparent, ${paint.color} 20px)` }}
-                      className="absolute right-0 bottom-0 pl-6 font-medium text-white"
-                    >
+                    <button onClick={() => setExpanded(true)} className="absolute right-0 bottom-0 font-medium text-white">
                       ...more
                     </button>
                   )
@@ -238,14 +250,14 @@ export default function PlaylistHeader({
                 </button>
               </div>
             )}
-            <div className="mt-4 flex items-center gap-2">
+            <div className="mt-3 flex items-center gap-2">
               {play ? (
-                <Link href={play} className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-medium text-black hover:bg-white/90 ${chart ? "flex-1" : "w-[168px]"}`}>
+                <Link href={play} className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-medium text-black hover:bg-white/90 ${chart ? "flex-1" : "max-[840px]:flex-1 min-[840px]:max-[1096px]:px-4 min-[1096px]:w-[168px]"}`}>
                   <PlaylistIcon name="play" />
                   Play all
                 </Link>
               ) : (
-                <span className="flex h-10 w-[168px] items-center justify-center gap-1.5 rounded-full bg-white/30 text-sm font-medium text-white/70">
+                <span className="flex h-10 items-center justify-center max-[840px]:flex-1 min-[840px]:max-[1096px]:px-4 min-[1096px]:w-[168px] gap-1.5 rounded-full bg-white/30 text-sm font-medium text-white/70">
                   <PlaylistIcon name="play" />
                   Play all
                 </span>
@@ -283,7 +295,7 @@ export default function PlaylistHeader({
                   </button>
                 )}
                 {menu === "more" && (
-                  <MenuPanel className="top-11 left-0 w-max min-w-[200px] text-text">
+                  <MenuPanel className="top-11 left-0 w-max min-w-[200px] text-text max-[840px]:right-0 max-[840px]:left-auto">
                     {(editable || playlist.collab.member) && (
                       <MenuItem
                         icon={<PlaylistIcon name="add" />}

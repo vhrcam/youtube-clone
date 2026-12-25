@@ -80,7 +80,7 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
   };
 
   return (
-    <div className="flex gap-9 pt-6 pr-8 pl-6 max-[1000px]:flex-col max-[1000px]:gap-6 max-[1000px]:pr-6">
+    <div className="min-[1096px]:flex min-[1096px]:gap-9 min-[1096px]:pt-6 min-[1096px]:pr-8 min-[1096px]:pl-6">
       <style href="yt-playlist-vote" precedence="default">
         {`::view-transition-old(.playlist-vote){animation:vote-out .4s ease-out .1s}::view-transition-new(.playlist-vote){animation:vote-in .4s ease-in .1s}@keyframes vote-in{0%{opacity:1}}@keyframes vote-out{to{opacity:0}}`}
       </style>

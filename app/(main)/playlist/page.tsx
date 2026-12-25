@@ -17,9 +17,9 @@ export async function generateMetadata({ searchParams }: PageProps<"/playlist">)
 
 function Skeleton() {
   return (
-    <div className="flex gap-9 pt-6 pr-8 pl-6 max-[1000px]:flex-col">
-      <div className="h-[calc(100vh-104px)] w-[360px] shrink-0 rounded-2xl bg-skeleton max-[1000px]:h-60 max-[1000px]:w-full" />
-      <div className="flex-1 space-y-4">
+    <div className="min-[1096px]:flex min-[1096px]:gap-9 min-[1096px]:pt-6 min-[1096px]:pr-8 min-[1096px]:pl-6">
+      <div className="h-[222px] bg-skeleton min-[1096px]:h-[calc(100vh-104px)] min-[1096px]:w-[360px] min-[1096px]:shrink-0 min-[1096px]:rounded-2xl" />
+      <div className="flex-1 space-y-4 max-[1096px]:px-8 max-[1096px]:pt-2 max-[600px]:px-4">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex gap-3">
             <div className="aspect-video w-[200px] rounded-lg bg-skeleton" />

@@ -182,7 +182,7 @@ export default function PlaylistEntries({
   const movable = own && kind !== "liked" && sort === "manual";
 
   return (
-    <div className="min-w-0 flex-1 pt-4 max-[1000px]:pt-0">
+    <div className="min-w-0 flex-1 pt-4 max-[1096px]:px-8 max-[1096px]:pt-2 max-[600px]:px-4">
       {own && kind !== "liked" && items.length > 1 && (
         <div ref={sortRef} className="relative mb-2">
           <button onClick={() => setSortOpen(!sortOpen)} className="flex h-9 items-center gap-2 rounded-full pr-4 pl-2 text-sm font-medium hover:bg-hover">
@@ -249,7 +249,7 @@ export default function PlaylistEntries({
                   <PlaylistIcon name="drag" className="size-5" />
                 </span>
               )}
-              <Link href={href} draggable={false} className="w-[200px] shrink-0 max-sm:w-[160px]">
+              <Link href={href} draggable={false} className="w-[200px] shrink-0">
                 <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} rounded="rounded-lg" />
               </Link>
               <div className="min-w-0 flex-1 pt-0.5">
