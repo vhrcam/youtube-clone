@@ -10,6 +10,7 @@ import { type Goal, GOALS } from "@/lib/adTypes";
 import { formatDate } from "@/lib/format";
 import type { PromotableVideo, Promotion, PromotionStatus } from "@/lib/promotions";
 import { formatMoney } from "@/lib/supers";
+import { useCan } from "./Access";
 import PromoteDialog from "./PromoteDialog";
 
 const STATUS: Record<PromotionStatus, [label: string, dot: string]> = {
@@ -20,6 +21,7 @@ const STATUS: Record<PromotionStatus, [label: string, dot: string]> = {
 
 function Status({ promotion }: { promotion: Promotion }) {
   const router = useRouter();
+  const canEdit = useCan("edit");
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const close = useCallback(() => setOpen(false), []);
@@ -39,7 +41,7 @@ function Status({ promotion }: { promotion: Promotion }) {
       {label}
     </>
   );
-  if (promotion.status === "ended") return <span className="flex items-center gap-2">{text}</span>;
+  if (!canEdit || promotion.status === "ended") return <span className="flex items-center gap-2">{text}</span>;
   return (
     <div ref={ref} className="relative w-fit">
       <button disabled={pending} onClick={() => setOpen(!open)} className="-ml-2 flex h-8 items-center gap-2 rounded px-2 hover:bg-hover disabled:opacity-50">
@@ -83,7 +85,8 @@ export default function PromotionsTable({
   now: number;
   promote?: string;
 }) {
-  const [dialog, setDialog] = useState<Dialog | null>(promote && videos.some((v) => v.id === promote) ? { videoId: promote } : null);
+  const canEdit = useCan("edit");
+  const [dialog, setDialog] = useState<Dialog | null>(canEdit && promote && videos.some((v) => v.id === promote) ? { videoId: promote } : null);
   const close = () => {
     setDialog(null);
     if (promote) window.history.replaceState(null, "", "/studio/content?tab=promotions");
@@ -98,11 +101,13 @@ export default function PromotionsTable({
     <>
       {promotions.length ? (
         <>
-          <div className="flex justify-end py-3">
-            <button onClick={create} className="flex h-9 items-center gap-2 rounded-sm bg-blue px-4 text-sm font-medium text-white dark:text-[#0f0f0f]">
-              New promotion
-            </button>
-          </div>
+          {canEdit && (
+            <div className="flex justify-end py-3">
+              <button onClick={create} className="flex h-9 items-center gap-2 rounded-sm bg-blue px-4 text-sm font-medium text-white dark:text-[#0f0f0f]">
+                New promotion
+              </button>
+            </div>
+          )}
           <table className="w-full min-w-[1060px] border-collapse border-t border-studio-border text-left text-[13px]">
             <thead>
               <tr className="h-12 border-b border-studio-border text-xs text-muted">
@@ -121,11 +126,11 @@ export default function PromotionsTable({
               {promotions.map((p) => (
                 <tr key={p.id} className="h-[92px] border-b border-studio-border hover:bg-studio-bg">
                   <td className="py-3 pl-4">
-                    <button onClick={() => setDialog({ from: p, editing: true })} className="flex items-center gap-4 text-left">
+                    <button disabled={!canEdit} onClick={() => setDialog({ from: p, editing: true })} className="flex items-center gap-4 text-left">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.thumbnail} alt="" className="h-[68px] w-[120px] shrink-0 rounded bg-black object-cover" />
                       <span>
-                        <span className="line-clamp-1 hover:underline">{p.headline}</span>
+                        <span className={`line-clamp-1 ${canEdit ? "hover:underline" : ""}`}>{p.headline}</span>
                         <span className="block text-xs text-muted">{GOALS[p.goal].label}</span>
                         <span className="block text-xs whitespace-nowrap text-muted">
                           {formatDate(p.startsAt)} – {formatDate(p.endsAt)}
@@ -146,7 +151,7 @@ export default function PromotionsTable({
                   {visits && <td className={cell}>{p.goal === "visits" ? number(p.visits) : "–"}</td>}
                   <td className={cell}>{number(p.engagement)}</td>
                   <td className="pr-4 text-right">
-                    {p.status === "active" ? (
+                    {!canEdit ? null : p.status === "active" ? (
                       <button onClick={() => setDialog({ from: p, editing: true })} className="h-9 rounded-sm px-3 text-sm font-medium text-blue hover:bg-blue-hover">
                         Details
                       </button>
@@ -166,9 +171,11 @@ export default function PromotionsTable({
           <Icon name="trending" size={96} className="text-muted" />
           <h2 className="mt-6 text-[19px] font-medium">Reach more people with a promotion</h2>
           <p className="mt-2 max-w-[440px] text-[13px] text-muted">Turn a video into an ad that runs on Home, in search, before other videos and between Shorts. You choose the goal, the audience and the budget.</p>
-          <button onClick={create} className="mt-6 h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase dark:text-[#0f0f0f]">
-            Get started
-          </button>
+          {canEdit && (
+            <button onClick={create} className="mt-6 h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase dark:text-[#0f0f0f]">
+              Get started
+            </button>
+          )}
         </div>
       )}
       {dialog && <PromoteDialog videos={videos} channel={channel} costs={costs} now={now} {...dialog} onClose={close} />}

@@ -8,6 +8,7 @@ import { toast } from "@/components/Toast";
 import { requestRemoval, retractRemoval, setArchived } from "@/lib/actions/copyright";
 import type { MatchRow } from "@/lib/copyright";
 import { formatCount, formatDate, formatDuration } from "@/lib/format";
+import { useCan } from "./Access";
 
 type List = "requests" | "matches" | "archive";
 
@@ -114,6 +115,7 @@ function RemovalDialog({ m, onClose }: { m: MatchRow; onClose: () => void }) {
 
 export default function CopyrightTable({ list, rows }: { list: List; rows: MatchRow[] }) {
   const router = useRouter();
+  const canEdit = useCan("edit");
   const [removing, setRemoving] = useState<MatchRow | null>(null);
   if (!rows.length) {
     const [title, text] = EMPTY[list];
@@ -180,7 +182,7 @@ export default function CopyrightTable({ list, rows }: { list: List; rows: Match
               )}
               <td className="pr-4">
                 <div className="flex items-center justify-end gap-1">
-                  {list === "requests" ? (
+                  {!canEdit ? null : list === "requests" ? (
                     m.status !== "retracted" && (
                       <button
                         onClick={async () => {

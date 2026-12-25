@@ -6,6 +6,7 @@ import type { Details } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
 import type { AbTest } from "@/lib/abStudio";
 import type { AbKind } from "@/lib/abTests";
+import { useCan } from "./Access";
 import { AbReport, AbSetup, isOpen, type OnTest } from "./AbTesting";
 import CollaborationField from "./Collaboration";
 
@@ -64,7 +65,8 @@ export default function DetailsForm({
   vertical: boolean;
   ab: { test: AbTest | null; blocked: boolean; onTest: OnTest };
 }) {
-  const [more, setMore] = useState(false);
+  const canEdit = useCan("edit");
+  const [more, setMore] = useState(!canEdit);
   const [testing, setTesting] = useState<AbKind | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Details>(key: K, v: Details[K]) => onChange({ ...value, [key]: v });
@@ -167,9 +169,11 @@ export default function DetailsForm({
           Restrict my video to viewers over 18
         </label>
       </section>
-      <button type="button" onClick={() => setMore(!more)} className="h-9 rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
-        {more ? "Show less" : "Show more"}
-      </button>
+      {canEdit && (
+        <button type="button" onClick={() => setMore(!more)} className="h-9 rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
+          {more ? "Show less" : "Show more"}
+        </button>
+      )}
       {more && (
         <div className="space-y-6">
           <section>

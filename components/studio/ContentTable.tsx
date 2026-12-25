@@ -11,6 +11,7 @@ import { bulkAds } from "@/lib/actions/monetization";
 import { deleteVideo } from "@/lib/actions/studio";
 import { formatDate, formatDuration } from "@/lib/format";
 import type { StudioVideo } from "@/lib/studio";
+import { useCan } from "./Access";
 import ContentFilters, { matches, type Filter } from "./ContentFilters";
 import { openUpload } from "./events";
 import { AdsStatus } from "./Monetization";
@@ -34,7 +35,7 @@ const VISIBILITY: Record<string, [IconName, string]> = {
   scheduled: ["scheduled", "Scheduled"],
 };
 
-function Options({ video, onDelete }: { video: StudioVideo; onDelete: () => void }) {
+function Options({ video, canEdit, onDelete }: { video: StudioVideo; canEdit: boolean; onDelete: (() => void) | null }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
@@ -45,9 +46,11 @@ function Options({ video, onDelete }: { video: StudioVideo; onDelete: () => void
       </button>
       {open && (
         <MenuPanel className="top-9 left-0 w-max min-w-[200px]">
-          <MenuItem href={`/studio/video/${video.id}/edit`} icon={<Icon name="edit" />}>
-            Edit title and description
-          </MenuItem>
+          {canEdit && (
+            <MenuItem href={`/studio/video/${video.id}/edit`} icon={<Icon name="edit" />}>
+              Edit title and description
+            </MenuItem>
+          )}
           <MenuItem
             icon={<Icon name="copy" />}
             onClick={() => {
@@ -58,20 +61,22 @@ function Options({ video, onDelete }: { video: StudioVideo; onDelete: () => void
           >
             Get shareable link
           </MenuItem>
-          {video.status === "ready" && (video.visibility === "public" || video.visibility === "unlisted") && video.duration >= 10 && (
+          {canEdit && video.status === "ready" && (video.visibility === "public" || video.visibility === "unlisted") && video.duration >= 10 && (
             <MenuItem href={`/studio/content?tab=promotions&promote=${video.id}`} icon={<Icon name="trending" />}>
               Promote
             </MenuItem>
           )}
-          <MenuItem
-            icon={<Icon name="trash" />}
-            onClick={() => {
-              close();
-              onDelete();
-            }}
-          >
-            Delete forever
-          </MenuItem>
+          {onDelete && (
+            <MenuItem
+              icon={<Icon name="trash" />}
+              onClick={() => {
+                close();
+                onDelete();
+              }}
+            >
+              Delete forever
+            </MenuItem>
+          )}
         </MenuPanel>
       )}
     </div>
@@ -80,6 +85,9 @@ function Options({ video, onDelete }: { video: StudioVideo; onDelete: () => void
 
 export default function ContentTable({ videos: all, now, live = false, partner = false }: { videos: StudioVideo[]; now: number; live?: boolean; partner?: boolean }) {
   const router = useRouter();
+  const canEdit = useCan("edit");
+  const canManage = useCan("manage");
+  const canDelete = (v: StudioVideo) => canManage || (canEdit && !v.publishedAt && !v.scheduledAt && !v.live);
   const [filters, setFilters] = useState<Filter[]>([]);
   const videos = all.filter((v) => filters.every((f) => matches(v, f, now)));
   const [confirm, setConfirm] = useState<StudioVideo[] | null>(null);
@@ -107,7 +115,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
       <div className="flex flex-col items-center py-24 text-center">
         <Icon name="content" size={96} className="text-muted" />
         <p className="mt-6 text-[15px]">No content available</p>
-        {live ? (
+        {!canEdit ? null : live ? (
           <Link href="/studio/live" className="mt-6 flex h-9 items-center rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
             Go live
           </Link>
@@ -176,9 +184,11 @@ export default function ContentTable({ videos: all, now, live = false, partner =
               </MenuPanel>
             )}
           </div>
-          <button onClick={() => setConfirm(chosen)} className="h-8 rounded-sm px-2 font-medium uppercase hover:bg-white/10">
-            Delete forever
-          </button>
+          {chosen.every(canDelete) && (
+            <button onClick={() => setConfirm(chosen)} className="h-8 rounded-sm px-2 font-medium uppercase hover:bg-white/10">
+              Delete forever
+            </button>
+          )}
           <button aria-label="Clear selection" onClick={() => setSelected(new Set())} className="ml-auto flex size-8 items-center justify-center rounded-full hover:bg-white/10">
             <Icon name="close" />
           </button>
@@ -187,14 +197,16 @@ export default function ContentTable({ videos: all, now, live = false, partner =
       <table className="w-full min-w-[1000px] border-collapse text-left text-[13px]">
         <thead>
           <tr className="h-12 border-b border-studio-border text-xs text-muted">
-            <th className="w-12 pl-4">
-              <input
-                type="checkbox"
-                aria-label="Select all"
-                checked={selected.size > 0 && selected.size === videos.length}
-                onChange={(e) => setSelected(e.target.checked ? new Set(videos.map((v) => v.id)) : new Set())}
-                className="size-4 accent-text"
-              />
+            <th className={canEdit ? "w-12 pl-4" : "w-4"}>
+              {canEdit && (
+                <input
+                  type="checkbox"
+                  aria-label="Select all"
+                  checked={selected.size > 0 && selected.size === videos.length}
+                  onChange={(e) => setSelected(e.target.checked ? new Set(videos.map((v) => v.id)) : new Set())}
+                  className="size-4 accent-text"
+                />
+              )}
             </th>
             <th className="font-medium">Video</th>
             <th className="w-[124px] pl-2 font-medium">Visibility</th>
@@ -214,7 +226,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
             return (
               <tr key={v.id} className="group h-[104px] border-b border-studio-border hover:bg-studio-bg">
                 <td className="pl-4 align-top">
-                  <input type="checkbox" aria-label={`Select ${v.title}`} checked={selected.has(v.id)} onChange={() => toggle(v.id)} className="mt-5 size-4 accent-text" />
+                  {canEdit && <input type="checkbox" aria-label={`Select ${v.title}`} checked={selected.has(v.id)} onChange={() => toggle(v.id)} className="mt-5 size-4 accent-text" />}
                 </td>
                 <td className="py-3">
                   <div className="flex gap-4">
@@ -257,7 +269,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                             <Icon name={icon} size={20} />
                           </Link>
                         ))}
-                        <Options video={v} onDelete={() => setConfirm([v])} />
+                        <Options video={v} canEdit={canEdit} onDelete={canDelete(v) ? () => setConfirm([v]) : null} />
                       </div>
                     </div>
                   </div>
@@ -331,8 +343,12 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                 onClick={async () => {
                   const list = confirm;
                   setConfirm(null);
-                  for (const v of list) await deleteVideo(v.id);
-                  toast(list.length === 1 ? "Video deleted" : `${list.length} videos deleted`);
+                  let error: string | undefined;
+                  for (const v of list) {
+                    const result = await deleteVideo(v.id);
+                    if ("error" in result) error = result.error;
+                  }
+                  toast(error ?? (list.length === 1 ? "Video deleted" : `${list.length} videos deleted`));
                   setSelected(new Set());
                   router.refresh();
                 }}

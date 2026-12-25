@@ -7,6 +7,7 @@ import { toast } from "@/components/Toast";
 import { createProduct, deleteProduct } from "@/lib/actions/shopping";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { StudioProduct } from "@/lib/shopping";
+import { useCan } from "./Access";
 import { Box } from "./DetailsForm";
 
 function AddProduct({ currency, onClose }: { currency: string; onClose: () => void }) {
@@ -87,14 +88,17 @@ function AddProduct({ currency, onClose }: { currency: string; onClose: () => vo
 
 export default function ProductTable({ products, currency }: { products: StudioProduct[]; currency: string }) {
   const router = useRouter();
+  const canEdit = useCan("edit");
   const [adding, setAdding] = useState(false);
   return (
     <>
       <div className="flex items-center justify-between border-b border-studio-border py-3">
         <p className="text-[13px] text-muted">Products you add can be tagged in your videos and show up in your channel&apos;s Store tab.</p>
-        <button onClick={() => setAdding(true)} className="h-9 shrink-0 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
-          Add product
-        </button>
+        {canEdit && (
+          <button onClick={() => setAdding(true)} className="h-9 shrink-0 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+            Add product
+          </button>
+        )}
       </div>
       {products.length ? (
         <div className="overflow-x-auto">
@@ -122,18 +126,20 @@ export default function ProductTable({ products, currency }: { products: StudioP
                   <td>{p.tagged === 1 ? "1 video" : `${p.tagged} videos`}</td>
                   <td>{formatDate(p.createdAt)}</td>
                   <td className="pr-4 text-right">
-                    <button
-                      aria-label="Delete product"
-                      title="Delete"
-                      onClick={async () => {
-                        await deleteProduct(p.id);
-                        toast("Product deleted");
-                        router.refresh();
-                      }}
-                      className="inline-flex size-9 items-center justify-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-hover"
-                    >
-                      <Icon name="trash" size={20} />
-                    </button>
+                    {canEdit && (
+                      <button
+                        aria-label="Delete product"
+                        title="Delete"
+                        onClick={async () => {
+                          await deleteProduct(p.id);
+                          toast("Product deleted");
+                          router.refresh();
+                        }}
+                        className="inline-flex size-9 items-center justify-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-hover"
+                      >
+                        <Icon name="trash" size={20} />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import type { CollabVideo } from "@/lib/collabs";
 import { formatDate, formatDuration } from "@/lib/format";
+import { useCan } from "./Access";
 import { ManageDialog } from "./Collaboration";
 
 const VISIBILITY: Record<string, [IconName, string]> = {
@@ -51,6 +52,7 @@ export function CollabShelf({ videos }: { videos: CollabVideo[] }) {
 
 export default function CollabTable({ videos }: { videos: CollabVideo[] }) {
   const router = useRouter();
+  const canEdit = useCan("edit");
   const [managing, setManaging] = useState<string | null>(null);
   if (!videos.length) {
     return (
@@ -84,9 +86,11 @@ export default function CollabTable({ videos }: { videos: CollabVideo[] }) {
                       {v.title}
                     </Link>
                     <div className="-ml-2 flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-                      <button onClick={() => setManaging(v.id)} aria-label="Manage collaboration" title="Manage collaboration" className={icon}>
-                        <Icon name="community" size={20} />
-                      </button>
+                      {canEdit && (
+                        <button onClick={() => setManaging(v.id)} aria-label="Manage collaboration" title="Manage collaboration" className={icon}>
+                          <Icon name="community" size={20} />
+                        </button>
+                      )}
                       {v.analytics && (
                         <Link href={`/studio/video/${v.id}/analytics`} aria-label="Insights" title="Insights" className={icon}>
                           <Icon name="barChart" size={20} />

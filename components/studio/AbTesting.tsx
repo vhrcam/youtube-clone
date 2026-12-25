@@ -8,6 +8,7 @@ import type { AbTest } from "@/lib/abStudio";
 import type { AbKind, AbResult } from "@/lib/abTests";
 import { chooseAbOption, startAbTest, stopAbTest } from "@/lib/actions/abTests";
 import { formatDate } from "@/lib/format";
+import { useCan } from "./Access";
 import StudioDialog, { blueButton, textButton } from "./StudioDialog";
 
 type Thumb = { key: string; url: string; file?: File };
@@ -213,6 +214,7 @@ export function AbPanel({ videoId, test }: { videoId: string; test: AbTest }) {
 }
 
 export function AbReport({ videoId, test, onTest }: { videoId: string; test: AbTest; onTest: OnTest }) {
+  const canEdit = useCan("edit");
   const [managing, setManaging] = useState(false);
   const [busy, setBusy] = useState(false);
   const open = isOpen(test);
@@ -245,7 +247,7 @@ export function AbReport({ videoId, test, onTest }: { videoId: string; test: AbT
           onClose={() => setManaging(false)}
           actions={
             <>
-              {open && (
+              {canEdit && open && (
                 <button type="button" disabled={busy} onClick={() => run(stopAbTest(videoId), false, "Test stopped")} className={textButton}>
                   {test.startedAt == null ? "Cancel test" : "Stop test"}
                 </button>
@@ -263,9 +265,11 @@ export function AbReport({ videoId, test, onTest }: { videoId: string; test: AbT
               open ? null : test.used === i ? (
                 <span className="w-[140px] text-center text-[13px] text-muted">Shown to everyone</span>
               ) : (
-                <button type="button" disabled={busy} onClick={() => run(chooseAbOption(videoId, i), true, "Changes saved")} className="h-9 w-[140px] rounded-sm text-sm font-medium text-blue uppercase hover:bg-blue-hover">
-                  Use this one
-                </button>
+                canEdit && (
+                  <button type="button" disabled={busy} onClick={() => run(chooseAbOption(videoId, i), true, "Changes saved")} className="h-9 w-[140px] rounded-sm text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                    Use this one
+                  </button>
+                )
               )
             }
           />

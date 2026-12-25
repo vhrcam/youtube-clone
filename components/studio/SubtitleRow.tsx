@@ -8,12 +8,14 @@ import { toast } from "@/components/Toast";
 import { deleteCaptions, uploadCaptions } from "@/lib/actions/studio";
 import { formatDuration } from "@/lib/format";
 import { LANGUAGES } from "@/lib/languages";
+import { useCan } from "./Access";
 import SubtitleEditor from "./SubtitleEditor";
 
 type Track = { lang: string; label: string; auto: boolean; modified: string };
 
 export default function SubtitleRow({ video }: { video: { id: string; title: string; thumbnail: string; duration: number; isShort: boolean; tracks: Track[] } }) {
   const router = useRouter();
+  const canEdit = useCan("subtitles");
   const [adding, setAdding] = useState(false);
   const [lang, setLang] = useState("en");
   const [busy, setBusy] = useState(false);
@@ -49,28 +51,32 @@ export default function SubtitleRow({ video }: { video: { id: string; title: str
         {video.tracks.length ? (
           <div className="flex flex-wrap gap-2">
             {video.tracks.map((t) => (
-              <span key={t.lang} className="flex h-7 items-center gap-1 rounded-full bg-chip pr-1 pl-3">
+              <span key={t.lang} className={`flex h-7 items-center gap-1 rounded-full bg-chip pl-3 ${canEdit ? "pr-1" : "pr-3"}`}>
                 {t.auto ? t.label.replace(" (auto-generated)", "") : t.label}
                 {t.auto && <span className="text-muted">(automatic)</span>}
-                <button
-                  aria-label={`${t.auto ? "Duplicate and edit" : "Edit"} ${t.label} subtitles`}
-                  title={t.auto ? "Duplicate and edit" : "Edit"}
-                  onClick={() => setEditing(t.lang)}
-                  className="flex size-5 items-center justify-center rounded-full hover:bg-chip-hover"
-                >
-                  <Icon name="edit" size={14} />
-                </button>
-                <button
-                  aria-label={`Delete ${t.label} subtitles`}
-                  onClick={async () => {
-                    await deleteCaptions(video.id, t.lang);
-                    toast("Subtitles deleted");
-                    router.refresh();
-                  }}
-                  className="flex size-5 items-center justify-center rounded-full hover:bg-chip-hover"
-                >
-                  <Icon name="close" size={14} />
-                </button>
+                {canEdit && (
+                  <>
+                    <button
+                      aria-label={`${t.auto ? "Duplicate and edit" : "Edit"} ${t.label} subtitles`}
+                      title={t.auto ? "Duplicate and edit" : "Edit"}
+                      onClick={() => setEditing(t.lang)}
+                      className="flex size-5 items-center justify-center rounded-full hover:bg-chip-hover"
+                    >
+                      <Icon name="edit" size={14} />
+                    </button>
+                    <button
+                      aria-label={`Delete ${t.label} subtitles`}
+                      onClick={async () => {
+                        await deleteCaptions(video.id, t.lang);
+                        toast("Subtitles deleted");
+                        router.refresh();
+                      }}
+                      className="flex size-5 items-center justify-center rounded-full hover:bg-chip-hover"
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </>
+                )}
               </span>
             ))}
           </div>
@@ -80,7 +86,7 @@ export default function SubtitleRow({ video }: { video: { id: string; title: str
       </td>
       <td className="py-3 text-[13px]">{video.tracks[0]?.modified ?? "–"}</td>
       <td className="py-3 pr-4 text-right">
-        {adding ? (
+        {!canEdit ? null : adding ? (
           <div className="flex items-center justify-end gap-2">
             <select value={lang} onChange={(e) => setLang(e.target.value)} className="h-9 rounded-sm border border-studio-border bg-studio-card px-2 text-[13px]">
               {LANGUAGES.map(([code, label]) => (

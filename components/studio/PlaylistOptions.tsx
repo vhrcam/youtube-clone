@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { setPlaylistFormat } from "@/lib/actions/studio";
+import { useCan } from "./Access";
 
 type Format = "podcast" | "course" | null;
 
@@ -17,6 +18,7 @@ const CHOICES: [Format, string, string][] = [
 
 export default function PlaylistOptions({ id, format }: { id: string; format: Format }) {
   const router = useRouter();
+  const canEdit = useCan("edit");
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
@@ -30,7 +32,7 @@ export default function PlaylistOptions({ id, format }: { id: string; format: Fo
           <MenuItem href={`/playlist?list=${id}`} icon={<Icon name="playlists" />}>
             View on YouTube
           </MenuItem>
-          {CHOICES.filter(([f]) => f !== format).map(([f, label, done]) => (
+          {CHOICES.filter(([f]) => canEdit && f !== format).map(([f, label, done]) => (
             <MenuItem
               key={label}
               icon={<Icon name={f === "podcast" ? "podcasts" : f === "course" ? "courses" : "playlists"} />}

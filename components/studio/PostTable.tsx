@@ -8,6 +8,7 @@ import { toast } from "@/components/Toast";
 import { deletePost, setPostComments } from "@/lib/actions/posts";
 import { formatCount, formatDate } from "@/lib/format";
 import type { Post } from "@/lib/posts";
+import { useCan } from "./Access";
 import StudioDialog, { blueButton, textButton } from "./StudioDialog";
 
 const kindOf = (p: Post) => (p.poll ? (p.poll.quiz ? "Quiz" : p.cover ? "Image poll" : "Text poll") : p.images.length ? "Image" : p.video ? "Video" : p.playlist ? "Playlist" : "Text");
@@ -16,6 +17,8 @@ const visibilityOf = (p: Post): [IconName, string] => (p.scheduledAt !== null ? 
 
 export default function PostTable({ posts, handle }: { posts: Post[]; handle: string }) {
   const router = useRouter();
+  const canEdit = useCan("edit");
+  const canManage = useCan("manage");
   const [doomed, setDoomed] = useState<Post | null>(null);
   const [pending, start] = useTransition();
 
@@ -24,9 +27,11 @@ export default function PostTable({ posts, handle }: { posts: Post[]; handle: st
       <div className="flex flex-col items-center py-24 text-center">
         <Icon name="createPost" size={96} className="text-muted" />
         <p className="mt-6 text-[15px]">No posts yet</p>
-        <Link href={`/@${handle}/posts`} className="mt-6 flex h-9 items-center rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
-          Create post
-        </Link>
+        {canEdit && (
+          <Link href={`/@${handle}/posts`} className="mt-6 flex h-9 items-center rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+            Create post
+          </Link>
+        )}
       </div>
     );
   }
@@ -81,12 +86,16 @@ export default function PostTable({ posts, handle }: { posts: Post[]; handle: st
                         <Link href={`/post/${p.id}`} aria-label="View on YouTube" title="View on YouTube" className={action}>
                           <Icon name="playSmall" size={20} />
                         </Link>
-                        <button aria-label={comments} title={comments} disabled={pending} onClick={() => switchComments(p)} className={action}>
-                          <Icon name="comment" size={20} />
-                        </button>
-                        <button aria-label="Delete" title="Delete" onClick={() => setDoomed(p)} className={action}>
-                          <Icon name="trash" size={20} />
-                        </button>
+                        {canEdit && (
+                          <button aria-label={comments} title={comments} disabled={pending} onClick={() => switchComments(p)} className={action}>
+                            <Icon name="comment" size={20} />
+                          </button>
+                        )}
+                        {canManage && (
+                          <button aria-label="Delete" title="Delete" onClick={() => setDoomed(p)} className={action}>
+                            <Icon name="trash" size={20} />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>

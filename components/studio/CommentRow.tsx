@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { moderate, replyToComment } from "@/lib/actions/moderation";
+import { useCan } from "./Access";
 
 export type StudioComment = {
   id: string;
@@ -19,6 +20,7 @@ export type StudioComment = {
 };
 
 export default function CommentRow({ c, own }: { c: StudioComment; own: boolean }) {
+  const canEdit = useCan("edit");
   const [hearted, setHearted] = useState(c.hearted);
   const [gone, setGone] = useState<string | null>(null);
   const [replying, setReplying] = useState(false);
@@ -42,42 +44,44 @@ export default function CommentRow({ c, own }: { c: StudioComment; own: boolean 
           {c.isReply && <span className="ml-2 text-muted">Reply</span>}
         </p>
         <p className="mt-1 text-[13px] whitespace-pre-wrap">{c.text}</p>
-        <div className="mt-1 -ml-2 flex items-center gap-1">
-          {c.held ? (
-            <>
-              <button onClick={() => act("approve")} className="flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium hover:bg-hover">
-                <Icon name="check" size={18} />
-                Approve
-              </button>
-              <button onClick={() => act("remove")} className="flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium hover:bg-hover">
-                <Icon name="trash" size={18} />
-                Remove
-              </button>
-            </>
-          ) : (
-            <>
-              <button onClick={() => setReplying(!replying)} className="h-8 rounded-full px-3 text-xs font-medium hover:bg-hover">
-                Reply
-              </button>
-              {!own && (
-                <button
-                  aria-label={hearted ? "Remove heart" : "Heart"}
-                  title={hearted ? "Remove heart" : "Heart"}
-                  onClick={async () => {
-                    setHearted(!hearted);
-                    await moderate(c.id, hearted ? "unheart" : "heart");
-                  }}
-                  className={`flex size-8 items-center justify-center rounded-full text-lg hover:bg-hover ${hearted ? "text-[#ff0033]" : "text-muted"}`}
-                >
-                  {hearted ? "♥" : "♡"}
+        {canEdit && (
+          <div className="mt-1 -ml-2 flex items-center gap-1">
+            {c.held ? (
+              <>
+                <button onClick={() => act("approve")} className="flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium hover:bg-hover">
+                  <Icon name="check" size={18} />
+                  Approve
                 </button>
-              )}
-              <button aria-label="Remove" title="Remove" onClick={() => act("remove")} className="flex size-8 items-center justify-center rounded-full hover:bg-hover">
-                <Icon name="trash" size={18} className="text-muted" />
-              </button>
-            </>
-          )}
-        </div>
+                <button onClick={() => act("remove")} className="flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium hover:bg-hover">
+                  <Icon name="trash" size={18} />
+                  Remove
+                </button>
+              </>
+            ) : (
+              <>
+                <button onClick={() => setReplying(!replying)} className="h-8 rounded-full px-3 text-xs font-medium hover:bg-hover">
+                  Reply
+                </button>
+                {!own && (
+                  <button
+                    aria-label={hearted ? "Remove heart" : "Heart"}
+                    title={hearted ? "Remove heart" : "Heart"}
+                    onClick={async () => {
+                      setHearted(!hearted);
+                      await moderate(c.id, hearted ? "unheart" : "heart");
+                    }}
+                    className={`flex size-8 items-center justify-center rounded-full text-lg hover:bg-hover ${hearted ? "text-[#ff0033]" : "text-muted"}`}
+                  >
+                    {hearted ? "♥" : "♡"}
+                  </button>
+                )}
+                <button aria-label="Remove" title="Remove" onClick={() => act("remove")} className="flex size-8 items-center justify-center rounded-full hover:bg-hover">
+                  <Icon name="trash" size={18} className="text-muted" />
+                </button>
+              </>
+            )}
+          </div>
+        )}
         {replying && (
           <form
             onSubmit={async (e) => {
