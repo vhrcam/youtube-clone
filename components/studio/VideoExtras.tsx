@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { MIN_DURATION, type EndScreenElement, type InfoCard } from "@/lib/endscreenLayout";
 import CardsEditor from "./CardsEditor";
 import EndScreenEditor from "./EndScreenEditor";
+import QuizBox from "./quiz/QuizBox";
 
 function ExtraBox({ label, text, disabled = false, onEdit }: { label: string; text: string; disabled?: boolean; onEdit: () => void }) {
   return (
@@ -48,6 +49,7 @@ export default function VideoExtras({
         onEdit={() => setOpen("end")}
       />
       <ExtraBox label="Cards" text={cards.length ? count(cards.length, "card") : "Promote related content during your video"} onEdit={() => setOpen("cards")} />
+      <QuizBox videoId={videoId} duration={duration} hls={hls} />
       {open === "end" && <EndScreenEditor videoId={videoId} duration={duration} hls={hls} initial={endScreen} onClose={() => setOpen(null)} />}
       {open === "cards" && <CardsEditor videoId={videoId} duration={duration} hls={hls} initial={cards} titles={titles} onClose={() => setOpen(null)} />}
     </>
