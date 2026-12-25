@@ -20,7 +20,7 @@ async function Content({ params }: { params: PageProps<"/[handle]/membership">["
   const channel = await channelFromParam((await params).handle);
   if (!channel) return <Unavailable />;
   const [me, now] = await Promise.all([viewer(), requestTime()]);
-  const own = me?.id === channel.userId;
+  const own = me?.channel?.id === channel.id;
   const [join, levels, mine, videos] = await Promise.all([joinState(channel.id, me?.id), channelLevels(channel.id), membership(me?.id, channel.id), membersOnlyVideos(channel.id, me?.id ?? null)]);
   if (!join || !levels.length) return <Unavailable />;
   return (

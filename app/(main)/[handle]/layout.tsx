@@ -16,7 +16,7 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
   const topic = destinationByChannel(channel.id);
   if (topic) redirect(topic.path);
   const [me, counts] = await Promise.all([viewer(), channelCounts(channel.id)]);
-  const own = me?.id === channel.userId;
+  const own = me?.channel?.id === channel.id;
   const [join, open] = await Promise.all([own ? null : joinState(channel.id, me?.id), membershipsOpen(channel.id)]);
   const tabs = [
     { label: "Home", path: "" },
@@ -26,7 +26,7 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
     ...(counts.podcasts ? [{ label: "Podcasts", path: "/podcasts" }] : []),
     ...(counts.courses ? [{ label: "Courses", path: "/courses" }] : []),
     ...(counts.playlists ? [{ label: "Playlists", path: "/playlists" }] : []),
-    ...(counts.posts || me?.id === channel.userId ? [{ label: "Posts", path: "/posts" }] : []),
+    ...(counts.posts || own ? [{ label: "Posts", path: "/posts" }] : []),
     ...(counts.products ? [{ label: "Store", path: "/store" }] : []),
     ...(open ? [{ label: "Membership", path: "/membership" }] : []),
   ];

@@ -158,7 +158,7 @@ async function Home({ params }: { params: PageProps<"/[handle]">["params"] }) {
   const channel = await channelFromParam((await params).handle);
   if (!channel) return <Unavailable />;
   const [me, now, layout] = await Promise.all([viewer(), requestTime(), homeLayout(channel.id)]);
-  const own = me?.id === channel.userId;
+  const own = me?.channel?.id === channel.id;
   const ctx: Ctx = { channelId: channel.id, viewerId: me?.id ?? null, signedIn: Boolean(me), now, own };
   const subscribed = own || (me ? (await subscription(me.id, channel.id)) != null : false);
   const spotlight = subscribed ? layout.featured : layout.trailer;

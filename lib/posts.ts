@@ -1,4 +1,5 @@
 import "server-only";
+import { channelsOf } from "./access";
 import { placeholders, run } from "./db";
 import { mediaUrl } from "./media";
 import { notify } from "./notifications";
@@ -26,14 +27,13 @@ export type Post = {
   scheduledAt: number | null;
   edited: boolean;
   channel: ChannelRef;
-  ownerId: string;
   membersOnly: boolean;
   locked: boolean;
 };
 
 type Row = Record<string, unknown>;
 
-const COLUMNS = `p.*, c.handle, c.name channel_name, c.avatar_id channel_avatar, c.verified, c.user_id owner_id`;
+const COLUMNS = `p.*, c.handle, c.name channel_name, c.avatar_id channel_avatar, c.verified, c.hidden_at`;
 const PUBLISHED = "p.scheduled_at is null";
 
 async function playlistOf(id: string, viewerId: string | null): Promise<Post["playlist"]> {
@@ -45,7 +45,8 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id as string);
   const marks = ids.map(() => "?").join(", ");
-  const gated = [...new Set(rows.filter((r) => r.members_only && r.owner_id !== viewerId).map((r) => r.channel_id as string))];
+  const own = await channelsOf(viewerId);
+  const gated = [...new Set(rows.filter((r) => r.members_only).map((r) => r.channel_id as string))].filter((c) => !own.has(c));
   const [votes, mine, reactions, videos, playlists, joined] = await Promise.all([
     run(`select post_id, option, count(*) n from poll_votes where post_id in (${marks}) group by post_id, option`, ids),
     viewerId ? run(`select post_id, option from poll_votes where user_id = ? and post_id in (${marks})`, [viewerId, ...ids]) : null,
@@ -60,7 +61,7 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
   return rows.map((r, row) => {
     const id = r.id as string;
     const membersOnly = Boolean(r.members_only);
-    const locked = membersOnly && r.owner_id !== viewerId && !memberOf.has(r.channel_id as string);
+    const locked = membersOnly && !own.has(r.channel_id as string) && !memberOf.has(r.channel_id as string);
     let poll: PollState | null = null;
     if (r.poll) {
       const stored = JSON.parse(r.poll as string) as StoredPoll;
@@ -72,7 +73,7 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
       const vote = mine?.rows.find((v) => v.post_id === id);
       poll = { options, total: options.reduce((sum, o) => sum + o.votes, 0), mine: vote ? Number(vote.option) : null };
       if (stored.answer != null) {
-        const reveal = Boolean(vote) || (viewerId != null && r.owner_id === viewerId);
+        const reveal = Boolean(vote) || own.has(r.channel_id as string);
         poll.quiz = { answer: reveal ? stored.answer : null, explanation: reveal ? stored.explanation || null : null };
       }
     }
@@ -97,7 +98,6 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
       scheduledAt: r.scheduled_at == null ? null : Number(r.scheduled_at),
       edited: r.edited_at != null,
       channel: { id: r.channel_id as string, handle: r.handle as string, name: r.channel_name as string, avatar: mediaUrl(r.channel_avatar as string | null), verified: Boolean(r.verified) },
-      ownerId: r.owner_id as string,
       membersOnly,
       locked,
     };
@@ -121,8 +121,10 @@ export async function channelPosts(
 }
 
 export async function getPost(id: string, viewerId: string | null) {
-  const { rows } = await run(`select ${COLUMNS} from posts p join channels c on c.id = p.channel_id where p.id = ? and ((c.hidden_at is null and ${PUBLISHED}) or c.user_id = ?)`, [id, viewerId]);
-  return (await hydrate(rows, viewerId))[0] ?? null;
+  const { rows } = await run(`select ${COLUMNS} from posts p join channels c on c.id = p.channel_id where p.id = ?`, [id]);
+  const r = rows[0];
+  if (!r || ((r.hidden_at || r.scheduled_at) && !(await channelsOf(viewerId)).has(r.channel_id as string))) return null;
+  return (await hydrate(rows, viewerId))[0];
 }
 
 export async function subscriptionPosts(userId: string, limit = 6) {

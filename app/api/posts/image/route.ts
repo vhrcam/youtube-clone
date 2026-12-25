@@ -14,6 +14,6 @@ export async function POST(req: Request) {
   if (Number(req.headers.get("content-length")) > MAX) return refuse("Images can be up to 16 MB");
   const bytes = Buffer.from(await req.arrayBuffer());
   if (bytes.length > MAX) return refuse("Images can be up to 16 MB");
-  const media = await saveImage(bytes, user.id, { width: 1600, height: 1600, animated: type === "image/gif" }).catch(() => null);
+  const media = await saveImage(bytes, user.ownerId, { width: 1600, height: 1600, animated: type === "image/gif" }).catch(() => null);
   return media ? Response.json({ id: media.id }) : refuse("We couldn't read that image");
 }

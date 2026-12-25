@@ -22,7 +22,7 @@ export async function membershipOffer(channelId: string) {
     levels: await channelLevels(channelId),
     basePerks: BASE_PERKS,
     member: mine ? { levelId: mine.levelId, level: mine.level, since: mine.since, months: mine.months, gifted: Boolean(mine.giftedBy) } : null,
-    own: me?.id === c.user_id,
+    own: me?.id === c.user_id || me?.channel?.id === channelId,
     signedIn: Boolean(me),
     allowGifts: Boolean(gifts),
   };

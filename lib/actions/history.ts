@@ -61,7 +61,7 @@ export async function deleteActivity(id: string) {
   const key = String(id).slice(kind.length + 1);
   if (kind === "w") await removeFromHistory(user.id, key);
   else if (kind === "s") await removeSearch(user.id, key);
-  else if (kind === "c") await deleteComment(user.id, key);
+  else if (kind === "c") await deleteComment({ userId: user.id, channelId: null }, key);
   else if (kind === "l") await removeChatMessage(user.id, key);
   else if (kind === "r") await reactToPost(key, 0);
   else if (kind === "v") await removeVote(user.id, key);

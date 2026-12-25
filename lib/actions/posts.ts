@@ -1,11 +1,12 @@
 "use server";
 
+import { access } from "../access";
 import { batch, placeholders, run } from "../db";
 import { newId } from "../ids";
 import { deleteMedia } from "../media";
 import { membershipsOpen } from "../memberships";
 import { getPlaylist } from "../playlists";
-import { announcePost, type StoredPoll } from "../posts";
+import { announcePost, getPost, type StoredPoll } from "../posts";
 import { viewer } from "../session";
 
 async function me() {
@@ -15,12 +16,8 @@ async function me() {
 }
 
 const lockedFor = async (postId: string, userId: string) => {
-  const { rows } = await run(
-    `select 1 from posts p join channels c on c.id = p.channel_id where p.id = ? and (p.scheduled_at is not null or p.members_only = 1 and c.user_id != ?
-       and not exists (select 1 from memberships m where m.user_id = ? and m.channel_id = p.channel_id and (m.cancelled_at is null or m.renews_at > ?)))`,
-    [postId, userId, userId, Date.now()],
-  );
-  return rows.length > 0;
+  const post = await getPost(postId, userId);
+  return !post || post.locked || post.scheduledAt !== null;
 };
 
 export type PostInput = {
@@ -67,7 +64,7 @@ export async function createPost(input: PostInput): Promise<{ error: string } | 
   const images = poll ? [] : (input.images ?? []).map(String).slice(0, 10);
   const media = [...images, ...(poll?.images ?? [])];
   if (media.length) {
-    const { rows } = await run(`select id from media where owner_id = ? and id in (${placeholders(media.length)})`, [user.id, ...media]);
+    const { rows } = await run(`select id from media where owner_id = ? and id in (${placeholders(media.length)})`, [user.ownerId, ...media]);
     if (rows.length < new Set(media).size) return { error: "Something went wrong with an image. Try again." };
   }
   const attached = Boolean(poll || images.length);
@@ -77,7 +74,7 @@ export async function createPost(input: PostInput): Promise<{ error: string } | 
     if (!rows.length) return { error: "We couldn't find that video" };
   }
   const link = !attached && !videoId ? text.match(/[?&]list=([\w-]+)/)?.[1] : null;
-  const list = link ? await getPlaylist(link, user.id) : null;
+  const list = link ? await getPlaylist(link, user.ownerId) : null;
   if (!text && !images.length && !videoId) return { error: "Write something to post" };
   const membersOnly = Boolean(input.membersOnly) && (await membershipsOpen(user.channel.id));
   const id = newId();
@@ -100,7 +97,7 @@ export async function createPost(input: PostInput): Promise<{ error: string } | 
 
 async function ownPost(id: string) {
   const user = await me();
-  const { rows } = await run("select p.* from posts p join channels c on c.id = p.channel_id where p.id = ? and c.user_id = ?", [id, user.id]);
+  const { rows } = await run("select * from posts where id = ? and channel_id = ?", [id, user.channel?.id ?? ""]);
   if (!rows.length) throw new Error("Post not found");
   return rows[0];
 }
@@ -128,6 +125,7 @@ export async function setPostComments(id: string, on: boolean) {
 
 export async function deletePost(id: string) {
   const post = await ownPost(id);
+  if (!(await access("manage"))) return;
   const poll = post.poll ? (JSON.parse(post.poll as string) as StoredPoll) : null;
   const media = [post.image_id as string | null, ...(post.images ? (JSON.parse(post.images as string) as string[]) : []), ...(poll?.images ?? [])];
   await run("delete from posts where id = ?", [id]);

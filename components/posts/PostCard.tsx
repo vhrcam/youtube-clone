@@ -78,7 +78,7 @@ function EditForm({ post, onClose }: { post: Post; onClose: () => void }) {
   );
 }
 
-export default function PostCard({ post, ago, signedIn, own, standalone = false }: { post: Post; ago: string; signedIn: boolean; own: boolean; standalone?: boolean }) {
+export default function PostCard({ post, ago, signedIn, own, canDelete, standalone = false }: { post: Post; ago: string; signedIn: boolean; own: boolean; canDelete: boolean; standalone?: boolean }) {
   const router = useRouter();
   const [reaction, setReaction] = useState(post.reaction);
   const [counts, setCounts] = useState({ likes: post.likes, dislikes: post.dislikes });
@@ -129,9 +129,11 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
         </Link>
       </p>
       <div ref={menuRef} className="relative col-start-3 row-start-1 h-10 sm:row-span-2">
-        <button aria-label="Action menu" onClick={() => setMenu(!menu)} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
-          <Icon name="more" />
-        </button>
+        {(!own || editable || canDelete) && (
+          <button aria-label="Action menu" onClick={() => setMenu(!menu)} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+            <Icon name="more" />
+          </button>
+        )}
         {menu && (
           <MenuPanel className="top-10 right-0 w-max min-w-[160px]">
             {editable && (
@@ -145,7 +147,7 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
                 Edit
               </MenuItem>
             )}
-            {own ? (
+            {own && canDelete && (
               <MenuItem
                 icon={<Icon name="trash" />}
                 onClick={() => {
@@ -155,7 +157,8 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
               >
                 Delete
               </MenuItem>
-            ) : (
+            )}
+            {!own && (
               <MenuItem
                 icon={<Icon name="flag" />}
                 onClick={() => {

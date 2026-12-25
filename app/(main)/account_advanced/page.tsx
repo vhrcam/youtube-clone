@@ -6,6 +6,7 @@ import HideChannel from "@/components/settings/HideChannel";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { run } from "@/lib/db";
+import { can } from "@/lib/roles";
 import { viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Advanced settings" };
@@ -38,7 +39,7 @@ async function Advanced() {
           <p className="text-sm text-muted">You don&apos;t have a channel yet.</p>
         )}
       </Section>
-      {me.channel && (
+      {can(me.role, "own") && (
         <Section
           title={hidden ? "Restore channel" : "Hide channel"}
           text={hidden ? "Your channel is hidden. Only you can see your channel name, handle and profile picture." : "Hide your channel, videos, playlists and posts from search and other users. You can restore it at any time."}
@@ -46,7 +47,7 @@ async function Advanced() {
           <HideChannel hidden={hidden} />
         </Section>
       )}
-      {me.channel && (
+      {can(me.role, "own") && (
         <Section title="Delete channel" text="Deleting your channel removes your videos, comments, messages, playlists and history. It won't close your Google Account.">
           <Link href="/remove_content" className="text-sm text-blue hover:underline">
             Delete channel

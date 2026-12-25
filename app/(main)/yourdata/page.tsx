@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
+import { can } from "@/lib/roles";
 import { viewer } from "@/lib/session";
 import { dataSummary } from "@/lib/yourdata";
 
@@ -52,7 +53,8 @@ function History({ title, paused, count, noun, text }: { title: string; paused: 
 async function YourData() {
   const me = await viewer();
   if (!me) return <SignedOutPrompt icon="yourData" title="See your data in YouTube" text="Sign in to see and download your YouTube activity" next="/yourdata" />;
-  const d = await dataSummary(me.id, me.channel?.id ?? null);
+  const channel = can(me.role, "own") ? me.channel : null;
+  const d = await dataSummary(me.id, channel?.id ?? null);
   return (
     <div className="mx-auto max-w-[760px] px-6 pt-8 pb-16">
       <h1 className="text-[28px] leading-9">Your data in YouTube</h1>
@@ -66,11 +68,11 @@ async function YourData() {
             <Tile icon="playlists" count={d.playlists} label="Playlists" href="/feed/playlists" />
             <Tile icon="liked" count={d.likes} label="Liked videos" href="/playlist?list=LL" />
             <Tile icon="history" count={d.history} label="Videos watched" href="/feed/history" />
-            {me.channel && (
+            {channel && (
               <>
                 <Tile icon="yourVideos" count={d.videos} label="Videos" href="/studio/content" />
                 <Tile icon="comment" count={d.comments} label="Comments" href="/myactivity/page?page=youtube_comments" />
-                <Tile icon="createPost" count={d.posts} label="Posts" href={`/@${me.channel.handle}/posts`} />
+                <Tile icon="createPost" count={d.posts} label="Posts" href={`/@${channel.handle}/posts`} />
                 <Tile icon="live" count={d.chat} label="Live chat messages" href="/myactivity/page?page=youtube_live_chat" />
               </>
             )}

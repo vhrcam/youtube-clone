@@ -141,7 +141,7 @@ async function getComment(id: string, reader: Reader) {
 
 async function context(commentId: string) {
   const { rows } = await run(
-    `select c.id, c.video_id, c.post_id, c.parent_id, c.status, c.channel_id, a.user_id author_user, o.id target_channel, o.user_id owner_user,
+    `select c.id, c.video_id, c.post_id, c.parent_id, c.status, c.channel_id, a.user_id author_user, o.id target_channel,
        (select gp.parent_id from comments gp where gp.id = c.parent_id) grandparent
      from comments c join channels a on a.id = c.channel_id
        left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
@@ -151,6 +151,8 @@ async function context(commentId: string) {
   );
   return rows[0] ?? null;
 }
+
+const wroteIt = (c: Row, by: Reader) => c.channel_id === by.channelId || c.author_user === by.userId;
 
 async function notifyMentions(text: string, actor: string, target: Target, commentId: string, skip: unknown) {
   const handles = [...new Set([...text.matchAll(/(?:^|\s)@([\w.-]{3,30})/g)].map((m) => m[1].toLowerCase()))].slice(0, 5);
@@ -208,17 +210,17 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
   return getComment(id, { userId: viewerId, channelId: author.id });
 }
 
-export async function editComment(userId: string, commentId: string, raw: string) {
+export async function editComment(by: Reader, commentId: string, raw: string) {
   const text = raw.trim().slice(0, 10000);
   const c = await context(commentId);
-  if (!text || !c || c.author_user !== userId || c.status === "removed") return null;
+  if (!text || !c || !wroteIt(c, by) || c.status === "removed") return null;
   await run("update comments set text = ?, edited_at = ? where id = ?", [text, Date.now(), commentId]);
   return text;
 }
 
-export async function deleteComment(userId: string, commentId: string, channelId: string | null = null) {
+export async function deleteComment(by: Reader, commentId: string) {
   const c = await context(commentId);
-  if (!c || (c.author_user !== userId && c.owner_user !== userId && !(await isModerator(c.target_channel as string, channelId)))) return false;
+  if (!c || (!wroteIt(c, by) && !(await isModerator(c.target_channel as string, by.channelId)))) return false;
   const { rows } = await run(
     `with recursive t(id, status) as (select id, status from comments where id = ?
        union all select c.id, c.status from comments c join t on c.parent_id = t.id)
@@ -254,17 +256,17 @@ export async function reactToComment(userId: string, commentId: string, value: 1
   ]);
 }
 
-export async function heartComment(userId: string, commentId: string, on: boolean) {
+export async function heartComment(channelId: string, commentId: string, on: boolean) {
   const c = await context(commentId);
-  if (!c || c.owner_user !== userId) return false;
+  if (!c || c.target_channel !== channelId) return false;
   await run("update comments set hearted_at = ? where id = ?", [on ? Date.now() : null, commentId]);
-  if (on) await notify({ userId: c.author_user as string, type: "comment_heart", actorChannelId: c.target_channel as string, ...about(targetOf(c)), commentId });
+  if (on) await notify({ userId: c.author_user as string, type: "comment_heart", actorChannelId: channelId, ...about(targetOf(c)), commentId });
   return true;
 }
 
-export async function pinComment(userId: string, commentId: string, on: boolean) {
+export async function pinComment(channelId: string, commentId: string, on: boolean) {
   const c = await context(commentId);
-  if (!c || c.owner_user !== userId || c.parent_id || c.status !== "published") return false;
+  if (!c || c.target_channel !== channelId || c.parent_id || c.status !== "published") return false;
   await batch([
     { sql: `update comments set pinned_at = null where ${column(targetOf(c))} = ? and pinned_at is not null`, args: [targetOf(c).id] },
     ...(on ? [{ sql: "update comments set pinned_at = ? where id = ?", args: [Date.now(), commentId] }] : []),
@@ -272,9 +274,9 @@ export async function pinComment(userId: string, commentId: string, on: boolean)
   return true;
 }
 
-export async function setCommentStatus(userId: string, commentId: string, status: CommentStatus) {
+export async function setCommentStatus(channelId: string, commentId: string, status: CommentStatus) {
   const c = await context(commentId);
-  if (!c || c.owner_user !== userId || c.status === status) return false;
+  if (!c || c.target_channel !== channelId || c.status === status) return false;
   const delta = status === "published" ? 1 : c.status === "published" ? -1 : 0;
   const statements: InStatement[] = [{ sql: "update comments set status = ?, pinned_at = case when ? = 'published' then pinned_at end where id = ?", args: [status, status, commentId] }];
   if (delta) {
@@ -285,13 +287,9 @@ export async function setCommentStatus(userId: string, commentId: string, status
   return true;
 }
 
-export async function replyAsCreator(userId: string, commentId: string, text: string) {
+export async function replyAsCreator(channel: ChannelRef, userId: string, commentId: string, text: string) {
   const c = await context(commentId);
-  if (!c || c.owner_user !== userId) return null;
-  const { rows } = await run("select id, handle, name, avatar_id, verified from channels where id = ?", [c.target_channel as string]);
-  const ch = rows[0];
-  const channel = { id: ch.id as string, handle: ch.handle as string, name: ch.name as string, avatar: mediaUrl(ch.avatar_id as string | null), verified: Boolean(ch.verified) };
-  return addComment(channel, userId, targetOf(c), text, commentId);
+  return c?.target_channel === channel.id ? addComment(channel, userId, targetOf(c), text, commentId) : null;
 }
 
 export async function channelComments(channelId: string, { status = "published", videoId = null, cursor = null }: { status?: CommentStatus; videoId?: string | null; cursor?: string | null } = {}) {

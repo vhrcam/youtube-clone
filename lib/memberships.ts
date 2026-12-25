@@ -1,4 +1,5 @@
 import "server-only";
+import { channelsOf } from "./access";
 import { placeholders, run } from "./db";
 import { newId } from "./ids";
 import { publish } from "./live";
@@ -165,10 +166,10 @@ export async function channelEmoji(channelId: string) {
 }
 
 export async function canWatchMembersOnly(videoId: string, userId: string | null | undefined) {
-  const { rows } = await run("select v.visibility, v.member_levels, v.channel_id, c.user_id from videos v join channels c on c.id = v.channel_id where v.id = ?", [videoId]);
+  const { rows } = await run("select visibility, member_levels, channel_id from videos where id = ?", [videoId]);
   const r = rows[0];
   if (!r) return false;
-  if (r.visibility !== "members" || r.user_id === userId) return true;
+  if (r.visibility !== "members" || (await channelsOf(userId)).has(r.channel_id as string)) return true;
   const m = await membership(userId, r.channel_id as string);
   if (!m) return false;
   const levels = r.member_levels ? (JSON.parse(r.member_levels as string) as string[]) : [];
