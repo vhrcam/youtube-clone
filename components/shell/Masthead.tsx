@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { Icon } from "@/components/icons";
 import InlinePlaybackSync from "@/components/video/InlinePlaybackSync";
 import { unseenCount } from "@/lib/notifications";
 import { signedInAccounts, viewer } from "@/lib/session";
@@ -9,6 +7,7 @@ import CreateMenu from "./CreateMenu";
 import MobileSearch from "./MobileSearch";
 import Notifications from "./Notifications";
 import SearchBox from "./SearchBox";
+import SignInLink from "./SignInLink";
 import VoiceSearch from "./VoiceSearch";
 import { MastheadStartClient } from "./MastheadStartClient";
 
@@ -16,22 +15,16 @@ async function End() {
   const me = await viewer();
   if (!me) {
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 min-[500px]:gap-2">
         <InlinePlaybackSync on />
         <MobileSearch />
         <AccountMenu me={null} />
-        <Link
-          href="/signin"
-          className="flex h-9 items-center gap-1.5 rounded-full border border-divider pr-[15px] pl-2 text-sm font-medium text-blue hover:border-transparent hover:bg-blue-hover"
-        >
-          <Icon name="account" />
-          Sign in
-        </Link>
+        <SignInLink />
       </div>
     );
   }
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1 min-[500px]:gap-2">
       <InlinePlaybackSync on={me.inlinePlayback} />
       <MobileSearch />
       <CreateMenu handle={me.channel?.handle ?? null} />

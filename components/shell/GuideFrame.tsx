@@ -12,6 +12,7 @@ import { openFeedback } from "./FeedbackPanel";
 import { openHelp } from "./HelpPanel";
 import { MastheadStartClient } from "./MastheadStartClient";
 import { noGuidePage, useShell } from "./ShellProvider";
+import SignInLink from "./SignInLink";
 
 type Sub = { id: string; handle: string; name: string; avatar: string | null; fresh: boolean };
 type Entry = { label: string; href: string; icon: IconName; active?: IconName; onClick?: () => void };
@@ -134,13 +135,9 @@ function Panel({ signedIn, subs, hasClips }: { signedIn: boolean; subs: Sub[]; h
       ) : (
         <Section>
           <p className="px-3 py-1 text-sm leading-5">Sign in to like videos, comment, and subscribe.</p>
-          <Link
-            href="/signin"
-            className="mx-3 mt-3 mb-1 inline-flex h-9 items-center gap-1.5 rounded-full border border-divider pr-[15px] pl-2 text-sm font-medium text-blue hover:border-transparent hover:bg-blue-hover"
-          >
-            <Icon name="account" />
-            Sign in
-          </Link>
+          <div className="mx-3 mt-3 mb-1 flex">
+            <SignInLink />
+          </div>
         </Section>
       )}
       <Section title="Explore">
