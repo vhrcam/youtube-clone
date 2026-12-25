@@ -64,8 +64,8 @@ export function WatchSkeleton() {
       side={
         <div className="space-y-2">
           {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="flex gap-2">
-              <div className="aspect-video w-[62.6%] shrink-0 rounded-lg bg-skeleton" />
+            <div key={i} className="flex gap-3">
+              <div className="aspect-video w-[62.4%] shrink-0 rounded-lg bg-skeleton" />
               <div className="flex-1 space-y-2">
                 <div className="h-4 rounded bg-skeleton" />
                 <div className="h-4 w-2/3 rounded bg-skeleton" />

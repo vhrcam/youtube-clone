@@ -85,7 +85,7 @@ export default function Related({ videoId, channelName, initial, now, signedIn, 
       {page === null ? (
         <div className={`max-[1000px]:space-y-0 space-y-2 ${GRID}`}>
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="flex gap-2 max-[1000px]:flex-col">
+            <div key={i} className="flex gap-3 max-[1000px]:flex-col max-[1000px]:gap-2">
               <div className="aspect-video w-[62.4%] shrink-0 rounded-lg bg-skeleton max-[1000px]:w-full" />
               <div className="flex-1 space-y-2">
                 <div className="h-4 rounded bg-skeleton" />

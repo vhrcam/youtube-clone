@@ -47,15 +47,15 @@ export default function MixCard({ mix }: { mix: Mix }) {
 
 export function CompactMix({ mix }: { mix: Mix }) {
   return (
-    <div className="group flex gap-2 pt-2 max-[1000px]:flex-col">
+    <div className="group flex gap-3 pt-2 max-[1000px]:flex-col max-[1000px]:gap-2">
       <Link href={mix.href} className="w-[62.4%] shrink-0 max-[1000px]:w-full" aria-label={`Play all: ${mix.title}`}>
         <MixThumb mix={mix} small />
       </Link>
-      <div className="min-w-0 flex-1 pr-6">
+      <div className="min-w-0 flex-1">
         <Link href={mix.href} title={mix.title}>
-          <h3 className="line-clamp-2 text-sm leading-5 font-medium">{mix.title}</h3>
+          <h3 className="line-clamp-2 text-sm leading-5 font-medium min-[1280px]:line-clamp-3">{mix.title}</h3>
         </Link>
-        <MixMeta className="mt-1 text-xs leading-[18px]" />
+        <MixMeta className="mt-0.5 text-xs leading-[18px] max-[1000px]:mt-1" />
       </div>
     </div>
   );

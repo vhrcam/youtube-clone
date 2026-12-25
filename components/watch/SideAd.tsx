@@ -48,7 +48,7 @@ function InFeed({ ad }: { ad: Ad }) {
   const ref = useImpression(ad.id);
   return (
     <div ref={ref} className="mb-4">
-      <div className="flex gap-2">
+      <div className="flex gap-3">
         <AdLink ad={ad} watch className="w-[62.4%] shrink-0">
           <Thumbnail src={ad.thumbnail} duration={ad.duration} progress={null} rounded="rounded-lg" />
         </AdLink>

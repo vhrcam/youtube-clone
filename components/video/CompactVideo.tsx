@@ -22,15 +22,15 @@ export default function CompactVideo({
   const link = href ?? `/watch?v=${video.id}`;
   return (
     <Removable videoId={video.id} channelId={video.channel.id}>
-      <div className="group flex gap-2 max-[1000px]:flex-col">
+      <div className="group relative flex gap-3 max-[1000px]:flex-col max-[1000px]:gap-2">
         <Link href={link} className="w-[62.4%] shrink-0 max-[1000px]:w-full">
           <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} rounded="rounded-lg" live={video.live === "live"} premiere={premiereState(video, now)} />
         </Link>
-        <div className="relative min-w-0 flex-1 pr-6 max-[1000px]:pr-0">
+        <div className="min-w-0 flex-1">
           <Link href={link} title={video.title}>
-            <h3 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
+            <h3 className="line-clamp-2 text-sm leading-5 font-medium min-[1280px]:line-clamp-3">{video.title}</h3>
           </Link>
-          <div className="mt-1 text-xs leading-[18px] text-muted max-[1000px]:space-y-0.5 max-[1000px]:pr-10">
+          <div className="mt-0.5 space-y-0.5 text-xs leading-[18px] text-muted max-[1000px]:mt-1 max-[1000px]:pr-10">
             <CollabNames video={video} />
             {premiereMeta(video, now) ? (
               <p>{premiereMeta(video, now)}</p>
@@ -48,7 +48,7 @@ export default function CompactVideo({
             videoId={video.id}
             channelId={video.channel.id}
             signedIn={signedIn}
-            className="absolute -top-2 -right-3 opacity-0 max-[1000px]:top-auto max-[1000px]:right-0 max-[1000px]:bottom-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100"
+            className="absolute right-0 bottom-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100"
           />
         </div>
       </div>
