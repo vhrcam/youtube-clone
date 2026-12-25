@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BRAND } from "@/lib/brand";
 import { viewer } from "@/lib/session";
+import { videoTags } from "@/lib/share";
 import { getVideo } from "@/lib/videos";
 import WatchView, { WatchSkeleton } from "./WatchView";
 
 export async function generateMetadata({ searchParams }: PageProps<"/watch">): Promise<Metadata> {
   const { v } = await searchParams;
   const video = typeof v === "string" ? await getVideo(v, (await viewer())?.id) : null;
-  return { title: video?.status === "ready" ? video.title : "YouTube" };
+  const playable = video && (video.status === "ready" || video.live === "live" || video.replay || video.waiting);
+  return playable ? videoTags(video) : { title: { absolute: BRAND } };
 }
 
 async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["searchParams"] }) {

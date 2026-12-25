@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import PlaylistView from "@/components/playlist/PlaylistView";
+import { BRAND } from "@/lib/brand";
 import { chartList, isChart } from "@/lib/charts";
 import { isMix } from "@/lib/mixes";
 import { chartPlaylist, getPlaylist, playlistEntries } from "@/lib/playlists";
 import { viewer } from "@/lib/session";
+import { shareTags } from "@/lib/share";
 import { requestTime } from "@/lib/time";
 
 export async function generateMetadata({ searchParams }: PageProps<"/playlist">): Promise<Metadata> {
@@ -12,7 +14,13 @@ export async function generateMetadata({ searchParams }: PageProps<"/playlist">)
   const viewerId = (await viewer())?.id ?? null;
   if (typeof list === "string" && isChart(list)) await requestTime();
   const playlist = typeof list !== "string" ? null : isChart(list) ? await chartList(list, viewerId) : await getPlaylist(list, viewerId);
-  return { title: playlist?.title ?? { absolute: "YouTube" } };
+  if (!playlist) return { title: { absolute: BRAND } };
+  const [description, image] = "videos" in playlist ? ["", playlist.videos[0]?.thumbnail] : [playlist.description, playlist.thumbnail];
+  if ("dbId" in playlist && playlist.visibility === "private") return { title: playlist.title };
+  return {
+    title: playlist.title,
+    ...(await shareTags({ title: playlist.title, description, path: `/playlist?list=${playlist.id}`, image: image ? { url: image } : null, og: { type: "website" } })),
+  };
 }
 
 function Skeleton() {

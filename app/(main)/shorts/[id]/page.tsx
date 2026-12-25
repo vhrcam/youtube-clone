@@ -3,12 +3,15 @@ import { Suspense } from "react";
 import ShortsPage, { ShortsSkeleton } from "@/components/shorts/ShortsPage";
 import { BRAND } from "@/lib/brand";
 import { viewer } from "@/lib/session";
+import { videoTags } from "@/lib/share";
 import { shortsStart } from "@/lib/shorts";
+import { getVideo } from "@/lib/videos";
 
 export async function generateMetadata({ params }: PageProps<"/shorts/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const start = await shortsStart(id, (await viewer())?.id ?? null);
-  return { title: "short" in start ? start.short.title : { absolute: BRAND } };
+  const viewerId = (await viewer())?.id ?? null;
+  const [start, video] = await Promise.all([shortsStart(id, viewerId), getVideo(id, viewerId)]);
+  return "short" in start && video ? videoTags(video, true) : { title: { absolute: BRAND } };
 }
 
 export default function ShortPage({ params }: PageProps<"/shorts/[id]">) {
