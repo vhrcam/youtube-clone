@@ -56,6 +56,7 @@ export default function SignInCard({ title, text, anchor = null, onClose, onSign
     };
   }, [anchor]);
 
+  const full = document.fullscreenElement;
   return createPortal(
     <div
       ref={layer}
@@ -87,6 +88,6 @@ export default function SignInCard({ title, text, anchor = null, onClose, onSign
         </a>
       </div>
     </div>,
-    document.fullscreenElement ?? document.body,
+    full && full !== document.documentElement ? full : document.body,
   );
 }
