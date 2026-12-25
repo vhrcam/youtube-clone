@@ -2,6 +2,7 @@ import type { LiveStatus } from "@/components/live/useLiveViewer";
 import type { EndScreenData } from "./EndScreen";
 import type { WatermarkData } from "./Watermark";
 import type { Chapter } from "@/lib/chapters";
+import type { ShownQuiz } from "@/lib/quizTypes";
 import type { Reaction } from "@/lib/reactions";
 import type { Latency } from "@/lib/streamTypes";
 
@@ -41,6 +42,7 @@ export type PlayerVideo = {
   embeddable?: boolean;
   adBreaks?: number[];
   quick?: QuickInfo;
+  quizzes?: ShownQuiz[];
 };
 
 export type Range = { start: number; end: number };

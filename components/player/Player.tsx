@@ -32,6 +32,7 @@ import { usePremiereClock } from "./premiere";
 import PremiereSlate from "./PremiereSlate";
 import ProgressBar from "./ProgressBar";
 import QuickActions from "./QuickActions";
+import Quizzes from "./Quizzes";
 import { stepQueue } from "./queue";
 import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu";
 import Slider from "./Slider";
@@ -863,6 +864,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           channelName={video.channel.name}
         />
       )}
+
+      {video.quizzes && !covered && !mini && !ad && !held && !premiering && !ended && <Quizzes key={video.id} quizzes={video.quizzes} time={time} size={size} />}
 
       {upNext && !mini && video.next && (
         <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />

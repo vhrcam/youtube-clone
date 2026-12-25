@@ -42,6 +42,7 @@ import { videoReaction } from "@/lib/reactions";
 import { restrictedMode } from "@/lib/restricted";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
+import { quizzesFor } from "@/lib/quizzes";
 import { videoProducts } from "@/lib/shopping";
 import { requestTime } from "@/lib/time";
 import { getVideo, type VideoCard } from "@/lib/videos";
@@ -134,7 +135,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const stream = video.waiting || video.liveAt != null;
   const premiere = stream ? "upcoming" : premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList, sideAds] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList, sideAds, quizzes] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -154,6 +155,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     me?.channel?.id === video.channel.id ? null : joinState(video.channel.id, me?.id),
     channelEmoji(video.channel.id),
     video.locked ? [] : feedAds("watch", 1, video.id),
+    video.locked || video.isShort || clip || liveNow ? [] : quizzesFor(video.id, me?.id ?? null),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -221,6 +223,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               products: products.length,
               quick: { reaction, likes: video.showLikes ? video.likes : 0, showLikes: video.showLikes, comments: !liveNow && !stream && !over, chat: Boolean(stream || premiere || liveNow || recording || replayChat), signedIn: Boolean(me) },
               premiere: stream ? { at: video.liveAt ?? null, reminder, stream } : premiere ? { at: video.premiereAt!, reminder } : undefined,
+              quizzes: quizzes.length ? quizzes : undefined,
               watermark: video.watermark
                 ? {
                     src: video.watermark.src,
