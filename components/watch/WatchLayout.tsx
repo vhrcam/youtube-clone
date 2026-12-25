@@ -18,14 +18,14 @@ const CSS = `
 .watch>.w-panel>[data-open]~[data-open]{display:none}
 .watch:has(>.w-panel>[data-open])>.w-chat{display:none}
 .watch:has(>.w-panel>[data-open])>.w-side{padding-top:calc(var(--panel) + 28px)}
-@media (min-width:1008px){
+@media (min-width:1000px){
 .watch.theater.has-chat:not(:has(>.w-chat>[data-hidden],>.w-panel>[data-open])){padding-right:402px;grid-template-columns:0 minmax(0,1fr) 402px 0}
 .watch.theater.has-chat:not(:has(>.w-chat>[data-hidden],>.w-panel>[data-open]))>.w-chat{position:fixed;top:56px;right:0;width:402px;height:calc(100vh - 56px);margin:0}
 .watch.theater.has-chat:not(:has(>.w-chat>[data-hidden],>.w-panel>[data-open]))>.w-side{padding-top:12px}
 }
 .watch .w-slot{position:relative;margin-top:12px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
 .watch.theater .w-slot{margin-top:0;aspect-ratio:auto;height:min(calc(100vh - 169px),56.25vw);border-radius:0}
-@media (max-width:1007px){
+@media (max-width:999px){
 .watch,.watch.theater{grid-template-columns:minmax(0,1fr);grid-template-rows:none;column-gap:0;grid-template-areas:"player" "info" "side" "comments"}
 .watch .w-slot,.watch.theater .w-slot{margin-top:0;border-radius:0;aspect-ratio:auto;height:min(56.25vw,calc(100vh - 169px))}
 .watch>.w-info,.watch>.w-side,.watch>.w-comments{padding-left:16px;padding-right:16px}
