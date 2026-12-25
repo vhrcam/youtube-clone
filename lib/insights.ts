@@ -2,7 +2,7 @@ import "server-only";
 import { retentionCurve, SOURCE_LABELS, WHO } from "./analytics";
 import { placeholders, run } from "./db";
 import { formatDate, formatDuration } from "./format";
-import { bucketLabel, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, type Metric, METRIC_KEYS, type ReportQuery, type Special } from "./insightTypes";
+import { bucketLabel, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, type Metric, METRIC_KEYS, parseReport, type ReportQuery, type Special } from "./insightTypes";
 import { regionName } from "./regions";
 import { channelRevenue, dailyRevenue, topEarning, videoRevenue } from "./revenue";
 import { isPartner } from "./studio";
@@ -19,6 +19,7 @@ const GENDERS: Record<string, string> = { male: "Male", female: "Female", unknow
 export type Values = Partial<Record<Metric, number | null>>;
 export type ReportRow = { key: string; label: string; detail?: string; thumbnail?: string; short?: boolean; values: Values; before?: Values; series: (number | null)[] };
 export type Report = {
+  metric: Metric;
   text: string;
   beforeText: string | null;
   buckets: string[];
@@ -259,6 +260,15 @@ export async function insightEntities(channelId: string) {
   };
 }
 
+export async function askedReport(channelId: string, params: Record<string, string | string[] | undefined>) {
+  const [q, content] = [parseReport(params), await insightEntities(channelId)];
+  const known = (entity: string) => {
+    const [kind, id] = entity.split(":");
+    return kind === "channel" || (kind === "video" ? content.videos : content.groups).some((x) => x.id === id);
+  };
+  return { q: { ...q, entity: known(q.entity) ? q.entity : "channel", vs: q.vs === "previous" || (q.vs && known(q.vs)) ? q.vs : null }, ...content };
+}
+
 export async function savedReports(channelId: string) {
   const { rows } = await run("select id, name, query from insight_reports where channel_id = ? order by created_at desc", [channelId]);
   return rows.map((r) => ({ id: r.id as string, name: r.name as string, query: r.query as string }));
@@ -280,13 +290,14 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
   const list = buckets(c, q.grain);
   const beforeList = other ? buckets(other, q.grain) : [];
   const columns = [...new Set([...q.columns, ...(q.sort === "name" ? [] : [q.sort])])];
-  const plotted = [q.metric, ...(q.second ? [q.second] : [])];
+  const metric = works(q.metric, q.by, c) ? q.metric : "views";
+  const plotted = [metric, ...(q.second ? [q.second] : [])];
   const none: Cells = new Map();
   const [table, totals, totalLine, rowLines, before, beforeTotals, beforeLine] = await Promise.all([
     measure(c, by, by ? null : q.grain, columns),
     measure(c, null, null, columns),
     measure(c, null, q.grain, plotted),
-    by && !other ? measure(c, by, q.grain, [q.metric]) : none,
+    by && !other ? measure(c, by, q.grain, [metric]) : none,
     other ? measure(other, by, by ? null : q.grain, columns) : none,
     other ? measure(other, null, null, columns) : none,
     other ? measure(other, null, q.grain, plotted) : none,
@@ -302,7 +313,7 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
       ...names.get(key)!,
       values: fill(cell(table, key), columns, ok(c)),
       ...(other && { before: fill(cell(before, key, beforeList[i]), columns, ok(other)) }),
-      series: by ? line(rowLines.get(key), list, q.metric) : [],
+      series: by && !other ? line(rowLines.get(key), list, metric) : [],
     }));
   const { sort } = q;
   if (sort !== "name") rows.sort((a, b) => Number(b.values[sort] ?? -1) - Number(a.values[sort] ?? -1) || a.label.localeCompare(b.label));
@@ -310,6 +321,7 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
   if (q.up) rows.reverse();
   const whole = (x: Context) => (m: Metric) => works(m, null, x);
   return {
+    metric,
     text: rangeText(c),
     beforeText: other && rangeText(other),
     buckets: list,
@@ -317,9 +329,9 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
     total: {
       values: fill(totals.get("")?.get(""), columns, whole(c)),
       before: other && fill(beforeTotals.get("")?.get(""), columns, whole(other)),
-      series: line(totalLine.get(""), list, q.metric),
+      series: line(totalLine.get(""), list, metric),
       second: line(totalLine.get(""), list, q.second),
-      beforeSeries: line(beforeLine.get(""), beforeList, q.metric),
+      beforeSeries: line(beforeLine.get(""), beforeList, metric),
     },
     rows: rows.slice(0, 500).map((r, i) => (i < 50 ? r : { ...r, series: [] })),
     available: Object.fromEntries(METRIC_KEYS.map((m) => [m, works(m, q.by, c)])) as Record<Metric, boolean>,
