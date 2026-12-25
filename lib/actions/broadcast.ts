@@ -1,6 +1,7 @@
 "use server";
 
 import { rm } from "node:fs/promises";
+import { access, DENIED } from "../access";
 import { addStreamKey, bindEncoder, closePreview, createBroadcast, discardBroadcast, finishBroadcast, resetStreamKey, saveStream, startBroadcast, streamKeys } from "../broadcast";
 import { CATEGORIES } from "../categories";
 import { run } from "../db";
@@ -10,14 +11,14 @@ import { currentStream, lastStream, liveStats, roomStream } from "../liveroom";
 import { setChatSettings, SLOW_OPTIONS } from "../livestream";
 import { videoDir } from "../media";
 import { membershipsOpen } from "../memberships";
-import { viewer } from "../session";
+import type { Ability } from "../roles";
 import { LATENCIES, type StreamForm, type StreamSettings, type StreamVisibility } from "../streamTypes";
 import { indexVideo } from "../videos";
 
-async function mine(id: string) {
-  const me = await viewer();
-  const stream = me?.channel ? await roomStream(me.channel.id, id) : null;
-  if (!me?.channel || !stream) throw new Error("Stream not found");
+async function mine(id: string, ability: Ability = "edit") {
+  const me = await access(ability);
+  const stream = me && (await roomStream(me.channel.id, id));
+  if (!me || !stream) throw new Error("Stream not found");
   return { channelId: me.channel.id, stream };
 }
 
@@ -45,8 +46,8 @@ const saveChat = (id: string, form: StreamForm) =>
   setChatSettings(id, { slow: form.slow, subscribersOnly: form.who === "subscribers", membersOnly: form.who === "members", reactions: form.reactions });
 
 export async function createStream(source: StreamSettings["source"], input: StreamForm): Promise<{ id: string } | { error: string }> {
-  const me = await viewer();
-  if (!me?.channel) return { error: "Create a channel to go live" };
+  const me = await access("edit");
+  if (!me) return { error: DENIED };
   const form = await check(me.channel.id, input);
   if ("error" in form) return form;
   const webcam = source === "webcam";
@@ -56,8 +57,8 @@ export async function createStream(source: StreamSettings["source"], input: Stre
 }
 
 export async function reuseStream(source: StreamSettings["source"]) {
-  const me = await viewer();
-  if (!me?.channel) return null;
+  const me = await access("edit");
+  if (!me) return null;
   const [current, last] = await Promise.all([currentStream(me.channel.id, source), lastStream(me.channel.id, source)]);
   if (current || !last) return current?.id ?? null;
   const id = await createBroadcast(me.channel.id, { ...last, at: null });
@@ -115,6 +116,7 @@ export async function endStreamNow(id: string) {
 
 export async function removeStream(id: string): Promise<{ ok: true } | { error: string }> {
   const { stream } = await mine(id);
+  if (!(await access("manage"))) return { error: DENIED };
   if (stream.live === "live") return { error: "End the stream before you delete it" };
   await discardBroadcast(id);
   await run("delete from videos_fts where id = ?", [id]);
@@ -125,17 +127,17 @@ export async function removeStream(id: string): Promise<{ ok: true } | { error: 
 }
 
 export async function newStreamKey(name: string) {
-  const me = await viewer();
-  if (!me?.channel) throw new Error("Create a channel to go live");
+  const me = await access("edit");
+  if (!me) throw new Error(DENIED);
   return addStreamKey(me.channel.id, name.trim().slice(0, 100) || "Stream key");
 }
 
 export async function replaceStreamKey(id: string) {
-  const me = await viewer();
-  return me?.channel ? resetStreamKey(me.channel.id, id) : null;
+  const me = await access("manage");
+  return me && resetStreamKey(me.channel.id, id);
 }
 
 export async function streamStats(id: string) {
-  await mine(id);
+  await mine(id, "view");
   return liveStats(id);
 }

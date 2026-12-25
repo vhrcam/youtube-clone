@@ -1,9 +1,9 @@
 import "server-only";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { access } from "./access";
 import { run } from "./db";
 import { liveDir, runsIn } from "./ingest";
-import { viewer } from "./session";
 import { streamAccess } from "./stream";
 import { LATENCIES, type StreamSettings, streamSettings } from "./streamTypes";
 
@@ -101,15 +101,15 @@ const hidden = (settings: StreamSettings, n: number, file: string) => {
 };
 
 export async function liveFile(id: string, parts: string[], preview: boolean): Promise<{ body: NonSharedBuffer | string; private: boolean } | null> {
-  const { rows } = await run("select v.live, v.stream, c.user_id from videos v join channels c on c.id = v.channel_id where v.id = ?", [id]);
+  const { rows } = await run("select live, stream, channel_id from videos where id = ?", [id]);
   const r = rows[0];
   const settings = streamSettings(r?.stream);
   if (!settings) return null;
-  const owner = async () => (await viewer())?.id === r.user_id;
+  const owner = async () => (await access("view"))?.channel.id === r.channel_id;
   const open = r.live === "live" || r.live === "ended";
   if ((preview || !open) && !(await owner())) return null;
-  const access = await streamAccess(id, true);
-  if (!access) return null;
+  const allowed = await streamAccess(id, true);
+  if (!allowed) return null;
 
   const [first, second, third] = parts;
   let body: NonSharedBuffer | string | null = null;
@@ -119,5 +119,5 @@ export async function liveFile(id: string, parts: string[], preview: boolean): P
     if (hidden(settings, Number(first), third) && !(await owner())) return null;
     body = await readFile(path.join(liveDir(id), first, second, third)).catch(() => null);
   }
-  return body ? { body, private: access.private || preview || !open } : null;
+  return body ? { body, private: allowed.private || preview || !open } : null;
 }

@@ -1,16 +1,16 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { access, DENIED } from "../access";
 import { batch, placeholders, run } from "../db";
 import { newId } from "../ids";
 import { parseReport, reportParams } from "../insightTypes";
-import { viewer } from "../session";
 
 const MAX = { reports: 50, groups: 200, items: 500 };
 
 async function mine() {
-  const me = await viewer();
-  if (!me?.channel) throw new Error("No channel");
+  const me = await access("view");
+  if (!me) throw new Error(DENIED);
   return me.channel.id;
 }
 

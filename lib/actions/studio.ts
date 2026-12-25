@@ -5,6 +5,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { detailsChanged, startTest } from "../abStudio";
+import { access, DENIED } from "../access";
 import { discardBroadcast } from "../broadcast";
 import { CATEGORIES } from "../categories";
 import { saveCommunity } from "../community";
@@ -14,16 +15,15 @@ import { channelLevels, membershipsOpen } from "../memberships";
 import { INSTANT_COUNTDOWN } from "../premieres";
 import { run } from "../db";
 import { createPlaylist } from "../playlists";
-import { viewer } from "../session";
-import { channelSettings, type ChannelSettings, earnProgress, eligible, ownedVideo, publishIfReady, startScheduler } from "../studio";
+import type { Ability } from "../roles";
+import { channelSettings, type ChannelSettings, earnProgress, eligible, publishIfReady, startScheduler, studioVideo } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
 import { indexVideo } from "../videos";
 
 const exec = promisify(execFile);
 
-async function mine(id: string) {
-  const me = await viewer();
-  const video = me && (await ownedVideo(id, me.id));
+async function mine(id: string, ability?: Ability) {
+  const video = await studioVideo(id, ability);
   if (!video) throw new Error("Video not found");
   return video;
 }
@@ -51,7 +51,8 @@ export type Details = {
 };
 
 export async function saveDetails(id: string, d: Details) {
-  const video = await mine(id);
+  const video = await studioVideo(id);
+  if (!video) return { error: DENIED };
   const title = d.title.trim().slice(0, 100);
   if (!title) return { error: "Your video needs a title" };
   if (/[<>]/.test(title)) return { error: "Titles can't contain < or >" };
@@ -105,7 +106,8 @@ export async function saveDetails(id: string, d: Details) {
 }
 
 export async function uploadThumbnail(id: string, form: FormData) {
-  const video = await mine(id);
+  const video = await studioVideo(id);
+  if (!video) return { error: DENIED };
   const file = form.get("file");
   if (!(file instanceof File) || !/^image\/(jpeg|png|gif|webp)$/.test(file.type)) return { error: "Choose a JPG, PNG or GIF image" };
   if (file.size > 2 * 1024 * 1024) return { error: "Thumbnails can be up to 2 MB" };
@@ -116,7 +118,7 @@ export async function uploadThumbnail(id: string, form: FormData) {
 }
 
 export async function uploadCaptions(id: string, form: FormData) {
-  await mine(id);
+  if (!(await studioVideo(id, "subtitles"))) return { error: DENIED };
   const file = form.get("file");
   const lang = String(form.get("lang") ?? "en").toLowerCase().replace(/[^a-z-]/g, "").slice(0, 10) || "en";
   const label = String(form.get("label") ?? "English").slice(0, 40) || "English";
@@ -142,6 +144,8 @@ export async function uploadCaptions(id: string, form: FormData) {
 
 export async function deleteVideo(id: string) {
   const video = await mine(id);
+  const draft = video.published_at == null && video.scheduled_at == null && !video.live;
+  if (!draft && !(await access("manage"))) return { error: DENIED };
   if (video.stream) await discardBroadcast(id);
   await run("delete from videos_fts where id = ?", [id]);
   await run("delete from videos where id = ?", [id]);
@@ -151,28 +155,27 @@ export async function deleteVideo(id: string) {
 }
 
 export async function deleteCaptions(id: string, lang: string) {
-  await mine(id);
+  await mine(id, "subtitles");
   const { rows } = await run("delete from captions where video_id = ? and lang = ? returning path", [id, lang]);
   for (const r of rows) await rm(path.join(videoDir(id), "captions", path.basename(r.path as string)), { force: true });
   return { ok: true as const };
 }
 
 export async function setPlaylistFormat(id: string, format: "podcast" | "course" | null) {
-  const me = await viewer();
-  if (!me) throw new Error("Sign in to change this playlist");
-  await run("update playlists set format = ?, updated_at = ? where id = ? and user_id = ? and kind = 'custom'", [format, Date.now(), id, me.id]);
+  const me = await access("edit");
+  if (!me) throw new Error(DENIED);
+  await run("update playlists set format = ?, updated_at = ? where id = ? and user_id = ? and kind = 'custom'", [format, Date.now(), id, me.ownerId]);
   return { ok: true as const };
 }
 
 export async function loadSettings() {
-  const me = await viewer();
-  if (!me?.channel) return null;
-  return channelSettings(me.channel.id);
+  const me = await access("view");
+  return me && channelSettings(me.channel.id);
 }
 
 export async function saveSettings(s: ChannelSettings) {
-  const me = await viewer();
-  if (!me?.channel) return { error: "Create a channel first" };
+  const me = await access("edit");
+  if (!me) return { error: DENIED };
   const d = s.uploadDefaults;
   const defaults = {
     title: d.title.trim().slice(0, 100),
@@ -203,14 +206,14 @@ export async function saveSettings(s: ChannelSettings) {
 }
 
 export async function setEarnNotify(on: boolean) {
-  const me = await viewer();
-  if (!me?.channel) return;
+  const me = await access("edit");
+  if (!me) return;
   await run("update channels set partner = ? where id = ? and (partner is null or partner = 'notify')", [on ? "notify" : null, me.channel.id]);
 }
 
 export async function applyToPartnerProgram() {
-  const me = await viewer();
-  if (!me?.channel) return { error: "Create a channel first" };
+  const me = await access("manage");
+  if (!me) return { error: DENIED };
   const p = await earnProgress(me.channel.id, Date.now());
   if (!eligible(p, "fan")) return { error: "Your channel isn't eligible yet" };
   await run("update channels set partner = 'review' where id = ? and (partner is null or partner = 'notify')", [me.channel.id]);
@@ -218,10 +221,10 @@ export async function applyToPartnerProgram() {
 }
 
 export async function createStudioPlaylist(title: string, description: string, visibility: "public" | "unlisted" | "private") {
-  const me = await viewer();
-  if (!me) return { error: "Sign in first" };
+  const me = await access("edit");
+  if (!me) return { error: DENIED };
   const name = title.trim().slice(0, 150);
   if (!name) return { error: "Your playlist needs a title" };
-  const id = await createPlaylist(me.id, name, ["public", "unlisted", "private"].includes(visibility) ? visibility : "private", description.slice(0, 5000));
+  const id = await createPlaylist(me.ownerId, name, ["public", "unlisted", "private"].includes(visibility) ? visibility : "private", description.slice(0, 5000));
   return { id };
 }

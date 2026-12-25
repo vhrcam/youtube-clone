@@ -1,15 +1,15 @@
 "use server";
 
+import { access } from "../access";
 import { notifyUploader, takeDown } from "../copyright";
 import { run } from "../db";
-import { viewer } from "../session";
 import { startScheduler } from "../studio";
 
 const WEEK = 7 * 86_400_000;
 
 async function mine(id: string) {
-  const me = await viewer();
-  if (!me?.channel) return null;
+  const me = await access("edit");
+  if (!me) return null;
   const { rows } = await run(
     `select m.id, m.status, m.match_id, m.original_id, m.prev_visibility from copyright_matches m join videos a on a.id = m.original_id
      where m.id = ? and a.channel_id = ?`,

@@ -1,5 +1,6 @@
 "use server";
 
+import { access, DENIED } from "../access";
 import { run } from "../db";
 import { channelId } from "../ids";
 import { saveUpload } from "../media";
@@ -52,8 +53,8 @@ export async function createChannel(form: FormData): Promise<{ error: string } |
 }
 
 export async function updateChannel(form: FormData): Promise<{ error: string } | { ok: true }> {
-  const me = await viewer();
-  if (!me?.channel) return { error: "Create a channel first" };
+  const me = await access("edit");
+  if (!me) return { error: DENIED };
   const name = String(form.get("name") ?? "").trim();
   const handle = String(form.get("handle") ?? "").trim().replace(/^@/, "");
   const description = String(form.get("description") ?? "").slice(0, 1000);
@@ -79,7 +80,7 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
     if (file instanceof File && file.size) {
       if (file.size > 6 * 1024 * 1024) return { error: "Images can be up to 6 MB" };
       if (field === "watermark" && file.size > 1024 * 1024) return { error: "Watermarks can be up to 1 MB" };
-      updates.push([column, (await saveUpload(file, me.id, fit)).id]);
+      updates.push([column, (await saveUpload(file, me.ownerId, fit)).id]);
     } else if (form.get(`remove_${field}`) === "1") updates.push([column, null]);
   }
   const mode = String(form.get("watermark_mode") ?? "end");

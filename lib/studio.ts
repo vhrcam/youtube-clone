@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { settleTests, startTest } from "./abStudio";
 import { type AdState, adState } from "./adTypes";
+import { access } from "./access";
 import { archive, sweepLiveFolders } from "./broadcast";
 import { communityFor, type Community } from "./community";
 import { takeDownDue } from "./copyright";
@@ -13,6 +14,7 @@ import { notifySubscribers } from "./notifications";
 import { publishPosts } from "./posts";
 import { settlePromotions } from "./promotions";
 import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
+import type { Ability } from "./roles";
 import { streamSettings } from "./streamTypes";
 import { enqueue, finishVideo, runJob, videoDir } from "./transcode";
 import { thumbnailUrl } from "./videos";
@@ -139,8 +141,10 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
     }));
 }
 
-export async function ownedVideo(id: string, userId: string) {
-  const { rows } = await run("select v.*, c.partner from videos v join channels c on c.id = v.channel_id where v.id = ? and c.user_id = ?", [id, userId]);
+export async function studioVideo(id: string, ability: Ability = "edit") {
+  const me = await access(ability);
+  if (!me) return null;
+  const { rows } = await run("select v.*, c.partner from videos v join channels c on c.id = v.channel_id where v.id = ? and v.channel_id = ?", [id, me.channel.id]);
   return rows[0] ?? null;
 }
 

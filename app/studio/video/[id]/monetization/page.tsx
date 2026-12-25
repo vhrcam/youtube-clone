@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ReadOnly } from "@/components/studio/Access";
 import MonetizationForm from "@/components/studio/MonetizationForm";
+import NoAccess from "@/components/studio/NoAccess";
+import { access } from "@/lib/access";
 import { videoAds } from "@/lib/adBreaks";
 import { videoRevenue } from "@/lib/revenue";
-import { viewer } from "@/lib/session";
-import { ownedVideo } from "@/lib/studio";
+import { can } from "@/lib/roles";
+import { studioVideo } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Video monetization" };
 
 async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/monetization">["params"] }) {
-  const [{ id }, me, now] = await Promise.all([params, viewer(), requestTime()]);
-  const v = me && (await ownedVideo(id, me.id));
+  const [{ id }, me, now] = await Promise.all([params, access("view"), requestTime()]);
+  if (!me) return <NoAccess />;
+  const v = await studioVideo(id, "view");
   if (!v) return <p className="px-8 pt-10 text-[15px]">This video isn&apos;t available.</p>;
   if (v.partner !== "partner") {
     return (
@@ -27,18 +31,20 @@ async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/
   }
   const ads = videoAds(v);
   return (
-    <MonetizationForm
-      key={JSON.stringify(ads)}
-      video={{
-        id,
-        duration: Number(v.duration),
-        hls: `/stream/${id}/master.m3u8${v.edited_at == null ? "" : `?v=${Number(v.edited_at).toString(36)}`}`,
-        isShort: Boolean(v.is_short),
-        ageRestricted: Boolean(v.age_restricted),
-      }}
-      initial={ads}
-      earned={await videoRevenue(id, now - 28 * 86_400_000, now)}
-    />
+    <ReadOnly>
+      <MonetizationForm
+        key={JSON.stringify(ads)}
+        video={{
+          id,
+          duration: Number(v.duration),
+          hls: `/stream/${id}/master.m3u8${v.edited_at == null ? "" : `?v=${Number(v.edited_at).toString(36)}`}`,
+          isShort: Boolean(v.is_short),
+          ageRestricted: Boolean(v.age_restricted),
+        }}
+        initial={ads}
+        earned={can(me.role, "revenue") ? await videoRevenue(id, now - 28 * 86_400_000, now) : null}
+      />
+    </ReadOnly>
   );
 }
 

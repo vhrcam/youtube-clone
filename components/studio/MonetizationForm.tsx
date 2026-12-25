@@ -20,7 +20,7 @@ export default function MonetizationForm({
 }: {
   video: { id: string; duration: number; hls: string; isShort: boolean; ageRestricted: boolean };
   initial: VideoAds;
-  earned: { revenue: number; rpm: number; impressions: number; cpm: number };
+  earned: { revenue: number; rpm: number; impressions: number; cpm: number } | null;
 }) {
   const router = useRouter();
   const [ads, setAds] = useState(initial);
@@ -41,7 +41,7 @@ export default function MonetizationForm({
       router.refresh();
     });
 
-  const facts: [string, string][] = [
+  const facts: [string, string][] = !earned ? [] : [
     ["Estimated revenue", formatMoney(earned.revenue)],
     ["RPM", formatMoney(earned.rpm)],
     ...(video.isShort ? [] : ([["Ad impressions", earned.impressions.toLocaleString("en-US")], ["CPM", formatMoney(earned.cpm)]] as [string, string][])),
@@ -108,7 +108,7 @@ export default function MonetizationForm({
         <aside className="w-full shrink-0 xl:w-[320px]">
           <section className={card}>
             <div className="flex items-center justify-between">
-              <h2 className="text-[17px] font-medium">Last 28 days</h2>
+              <h2 className="text-[17px] font-medium">{earned ? "Last 28 days" : "Status"}</h2>
               <span className="text-[13px]">
                 <AdsStatus state={adState(initial.on, initial.rating, video.ageRestricted)} />
               </span>
@@ -121,9 +121,11 @@ export default function MonetizationForm({
                 </div>
               ))}
             </dl>
-            <Link href="/studio/analytics?tab=revenue" className="mt-2 -ml-2 inline-flex h-9 items-center rounded-sm px-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
-              See channel revenue
-            </Link>
+            {earned && (
+              <Link href="/studio/analytics?tab=revenue" className="mt-2 -ml-2 inline-flex h-9 items-center rounded-sm px-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                See channel revenue
+              </Link>
+            )}
           </section>
         </aside>
       </div>

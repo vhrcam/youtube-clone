@@ -1,12 +1,12 @@
 "use server";
 
+import { access, DENIED } from "../access";
 import { placeholders, run } from "../db";
 import { MAX_FEATURED_CHANNELS, MAX_SECTIONS, REPEATABLE, SECTION_TYPES, type HomeSection } from "../homeSections";
-import { viewer } from "../session";
 
 export async function saveHomeTab(input: { trailer: string | null; featured: string | null; sections: HomeSection[] }) {
-  const me = await viewer();
-  if (!me?.channel) return { error: "Create a channel first" };
+  const me = await access("edit");
+  if (!me) return { error: DENIED };
   const channelId = me.channel.id;
   const own = async (id: string | null) =>
     !id || (await run("select 1 from videos where id = ? and channel_id = ? and visibility = 'public' and status = 'ready' and is_short = 0", [id, channelId])).rows.length > 0;

@@ -1,7 +1,7 @@
+import { access } from "@/lib/access";
 import { receiveCamera } from "@/lib/broadcast";
 import { dropCamera } from "@/lib/ingest";
 import { liveVideo } from "@/lib/livestream";
-import { viewer } from "@/lib/session";
 
 const MAX_CHUNK = 32 * 1024 * 1024;
 
@@ -9,8 +9,8 @@ const reply = (status: number) => new Response(null, { status });
 
 export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/ingest">) {
   const { id } = await ctx.params;
-  const [me, video] = await Promise.all([viewer(), liveVideo(id)]);
-  if (!me || video?.user_id !== me.id) return reply(404);
+  const [me, video] = await Promise.all([access("edit"), liveVideo(id)]);
+  if (!me || video?.channel_id !== me.channel.id) return reply(404);
   const params = new URL(req.url).searchParams;
   const session = /^[\w-]{8,64}$/.exec(params.get("session") ?? "")?.[0];
   if (!session) return reply(400);

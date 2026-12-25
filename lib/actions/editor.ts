@@ -1,12 +1,12 @@
 "use server";
 
+import { access } from "../access";
 import { run } from "../db";
 import { editState, keepRanges, startEdit, type AudioMix, type Blur, type Range } from "../editor";
-import { viewer } from "../session";
 
 async function ownVideo(videoId: string) {
-  const me = await viewer();
-  if (!me?.channel) return null;
+  const me = await access("edit");
+  if (!me) return null;
   const { rows } = await run("select duration, status from videos where id = ? and channel_id = ?", [videoId, me.channel.id]);
   return rows[0] ? { duration: Number(rows[0].duration), ready: rows[0].status === "ready" } : null;
 }

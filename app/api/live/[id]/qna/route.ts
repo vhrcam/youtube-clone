@@ -9,7 +9,7 @@ const bad = (message: string, status = 400) => Response.json({ error: message },
 export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/qna">) {
   const { id } = await ctx.params;
   const [me, video] = await Promise.all([viewer(), liveVideo(id)]);
-  if (!me || video?.user_id !== me.id) return bad("Not found", 404);
+  if (!me?.channel || video?.channel_id !== me.channel.id) return bad("Not found", 404);
   return Response.json({ questions: await questionList(id) });
 }
 
@@ -34,7 +34,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/qna">
     return "error" in result ? bad(result.error, 429) : Response.json({ ok: true });
   }
 
-  if (video.user_id !== me?.id) return bad("Only the channel can run a Q&A", 403);
+  if (video.channel_id !== me?.channel?.id) return bad("Only the channel can run a Q&A", 403);
   if (body.op === "start") {
     if (!chatOpen(video)) return bad("Start a Q&A while the stream is live", 410);
     const prompt = String(body.prompt ?? "").trim().slice(0, 200);

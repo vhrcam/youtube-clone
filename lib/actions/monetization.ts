@@ -1,13 +1,13 @@
 "use server";
 
+import { access } from "../access";
 import { placeBreaks, suggestBreaks, type VideoAds } from "../adBreaks";
 import { RATINGS } from "../adTypes";
 import { run } from "../db";
-import { viewer } from "../session";
 
 async function mine(id: string) {
-  const me = await viewer();
-  if (!me?.channel) return null;
+  const me = await access("edit");
+  if (!me) return null;
   const { rows } = await run("select v.id, v.duration, v.status from videos v join channels c on c.id = v.channel_id where v.id = ? and c.id = ? and c.partner = 'partner'", [id, me.channel.id]);
   return rows[0] ?? null;
 }

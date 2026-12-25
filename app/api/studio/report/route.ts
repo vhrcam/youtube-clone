@@ -1,6 +1,6 @@
+import { access } from "@/lib/access";
 import { askedReport, getReport, specialReport } from "@/lib/insights";
 import { DIMENSIONS, type Metric, METRICS, SPECIALS } from "@/lib/insightTypes";
-import { viewer } from "@/lib/session";
 
 const quote = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
 const label = (value: string) => quote(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
@@ -13,8 +13,8 @@ function number(metric: Metric, value: number | null | undefined) {
 const UNITS: Partial<Record<Metric, string>> = { average: " (seconds)", percentage: " (%)", ctr: " (%)", revenue: " (USD)" };
 
 export async function GET(request: Request) {
-  const me = await viewer();
-  if (!me?.channel) return new Response(null, { status: 401 });
+  const me = await access("view");
+  if (!me) return new Response(null, { status: 403 });
   const { q } = await askedReport(me.channel.id, Object.fromEntries(new URL(request.url).searchParams));
   const now = Date.now();
   const lines: string[][] = [];

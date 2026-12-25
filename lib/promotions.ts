@@ -151,25 +151,26 @@ export async function createPromotion(userId: string, channelId: string, input: 
   return {};
 }
 
-export async function updatePromotion(userId: string, id: string, input: PromotionInput) {
+export async function updatePromotion(userId: string, channelId: string, id: string, input: PromotionInput) {
   const { row, error } = clean(input);
   if (!row) return { error };
-  const { rows } = await run("select budget from promotions where id = ? and user_id = ? and status != 'ended' and ends_at > ?", [id, userId, Date.now()]);
+  const { rows } = await run("select budget, user_id from promotions where id = ? and channel_id = ? and status != 'ended' and ends_at > ?", [id, channelId, Date.now()]);
   if (!rows[0]) return { error: "This promotion has ended" };
   const added = row.budget - Number(rows[0].budget);
   if (added < 0) return { error: "You can raise a budget, but not lower it" };
+  if (added > 0 && rows[0].user_id !== userId) return { error: "Only the person who started this promotion can raise its budget" };
   await run(
-    "update promotions set headline = ?, description = ?, url = ?, cta = ?, countries = ?, ages = ?, genders = ?, interests = ?, budget = ?, ends_at = ? where id = ? and user_id = ?",
-    [row.headline, row.text, row.url, row.cta, row.countries, row.ages, row.genders, row.interests, row.budget, row.endsAt, id, userId],
+    "update promotions set headline = ?, description = ?, url = ?, cta = ?, countries = ?, ages = ?, genders = ?, interests = ?, budget = ?, ends_at = ? where id = ?",
+    [row.headline, row.text, row.url, row.cta, row.countries, row.ages, row.genders, row.interests, row.budget, row.endsAt, id],
   );
   if (added > 0) await recordPurchase({ userId, kind: "promotion", item: `Budget increase: ${row.headline}`, amount: added });
   return {};
 }
 
-export async function setPromotionStatus(userId: string, id: string, status: PromotionStatus) {
+export async function setPromotionStatus(channelId: string, id: string, status: PromotionStatus) {
   const now = Date.now();
-  if (status === "ended") await run("update promotions set status = 'ended', ends_at = min(ends_at, ?) where id = ? and user_id = ?", [now, id, userId]);
-  else await run("update promotions set status = ? where id = ? and user_id = ? and status != 'ended' and ends_at > ?", [status, id, userId, now]);
+  if (status === "ended") await run("update promotions set status = 'ended', ends_at = min(ends_at, ?) where id = ? and channel_id = ?", [now, id, channelId]);
+  else await run("update promotions set status = ? where id = ? and channel_id = ? and status != 'ended' and ends_at > ?", [status, id, channelId, now]);
   if (status === "ended") await settlePromotions();
 }
 
@@ -182,11 +183,11 @@ export async function settlePromotions() {
   }
 }
 
-export async function promotionDays(userId: string, id: string, now: number) {
+export async function promotionDays(channelId: string, id: string, now: number) {
   const { rows } = await run(
     `select cast((s.shown_at - ?) / ${DAY} as integer) day, count(*) impressions, sum(s.viewed_at is not null or (s.clicked_at is not null and s.slot in ${IN_FEED})) views, sum(s.cost) cost
-     from ad_serves s join promotions p on p.id = s.promotion_id where p.id = ? and p.user_id = ? and s.shown_at >= ? group by day`,
-    [now - 28 * DAY, id, userId, now - 28 * DAY],
+     from ad_serves s join promotions p on p.id = s.promotion_id where p.id = ? and p.channel_id = ? and s.shown_at >= ? group by day`,
+    [now - 28 * DAY, id, channelId, now - 28 * DAY],
   );
   const series = (key: "impressions" | "views" | "cost", scale = 1) => {
     const out = Array<number>(28).fill(0);

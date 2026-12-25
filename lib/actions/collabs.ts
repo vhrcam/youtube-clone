@@ -1,20 +1,20 @@
 "use server";
 
+import { access } from "../access";
 import { getChannel } from "../channels";
 import { acceptInvite, collaboration, collaborators, invite, leave, removeCollaborators } from "../collabs";
 import { viewer } from "../session";
-import { ownedVideo } from "../studio";
+import { studioVideo } from "../studio";
 import { subscription } from "../subscriptions";
 import { getVideo } from "../videos";
 
 async function mine(videoId: string) {
-  const me = await viewer();
-  if (!me || !(await ownedVideo(videoId, me.id))) throw new Error("Video not found");
+  if (!(await studioVideo(videoId))) throw new Error("Video not found");
 }
 
 export async function loadCollaboration(videoId: string) {
-  const me = await viewer();
-  return me?.channel ? collaboration(String(videoId), me.channel.id) : null;
+  const me = await access("view");
+  return me && collaboration(String(videoId), me.channel.id);
 }
 
 export async function inviteCollaborator(videoId: string, channelId: string, analytics: boolean) {

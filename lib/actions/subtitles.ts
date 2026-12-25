@@ -6,8 +6,7 @@ import path from "node:path";
 import { run } from "../db";
 import { languageName } from "../languages";
 import { UPLOADS, videoDir } from "../media";
-import { viewer } from "../session";
-import { ownedVideo } from "../studio";
+import { studioVideo } from "../studio";
 
 export type Cue = { start: number; end: number; text: string };
 
@@ -20,8 +19,7 @@ const stamp = (s: number) => {
 };
 
 async function owned(videoId: string) {
-  const me = await viewer();
-  const video = me && (await ownedVideo(videoId, me.id));
+  const video = await studioVideo(videoId, "subtitles");
   if (!video) throw new Error("Video not found");
   return video;
 }

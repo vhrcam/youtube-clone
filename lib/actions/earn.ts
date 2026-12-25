@@ -1,18 +1,18 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { access } from "../access";
 import { run } from "../db";
 import { newId } from "../ids";
 import { saveImage } from "../media";
 import { TENURES } from "../memberships";
-import { viewer } from "../session";
 import { LEVEL_PRICES } from "../supers";
 
 async function partner() {
-  const me = await viewer();
-  if (!me?.channel) return null;
+  const me = await access("edit");
+  if (!me) return null;
   const { rows } = await run("select partner from channels where id = ?", [me.channel.id]);
-  return rows[0]?.partner === "partner" ? { userId: me.id, channelId: me.channel.id } : null;
+  return rows[0]?.partner === "partner" ? { userId: me.ownerId, channelId: me.channel.id } : null;
 }
 
 const NOT_PARTNER = { error: "Join the YouTube Partner Program to use memberships and Supers" };

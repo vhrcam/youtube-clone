@@ -5,8 +5,7 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebStream } from "node:stream/web";
 import { run } from "@/lib/db";
-import { viewer } from "@/lib/session";
-import { ownedVideo, publishIfReady, startScheduler } from "@/lib/studio";
+import { publishIfReady, startScheduler, studioVideo } from "@/lib/studio";
 import { enqueue, videoDir } from "@/lib/transcode";
 import { thumbnailUrl } from "@/lib/videos";
 
@@ -14,8 +13,7 @@ const MAX = 4 * 1024 * 1024 * 1024;
 
 export async function PUT(req: Request, ctx: RouteContext<"/api/upload/[id]">) {
   const { id } = await ctx.params;
-  const me = await viewer();
-  const video = me && (await ownedVideo(id, me.id));
+  const video = await studioVideo(id);
   if (!video) return Response.json({ error: "Not found" }, { status: 404 });
   if (video.status !== "uploading") return Response.json({ error: "Already uploaded" }, { status: 409 });
   if (!req.body) return Response.json({ error: "No file" }, { status: 400 });
@@ -43,8 +41,7 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/upload/[id]">) {
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/upload/[id]">) {
   const { id } = await ctx.params;
-  const me = await viewer();
-  const video = me && (await ownedVideo(id, me.id));
+  const video = await studioVideo(id);
   if (!video) return Response.json({ error: "Not found" }, { status: 404 });
   const thumbs = await readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[]);
   return Response.json({

@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import NoAccess from "@/components/studio/NoAccess";
 import VideoEditor from "@/components/studio/VideoEditor";
 import VideoExtras from "@/components/studio/VideoExtras";
+import { access } from "@/lib/access";
 import { audioLibrary } from "@/lib/audio";
 import { editState } from "@/lib/editor";
 import { cardsFor, getCards, getEndScreen } from "@/lib/endscreens";
-import { viewer } from "@/lib/session";
 import { getVideo } from "@/lib/videos";
 
 export const metadata: Metadata = { title: "Video editor" };
 
 async function Editor({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, me] = await Promise.all([params, viewer()]);
-  const video = me ? await getVideo(id, me.id) : null;
-  if (!me || !video || video.ownerId !== me.id) return <p className="px-8 pt-10 text-[15px]">This video isn&apos;t available.</p>;
+  const [{ id }, me] = await Promise.all([params, access("edit")]);
+  if (!me) return <NoAccess />;
+  const video = await getVideo(id, me.id);
+  if (video?.channel.id !== me.channel.id) return <p className="px-8 pt-10 text-[15px]">This video isn&apos;t available.</p>;
   const blocked =
     video.status !== "ready"
       ? "You can edit this video once it's done processing."
       : video.live === "live"
         ? "You can edit this stream after it ends."
         : null;
-  const [endScreen, cards, shownCards] = await Promise.all([getEndScreen(id), getCards(id), cardsFor(id, me.id)]);
+  const [endScreen, cards, shownCards] = await Promise.all([getEndScreen(id), getCards(id), cardsFor(id, null)]);
   const titles = Object.fromEntries(shownCards.map((c) => [c.target, c.video?.title ?? c.playlist?.title ?? c.channel?.name ?? ""]));
   return (
     <VideoEditor

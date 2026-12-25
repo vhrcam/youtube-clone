@@ -1,5 +1,6 @@
 import "server-only";
 import type { Unit } from "@/components/studio/TrendChart";
+import { access } from "./access";
 import { retentionCurve, SOURCE_LABELS, WHO } from "./analytics";
 import { placeholders, run } from "./db";
 import { formatDate, formatDuration } from "./format";
@@ -276,11 +277,12 @@ export async function savedReports(channelId: string) {
 }
 
 async function context(channelId: string, q: ReportQuery, now: number): Promise<Context> {
-  const [{ rows }, partner] = await Promise.all([
+  const [{ rows }, partner, money] = await Promise.all([
     q.period === "lifetime" ? run("select min(vv.created_at) at from video_views vv join videos v on v.id = vv.video_id where v.channel_id = ?", [channelId]) : { rows: [] },
     isPartner(channelId),
+    access("revenue"),
   ]);
-  return { ...rangeOf(q.period, now, Number(rows[0]?.at ?? now)), channelId, entity: q.entity, partner, filters: q.filters };
+  return { ...rangeOf(q.period, now, Number(rows[0]?.at ?? now)), channelId, entity: q.entity, partner: partner && money !== null, filters: q.filters };
 }
 
 export async function getReport(channelId: string, q: ReportQuery, now: number): Promise<Report> {

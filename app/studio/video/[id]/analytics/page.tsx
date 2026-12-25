@@ -5,13 +5,14 @@ import { AbPanel } from "@/components/studio/AbTesting";
 import { Funnel, Panel, Realtime, Retention, Shares } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
 import MetricTabs from "@/components/studio/MetricTabs";
+import NoAccess from "@/components/studio/NoAccess";
 import { abReport } from "@/lib/abStudio";
+import { access } from "@/lib/access";
 import { audience, daily, daysAgo, reach, realtime, retentionCurve, totals, trafficSources, watchFromSubscribers } from "@/lib/analytics";
 import { analyticsVideo } from "@/lib/collabs";
 import { formatDuration } from "@/lib/format";
 import { reportHref } from "@/lib/insightTypes";
-import { viewer } from "@/lib/session";
-import { ownedVideo } from "@/lib/studio";
+import { studioVideo } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Video insights" };
@@ -194,9 +195,10 @@ async function Audience({ id, now }: Tab) {
 const VIEWS = { overview: Overview, reach: Reach, engagement: Engagement, audience: Audience };
 
 async function VideoAnalytics({ params, searchParams }: Props) {
-  const [{ id }, query, me, now] = await Promise.all([params, searchParams, viewer(), requestTime()]);
-  const own = me && (await ownedVideo(id, me.id));
-  const video = own || (me?.channel && (await analyticsVideo(id, me.channel.id)));
+  const [{ id }, query, me, now] = await Promise.all([params, searchParams, access("view"), requestTime()]);
+  if (!me) return <NoAccess />;
+  const own = await studioVideo(id, "view");
+  const video = own ?? (me && (await analyticsVideo(id, me.channel.id)));
   if (!video) return <p className="px-8 pt-10 text-[15px]">This video isn&apos;t available.</p>;
   const tab = TABS.find(([key]) => key === query.tab)?.[0] ?? "overview";
   const View = VIEWS[tab];

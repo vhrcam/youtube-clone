@@ -3,13 +3,11 @@
 import { abReport, applyOption, cantTest, copyThumb, createTest, endTest } from "../abStudio";
 import type { AbKind, AbOption } from "../abTests";
 import { videoDir } from "../media";
-import { viewer } from "../session";
-import { ownedVideo } from "../studio";
+import { studioVideo } from "../studio";
 import { writeThumbnail } from "../transcode";
 
 async function mine(videoId: string) {
-  const me = await viewer();
-  const video = me && (await ownedVideo(String(videoId), me.id));
+  const video = await studioVideo(String(videoId));
   if (!video) throw new Error("Video not found");
   return video;
 }

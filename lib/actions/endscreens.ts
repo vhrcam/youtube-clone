@@ -7,7 +7,7 @@ import { mediaUrl } from "../media";
 import { PLAYLIST_ORDER } from "../playlists";
 import { searchVideos } from "../search";
 import { viewer } from "../session";
-import { ownedVideo } from "../studio";
+import { studioVideo } from "../studio";
 import { thumbnailUrl } from "../videos";
 
 export type PickVideo = { id: string; title: string; thumbnail: string; duration: number; channel: string };
@@ -15,8 +15,7 @@ export type PickPlaylist = { id: string; title: string; count: number; thumbnail
 export type PickChannel = { id: string; name: string; handle: string; avatar: string | null };
 
 async function mine(id: string) {
-  const me = await viewer();
-  const video = me && (await ownedVideo(id, me.id));
+  const video = await studioVideo(id);
   if (!video) throw new Error("Video not found");
   return video;
 }
