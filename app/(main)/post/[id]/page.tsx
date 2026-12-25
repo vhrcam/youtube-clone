@@ -8,11 +8,12 @@ import { channelEmoji, membership } from "@/lib/memberships";
 import { getPost } from "@/lib/posts";
 import { can } from "@/lib/roles";
 import { viewer } from "@/lib/session";
+import { postTags } from "@/lib/share";
 import { requestTime } from "@/lib/time";
 
 export async function generateMetadata({ params }: PageProps<"/post/[id]">): Promise<Metadata> {
   const post = await getPost((await params).id, null);
-  return { title: post ? `${post.channel.name}` : "This page isn't available" };
+  return post ? postTags(post) : { title: "This page isn't available" };
 }
 
 async function PostPage({ params }: { params: PageProps<"/post/[id]">["params"] }) {
