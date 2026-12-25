@@ -12,7 +12,7 @@ import { useRemovable } from "./Removable";
 export default function VideoMenu({
   videoId,
   channelId,
-  className = "",
+  className = "relative",
   short = false,
   signedIn = true,
 }: {
@@ -32,7 +32,7 @@ export default function VideoMenu({
   };
 
   return (
-    <div ref={ref} data-open={open || undefined} className={`relative ${className}`}>
+    <div ref={ref} data-open={open || undefined} className={className}>
       <button
         aria-label="Action menu"
         onClick={(e) => {

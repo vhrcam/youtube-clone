@@ -24,7 +24,7 @@ export default function HypeCard({ video, rank, signedIn, list }: { video: Video
             <p className="font-medium">#{rank} hyped</p>
           </div>
         </div>
-        <VideoMenu videoId={video.id} channelId={video.channel.id} signedIn={signedIn} className="-mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100" />
+        <VideoMenu videoId={video.id} channelId={video.channel.id} signedIn={signedIn} className="relative -mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100" />
       </div>
     </div>
   );
