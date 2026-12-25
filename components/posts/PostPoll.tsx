@@ -9,15 +9,15 @@ import type { PollState } from "@/lib/posts";
 const GREEN = "#2ba640";
 const RED = "#cc0000";
 
-export default function PostPoll({ postId, initial, closed, onSignIn }: { postId: string; initial: PollState; closed: boolean; onSignIn: (() => void) | null }) {
+export default function PostPoll({ postId, initial, closed, onSignIn }: { postId: string; initial: PollState; closed: boolean; onSignIn: ((at: HTMLElement) => void) | null }) {
   const [poll, setPoll] = useState(initial);
   const { quiz } = poll;
   const pictures = poll.options.some((o) => o.image);
   const revealed = quiz ? quiz.answer != null : poll.mine != null;
   const count = quiz ? `${formatCount(poll.total)} answered` : `${formatCount(poll.total)} ${poll.total === 1 ? "vote" : "votes"}`;
 
-  const vote = async (option: number) => {
-    if (onSignIn) return onSignIn();
+  const vote = async (option: number, at: HTMLElement) => {
+    if (onSignIn) return onSignIn(at);
     if (closed || option === poll.mine || (quiz && poll.mine != null)) return;
     const options = poll.options.map((o, i) => ({ ...o, votes: o.votes + (i === option ? 1 : 0) - (i === poll.mine ? 1 : 0) }));
     const next = { ...poll, options, total: options.reduce((sum, o) => sum + o.votes, 0), mine: option };
@@ -43,7 +43,7 @@ export default function PostPoll({ postId, initial, closed, onSignIn }: { postId
           );
           const border = mark ? { borderColor: mark } : undefined;
           return (
-            <button key={i} aria-pressed={mine} onClick={() => vote(i)} disabled={closed || Boolean(quiz && poll.mine != null)} className="group flex items-center text-left text-base leading-[22px]">
+            <button key={i} aria-pressed={mine} onClick={(e) => vote(i, e.currentTarget)} disabled={closed || Boolean(quiz && poll.mine != null)} className="group flex items-center text-left text-base leading-[22px]">
               {o.image ? (
                 <span className={`flex h-[129px] w-full overflow-hidden rounded border-2 ${mine ? "border-text" : "border-outline group-enabled:group-hover:border-text"}`} style={border}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}

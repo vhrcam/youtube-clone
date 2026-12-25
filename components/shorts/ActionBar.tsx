@@ -1,8 +1,7 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
-import { useDismiss } from "@/components/Menu";
 import SignInCard from "@/components/SignInCard";
 import { openSave, shareShort } from "@/components/watch/events";
 import { SaveFilledIcon, SaveIcon, ShareIcon } from "@/components/watch/icons";
@@ -12,7 +11,7 @@ import type { Short } from "@/lib/shorts";
 import { CommentIcon, HeartFilledIcon, HeartIcon, RemixIcon } from "./icons";
 import TrackArt from "./TrackArt";
 
-type ActionProps = { label: string; text: string; pressed?: boolean; disabled?: boolean; onClick?: () => void; children: ReactNode };
+type ActionProps = { label: string; text: string; pressed?: boolean; disabled?: boolean; onClick?: (e: MouseEvent<HTMLElement>) => void; children: ReactNode };
 
 function Action({ label, text, pressed, disabled, onClick, children }: ActionProps) {
   return (
@@ -35,9 +34,7 @@ type Props = { short: Short; signedIn: boolean; reaction: Reaction; likes: numbe
 
 export default function ActionBar({ short, signedIn, reaction, likes, onLike, comments, onComments, onSource }: Props) {
   const [saved, setSaved] = useState(short.saved);
-  const [card, setCard] = useState<"like" | "save" | null>(null);
-  const close = useCallback(() => setCard(null), []);
-  const ref = useDismiss<HTMLDivElement>(card !== null, close);
+  const [card, setCard] = useState<{ for: "like" | "save"; at: HTMLElement } | null>(null);
 
   useEffect(() => {
     const onSaved = (e: Event) => {
@@ -48,25 +45,17 @@ export default function ActionBar({ short, signedIn, reaction, likes, onLike, co
     return () => window.removeEventListener("yt:saved", onSaved);
   }, [short.id]);
 
-  const like = () => {
-    if (!signedIn) return setCard(card === "like" ? null : "like");
-    onLike();
-  };
-
-  const save = () => {
-    if (!signedIn) return setCard(card === "save" ? null : "save");
-    openSave(short.id);
-  };
+  const ask = (action: "like" | "save", e: MouseEvent<HTMLElement>) => setCard(card?.for === action ? null : { for: action, at: e.currentTarget.parentElement! });
 
   return (
-    <div ref={ref} className="relative ml-3 flex w-12 shrink-0 flex-col items-center self-end pb-2">
-      <Action label={short.showLikes ? `like this video along with ${likes.toLocaleString("en-US")} other people` : "I like this"} text={short.showLikes && likes > 0 ? formatCount(likes) : "Like"} pressed={reaction === 1} onClick={like}>
+    <div className="ml-3 flex w-12 shrink-0 flex-col items-center self-end pb-2">
+      <Action label={short.showLikes ? `like this video along with ${likes.toLocaleString("en-US")} other people` : "I like this"} text={short.showLikes && likes > 0 ? formatCount(likes) : "Like"} pressed={reaction === 1} onClick={(e) => (signedIn ? onLike() : ask("like", e))}>
         {reaction === 1 ? <HeartFilledIcon className="size-6" /> : <HeartIcon className="size-6" />}
       </Action>
       <Action label={short.commentsMode === "off" ? "Comments are turned off" : `View ${comments.toLocaleString("en-US")} comments`} text={short.commentsMode === "off" ? "Comments" : formatCount(comments)} onClick={onComments}>
         <CommentIcon className="size-6" />
       </Action>
-      <Action label="Save" text="Save" pressed={saved} onClick={save}>
+      <Action label="Save" text="Save" pressed={saved} onClick={(e) => (signedIn ? openSave(short.id) : ask("save", e))}>
         {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
       </Action>
       <Action label="Share" text="Share" onClick={() => shareShort(short.id)}>
@@ -80,9 +69,10 @@ export default function ActionBar({ short, signedIn, reaction, likes, onLike, co
       </button>
       {card && (
         <SignInCard
-          className="absolute top-0 right-[calc(100%+12px)]"
-          title={card === "like" ? "Like this video?" : "Want to watch this again later?"}
-          text={card === "like" ? "Sign in to make your opinion count." : "Sign in to add this video to a playlist."}
+          anchor={card.at}
+          title={card.for === "like" ? "Like this video?" : "Want to watch this again later?"}
+          text={card.for === "like" ? "Sign in to make your opinion count." : "Sign in to add this video to a playlist."}
+          onClose={() => setCard(null)}
         />
       )}
     </div>

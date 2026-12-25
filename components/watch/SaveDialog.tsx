@@ -4,12 +4,13 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
+import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { createPlaylistWith, loadSaveOptions, setSaved } from "@/lib/actions/playlists";
 import type { SaveOption, Visibility } from "@/lib/playlists";
 import { announceSaved } from "./events";
 import { ChevronDownIcon, SaveFilledIcon, SaveIcon } from "./icons";
-import Modal, { CloseButton, SignInModal } from "./Modal";
+import Modal, { CloseButton } from "./Modal";
 
 const LABELS: Record<Visibility, [string, string]> = {
   public: ["Public", "Anyone can search for and view"],
@@ -25,7 +26,7 @@ export default function SaveDialog({ videoId, onClose }: { videoId: string; onCl
     loadSaveOptions(videoId).then(setRows);
   }, [videoId]);
 
-  if (rows === null) return <SignInModal title="Want to watch this again later?" text="Sign in to add this video to a playlist." onClose={onClose} />;
+  if (rows === null) return <SignInCard title="Want to watch this again later?" text="Sign in to add this video to a playlist." onClose={onClose} />;
   if (creating) return <NewPlaylist videoId={videoId} onClose={onClose} />;
 
   const pick = async (row: SaveOption) => {

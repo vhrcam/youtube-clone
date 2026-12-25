@@ -6,10 +6,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { sharePlaylist } from "@/components/watch/events";
 import { MoreVertIcon, PlayTriangleIcon, SaveFilledIcon, SaveIcon, ShareIcon, EditIcon } from "@/components/watch/icons";
-import Modal, { Confirm, SignInModal } from "@/components/watch/Modal";
+import Modal, { Confirm } from "@/components/watch/Modal";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { editPlaylist, joinCollaboration, playlistColor, removePlaylist, removeWatchedVideos, setPlaylistSaved } from "@/lib/actions/playlists";
 import { formatFullViews } from "@/lib/format";
@@ -384,8 +385,8 @@ export default function PlaylistHeader({
           <p className="text-text">Are you sure you want to remove all watched videos from Watch later?</p>
         </Confirm>
       )}
-      {dialog === "signin" && <SignInModal title="Want to watch this again later?" text="Sign in to save this playlist." onClose={() => setDialog(null)} />}
-      {dialog === "joinSignIn" && <SignInModal title="Want to collaborate on this playlist?" text="Sign in to join this playlist." onClose={() => setDialog(null)} />}
+      {dialog === "signin" && <SignInCard title="Want to watch this again later?" text="Sign in to save this playlist." onClose={() => setDialog(null)} />}
+      {dialog === "joinSignIn" && <SignInCard title="Want to collaborate on this playlist?" text="Sign in to join this playlist." onClose={() => setDialog(null)} />}
       {editing && (
         <SettingsDialog
           playlist={{ title, description, visibility, voting: playlist.voting }}

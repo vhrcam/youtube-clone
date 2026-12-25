@@ -83,7 +83,7 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
   const [reaction, setReaction] = useState(post.reaction);
   const [counts, setCounts] = useState({ likes: post.likes, dislikes: post.dislikes });
   const [expanded, setExpanded] = useState(standalone);
-  const [prompt, setPrompt] = useState<keyof typeof PROMPTS | null>(null);
+  const [prompt, setPrompt] = useState<{ for: keyof typeof PROMPTS; at: HTMLElement } | null>(null);
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState<"edit" | "delete" | "share" | null>(null);
   const [gone, setGone] = useState(false);
@@ -97,8 +97,10 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
   const long = post.text.length > 280 || post.text.split("\n").length > 4;
   const editable = own && (scheduledAt !== null || !post.poll);
 
-  const react = async (value: 1 | -1) => {
-    if (!signedIn) return setPrompt(value === 1 ? "like" : "dislike");
+  const ask = (action: keyof typeof PROMPTS, at: HTMLElement) => setPrompt(prompt?.at === at ? null : { for: action, at });
+
+  const react = async (value: 1 | -1, at: HTMLElement) => {
+    if (!signedIn) return ask(value === 1 ? "like" : "dislike", at);
     const next = reaction === value ? 0 : value;
     setCounts((c) => ({ likes: c.likes + (next === 1 ? 1 : 0) - (reaction === 1 ? 1 : 0), dislikes: c.dislikes + (next === -1 ? 1 : 0) - (reaction === -1 ? 1 : 0) }));
     setReaction(next);
@@ -194,17 +196,17 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
         )}
         <div className="mt-3 empty:hidden">
           {post.images.length > 0 && <PostImages images={post.images} href={href} />}
-          {post.poll && <PostPoll postId={post.id} initial={post.poll} closed={scheduledAt !== null} onSignIn={signedIn ? null : () => setPrompt("vote")} />}
+          {post.poll && <PostPoll postId={post.id} initial={post.poll} closed={scheduledAt !== null} onSignIn={signedIn ? null : (at) => ask("vote", at)} />}
           {video && <PostAttachment item={{ ...video, channel: video.channel.name }} href={video.isShort ? `/shorts/${video.id}` : `/watch?v=${video.id}`} />}
           {playlist && <PostAttachment item={{ ...playlist, channel: playlist.owner }} href={`/playlist?list=${playlist.id}`} />}
         </div>
         {!post.locked && scheduledAt === null && (
           <div className="relative mt-1 -ml-2 flex h-10 items-center text-xs">
-            <button aria-label="Like this post" aria-pressed={reaction === 1} onClick={() => react(1)} className="grid size-8 place-items-center rounded-full hover:bg-hover">
+            <button aria-label="Like this post" aria-pressed={reaction === 1} onClick={(e) => react(1, e.currentTarget)} className="grid size-8 place-items-center rounded-full hover:bg-hover">
               <Icon name={reaction === 1 ? "likedFilled" : "liked"} />
             </button>
             {counts.likes > 0 && formatCount(counts.likes)}
-            <button aria-label="Dislike this post" aria-pressed={reaction === -1} onClick={() => react(-1)} className="ml-2 grid size-8 place-items-center rounded-full hover:bg-hover">
+            <button aria-label="Dislike this post" aria-pressed={reaction === -1} onClick={(e) => react(-1, e.currentTarget)} className="ml-2 grid size-8 place-items-center rounded-full hover:bg-hover">
               <Icon name={reaction === -1 ? "thumbDownFilled" : "thumbDown"} />
             </button>
             <button aria-label="Share" onClick={() => setOpen("share")} className="ml-4 grid size-10 place-items-center rounded-full hover:bg-hover">
@@ -218,13 +220,7 @@ export default function PostCard({ post, ago, signedIn, own, standalone = false 
             )}
           </div>
         )}
-        {prompt && (
-          <div className="relative">
-            <div className="absolute top-1 left-0 z-50">
-              <SignInCard title={PROMPTS[prompt][0]} text={PROMPTS[prompt][1]} />
-            </div>
-          </div>
-        )}
+        {prompt && <SignInCard anchor={prompt.at} title={PROMPTS[prompt.for][0]} text={PROMPTS[prompt.for][1]} onClose={() => setPrompt(null)} />}
       </div>
       {open === "share" && <ShareDialog post={{ id: post.id, title: post.text.split("\n")[0].slice(0, 100) || channel.name, image: post.cover }} onClose={() => setOpen(null)} />}
       {open === "delete" && (

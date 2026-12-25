@@ -39,6 +39,7 @@ export default function SubscribeButton({
   const place = up ? "bottom-full mb-2" : size === "lg" ? "top-12" : "top-11";
   const [notify, setLocal] = useState<Notify | null>(initial);
   const [open, setOpen] = useState(false);
+  const [card, setCard] = useState<HTMLElement | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [asking, setAsking] = useState(Boolean(ask) && !initial);
   const close = useCallback(() => setOpen(false), []);
@@ -51,7 +52,6 @@ export default function SubscribeButton({
   };
 
   const doSubscribe = async () => {
-    if (!signedIn) return setOpen(!open);
     update("personalized");
     await subscribe(channel.id);
     toast("Subscription added");
@@ -89,14 +89,17 @@ export default function SubscribeButton({
           <Icon name="chevronDown" />
         </button>
       ) : (
-        <button onClick={doSubscribe} className={`${height} rounded-full bg-cta px-4 text-sm font-medium text-cta-text hover:opacity-90`}>
+        <button onClick={(e) => (signedIn ? doSubscribe() : setCard(card ? null : e.currentTarget))} className={`${height} rounded-full bg-cta px-4 text-sm font-medium text-cta-text hover:opacity-90`}>
           Subscribe
         </button>
       )}
-      {open && !signedIn && (
-        <div className={`absolute left-0 ${place}`}>
-          <SignInCard title="Want to subscribe to this channel?" text="Sign in to subscribe to this channel." />
-        </div>
+      {card && (
+        <SignInCard
+          anchor={card}
+          title="Want to subscribe to this channel?"
+          text="Sign in to subscribe to this channel."
+          onClose={() => setCard(null)}
+        />
       )}
       {open && signedIn && notify && (
         <MenuPanel className={`left-0 w-max min-w-[200px] ${place}`}>

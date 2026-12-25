@@ -10,7 +10,6 @@ import { openClip, openSave, openShare } from "./events";
 import { type DownloadProp, useDownloader } from "./DownloadButton";
 import HypeDialog from "./HypeDialog";
 import { HypeIcon, MoreIcon, SaveFilledIcon, SaveIcon, ShareIcon, ThanksIcon } from "./icons";
-import { SignInModal } from "./Modal";
 import ThanksDialog, { type ThanksProp } from "./ThanksDialog";
 
 const pill = "flex h-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-medium hover:bg-chip-hover active:bg-press";
@@ -19,7 +18,7 @@ type Props = { videoId: string; saved: boolean; signedIn: boolean; transcript: b
 
 export default function Actions({ videoId, saved: initialSaved, signedIn, transcript, clip, channel, hype: initialHype, download, thanks }: Props) {
   const [open, setOpen] = useState(false);
-  const [card, setCard] = useState(false);
+  const [card, setCard] = useState<HTMLElement | null>(null);
   const [saved, setSaved] = useState(initialSaved);
   const [hype, setHype] = useState(initialHype);
   const [hyping, setHyping] = useState(false);
@@ -27,9 +26,7 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
   const [thanking, setThanking] = useState(false);
   const canHype = Boolean(hype?.eligible) && hype?.reason !== "You can't hype your own video";
   const close = useCallback(() => setOpen(false), []);
-  const closeCard = useCallback(() => setCard(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
-  const cardRef = useDismiss<HTMLDivElement>(card, closeCard);
 
   useEffect(() => {
     const onSaved = (e: Event) => {
@@ -83,16 +80,16 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
           <span className="ml-1.5 hidden @min-[1000px]:inline">Thanks</span>
         </button>
       )}
-      <div ref={cardRef} className={`relative ${signedIn ? "@max-[400px]:hidden" : ""}`}>
+      <div className={signedIn ? "@max-[400px]:hidden" : ""}>
         <button
           aria-label="Save to playlist"
           className={`${pill} w-10 @min-[1000px]:w-auto @min-[1000px]:pr-4 @min-[1000px]:pl-3`}
-          onClick={() => (signedIn ? openSave(videoId) : setCard(!card))}
+          onClick={(e) => (signedIn ? openSave(videoId) : setCard(card ? null : e.currentTarget))}
         >
           {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
           <span className="ml-1.5 hidden @min-[1000px]:inline">Save</span>
         </button>
-        {card && <SignInCard className="absolute top-12 right-0" title="Want to watch this again later?" text="Sign in to add this video to a playlist." />}
+        {card && <SignInCard anchor={card} title="Want to watch this again later?" text="Sign in to add this video to a playlist." onClose={() => setCard(null)} />}
       </div>
       <div ref={ref} className="relative">
         <button aria-label="More actions" className={`${pill} w-10`} onClick={() => setOpen(!open)}>
@@ -185,7 +182,7 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
       {dl.node}
       {thanking && thanks && <ThanksDialog videoId={videoId} thanks={thanks} onClose={() => setThanking(false)} />}
       {hyping && hype && signedIn && <HypeDialog videoId={videoId} channel={channel} initial={hype} onClose={() => setHyping(false)} />}
-      {hyping && !signedIn && <SignInModal title="Want to hype this video?" text="Sign in to hype this video." onClose={() => setHyping(false)} />}
+      {hyping && !signedIn && <SignInCard title="Want to hype this video?" text="Sign in to hype this video." onClose={() => setHyping(false)} />}
     </>
   );
 }

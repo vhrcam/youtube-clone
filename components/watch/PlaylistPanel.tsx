@@ -7,10 +7,10 @@ import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { LoopIcon } from "@/components/player/icons";
 import { setListNav } from "@/components/player/list";
 import { PlaylistIcon } from "@/components/playlist/icons";
+import SignInCard from "@/components/SignInCard";
 import { formatDuration } from "@/lib/format";
 import { openSave, openShare, sharePlaylist } from "./events";
 import { MoreVertIcon, SaveIcon } from "./icons";
-import { SignInModal } from "./Modal";
 
 export type PanelItem = { id: string; title: string; channel: string; thumbnail: string; duration: number; live: boolean };
 export type PanelList = { id: string; title: string; mix: boolean; owner: string | null; thumbnail: string | null; items: PanelItem[] };
@@ -204,7 +204,7 @@ export default function PlaylistPanel({ list, videoId, index, signedIn }: Props)
           );
         })}
       </div>
-      {signIn && <SignInModal title="Want to watch this again later?" text="Sign in to add this video to a playlist." onClose={() => setSignIn(false)} />}
+      {signIn && <SignInCard title="Want to watch this again later?" text="Sign in to add this video to a playlist." onClose={() => setSignIn(false)} />}
     </section>
   );
 }

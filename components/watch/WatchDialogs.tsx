@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { enqueue } from "@/components/player/queue";
+import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { setWatchLater } from "@/lib/actions/playlists";
 import { announceSaved } from "./events";
-import { SignInModal } from "./Modal";
 import SaveDialog from "./SaveDialog";
 import ShareDialog from "./ShareDialog";
 
@@ -59,7 +59,7 @@ export default function WatchDialogs() {
         />
       )}
       {save && <SaveDialog key={save} videoId={save} onClose={closeSave} />}
-      {signIn && <SignInModal title="Want to watch this again later?" text="Sign in to add this video to a playlist." onClose={closeSignIn} />}
+      {signIn && <SignInCard title="Want to watch this again later?" text="Sign in to add this video to a playlist." onClose={closeSignIn} />}
     </>
   );
 }

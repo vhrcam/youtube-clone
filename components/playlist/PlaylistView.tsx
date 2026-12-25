@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
-import { SignInModal } from "@/components/watch/Modal";
 import { movePlaylistEntry, removePlaylistEntry, setPlaylistSort, votePlaylistEntry } from "@/lib/actions/playlists";
 import type { PlaylistDetail, PlaylistEntry, PlaylistSort } from "@/lib/playlists";
 import { glide } from "./glide";
@@ -113,7 +113,7 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
         onDragOver={dragOver}
         onDragDone={dragDone}
       />
-      {signIn && <SignInModal title="Want to vote on this video?" text="Sign in to make your opinion count." onClose={() => setSignIn(false)} />}
+      {signIn && <SignInCard title="Want to vote on this video?" text="Sign in to make your opinion count." onClose={() => setSignIn(false)} />}
     </div>
   );
 }
