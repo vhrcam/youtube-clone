@@ -1,8 +1,11 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { dubbedMaster } from "@/lib/audioTracks";
 import { liveFile } from "@/lib/livehls";
 import { videoDir } from "@/lib/media";
 import { streamAccess } from "@/lib/stream";
+
+const FOLDERS = new Set(["sb", "captions", "tracks"]);
 
 const TYPES: Record<string, string> = {
   ".m3u8": "application/vnd.apple.mpegurl",
@@ -26,8 +29,9 @@ export async function GET(req: Request, ctx: RouteContext<"/stream/[id]/[...path
   }
   const access = type && (await streamAccess(id, true));
   if (!access) return new Response("Not found", { status: 404 });
-  const rel = parts[0] === "sb" || parts[0] === "captions" ? parts : ["hls", ...parts];
-  const body = await readFile(path.join(videoDir(id), ...rel)).catch(() => null);
+  const rel = FOLDERS.has(parts[0]) ? parts : ["hls", ...parts];
+  const dubbed = parts.join("/") === "master.m3u8" ? await dubbedMaster(id) : null;
+  const body = dubbed ? Buffer.from(dubbed) : await readFile(path.join(videoDir(id), ...rel)).catch(() => null);
   if (!body) return new Response("Not found", { status: 404 });
   const playlist = type.startsWith("application");
   return new Response(body, {
