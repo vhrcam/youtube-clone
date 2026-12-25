@@ -24,17 +24,19 @@ export async function seedAnalytics(seeded: Set<string>) {
     let total = 0;
     for (let d = 59; d >= 0; d--) {
       const dayStart = Math.floor((now - d * DAY) / DAY) * DAY;
-      if (dayStart + DAY < published || (last != null && dayStart <= last)) continue;
+      const from = Math.max(dayStart, published, last ?? 0);
+      const length = Math.min(dayStart + DAY, now) - from;
+      if (length <= 0) continue;
       const age = Math.max(0, (dayStart - published) / DAY);
       const boost = age < 7 ? 3 - age * 0.3 : 1;
       const weekly = 1 + 0.25 * Math.sin((dayStart / DAY) * ((2 * Math.PI) / 7));
-      const count = Math.round(perDay * boost * weekly * (0.7 + random() * 0.6));
+      const count = Math.round(perDay * boost * weekly * (0.7 + random() * 0.6) * (length / DAY));
       const sources = short ? SOURCES_SHORT : SOURCES_LONG;
       for (let i = 0; i < count; i++) {
         let pick = random();
         const source = sources.find(([, w]) => (pick -= w) < 0)?.[0] ?? "direct";
         const watched = Math.min(1, keep(random()) * (0.6 + random() * 0.8));
-        const at = dayStart + Math.floor(random() * Math.min(DAY, now - dayStart));
+        const at = from + Math.floor(random() * length);
         statements.push({
           sql: "insert into video_views (id, video_id, user_id, viewer, source, watch_seconds, created_at) values (?, ?, null, 'seed', ?, ?, ?)",
           args: [newId(), v.id, source, Math.round(duration * watched * 10) / 10, at],
