@@ -1,0 +1,165 @@
+import { formatDuration } from "./format";
+
+export const DIMENSIONS = {
+  content: "Content",
+  source: "Traffic source",
+  geography: "Geography",
+  age: "Viewer age",
+  gender: "Viewer gender",
+  date: "Date",
+  subscription: "Subscription status",
+  type: "Content type",
+  playlist: "Playlist",
+  device: "Device type",
+  os: "Operating system",
+} as const;
+
+export type Dimension = keyof typeof DIMENSIONS;
+
+export const METRICS = {
+  views: { label: "Views", group: "Overview" },
+  hours: { label: "Watch time (hours)", group: "Overview" },
+  subscribers: { label: "Subscribers", group: "Overview" },
+  revenue: { label: "Estimated revenue", group: "Overview" },
+  impressions: { label: "Impressions", group: "Reach" },
+  ctr: { label: "Impressions click-through rate", group: "Reach" },
+  viewers: { label: "Unique viewers", group: "Reach" },
+  average: { label: "Average view duration", group: "Interactions" },
+  percentage: { label: "Average percentage viewed", group: "Interactions" },
+  likes: { label: "Likes", group: "Interactions" },
+  dislikes: { label: "Dislikes", group: "Interactions" },
+  comments: { label: "Comments added", group: "Interactions" },
+} as const;
+
+export type Metric = keyof typeof METRICS;
+export const METRIC_KEYS = Object.keys(METRICS) as Metric[];
+
+export const GRAINS = { day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" } as const;
+export type Grain = keyof typeof GRAINS;
+
+export const CHARTS = { line: "Line chart", bar: "Bar chart" } as const;
+export type Chart = keyof typeof CHARTS;
+
+export const SPECIALS = {
+  demographics: "Audience by age and gender",
+  retention: "Audience retention",
+  first24: "First 24 hours of video performance",
+  realtime: "Real-time performance",
+} as const;
+export type Special = keyof typeof SPECIALS;
+
+export const FILTERS = ["geography", "source", "subscription", "type", "device", "os", "age", "gender"] as const;
+export type FilterKey = (typeof FILTERS)[number];
+
+export const PERIODS = { "7": "Last 7 days", "28": "Last 28 days", "90": "Last 90 days", "365": "Last 365 days", lifetime: "Lifetime" } as const;
+
+export type ReportQuery = {
+  entity: string;
+  by: Dimension;
+  period: string;
+  vs: string | null;
+  metric: Metric;
+  second: Metric | null;
+  columns: Metric[];
+  grain: Grain;
+  chart: Chart | "none";
+  sort: Metric | "name";
+  up: boolean;
+  filters: Partial<Record<FilterKey, string>>;
+  special: Special | null;
+};
+
+const COLUMNS: Metric[] = ["views", "hours", "average", "impressions", "ctr"];
+const isMetric = (v: unknown): v is Metric => typeof v === "string" && v in METRICS;
+const oneOf = <T extends string>(v: unknown, map: Record<T, unknown>, fallback: T) => (typeof v === "string" && Object.hasOwn(map, v) ? (v as T) : fallback);
+
+export const isPeriod = (p: string) => p in PERIODS || /^20\d\d(-(0[1-9]|1[0-2]))?$/.test(p) || /^20\d\d-\d\d-\d\d\.\.20\d\d-\d\d-\d\d$/.test(p);
+const isEntity = (e: string) => e === "channel" || /^(video|group):[\w-]{6,40}$/.test(e);
+
+export const defaultSort = (by: Dimension) => (by === "date" ? "name" : "views");
+
+export function parseReport(params: Record<string, string | string[] | undefined>): ReportQuery {
+  const get = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : "");
+  const columns = [...new Set(get("columns").split(",").filter(isMetric))];
+  const entity = isEntity(get("entity")) ? get("entity") : "channel";
+  const by = oneOf<Dimension>(get("by"), DIMENSIONS, entity.startsWith("video") ? "source" : "content");
+  const vs = get("vs");
+  const sort = get("sort");
+  return {
+    entity,
+    by,
+    period: isPeriod(get("period")) ? get("period") : "28",
+    vs: vs === "previous" || (isEntity(vs) && vs !== entity) ? vs : null,
+    metric: isMetric(get("metric")) ? (get("metric") as Metric) : "views",
+    second: isMetric(get("second")) ? (get("second") as Metric) : null,
+    columns: columns.length ? columns : COLUMNS,
+    grain: oneOf<Grain>(get("grain"), GRAINS, "day"),
+    chart: get("chart") === "none" ? "none" : oneOf<Chart>(get("chart"), CHARTS, "line"),
+    sort: isMetric(sort) || sort === "name" ? sort : defaultSort(by),
+    up: get("up") === "1",
+    filters: Object.fromEntries(FILTERS.filter((f) => get(`f.${f}`)).map((f) => [f, get(`f.${f}`).slice(0, 40)])),
+    special: get("special") ? oneOf<Special>(get("special"), SPECIALS, "demographics") : null,
+  };
+}
+
+export function reportParams(q: ReportQuery) {
+  const base = parseReport({ entity: q.entity });
+  const out = new URLSearchParams();
+  const put = (key: string, value: string | null, fallback: string | null) => value != null && value !== fallback && out.set(key, value);
+  put("entity", q.entity, "channel");
+  put("special", q.special, null);
+  put("by", q.by, base.by);
+  put("period", q.period, base.period);
+  put("vs", q.vs, null);
+  put("metric", q.metric, base.metric);
+  put("second", q.second, null);
+  put("columns", q.columns.join(","), base.columns.join(","));
+  put("grain", q.grain, base.grain);
+  put("chart", q.chart, base.chart);
+  put("sort", q.sort, defaultSort(q.by));
+  put("up", q.up ? "1" : null, null);
+  for (const [key, value] of Object.entries(q.filters)) out.set(`f.${key}`, value);
+  return out.toString();
+}
+
+export const reportHref = (q: Partial<ReportQuery> = {}) => {
+  const params = reportParams({ ...parseReport(q.entity ? { entity: q.entity } : {}), ...q });
+  return `/studio/analytics/advanced${params ? `?${params}` : ""}`;
+};
+
+const MONEY = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+export function formatMetric(metric: Metric, value: number | null | undefined) {
+  if (value == null) return "–";
+  if (metric === "average") return formatDuration(value);
+  if (metric === "percentage" || metric === "ctr") return `${value.toFixed(1)}%`;
+  if (metric === "revenue") return MONEY.format(value / 100);
+  if (metric === "hours") return value.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  return Math.round(value).toLocaleString("en-US");
+}
+
+const compact = (n: number) => (Math.abs(n) >= 10_000 ? `${Math.round(n / 100) / 10}K`.replace(".0K", "K") : Math.round(n * 10) / 10 + "");
+
+export function formatTick(metric: Metric, value: number) {
+  if (metric === "average") return formatDuration(value);
+  if (metric === "percentage" || metric === "ctr") return `${Math.round(value * 10) / 10}%`;
+  if (metric === "revenue") return value >= 1000 ? `$${compact(value / 100)}` : MONEY.format(value / 100);
+  return compact(value);
+}
+
+const day = (iso: string) => new Date(`${iso}T00:00:00`);
+
+export function bucketLabel(iso: string, grain: Grain, long = false) {
+  const d = day(iso);
+  if (grain === "year") return String(d.getFullYear());
+  if (grain === "month") return d.toLocaleDateString("en-US", { month: long ? "long" : "short", year: "numeric" });
+  const text = d.toLocaleDateString("en-US", long ? { weekday: "short", month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" });
+  return grain === "week" && long ? `Week of ${text.replace(/^\w+, /, "")}` : text;
+}
+
+export function periodLabel(period: string) {
+  if (period in PERIODS) return PERIODS[period as keyof typeof PERIODS];
+  if (/^\d{4}$/.test(period)) return period;
+  if (/^\d{4}-\d\d$/.test(period)) return day(`${period}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  return "Custom";
+}

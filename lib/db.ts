@@ -71,6 +71,18 @@ const TABLES = [
     video_id text not null references videos(id) on delete cascade, day integer not null, source text not null,
     count integer not null default 0, first_at integer not null, primary key (video_id, day, source))`,
 
+  `create table if not exists insight_groups (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    name text not null, created_at integer not null)`,
+  "create index if not exists insight_groups_channel on insight_groups (channel_id)",
+  `create table if not exists insight_group_items (
+    group_id text not null references insight_groups(id) on delete cascade,
+    video_id text not null references videos(id) on delete cascade, primary key (group_id, video_id))`,
+  `create table if not exists insight_reports (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    name text not null, query text not null, created_at integer not null)`,
+  "create index if not exists insight_reports_channel on insight_reports (channel_id)",
+
   `create table if not exists captions (
     id text primary key, video_id text not null references videos(id) on delete cascade,
     lang text not null, label text not null, path text not null, auto integer not null default 0,

@@ -127,7 +127,7 @@ export async function videoRevenue(videoId: string, since: number, until: number
   return { revenue: Math.round(revenue), rpm: Math.round(per1000(revenue, Number(views.rows[0].n))), impressions, cpm: Math.round(per1000(sum(ads.gross), impressions)) };
 }
 
-export async function topEarning(channelId: string, since: number, until: number) {
+export async function topEarning(channelId: string, since: number, until: number, limit = 10) {
   const between = [channelId, since, until];
   const [videos, shorts, ads, supers, rates] = await Promise.all([
     run(
@@ -150,5 +150,5 @@ export async function topEarning(channelId: string, since: number, until: number
     })
     .filter((v) => v.revenue > 0)
     .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 10);
+    .slice(0, limit);
 }

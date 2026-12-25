@@ -137,7 +137,7 @@ export async function contentTable(channelId: string, from: number) {
   }));
 }
 
-const WHO = "case when vv.viewer = 'seed' then 'seed' || substr(vv.id, 1, 2) else coalesce(vv.user_id, vv.viewer, vv.id) end";
+export const WHO = "case when vv.viewer = 'seed' then 'seed' || substr(vv.id, 1, 2) else coalesce(vv.user_id, vv.viewer, vv.id) end";
 
 export async function reach(scope: Scope, days: number, now: number) {
   const [where, arg] = scopeSql(scope);
