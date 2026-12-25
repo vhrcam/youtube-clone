@@ -29,6 +29,12 @@ const TABLES = [
     verified integer not null default 0, subscriber_count integer not null default 0,
     created_at integer not null)`,
 
+  `create table if not exists channel_members (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    email text not null, user_id text references users(id) on delete cascade, role text not null,
+    created_at integer not null, accepted_at integer, unique (channel_id, email))`,
+  `create index if not exists channel_members_user on channel_members (user_id)`,
+
   `create table if not exists videos (
     id text primary key, channel_id text not null references channels(id) on delete cascade,
     title text not null, description text not null default '',
@@ -387,6 +393,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["users", "private_subscriptions", "integer not null default 0"],
   ["users", "private_playlists", "integer not null default 1"],
   ["notifications", "post_id", "text references posts(id) on delete cascade"],
+  ["notifications", "invite_id", "text references channel_members(id) on delete cascade"],
+  ["sessions", "channel_id", "text references channels(id) on delete set null"],
   ["reports", "post_id", "text references posts(id) on delete cascade"],
   ["videos", "live", "text"],
   ["videos", "live_started_at", "integer"],
