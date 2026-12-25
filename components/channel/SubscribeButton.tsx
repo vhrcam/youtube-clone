@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
@@ -16,6 +16,7 @@ const TOAST: Record<Notify, string> = {
   personalized: "You'll get occasional notifications",
   none: "You won't get notifications",
 };
+const PENDING = "yt:subscribe";
 
 export default function SubscribeButton({
   channel,
@@ -56,6 +57,18 @@ export default function SubscribeButton({
     await subscribe(channel.id);
     toast("Subscription added");
   };
+
+  const added = useEffectEvent((value: Notify) => {
+    update(value);
+    toast("Subscription added");
+  });
+
+  useEffect(() => {
+    const [id, at] = sessionStorage.getItem(PENDING)?.split(" ") ?? [];
+    if (!signedIn || id !== channel.id) return;
+    sessionStorage.removeItem(PENDING);
+    if (!initial && Date.now() - Number(at) < 600_000) void subscribe(channel.id).then(added);
+  }, [signedIn, channel.id, initial]);
 
   const stopAsking = () => {
     setAsking(false);
@@ -99,6 +112,7 @@ export default function SubscribeButton({
           title="Want to subscribe to this channel?"
           text="Sign in to subscribe to this channel."
           onClose={() => setCard(null)}
+          onSignIn={() => sessionStorage.setItem(PENDING, `${channel.id} ${Date.now()}`)}
         />
       )}
       {open && signedIn && notify && (
