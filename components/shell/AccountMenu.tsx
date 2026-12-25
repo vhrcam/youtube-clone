@@ -51,6 +51,11 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
   }, []);
   const ref = useDismiss<HTMLDivElement>(open, close);
   const later = "/unavailable";
+  const leave = async () => {
+    await signOut();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the signed-in pages kept in memory
+    location.assign("/");
+  };
 
   const choose = (t: Me["theme"]) => {
     setLocalTheme(t);
@@ -120,14 +125,9 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
               <MenuItem onClick={() => setPage("accounts")} icon={<Icon name="switchAccount" />} end={<Icon name="chevronRight" />}>
                 Switch account
               </MenuItem>
-              <form action={signOut}>
-                <button role="menuitem" className="flex h-10 w-full items-center px-4 text-sm hover:bg-hover">
-                  <span className="mr-4 flex size-6 items-center justify-center">
-                    <Icon name="signOut" />
-                  </span>
-                  Sign out
-                </button>
-              </form>
+              <MenuItem onClick={leave} icon={<Icon name="signOut" />}>
+                Sign out
+              </MenuItem>
               <MenuDivider />
               <MenuItem href="/studio" icon={<Icon name="yourVideos" />}>
                 YouTube Studio
@@ -288,14 +288,9 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
           <MenuItem href={`/signin?add=1&next=${encodeURIComponent(pathname)}`} icon={<Icon name="add" />}>
             Add account
           </MenuItem>
-          <form action={signOut}>
-            <button role="menuitem" className="flex h-10 w-full items-center px-4 text-sm hover:bg-hover">
-              <span className="mr-4 flex size-6 items-center justify-center">
-                <Icon name="signOut" />
-              </span>
-              Sign out
-            </button>
-          </form>
+          <MenuItem onClick={leave} icon={<Icon name="signOut" />}>
+            Sign out
+          </MenuItem>
         </MenuPanel>
       )}
     </div>

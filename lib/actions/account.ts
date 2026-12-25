@@ -1,7 +1,6 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { accountTokens, activateToken, endSession, setThemeCookie, tokenFor } from "../auth";
 import { run } from "../db";
 import { checkPassword } from "../password";
@@ -11,7 +10,6 @@ import { viewer } from "../session";
 
 export async function signOut() {
   await endSession();
-  redirect("/");
 }
 
 export async function setTheme(theme: "device" | "dark" | "light") {

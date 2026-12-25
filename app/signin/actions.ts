@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { checkPassword, createUser, findLogin, normalizeEmail, startSession } from "@/lib/auth";
 import { run } from "@/lib/db";
 
@@ -16,7 +15,7 @@ export async function signIn(email: string, password: string, next: string, add 
   if (!login) return { error: "Couldn't find your account" };
   if (!(await checkPassword(password, login.passwordHash))) return { error: "Wrong password. Try again or click Forgot password to reset it." };
   await startSession(login.id, login.theme, add);
-  redirect(safeNext(next));
+  return { next: safeNext(next) };
 }
 
 export async function emailTaken(email: string) {
@@ -32,5 +31,5 @@ export async function signUp(form: { firstName: string; lastName: string; birthd
   if (await emailTaken(email)) return { error: "That email is already in use. Try another." };
   const id = await createUser({ ...form, email, firstName: form.firstName.trim(), lastName: form.lastName.trim() });
   await startSession(id, "device", add);
-  redirect(safeNext(next));
+  return { next: safeNext(next) };
 }

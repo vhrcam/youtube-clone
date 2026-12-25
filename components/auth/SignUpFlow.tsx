@@ -126,7 +126,8 @@ export default function SignUpFlow({ next, add = false }: { next: string; add?: 
     start(async () => {
       const birthday = `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
       const result = await signUp({ firstName: first, lastName: last, birthday, gender, email, password }, next, add);
-      if (result?.error) setError(result.error);
+      if (result.next) location.assign(result.next);
+      else setError(result.error ?? null);
     });
   };
 
