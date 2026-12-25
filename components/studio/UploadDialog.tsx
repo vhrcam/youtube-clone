@@ -317,6 +317,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
                     { title: "Add subtitles", text: subtitles ? `Added: ${subtitles}` : "Reach a broader audience by adding subtitles to your video", enabled: true },
                     { title: "Add an end screen", text: "Promote related content at the end of your video", enabled: false },
                     { title: "Add cards", text: "Promote related content during your video", enabled: false },
+                    { title: "Add a quiz", text: "Make your videos more interactive with quizzes", enabled: false },
                   ].map((row) => (
                     <div key={row.title} className="mt-4 flex items-center gap-4 rounded border border-studio-border bg-studio-bg px-4 py-4">
                       <div className="flex-1">

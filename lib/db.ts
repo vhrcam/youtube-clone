@@ -281,6 +281,16 @@ const TABLES = [
     video_id text primary key references videos(id) on delete cascade,
     cards text not null, updated_at integer not null)`,
 
+  `create table if not exists video_quizzes (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    at real not null, question text not null, answers text not null, correct integer not null,
+    explanation text not null default '', created_at integer not null)`,
+  "create index if not exists video_quizzes_video on video_quizzes (video_id, at)",
+  `create table if not exists video_quiz_answers (
+    quiz_id text not null references video_quizzes(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    choice integer not null, created_at integer not null, primary key (quiz_id, user_id))`,
+
   `create table if not exists feedback (
     id text primary key, user_id text references users(id) on delete set null,
     text text not null, page text, created_at integer not null)`,
