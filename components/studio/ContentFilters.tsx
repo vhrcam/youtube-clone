@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { useDismiss } from "@/components/Menu";
 import type { AdState } from "@/lib/adTypes";
 import type { StudioVideo } from "@/lib/studio";
+import { input, secondary } from "./styles";
 
 type Visibility = "public" | "unlisted" | "private" | "scheduled";
 type Restriction = "copyright" | "kids" | "age";
@@ -77,7 +78,7 @@ function Editor({ kind, initial, onApply }: { kind: Filter["kind"]; initial?: Fi
       {options ? (
         options.map(([key, name]) => (
           <label key={key} className="flex cursor-pointer items-center gap-3 py-1.5 text-[13px]">
-            <input type="checkbox" checked={values.includes(key)} onChange={(e) => setValues(e.target.checked ? [...values, key] : values.filter((x) => x !== key))} className="size-4 accent-[#065fd4]" />
+            <input type="checkbox" checked={values.includes(key)} onChange={(e) => setValues(e.target.checked ? [...values, key] : values.filter((x) => x !== key))} className="size-4 accent-text" />
             {name}
           </label>
         ))
@@ -87,13 +88,13 @@ function Editor({ kind, initial, onApply }: { kind: Filter["kind"]; initial?: Fi
             <option value="gte">≥</option>
             <option value="lte">≤</option>
           </select>
-          <input autoFocus type="number" min={0} value={n} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apply()} placeholder="Value" className="h-9 min-w-0 flex-1 rounded border border-studio-border bg-transparent px-2 text-[13px] outline-none focus:border-blue" />
+          <input autoFocus type="number" min={0} value={n} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apply()} placeholder="Value" className={`${input} h-9 min-w-0 flex-1 px-2 text-[13px]`} />
         </div>
       ) : (
-        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apply()} placeholder="Contains" className="h-9 w-full rounded border border-studio-border bg-transparent px-2 text-[13px] outline-none focus:border-blue" />
+        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apply()} placeholder="Contains" className={`${input} h-9 w-full px-2 text-[13px]`} />
       )}
       <div className="mt-3 flex justify-end">
-        <button disabled={!ready} onClick={apply} className="h-8 rounded-sm px-3 text-[13px] font-medium text-blue uppercase hover:bg-blue-hover disabled:text-muted disabled:hover:bg-transparent">
+        <button disabled={!ready} onClick={apply} className={secondary}>
           Apply
         </button>
       </div>

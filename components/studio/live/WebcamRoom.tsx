@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { endStreamNow } from "@/lib/actions/broadcast";
 import type { Health } from "@/lib/streamTypes";
+import { danger } from "../styles";
 import { Field, LatencyPick, Toggle } from "./EncoderSettings";
 import EndButton from "./EndButton";
 import LiveRoom, { type RoomProps } from "./LiveRoom";
@@ -128,7 +129,7 @@ export default function WebcamRoom({ health: initial, now: start, ...props }: Ro
           />
         ) : (
           phase === "upcoming" && (
-            <button disabled={!media || sending} onClick={() => setSending(true)} className="h-9 rounded-sm bg-[#cc0000] px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+            <button disabled={!media || sending} onClick={() => setSending(true)} className={danger}>
               {sending ? "Starting stream" : "Go live"}
             </button>
           )
@@ -140,7 +141,7 @@ export default function WebcamRoom({ health: initial, now: start, ...props }: Ro
           content: (
             <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
               <section className="space-y-3">
-                <h3 className="text-[15px] font-medium">Camera and microphone</h3>
+                <h3 className="text-base font-medium">Camera and microphone</h3>
                 <Field label="Camera">
                   <select aria-label="Camera" value={camera.using("camera")} onChange={(e) => camera.pick("camera", e.target.value)} className={select}>
                     {camera.cameras.map((d) => (
@@ -166,7 +167,7 @@ export default function WebcamRoom({ health: initial, now: start, ...props }: Ro
               <div className="space-y-8">
                 <LatencyPick value={settings.latency} disabled={started || sending} onChange={(latency) => change({ latency })} />
                 <section>
-                  <h3 className="mb-1 text-[15px] font-medium">Additional settings</h3>
+                  <h3 className="mb-1 text-base font-medium">Additional settings</h3>
                   <Toggle label="Enable DVR" help="Let viewers pause, rewind, and continue during your stream" on={settings.dvr} onChange={(dvr) => change({ dvr })} />
                   <Toggle label="Unlist live replay once stream ends" on={settings.unlist} onChange={(unlist) => change({ unlist })} />
                 </section>

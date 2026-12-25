@@ -211,7 +211,7 @@ async function VideoAnalytics({ params, searchParams }: Props) {
         › Video insights
       </p>
       <div className="mt-1 flex items-center justify-between gap-4">
-        <h1 className="line-clamp-1 text-[25px] leading-9 font-medium">{video.title as string}</h1>
+        <h1 className="line-clamp-1 text-[32px] leading-10 font-bold">{video.title as string}</h1>
         {own && (
           <Link href={more(id, true)!} className="flex h-9 shrink-0 items-center rounded-full border border-studio-border px-4 text-sm font-medium hover:bg-hover">
             Advanced mode

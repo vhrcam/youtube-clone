@@ -9,6 +9,7 @@ import { revertVideoEdit, saveVideoEdit, videoEditState } from "@/lib/actions/ed
 import type { Blur, EditState, Range } from "@/lib/editor";
 import type { Storyboard } from "@/lib/videos";
 import { clock, ClockField, PlayButton, useHls } from "./EditorParts";
+import { primary, secondary } from "./styles";
 
 type Video = { id: string; duration: number; hls: string; storyboard: Storyboard | null; blocked: string | null };
 export type EditorTrack = { id: string; kind: "music" | "sfx"; title: string; artist: string | null; genre: string | null; duration: number; attribution: string | null; url: string };
@@ -67,7 +68,7 @@ function AudioPicker({ tracks, onAdd, onClose }: { tracks: EditorTrack[]; onAdd:
                   player.current?.pause();
                   onAdd(t);
                 }}
-                className="h-8 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover"
+                className={secondary}
               >
                 Add
               </button>
@@ -379,7 +380,7 @@ export default function VideoEditor({ video, initial, tracks, children }: { vide
   return (
     <div className="px-8 pt-6 pb-16">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="flex-1 text-[25px] font-medium">Video editor</h1>
+        <h1 className="flex-1 text-[32px] leading-10 font-bold">Video editor</h1>
         {state.edited && (
           <button disabled={locked} onClick={() => setReverting(true)} className={button}>
             Revert to original
@@ -388,7 +389,7 @@ export default function VideoEditor({ video, initial, tracks, children }: { vide
         <button disabled={!dirty} onClick={reset} className={button}>
           Discard changes
         </button>
-        <button disabled={!dirty || saving || locked} onClick={save} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+        <button disabled={!dirty || saving || locked} onClick={save} className={primary}>
           Save
         </button>
       </div>
@@ -453,7 +454,7 @@ export default function VideoEditor({ video, initial, tracks, children }: { vide
           {length < duration - 0.05 && <span className="ml-auto text-[13px] text-muted">New length: {clock(length)}</span>}
         </div>
       </div>
-      <div className="mt-6 rounded-lg border border-studio-border bg-studio-card">
+      <div className="mt-6 rounded-2xl border border-studio-border">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
           {trimming ? (
             <>
@@ -543,7 +544,7 @@ export default function VideoEditor({ video, initial, tracks, children }: { vide
                 max={100}
                 value={Math.round(audio.mix * 100)}
                 onChange={(e) => setAudio({ ...audio, mix: Number(e.target.value) / 100 })}
-                className="w-40 accent-[#065fd4]"
+                className="w-40 accent-text"
               />
               <span className="text-xs text-muted">Music</span>
             </label>
@@ -557,7 +558,7 @@ export default function VideoEditor({ video, initial, tracks, children }: { vide
             <p className="font-medium">This track requires attribution</p>
             <p className="mt-1 text-muted">Copy and paste this into your video&apos;s description:</p>
             <p className="mt-2 rounded bg-hover p-2 text-xs whitespace-pre-line">{audio.track.attribution}</p>
-            <button onClick={() => copy(audio.track.attribution!)} className="mt-2 h-8 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+            <button onClick={() => copy(audio.track.attribution!)} className={`${secondary} mt-2`}>
               Copy
             </button>
           </div>

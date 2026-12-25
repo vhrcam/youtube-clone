@@ -7,6 +7,7 @@ import { toast } from "@/components/Toast";
 import type { AbTest } from "@/lib/abStudio";
 import { saveDetails, uploadThumbnail, type Details } from "@/lib/actions/studio";
 import DetailsForm, { Box } from "./DetailsForm";
+import { primary, secondary } from "./styles";
 
 export default function EditVideo({
   id,
@@ -58,12 +59,12 @@ export default function EditVideo({
   return (
     <div className="px-8 pt-6 pb-16">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[25px] font-medium">Video details</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Video details</h1>
         <div className="flex gap-2">
-          <button disabled={!dirty} onClick={() => setDetails(initial)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover disabled:text-muted disabled:hover:bg-transparent">
+          <button disabled={!dirty} onClick={() => setDetails(initial)} className={secondary}>
             Undo changes
           </button>
-          <button disabled={!dirty || saving} onClick={save} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+          <button disabled={!dirty || saving} onClick={save} className={primary}>
             Save
           </button>
         </div>
@@ -157,7 +158,7 @@ export default function EditVideo({
           )}
           {extras}
           {shopping}
-          <a href={vertical ? `/shorts/${id}` : link} target="_blank" rel="noreferrer" className="flex h-9 w-fit items-center gap-2 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+          <a href={vertical ? `/shorts/${id}` : link} target="_blank" rel="noreferrer" className={secondary}>
             <Icon name="playSmall" size={18} />
             View on YouTube
           </a>

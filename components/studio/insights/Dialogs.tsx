@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import StudioDialog, { blueButton, textButton } from "@/components/studio/StudioDialog";
+import StudioDialog from "@/components/studio/StudioDialog";
 import { toast } from "@/components/Toast";
 import { deleteGroup, saveGroup, saveReport } from "@/lib/actions/insights";
+import { input, primary, secondary } from "../styles";
 import type { Group, Video } from "./Pickers";
 
-const field = "h-11 w-full rounded-sm border border-studio-border bg-transparent px-3 text-[15px] outline-none focus:border-blue";
+const field = `${input} h-11 w-full px-3 text-[15px]`;
 
 export function SaveDialog({ suggested, query, onClose }: { suggested: string; query: string; onClose: () => void }) {
   const [name, setName] = useState(suggested);
@@ -26,10 +27,10 @@ export function SaveDialog({ suggested, query, onClose }: { suggested: string; q
       onClose={onClose}
       actions={
         <>
-          <button type="button" onClick={onClose} className={textButton}>
+          <button type="button" onClick={onClose} className={secondary}>
             Cancel
           </button>
-          <button type="button" onClick={save} disabled={pending || !name.trim()} className={blueButton}>
+          <button type="button" onClick={save} disabled={pending || !name.trim()} className={primary}>
             Save
           </button>
         </>
@@ -82,12 +83,12 @@ export function GroupDialog({ group, videos, onClose, onSaved, onDeleted }: { gr
                     })
                   : setSure(true)
               }
-              className={`${textButton} mr-auto text-[#cc0000] dark:text-[#ff8983]`}
+              className={`${secondary} mr-auto text-[#cc0000] dark:text-[#ff8983]`}
             >
               {sure ? "Delete this group?" : "Delete"}
             </button>
           )}
-          <button type="button" onClick={onClose} className={textButton}>
+          <button type="button" onClick={onClose} className={secondary}>
             Cancel
           </button>
           <button
@@ -101,7 +102,7 @@ export function GroupDialog({ group, videos, onClose, onSaved, onDeleted }: { gr
                 onSaved(result.id);
               })
             }
-            className={blueButton}
+            className={primary}
           >
             Save
           </button>
@@ -116,7 +117,7 @@ export function GroupDialog({ group, videos, onClose, onSaved, onDeleted }: { gr
       <div className="mt-1 h-[300px] overflow-y-auto border-y border-studio-border">
         {shown.map((v) => (
           <label key={v.id} className="flex cursor-pointer items-center gap-3 px-1 py-2 text-sm hover:bg-hover">
-            <input type="checkbox" checked={picked.has(v.id)} onChange={() => toggle(v.id)} className="size-[18px] shrink-0 accent-blue" />
+            <input type="checkbox" checked={picked.has(v.id)} onChange={() => toggle(v.id)} className="size-[18px] shrink-0 accent-text" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={v.thumbnail} alt="" className={`h-9 shrink-0 rounded-sm object-cover ${v.short ? "w-5" : "w-16"}`} />
             <span className="line-clamp-2 min-w-0">{v.title}</span>

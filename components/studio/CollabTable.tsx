@@ -8,6 +8,7 @@ import type { CollabVideo } from "@/lib/collabs";
 import { formatDate, formatDuration } from "@/lib/format";
 import { useCan } from "./Access";
 import { ManageDialog } from "./Collaboration";
+import { secondary } from "./styles";
 
 const VISIBILITY: Record<string, [IconName, string]> = {
   public: ["public", "Public"],
@@ -33,7 +34,7 @@ export function CollabShelf({ videos }: { videos: CollabVideo[] }) {
     <section className="border-b border-studio-border py-4">
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-medium">Collaborations</h2>
-        <Link href="/studio/content?tab=collaborations" className="flex h-9 items-center rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+        <Link href="/studio/content?tab=collaborations" className={secondary}>
           View all
         </Link>
       </div>
@@ -77,7 +78,7 @@ export default function CollabTable({ videos }: { videos: CollabVideo[] }) {
         </thead>
         <tbody>
           {videos.map((v) => (
-            <tr key={v.id} className="group h-[104px] border-b border-studio-border hover:bg-studio-bg">
+            <tr key={v.id} className="group h-[104px] border-b border-studio-border hover:bg-chip/50">
               <td className="py-3 pl-4">
                 <div className="flex gap-4">
                   <Thumb video={v} className="w-[120px]" />

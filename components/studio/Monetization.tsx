@@ -45,7 +45,7 @@ export function MidRolls({ ads, duration, onChange }: { ads: VideoAds; duration:
         disabled={!long}
         checked={long && (ads.auto || ads.breaks.length > 0)}
         onChange={(e) => onChange({ ...ads, auto: e.target.checked, breaks: [] })}
-        className="mt-0.5 size-[18px] shrink-0 accent-blue"
+        className="mt-0.5 size-[18px] shrink-0 accent-text"
       />
       <span>
         <span className="block text-[15px]">Place ads during video (mid-roll)</span>
@@ -57,7 +57,7 @@ export function MidRolls({ ads, duration, onChange }: { ads: VideoAds; duration:
 
 export function RatingForm({ value, onChange }: { value: string[] | null; onChange: (v: string[]) => void }) {
   const row = "flex cursor-pointer items-start gap-4 px-4 py-3 hover:bg-hover";
-  const box = "mt-0.5 size-[18px] shrink-0 accent-blue";
+  const box = "mt-0.5 size-[18px] shrink-0 accent-text";
   return (
     <fieldset>
       <legend className="text-[15px]">Do your video, title, thumbnail or description contain any of the following?</legend>
@@ -88,7 +88,7 @@ export function RatingResult({ rating, ageRestricted }: { rating: string[] | nul
         ? (["check", "text-[#2ba640]", "Suitable for most advertisers", "Your video can show ads from any advertiser."] as const)
         : (["info", "text-muted", "Not rated yet", "Tell us what's in your video so advertisers know where their ads appear."] as const);
   return (
-    <div className="flex items-start gap-3 rounded bg-studio-bg px-4 py-3">
+    <div className="flex items-start gap-3 rounded bg-chip px-4 py-3">
       <Icon name={icon} className={`shrink-0 ${color}`} />
       <div>
         <p className="text-[15px]">{title}</p>

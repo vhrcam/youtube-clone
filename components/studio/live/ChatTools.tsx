@@ -39,7 +39,7 @@ export default function ChatTools({ id, mode, members }: { id: string; mode: Liv
               .filter(([, key]) => key !== "membersOnly" || members)
               .map(([label, key, on]) => (
                 <label key={key} className="flex cursor-pointer items-center gap-3">
-                  <input type="checkbox" checked={on} onChange={(e) => save({ [key]: e.target.checked })} className="size-4 accent-blue" />
+                  <input type="checkbox" checked={on} onChange={(e) => save({ [key]: e.target.checked })} className="size-4 accent-text" />
                   {label}
                 </label>
               ))}

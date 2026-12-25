@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { createStudioPlaylist } from "@/lib/actions/studio";
 import { Box } from "./DetailsForm";
+import { primary, secondary } from "./styles";
 
 export default function NewPlaylistDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function NewPlaylistDialog({ onClose }: { onClose: () => void }) 
     });
   return (
     <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-label="Create a new playlist" className="flex w-[min(720px,100%)] flex-col rounded-lg bg-studio-card shadow-xl">
+      <div role="dialog" aria-label="Create a new playlist" className="flex w-[min(720px,100%)] flex-col rounded-2xl bg-studio-card shadow-xl">
         <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
           <h2 className="text-xl font-medium">Create a new playlist</h2>
           <button onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -47,10 +48,10 @@ export default function NewPlaylistDialog({ onClose }: { onClose: () => void }) 
           </Box>
         </div>
         <div className="flex justify-end gap-2 border-t border-studio-border px-6 py-3">
-          <button onClick={onClose} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+          <button onClick={onClose} className={secondary}>
             Cancel
           </button>
-          <button onClick={create} disabled={!title.trim() || pending} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:opacity-50">
+          <button onClick={create} disabled={!title.trim() || pending} className={primary}>
             Create
           </button>
         </div>

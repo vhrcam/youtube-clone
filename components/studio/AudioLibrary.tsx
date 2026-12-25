@@ -7,6 +7,7 @@ import { toast } from "@/components/Toast";
 import { setStarred } from "@/lib/actions/audio";
 import type { AudioTrack } from "@/lib/audio";
 import { formatDuration } from "@/lib/format";
+import { secondary, tab as tabStyle, tabs } from "./styles";
 
 type Tab = "music" | "sfx" | "starred";
 type Filters = { genre: string; mood: string; category: string; license: string; length: string };
@@ -70,7 +71,7 @@ function License({ track }: { track: AudioTrack }) {
         </svg>
       </button>
       {open && (
-        <div className="absolute top-9 right-0 z-30 w-[360px] rounded-lg border border-studio-border bg-studio-card p-4 text-left shadow-xl">
+        <div className="absolute top-9 right-0 z-30 w-[360px] rounded-2xl border border-studio-border p-4 text-left shadow-xl">
           <p className="text-[13px]">You&apos;re free to use this song in any of your videos, but you must include the following in your video description:</p>
           <p className="mt-3 rounded bg-black/5 p-3 text-xs break-words whitespace-pre-wrap dark:bg-white/10">{track.attribution}</p>
           <button
@@ -79,7 +80,7 @@ function License({ track }: { track: AudioTrack }) {
               toast("Copied to clipboard");
               setOpen(false);
             }}
-            className="mt-3 h-9 rounded-sm px-2 -ml-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover"
+            className={`${secondary} mt-3`}
           >
             Copy to clipboard
           </button>
@@ -146,7 +147,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
 
   return (
     <div className={playing ? "pb-20" : ""}>
-      <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
+      <div className={`${tabs} mt-4`}>
         {(
           [
             ["music", "Free music"],
@@ -160,7 +161,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
               setTab(key);
               setFilters(NONE);
             }}
-            className={`flex h-12 shrink-0 items-center px-6 text-[15px] ${tab === key ? "border-b-[3px] border-[#cc0000] font-medium" : "text-muted hover:text-current"}`}
+            className={tabStyle(tab === key)}
           >
             {label}
           </button>
@@ -192,7 +193,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
               setQuery("");
               setFilters(NONE);
             }}
-            className="h-8 shrink-0 rounded-sm px-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover"
+            className={secondary}
           >
             Clear
           </button>
@@ -218,7 +219,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
               {shown.map((t) => {
                 const current = playing?.id === t.id;
                 return (
-                  <tr key={t.id} className={`group h-14 border-b border-studio-border hover:bg-studio-bg ${current ? "bg-studio-bg" : ""}`}>
+                  <tr key={t.id} className={`group h-14 border-b border-studio-border hover:bg-chip/50 ${current ? "bg-chip" : ""}`}>
                     <td className="pl-3">
                       <button onClick={() => toggle(t)} aria-label={current && !paused ? "Pause" : "Play"} className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
                         <Svg d={current && !paused ? PAUSE : PLAY} />
@@ -240,7 +241,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
                         <button onClick={() => star(t)} aria-label={t.starred ? "Unstar" : "Star"} title={t.starred ? "Unstar" : "Star"} className={`flex size-9 items-center justify-center rounded-full hover:bg-hover ${t.starred ? "text-blue" : "text-muted opacity-0 group-hover:opacity-100"}`}>
                           <Svg d={t.starred ? STAR_FILLED : STAR} size={20} />
                         </button>
-                        <a href={`${t.url}?download=1`} download aria-label="Download" title="Download" className="flex h-9 items-center rounded-sm px-2 text-sm font-medium text-blue uppercase opacity-0 group-hover:opacity-100 hover:bg-blue-hover">
+                        <a href={`${t.url}?download=1`} download aria-label="Download" title="Download" className={`${secondary} opacity-0 group-hover:opacity-100`}>
                           Download
                         </a>
                       </div>
@@ -267,7 +268,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
         className="hidden"
       />
       {playing && (
-        <div className="fixed right-0 bottom-0 left-0 z-20 flex h-16 items-center gap-4 border-t border-studio-border bg-studio-card px-4 lg:left-[255px]">
+        <div className="fixed right-0 bottom-0 left-0 z-20 flex h-16 items-center gap-4 border-t border-studio-border bg-studio-card px-4 lg:left-[255px] mini:left-18">
           <button onClick={() => toggle(playing)} aria-label={paused ? "Play" : "Pause"} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
             <Svg d={paused ? PLAY : PAUSE} />
           </button>
@@ -288,7 +289,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
               if (audio.current) audio.current.currentTime = v;
             }}
             aria-label="Seek"
-            className="h-1 min-w-0 flex-1 accent-[#065fd4]"
+            className="h-1 min-w-0 flex-1 accent-text"
           />
           <span className="shrink-0 text-xs text-muted tabular-nums">{formatDuration(playing.duration)}</span>
           <button onClick={() => star(playing)} aria-label={playing.starred ? "Unstar" : "Star"} className={`flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover ${playing.starred ? "text-blue" : "text-muted"}`}>

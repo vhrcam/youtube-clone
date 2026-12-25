@@ -5,8 +5,7 @@ import { useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { applyToPartnerProgram, setEarnNotify } from "@/lib/actions/studio";
-
-const blue = "h-9 shrink-0 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:opacity-50";
+import { primary, secondary } from "./styles";
 
 export function NotifyButton({ on }: { on: boolean }) {
   const router = useRouter();
@@ -18,12 +17,12 @@ export function NotifyButton({ on }: { on: boolean }) {
       router.refresh();
     });
   return on ? (
-    <button onClick={toggle} disabled={pending} className="flex h-9 shrink-0 items-center gap-2 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+    <button onClick={toggle} disabled={pending} className={secondary}>
       <Icon name="bellRing" size={20} />
       Notifications on
     </button>
   ) : (
-    <button onClick={toggle} disabled={pending} className={blue}>
+    <button onClick={toggle} disabled={pending} className={primary}>
       Get notified
     </button>
   );
@@ -50,12 +49,12 @@ export function ApplyButton() {
     });
   return (
     <>
-      <button onClick={() => setOpen(true)} className={blue}>
+      <button onClick={() => setOpen(true)} className={primary}>
         Apply now
       </button>
       {open && (
         <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div role="dialog" aria-label="Review base terms" className="flex w-[min(600px,100%)] flex-col rounded-lg bg-studio-card shadow-xl">
+          <div role="dialog" aria-label="Review base terms" className="flex w-[min(600px,100%)] flex-col rounded-2xl bg-studio-card shadow-xl">
             <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
               <h2 className="text-xl font-medium">Review base terms</h2>
               <button onClick={() => setOpen(false)} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -70,15 +69,15 @@ export function ApplyButton() {
                 ))}
               </ul>
               <label className="mt-5 flex cursor-pointer items-start gap-3 text-[15px]">
-                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-4 accent-[#065fd4]" />
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-4 accent-text" />
                 I agree to the YouTube Partner Program base terms
               </label>
             </div>
             <div className="flex justify-end gap-2 border-t border-studio-border px-6 py-3">
-              <button onClick={() => setOpen(false)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+              <button onClick={() => setOpen(false)} className={secondary}>
                 Cancel
               </button>
-              <button onClick={accept} disabled={!agreed || pending} className={blue}>
+              <button onClick={accept} disabled={!agreed || pending} className={primary}>
                 Accept
               </button>
             </div>

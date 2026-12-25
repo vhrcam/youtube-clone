@@ -180,7 +180,7 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
   return (
     <div className="px-8 pt-6 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-[25px] font-medium">Channel insights</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Channel insights</h1>
         <Link href={reportHref({ period: String(days) })} className="flex h-9 items-center rounded-full border border-studio-border px-4 text-sm font-medium hover:bg-hover">
           Advanced mode
         </Link>

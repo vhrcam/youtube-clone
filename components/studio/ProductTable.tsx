@@ -9,6 +9,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import type { StudioProduct } from "@/lib/shopping";
 import { useCan } from "./Access";
 import { Box } from "./DetailsForm";
+import { primary, secondary } from "./styles";
 
 function AddProduct({ currency, onClose }: { currency: string; onClose: () => void }) {
   const router = useRouter();
@@ -29,7 +30,7 @@ function AddProduct({ currency, onClose }: { currency: string; onClose: () => vo
   };
   return (
     <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form ref={form} onSubmit={submit} role="dialog" aria-label="Add product" className="flex max-h-full w-[min(760px,100%)] flex-col overflow-y-auto rounded-lg bg-studio-card shadow-xl">
+      <form ref={form} onSubmit={submit} role="dialog" aria-label="Add product" className="flex max-h-full w-[min(760px,100%)] flex-col overflow-y-auto rounded-2xl bg-studio-card shadow-xl">
         <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
           <h2 className="text-xl font-medium">Add product</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -74,10 +75,10 @@ function AddProduct({ currency, onClose }: { currency: string; onClose: () => vo
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-studio-border px-6 py-3">
-          <button type="button" onClick={onClose} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+          <button type="button" onClick={onClose} className={secondary}>
             Cancel
           </button>
-          <button disabled={!title.trim() || !preview || pending} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:opacity-50">
+          <button disabled={!title.trim() || !preview || pending} className={primary}>
             Add
           </button>
         </div>
@@ -95,7 +96,7 @@ export default function ProductTable({ products, currency }: { products: StudioP
       <div className="flex items-center justify-between border-b border-studio-border py-3">
         <p className="text-[13px] text-muted">Products you add can be tagged in your videos and show up in your channel&apos;s Store tab.</p>
         {canEdit && (
-          <button onClick={() => setAdding(true)} className="h-9 shrink-0 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+          <button onClick={() => setAdding(true)} className={primary}>
             Add product
           </button>
         )}
@@ -114,7 +115,7 @@ export default function ProductTable({ products, currency }: { products: StudioP
             </thead>
             <tbody>
               {products.map((p) => (
-                <tr key={p.id} className="group h-[84px] border-b border-studio-border hover:bg-studio-bg">
+                <tr key={p.id} className="group h-[84px] border-b border-studio-border hover:bg-chip/50">
                   <td className="py-2 pl-4">
                     <div className="flex items-center gap-4">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

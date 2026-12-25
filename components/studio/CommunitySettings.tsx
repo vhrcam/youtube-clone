@@ -5,6 +5,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import type { Community, Person } from "@/lib/community";
 import { ChannelPicker } from "./EditorParts";
+import { input, secondary } from "./styles";
 
 function People({ title, help, people, onChange }: { title: string; help: string; people: Person[]; onChange: (p: Person[]) => void }) {
   const [adding, setAdding] = useState(false);
@@ -22,7 +23,7 @@ function People({ title, help, people, onChange }: { title: string; help: string
             </button>
           </span>
         ))}
-        <button onClick={() => setAdding(!adding)} className="h-8 rounded-sm px-2 text-[13px] font-medium text-blue uppercase hover:bg-blue-hover">
+        <button onClick={() => setAdding(!adding)} className={secondary}>
           {adding ? "Done" : "Add"}
         </button>
       </div>
@@ -69,11 +70,11 @@ export default function CommunitySettings({ value, onChange }: { value: Communit
           }}
           rows={3}
           placeholder="Add words or phrases"
-          className="mt-3 w-full resize-y rounded border border-studio-border bg-transparent p-3 text-[15px] outline-none focus:border-blue"
+          className={`${input} mt-3 w-full resize-y p-3 text-[15px]`}
         />
       </div>
       <label className="flex cursor-pointer items-start gap-3">
-        <input type="checkbox" checked={value.blockLinks} onChange={(e) => onChange({ ...value, blockLinks: e.target.checked })} className="mt-1 size-4 accent-[#065fd4]" />
+        <input type="checkbox" checked={value.blockLinks} onChange={(e) => onChange({ ...value, blockLinks: e.target.checked })} className="mt-1 size-4 accent-text" />
         <span>
           <span className="block text-[15px]">Block links</span>
           <span className="block text-[13px] text-muted">Comments with hashtags and URLs will be held for review, and live chat messages with URLs will be blocked.</span>

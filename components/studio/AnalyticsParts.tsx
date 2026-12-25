@@ -4,8 +4,8 @@ import TrendChart from "./TrendChart";
 
 export function Panel({ title, children, more }: { title?: React.ReactNode; children: React.ReactNode; more?: string }) {
   return (
-    <section className="flex flex-col rounded-lg border border-studio-border bg-studio-card">
-      {title && <h3 className="px-6 pt-5 pb-2 text-[17px] font-medium">{title}</h3>}
+    <section className="flex flex-col rounded-2xl border border-studio-border">
+      {title && <h3 className="px-6 pt-5 pb-2 text-lg font-bold">{title}</h3>}
       {children}
       {more && (
         <Link href={more} className="mt-auto mb-4 ml-4 self-start rounded-full px-3 py-1.5 text-sm font-medium text-blue hover:bg-blue-hover">
@@ -70,7 +70,7 @@ export function Shares({ title, rows, empty = "Not enough views to show this rep
                 <span>{r.label}</span>
                 <span>{(r.share * 100).toFixed(1)}%</span>
               </div>
-              <div className="mt-1 h-1.5 rounded-full bg-studio-bg">
+              <div className="mt-1 h-1.5 rounded-full bg-chip">
                 <div className="h-full rounded-full bg-[var(--viz-1)]" style={{ width: `${r.share * 100}%` }} />
               </div>
             </div>

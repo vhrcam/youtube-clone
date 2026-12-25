@@ -18,8 +18,8 @@ export default function RoomStart({ source, recent, members, channelName }: { so
   }, [reuse, source, router]);
   return (
     <div className="px-4 pt-6 sm:px-8">
-      <h1 className="text-[25px] font-medium">Live control room</h1>
-      <div className="mt-6 h-[300px] rounded-lg border border-studio-border bg-studio-card" />
+      <h1 className="text-[32px] leading-10 font-bold">Live control room</h1>
+      <div className="mt-6 h-[300px] rounded-2xl border border-studio-border" />
       {!reuse && <StreamDialog source={source} initial={blankStream(`${channelName} Live Stream`)} recent={recent} members={members} onClose={close} onDone={() => router.refresh()} />}
     </div>
   );

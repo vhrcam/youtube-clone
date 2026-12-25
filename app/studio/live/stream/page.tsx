@@ -26,8 +26,8 @@ async function Room({ searchParams }: { searchParams: Promise<{ v?: string | str
   if (!stream && !canEdit) {
     return (
       <div className="px-4 pt-6 sm:px-8">
-        <h1 className="text-[25px] font-medium">Live control room</h1>
-        <p className="mt-6 rounded-lg border border-studio-border bg-studio-card px-6 py-16 text-center text-[15px]">There isn&apos;t a stream right now.</p>
+        <h1 className="text-[32px] leading-10 font-bold">Live control room</h1>
+        <p className="mt-6 rounded-2xl border border-studio-border px-6 py-16 text-center text-[15px]">There isn&apos;t a stream right now.</p>
       </div>
     );
   }

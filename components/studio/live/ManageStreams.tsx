@@ -9,6 +9,7 @@ import { toast } from "@/components/Toast";
 import { removeStream } from "@/lib/actions/broadcast";
 import type { RoomStream } from "@/lib/streamTypes";
 import { useCan } from "../Access";
+import { primary, secondary } from "../styles";
 import { VISIBILITY } from "./LiveRoom";
 import StreamDialog, { blankStream } from "./StreamDialog";
 
@@ -81,15 +82,15 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
   return (
     <div className="px-4 pt-6 pb-10 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[25px] font-medium">Manage</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Manage</h1>
         {canEdit && (
-          <button onClick={() => setDialog("schedule")} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase dark:text-[#0f0f0f]">
+          <button onClick={() => setDialog("schedule")} className={primary}>
             Schedule stream
           </button>
         )}
       </div>
       {streams.length ? (
-        <div className="mt-6 rounded-lg border border-studio-border bg-studio-card">
+        <div className="mt-6 rounded-2xl border border-studio-border">
           <table className="w-full text-left text-[13px]">
             <thead>
               <tr className="h-12 border-b border-studio-border text-muted">
@@ -105,7 +106,7 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
               {streams.map((s) => {
                 const [icon, visibility] = VISIBILITY[s.visibility];
                 return (
-                  <tr key={s.id} className="h-[92px] border-b border-studio-border last:border-0 hover:bg-studio-bg">
+                  <tr key={s.id} className="h-[92px] border-b border-studio-border last:border-0 hover:bg-chip/50">
                     <td className="py-3 pr-3 pl-4 sm:pl-6">
                       <Link href={roomOf(s)} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                         <span className="relative h-[68px] w-[120px] shrink-0 overflow-hidden rounded bg-black">
@@ -149,7 +150,7 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
           </table>
         </div>
       ) : (
-        <div className="mt-6 flex flex-col items-center rounded-lg border border-studio-border bg-studio-card px-6 py-16 text-center">
+        <div className="mt-6 flex flex-col items-center rounded-2xl border border-studio-border px-6 py-16 text-center">
           <Icon name="scheduled" size={48} className="text-muted" />
           <p className="mt-4 text-[15px] font-medium">No upcoming streams</p>
           <p className="mt-1 text-[13px] text-muted">Schedule a stream so your viewers can set a reminder and show up on time</p>
@@ -179,16 +180,16 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
       )}
       {deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-          <div role="dialog" aria-label="Delete stream" className="w-[440px] max-w-full rounded-xl bg-studio-card p-6 shadow-2xl">
+          <div role="dialog" aria-label="Delete stream" className="w-[440px] max-w-full rounded-2xl bg-studio-card p-6 shadow-2xl">
             <h2 className="text-xl font-medium">Delete this stream?</h2>
             <p className="mt-3 text-[15px] text-muted">
               &quot;{deleting.title}&quot; and its page will be gone for good{deleting.at ? ", along with any reminders viewers set" : ""}.
             </p>
             <div className="mt-6 flex justify-end gap-2">
-              <button onClick={() => setDeleting(null)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+              <button onClick={() => setDeleting(null)} className={secondary}>
                 Cancel
               </button>
-              <button onClick={remove} className="h-9 rounded-sm px-4 text-sm font-medium text-[#cc0000] uppercase hover:bg-hover dark:text-[#ff4e45]">
+              <button onClick={remove} className={`${secondary} text-[#cc0000] dark:text-[#ff4e45]`}>
                 Delete
               </button>
             </div>

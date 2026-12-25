@@ -9,10 +9,11 @@ import type { AbKind } from "@/lib/abTests";
 import { useCan } from "./Access";
 import { AbReport, AbSetup, isOpen, type OnTest } from "./AbTesting";
 import CollaborationField from "./Collaboration";
+import { input } from "./styles";
 
 export function Box({ label, count, max, error, action, children }: { label: string; count?: number; max?: number; error?: string | null; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <label className={`block rounded border px-3 pt-2 pb-2 focus-within:border-2 focus-within:px-[11px] ${error ? "border-[#cc0000]" : "border-studio-border focus-within:border-blue"}`}>
+    <label className={`block ${input} px-3 py-2 ${error ? "border-[#cc0000] focus-within:border-[#cc0000] focus-within:ring-[#cc0000]" : ""}`}>
       <span className={`block text-xs ${error ? "text-[#cc0000]" : "text-muted"}`}>{label}</span>
       {children}
       {max != null && (
@@ -28,7 +29,7 @@ export function Box({ label, count, max, error, action, children }: { label: str
 export function Radio({ checked, onChange, label, help }: { checked: boolean; onChange: () => void; label: string; help?: string }) {
   return (
     <label className="flex cursor-pointer items-start gap-4 py-2">
-      <input type="radio" checked={checked} onChange={onChange} className="mt-0.5 size-5 shrink-0 accent-blue" />
+      <input type="radio" checked={checked} onChange={onChange} className="mt-0.5 size-5 shrink-0 accent-text" />
       <span>
         <span className="block text-[15px]">{label}</span>
         {help && <span className="block text-[13px] text-muted">{help}</span>}
@@ -40,7 +41,7 @@ export function Radio({ checked, onChange, label, help }: { checked: boolean; on
 function Check({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <label className="mt-2 flex cursor-pointer items-start gap-3 text-[15px]">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-blue" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-text" />
       {label}
     </label>
   );
@@ -100,7 +101,7 @@ export default function DetailsForm({
         <textarea value={value.description} onChange={(e) => set("description", e.target.value.slice(0, 5000))} rows={6} placeholder="Tell viewers about your video" className="mt-1 w-full resize-y bg-transparent text-[15px] outline-none" />
       </Box>
       <section>
-        <h3 className="text-[15px] font-medium">Thumbnail</h3>
+        <h3 className="text-base font-medium">Thumbnail</h3>
         <p className="mt-1 text-[13px] text-muted">Set a thumbnail that stands out and draws viewers&apos; attention.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => file.current?.click()} className={`${tile} flex flex-col items-center justify-center gap-1 border border-dashed border-studio-border text-[11px] text-muted hover:bg-hover`}>
@@ -159,13 +160,13 @@ export default function DetailsForm({
         )}
       </section>
       <section>
-        <h3 className="text-[15px] font-medium">Audience</h3>
+        <h3 className="text-base font-medium">Audience</h3>
         <p className="mt-1 text-[13px] font-medium">Is this video made for kids? (required)</p>
         <p className="mt-1 text-[13px] text-muted">Regardless of your location, you&apos;re legally required to comply with the Children&apos;s Online Privacy Protection Act (COPPA) and other laws.</p>
         <Radio checked={value.madeForKids} onChange={() => set("madeForKids", true)} label="Yes, it's made for kids" />
         <Radio checked={!value.madeForKids} onChange={() => set("madeForKids", false)} label="No, it's not made for kids" />
         <label className="mt-2 flex cursor-pointer items-center gap-3 text-[15px]">
-          <input type="checkbox" checked={value.ageRestricted} onChange={(e) => set("ageRestricted", e.target.checked)} className="size-[18px] accent-blue" />
+          <input type="checkbox" checked={value.ageRestricted} onChange={(e) => set("ageRestricted", e.target.checked)} className="size-[18px] accent-text" />
           Restrict my video to viewers over 18
         </label>
       </section>
@@ -177,12 +178,12 @@ export default function DetailsForm({
       {more && (
         <div className="space-y-6">
           <section>
-            <h3 className="text-[15px] font-medium">Paid promotion</h3>
+            <h3 className="text-base font-medium">Paid promotion</h3>
             <p className="mt-1 text-[13px] text-muted">If you accepted anything of value from a third party to make your video, you must let us know.</p>
             <Check checked={Boolean(value.paidPromotion)} onChange={(v) => set("paidPromotion", v)} label="My video contains paid promotion like a product placement, sponsorship, or endorsement" />
           </section>
           <section>
-            <h3 className="text-[15px] font-medium">Altered content</h3>
+            <h3 className="text-base font-medium">Altered content</h3>
             <p className="mt-1 text-[13px] text-muted">
               Do any of the following describe your content? Makes a real person appear to say or do something they didn&apos;t say or do; alters footage of a real event or
               place; generates a realistic-looking scene that didn&apos;t actually occur.
@@ -209,14 +210,14 @@ export default function DetailsForm({
             </select>
           </Box>
           <section>
-            <h3 className="text-[15px] font-medium">License</h3>
+            <h3 className="text-base font-medium">License</h3>
             <Radio checked={value.license === "youtube"} onChange={() => set("license", "youtube")} label="Standard YouTube License" />
             <Radio checked={value.license === "cc"} onChange={() => set("license", "cc")} label="Creative Commons - Attribution" />
             <Check checked={value.embeddable !== false} onChange={(v) => set("embeddable", v)} label="Allow embedding" />
             <Check checked={value.notifySubscribers !== false} onChange={(v) => set("notifySubscribers", v)} label="Publish to subscriptions feed and notify subscribers" />
           </section>
           <section>
-            <h3 className="text-[15px] font-medium">Comments</h3>
+            <h3 className="text-base font-medium">Comments</h3>
             <Radio checked={value.comments === "on"} onChange={() => set("comments", "on")} label="On" />
             <Radio checked={value.comments === "hold_some"} onChange={() => set("comments", "hold_some")} label="Hold potentially inappropriate comments for review" />
             <Radio checked={value.comments === "hold_all"} onChange={() => set("comments", "hold_all")} label="Hold all comments for review" />

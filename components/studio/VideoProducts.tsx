@@ -8,6 +8,7 @@ import { toast } from "@/components/Toast";
 import { setVideoProducts } from "@/lib/actions/shopping";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/shopping";
+import { primary, secondary } from "./styles";
 
 export default function VideoProducts({ videoId, products, tagged }: { videoId: string; products: Product[]; tagged: string[] }) {
   const router = useRouter();
@@ -26,14 +27,14 @@ export default function VideoProducts({ videoId, products, tagged }: { videoId: 
   return (
     <section className="rounded bg-studio-card px-4 py-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-medium">Shopping</h3>
+        <h3 className="text-base font-medium">Shopping</h3>
         {products.length > 0 && (
           <button
             onClick={() => {
               setPicked(tagged);
               setOpen(true);
             }}
-            className="h-9 rounded-sm px-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover"
+            className={secondary}
           >
             {tagged.length ? "Edit" : "Tag products"}
           </button>
@@ -60,7 +61,7 @@ export default function VideoProducts({ videoId, products, tagged }: { videoId: 
       )}
       {open && (
         <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div role="dialog" aria-label="Tag products" className="flex max-h-full w-[min(560px,100%)] flex-col rounded-lg bg-studio-card shadow-xl">
+          <div role="dialog" aria-label="Tag products" className="flex max-h-full w-[min(560px,100%)] flex-col rounded-2xl bg-studio-card shadow-xl">
             <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
               <h2 className="text-xl font-medium">Tag products</h2>
               <button onClick={() => setOpen(false)} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -74,7 +75,7 @@ export default function VideoProducts({ videoId, products, tagged }: { videoId: 
                     type="checkbox"
                     checked={picked.includes(p.id)}
                     onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))}
-                    className="size-4 accent-[#065fd4]"
+                    className="size-4 accent-text"
                   />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.image ?? ""} alt="" className="size-12 rounded bg-white object-cover" />
@@ -88,10 +89,10 @@ export default function VideoProducts({ videoId, products, tagged }: { videoId: 
             <div className="flex items-center justify-between border-t border-studio-border px-6 py-3">
               <span className="text-[13px] text-muted">{picked.length} selected</span>
               <div className="flex gap-2">
-                <button onClick={() => setOpen(false)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+                <button onClick={() => setOpen(false)} className={secondary}>
                   Cancel
                 </button>
-                <button onClick={save} disabled={pending} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:opacity-50">
+                <button onClick={save} disabled={pending} className={primary}>
                   Save
                 </button>
               </div>

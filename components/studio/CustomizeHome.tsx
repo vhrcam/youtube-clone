@@ -12,6 +12,7 @@ import { formatViews } from "@/lib/format";
 import { MAX_FEATURED_CHANNELS, MAX_SECTIONS, REPEATABLE, SECTION_LABEL, SECTION_TYPES, type HomeSection } from "@/lib/homeSections";
 import CustomizeTabs from "./CustomizeTabs";
 import { ChannelPicker, clock } from "./EditorParts";
+import { input, primary, secondary } from "./styles";
 
 type Video = { id: string; title: string; thumbnail: string; duration: number; views: number };
 type Playlist = { id: string; title: string; count: number };
@@ -20,7 +21,7 @@ type Layout = { trailer: string | null; featured: string | null; sections: HomeS
 function VideoChooser({ videos, onPick, onClose }: { videos: Video[]; onPick: (id: string) => void; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-label="Choose a video" className="flex max-h-[80vh] w-[min(640px,100%)] flex-col rounded-lg bg-studio-card shadow-xl">
+      <div role="dialog" aria-label="Choose a video" className="flex max-h-[80vh] w-[min(640px,100%)] flex-col rounded-2xl bg-studio-card shadow-xl">
         <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
           <h2 className="text-xl font-medium">Choose a video</h2>
           <button onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -60,17 +61,17 @@ function Spotlight({ title, help, video, onChoose, onRemove }: { title: string; 
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-[15px]">{video.title}</p>
             <div className="mt-2 flex gap-2">
-              <button onClick={onChoose} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+              <button onClick={onChoose} className={secondary}>
                 Change
               </button>
-              <button onClick={onRemove} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+              <button onClick={onRemove} className={secondary}>
                 Remove
               </button>
             </div>
           </div>
         </div>
       ) : (
-        <button onClick={onChoose} className="mt-3 flex h-9 items-center gap-1 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+        <button onClick={onChoose} className={`${secondary} mt-3`}>
           <Icon name="add" size={20} />
           Add
         </button>
@@ -123,15 +124,15 @@ export default function CustomizeHome({ handle, initial, videos, playlists, chan
   return (
     <div className="px-8 pt-6 pb-16">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[25px] font-medium">Channel customization</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Channel customization</h1>
         <div className="flex gap-2">
-          <Link href={`/@${handle}`} className="flex h-9 items-center rounded-sm px-4 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+          <Link href={`/@${handle}`} className={secondary}>
             View channel
           </Link>
-          <button disabled={!dirty} onClick={() => setLayout(initial)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover disabled:text-muted disabled:hover:bg-transparent">
+          <button disabled={!dirty} onClick={() => setLayout(initial)} className={secondary}>
             Cancel
           </button>
-          <button disabled={!dirty || saving} onClick={publish} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+          <button disabled={!dirty || saving} onClick={publish} className={primary}>
             Publish
           </button>
         </div>
@@ -139,7 +140,7 @@ export default function CustomizeHome({ handle, initial, videos, playlists, chan
       <CustomizeTabs active="home" />
       <div className="max-w-[900px]">
         <section className="border-b border-studio-border pt-6 pb-2">
-          <h3 className="text-[15px] font-medium">Video spotlight</h3>
+          <h3 className="text-base font-medium">Video spotlight</h3>
           <p className="mt-1 text-[13px] text-muted">Add a video to the top of your channel homepage</p>
           <Spotlight
             title="Channel trailer for people who haven't subscribed"
@@ -159,13 +160,13 @@ export default function CustomizeHome({ handle, initial, videos, playlists, chan
         <section className="py-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h3 className="text-[15px] font-medium">
+              <h3 className="text-base font-medium">
                 Featured sections ({layout.sections.length}/{MAX_SECTIONS})
               </h3>
               <p className="mt-1 text-[13px] text-muted">Customize the layout of your channel homepage with up to {MAX_SECTIONS} sections.</p>
             </div>
             <div className="relative">
-              <button disabled={layout.sections.length >= MAX_SECTIONS} onClick={() => setMenu((m) => !m)} className="flex h-9 items-center gap-1 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover disabled:text-muted disabled:hover:bg-transparent">
+              <button disabled={layout.sections.length >= MAX_SECTIONS} onClick={() => setMenu((m) => !m)} className={secondary}>
                 <Icon name="add" size={20} />
                 Add section
               </button>
@@ -229,7 +230,7 @@ export default function CustomizeHome({ handle, initial, videos, playlists, chan
                 )}
                 {open === i && s.type === "channels" && (
                   <div className="space-y-3 border-t border-studio-border px-4 py-3">
-                    <label className="block rounded border border-studio-border px-3 pt-2 pb-2 focus-within:border-blue">
+                    <label className={`${input} block px-3 pt-2 pb-2`}>
                       <span className="block text-xs text-muted">Section title</span>
                       <input value={s.title ?? ""} maxLength={30} onChange={(e) => patch(i, { title: e.target.value })} placeholder={SECTION_LABEL.channels} className="mt-1 w-full bg-transparent text-[15px] outline-none placeholder:text-muted" />
                     </label>

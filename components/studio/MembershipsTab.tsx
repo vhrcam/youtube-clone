@@ -7,13 +7,14 @@ import { toast } from "@/components/Toast";
 import { addEmoji, deleteEmoji, deleteLevel, resetBadge, saveLevel, setMembershipsOn, setMilestones, setRecognition, uploadBadge } from "@/lib/actions/earn";
 import { formatDate } from "@/lib/format";
 import { formatMoney, LEVEL_PRICES } from "@/lib/supers";
+import { input, primary, secondary } from "./styles";
+import Switch from "./Switch";
 
 type Level = { id: string; name: string; price: number; perks: string[]; members: number };
 type Badge = { months: number; label: string; url: string; custom: boolean };
 type Member = { name: string; handle: string | null; avatar: string | null; level: string; label: string; since: number; renewsAt: number; renews: boolean };
 
-const card = "rounded-lg border border-studio-border bg-studio-card";
-const flat = "flex h-9 items-center rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover disabled:text-muted disabled:hover:bg-transparent";
+const card = "rounded-2xl border border-studio-border";
 
 const done = (res: { error?: string } | { ok: true }, ok?: string) => {
   if ("error" in res && res.error) toast(res.error);
@@ -25,10 +26,10 @@ function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () =>
   const [price, setPrice] = useState(level.price ?? 499);
   const [perks, setPerks] = useState((level.perks ?? []).join("\n"));
   const [busy, setBusy] = useState(false);
-  const field = "mt-1 w-full rounded-sm border border-studio-border bg-transparent px-3 py-2 text-[15px] outline-none focus:border-blue";
+  const field = `${input} mt-1 w-full px-3 py-2 text-[15px]`;
   return (
     <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={onClose}>
-      <div role="dialog" aria-label={level.id ? "Edit level" : "Add level"} className="w-[520px] max-w-full rounded-lg bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-label={level.id ? "Edit level" : "Add level"} className="w-[520px] max-w-full rounded-2xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-xl font-medium">{level.id ? "Edit level" : "Add level"}</h2>
         <label className="mt-5 block text-[13px] text-muted">
           Level name
@@ -50,7 +51,7 @@ function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () =>
         </label>
         <p className="mt-2 text-xs text-muted">Loyalty badges and custom emoji are included in every level.</p>
         <div className="mt-6 flex justify-end gap-2">
-          <button onClick={onClose} className={flat}>
+          <button onClick={onClose} className={secondary}>
             Cancel
           </button>
           <button
@@ -62,7 +63,7 @@ function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () =>
               done(res, level.id ? "Level saved" : "Level added");
               if ("ok" in res) onClose();
             }}
-            className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted"
+            className={primary}
           >
             Save
           </button>
@@ -76,7 +77,7 @@ function Upload({ label, onFile }: { label: string; onFile: (form: FormData) => 
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button onClick={() => input.current?.click()} className={flat}>
+      <button onClick={() => input.current?.click()} className={secondary}>
         {label}
       </button>
       <input
@@ -133,15 +134,7 @@ export default function MembershipsTab({
           <p className="text-xl font-medium">{formatMoney(monthly)}</p>
           <p className="text-[13px] text-muted">Est. monthly revenue</p>
         </div>
-        <button
-          role="switch"
-          aria-checked={on}
-          aria-label="Channel memberships"
-          onClick={async () => done(await setMembershipsOn(!on), on ? "Memberships turned off" : "Memberships turned on")}
-          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? "bg-blue" : "bg-black/30 dark:bg-white/30"}`}
-        >
-          <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${on ? "left-[18px]" : "left-0.5"}`} />
-        </button>
+        <Switch on={on} label="Channel memberships" onChange={async () => done(await setMembershipsOn(!on), on ? "Memberships turned off" : "Memberships turned on")} />
       </section>
 
       <section className={`${card} px-6 py-5`}>
@@ -150,7 +143,7 @@ export default function MembershipsTab({
             <h2 className="text-xl font-medium">Levels and perks</h2>
             <p className="mt-1 text-[13px] text-muted">Members get the perks of their level and every level below it.</p>
           </div>
-          <button onClick={() => setEditing({})} disabled={levels.length >= 6} className={flat}>
+          <button onClick={() => setEditing({})} disabled={levels.length >= 6} className={secondary}>
             Add level
           </button>
         </div>
@@ -192,7 +185,7 @@ export default function MembershipsTab({
               <div className="flex">
                 <Upload label={b.custom ? "Change" : "Upload"} onFile={async (form) => done(await uploadBadge(b.months, form), "Badge updated")} />
                 {b.custom && (
-                  <button onClick={async () => done(await resetBadge(b.months), "Badge reset")} className={flat}>
+                  <button onClick={async () => done(await resetBadge(b.months), "Badge reset")} className={secondary}>
                     Reset
                   </button>
                 )}
@@ -210,7 +203,7 @@ export default function MembershipsTab({
             value={emojiName}
             onChange={(e) => setEmojiName(e.target.value.replace(/[^\w]/g, "").slice(0, 24))}
             placeholder="Emoji name"
-            className="h-9 w-48 rounded-sm border border-studio-border bg-transparent px-3 text-[15px] outline-none focus:border-blue"
+            className={`${input} h-9 w-48 px-3 text-[15px]`}
           />
           <Upload
             label="Upload emoji"
@@ -246,15 +239,7 @@ export default function MembershipsTab({
           <h2 className="text-xl font-medium">Member recognition shelf</h2>
           <p className="mt-1 text-[13px] text-muted">Show a rotating set of your members&apos; pictures on your channel&apos;s Home tab once you have 8 or more members.</p>
         </div>
-        <button
-          role="switch"
-          aria-checked={recognition}
-          aria-label="Member recognition shelf"
-          onClick={async () => done(await setRecognition(!recognition), recognition ? "Recognition shelf turned off" : "Recognition shelf turned on")}
-          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${recognition ? "bg-blue" : "bg-black/30 dark:bg-white/30"}`}
-        >
-          <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${recognition ? "left-[18px]" : "left-0.5"}`} />
-        </button>
+        <Switch on={recognition} label="Member recognition shelf" onChange={async () => done(await setRecognition(!recognition), recognition ? "Recognition shelf turned off" : "Recognition shelf turned on")} />
       </section>
 
       <section className={`${card} flex items-center gap-6 px-6 py-5`}>
@@ -262,15 +247,7 @@ export default function MembershipsTab({
           <h2 className="text-xl font-medium">Member Milestone Chats</h2>
           <p className="mt-1 text-[13px] text-muted">From their second month, members can send one highlighted chat a month during your live streams and Premieres to celebrate how long they&apos;ve been a member.</p>
         </div>
-        <button
-          role="switch"
-          aria-checked={milestones}
-          aria-label="Member Milestone Chats"
-          onClick={async () => done(await setMilestones(!milestones), milestones ? "Milestone Chats turned off" : "Milestone Chats turned on")}
-          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${milestones ? "bg-blue" : "bg-black/30 dark:bg-white/30"}`}
-        >
-          <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${milestones ? "left-[18px]" : "left-0.5"}`} />
-        </button>
+        <Switch on={milestones} label="Member Milestone Chats" onChange={async () => done(await setMilestones(!milestones), milestones ? "Milestone Chats turned off" : "Milestone Chats turned on")} />
       </section>
 
       <section className={`${card} px-6 py-5`}>

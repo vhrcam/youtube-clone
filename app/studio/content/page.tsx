@@ -8,6 +8,7 @@ import NoAccess from "@/components/studio/NoAccess";
 import PlaylistTable from "@/components/studio/PlaylistTable";
 import PostTable from "@/components/studio/PostTable";
 import PromotionsTable from "@/components/studio/PromotionsTable";
+import { tab as tabStyle, tabs } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { collabVideos } from "@/lib/collabs";
 import { channelPosts } from "@/lib/posts";
@@ -43,7 +44,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
           <Link href="/studio/content" aria-label="Back to channel content" className="-ml-2 flex size-10 items-center justify-center rounded-full hover:bg-hover">
             <Icon name="back" />
           </Link>
-          <h1 className="text-[25px] font-medium">Collaborations</h1>
+          <h1 className="text-[32px] leading-10 font-bold">Collaborations</h1>
         </div>
         <div className="overflow-x-auto">
           <CollabTable videos={await collabVideos(me.channel.id)} />
@@ -60,10 +61,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
   const playlists = lists ? (await studioPlaylists(me.ownerId)).filter((p) => tab === "playlists" || p.format === "podcast") : [];
   return (
     <div className="px-8 pt-6 pb-10">
-      <h1 className="text-[25px] font-medium">Channel content</h1>
-      <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
+      <h1 className="text-[32px] leading-10 font-bold">Channel content</h1>
+      <div className={`${tabs} mt-4`}>
         {TABS.map(([key, label]) => (
-          <Link key={key} href={key === "videos" ? "/studio/content" : `/studio/content?tab=${key}`} className={`flex h-12 shrink-0 items-center border-b-[3px] px-6 text-[15px] ${tab === key ? "border-[#cc0000] font-medium" : "border-transparent text-muted hover:text-text"}`}>
+          <Link key={key} href={key === "videos" ? "/studio/content" : `/studio/content?tab=${key}`} className={tabStyle(tab === key)}>
             {label}
           </Link>
         ))}

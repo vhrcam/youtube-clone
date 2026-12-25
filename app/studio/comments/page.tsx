@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Icon } from "@/components/icons";
 import CommentRow from "@/components/studio/CommentRow";
 import NoAccess from "@/components/studio/NoAccess";
+import { secondary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { channelComments } from "@/lib/comments";
 import { formatAgo } from "@/lib/format";
@@ -21,7 +22,7 @@ async function Comments({ searchParams }: { searchParams: PageProps<"/studio/com
   const base = `/studio/comments?${videoId ? `video=${videoId}&` : ""}`;
   return (
     <div className="px-8 pt-6 pb-10">
-      <h1 className="text-[25px] font-medium">Channel community</h1>
+      <h1 className="text-[32px] leading-10 font-bold">Channel community</h1>
       <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
         <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-[15px] font-medium">Comments</span>
         <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Mentions</span>
@@ -71,7 +72,7 @@ async function Comments({ searchParams }: { searchParams: PageProps<"/studio/com
         )}
       </div>
       {next && (
-        <Link href={`${base}status=${status}&cursor=${next}`} className="mt-4 inline-flex h-9 items-center rounded-sm px-4 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+        <Link href={`${base}status=${status}&cursor=${next}`} className={`${secondary} mt-4`}>
           Load more
         </Link>
       )}

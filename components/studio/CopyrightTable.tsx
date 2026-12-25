@@ -9,6 +9,7 @@ import { requestRemoval, retractRemoval, setArchived } from "@/lib/actions/copyr
 import type { MatchRow } from "@/lib/copyright";
 import { formatCount, formatDate, formatDuration } from "@/lib/format";
 import { useCan } from "./Access";
+import { primary, secondary } from "./styles";
 
 type List = "requests" | "matches" | "archive";
 
@@ -17,8 +18,6 @@ const EMPTY: Record<List, [string, string]> = {
   matches: ["No matches yet", "When another channel uploads a copy of one of your videos, it shows up here."],
   archive: ["No archived matches", "Matches you archive show up here."],
 };
-
-const blue = "h-9 shrink-0 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:opacity-50";
 
 function Thumb({ src, duration }: { src: string; duration: number }) {
   return (
@@ -71,7 +70,7 @@ function RemovalDialog({ m, onClose }: { m: MatchRow; onClose: () => void }) {
     });
   const option = (value: "notice" | "now", title: string, text: string) => (
     <label className="flex cursor-pointer gap-3 py-2">
-      <input type="radio" name="timing" checked={timing === value} onChange={() => setTiming(value)} className="mt-1 size-4 accent-[#065fd4]" />
+      <input type="radio" name="timing" checked={timing === value} onChange={() => setTiming(value)} className="mt-1 size-4 accent-text" />
       <span>
         <span className="block text-[15px]">{title}</span>
         <span className="block text-[13px] text-muted">{text}</span>
@@ -80,7 +79,7 @@ function RemovalDialog({ m, onClose }: { m: MatchRow; onClose: () => void }) {
   );
   return (
     <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-label="Request removal" className="flex w-[min(640px,100%)] flex-col rounded-lg bg-studio-card shadow-xl">
+      <div role="dialog" aria-label="Request removal" className="flex w-[min(640px,100%)] flex-col rounded-2xl bg-studio-card shadow-xl">
         <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
           <h2 className="text-xl font-medium">Request removal</h2>
           <button onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -92,19 +91,19 @@ function RemovalDialog({ m, onClose }: { m: MatchRow; onClose: () => void }) {
           <p className="mt-4 text-muted">
             Matches {formatDuration(m.seconds)} of your video &ldquo;{m.original.title}&rdquo;, starting at {formatDuration(m.originalStart)}.
           </p>
-          <h3 className="mt-5 text-[15px] font-medium">Removal timing</h3>
+          <h3 className="mt-5 text-base font-medium">Removal timing</h3>
           {option("notice", "Send a 7-day notice", "The uploader has 7 days to delete the video before YouTube removes it.")}
           {option("now", "Remove now", "The video is taken down right away.")}
           <label className="mt-4 flex cursor-pointer items-start gap-3 text-[15px]">
-            <input type="checkbox" checked={owner} onChange={(e) => setOwner(e.target.checked)} className="mt-1 size-4 accent-[#065fd4]" />
+            <input type="checkbox" checked={owner} onChange={(e) => setOwner(e.target.checked)} className="mt-1 size-4 accent-text" />
             I own the rights to this content, and this channel doesn&apos;t have my permission to use it
           </label>
         </div>
         <div className="flex justify-end gap-2 border-t border-studio-border px-6 py-3">
-          <button onClick={onClose} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+          <button onClick={onClose} className={secondary}>
             Cancel
           </button>
-          <button onClick={submit} disabled={!owner || pending} className={blue}>
+          <button onClick={submit} disabled={!owner || pending} className={primary}>
             Submit
           </button>
         </div>
@@ -156,7 +155,7 @@ export default function CopyrightTable({ list, rows }: { list: List; rows: Match
         </thead>
         <tbody>
           {rows.map((m) => (
-            <tr key={m.id} className="h-[92px] border-b border-studio-border hover:bg-studio-bg">
+            <tr key={m.id} className="h-[92px] border-b border-studio-border hover:bg-chip/50">
               <td className="py-3 pl-4">
                 <Matched m={m} />
               </td>
@@ -190,17 +189,17 @@ export default function CopyrightTable({ list, rows }: { list: List; rows: Match
                           toast("Removal request retracted");
                           router.refresh();
                         }}
-                        className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover"
+                        className={secondary}
                       >
                         Retract
                       </button>
                     )
                   ) : (
                     <>
-                      <button onClick={() => setRemoving(m)} className="h-9 rounded-sm px-3 text-sm font-medium whitespace-nowrap text-blue uppercase hover:bg-blue-hover">
+                      <button onClick={() => setRemoving(m)} className={secondary}>
                         Request removal
                       </button>
-                      <button onClick={() => archive(m, list === "matches")} className="h-9 rounded-sm px-3 text-sm font-medium uppercase hover:bg-hover">
+                      <button onClick={() => archive(m, list === "matches")} className={secondary}>
                         {list === "matches" ? "Archive" : "Unarchive"}
                       </button>
                     </>

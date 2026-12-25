@@ -38,7 +38,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
 
 export default function VideoEditorPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<h1 className="px-8 pt-6 text-[25px] font-medium">Video editor</h1>}>
+    <Suspense fallback={<h1 className="px-8 pt-6 text-[32px] leading-10 font-bold">Video editor</h1>}>
       <Editor params={params} />
     </Suspense>
   );

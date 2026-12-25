@@ -47,7 +47,7 @@ export default function StreamHealth({ health, notes, now }: { health: Health; n
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
       <section>
-        <h3 className="text-[15px] font-medium">Stream status</h3>
+        <h3 className="text-base font-medium">Stream status</h3>
         <ul className="mt-3 divide-y divide-studio-border border-y border-studio-border">
           {notes.map((n, i) => (
             <li key={`${n.at}-${i}`} className="flex gap-4 py-3 text-[13px]">

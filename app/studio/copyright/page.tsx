@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import CopyrightTable from "@/components/studio/CopyrightTable";
 import NoAccess from "@/components/studio/NoAccess";
+import { tab as tabStyle, tabs } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { channelMatches, newMatchCount } from "@/lib/copyright";
 
@@ -21,13 +22,13 @@ async function Copyright({ searchParams }: { searchParams: PageProps<"/studio/co
   const [rows, fresh] = await Promise.all([channelMatches(me.channel.id, tab), newMatchCount(me.channel.id)]);
   return (
     <div className="px-8 pt-6 pb-10">
-      <h1 className="text-[25px] font-medium">Channel copyright</h1>
-      <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
+      <h1 className="text-[32px] leading-10 font-bold">Channel copyright</h1>
+      <div className={`${tabs} mt-4`}>
         {TABS.map(([key, label]) => (
           <Link
             key={key}
             href={key === "requests" ? "/studio/copyright" : `/studio/copyright?tab=${key}`}
-            className={`flex h-12 shrink-0 items-center gap-2 px-6 text-[15px] ${tab === key ? "border-b-[3px] border-[#cc0000] font-medium" : "text-muted hover:text-current"}`}
+            className={tabStyle(tab === key)}
           >
             {label}
             {key === "matches" && fresh > 0 && <span className="rounded-full bg-[#cc0000] px-1.5 text-xs leading-[18px] font-medium text-white">{fresh}</span>}

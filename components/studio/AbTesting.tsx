@@ -9,7 +9,8 @@ import type { AbKind, AbResult } from "@/lib/abTests";
 import { chooseAbOption, startAbTest, stopAbTest } from "@/lib/actions/abTests";
 import { formatDate } from "@/lib/format";
 import { useCan } from "./Access";
-import StudioDialog, { blueButton, textButton } from "./StudioDialog";
+import StudioDialog from "./StudioDialog";
+import { input, primary, secondary } from "./styles";
 
 type Thumb = { key: string; url: string; file?: File };
 type Draft = { title: string; thumb: Thumb | null };
@@ -82,10 +83,10 @@ export function AbSetup({
       onClose={onClose}
       actions={
         <>
-          <button type="button" onClick={onClose} className={textButton}>
+          <button type="button" onClick={onClose} className={secondary}>
             Cancel
           </button>
-          <button type="button" disabled={!ready || busy} onClick={done} className={blueButton}>
+          <button type="button" disabled={!ready || busy} onClick={done} className={primary}>
             Done
           </button>
         </>
@@ -97,7 +98,7 @@ export function AbSetup({
       <div className="mt-4 flex flex-wrap gap-x-8">
         {KINDS.map(([key, label]) => (
           <label key={key} className="flex cursor-pointer items-center gap-3 py-2 text-[15px]">
-            <input type="radio" name="ab-kind" checked={kind === key} onChange={() => setKind(key)} className="size-5 accent-blue" />
+            <input type="radio" name="ab-kind" checked={kind === key} onChange={() => setKind(key)} className="size-5 accent-text" />
             {label}
           </label>
         ))}
@@ -151,7 +152,7 @@ export function AbSetup({
               </>
             )}
             {titles && (
-              <label className={`block rounded border border-studio-border px-3 py-2 focus-within:border-blue ${thumbs ? "mt-3" : ""}`}>
+              <label className={`block ${input} px-3 py-2 ${thumbs ? "mt-3" : ""}`}>
                 <span className="sr-only">Title for option {i + 1}</span>
                 <textarea
                   value={d.title}
@@ -231,9 +232,9 @@ export function AbReport({ videoId, test, onTest }: { videoId: string; test: AbT
   return (
     <section className="rounded border border-studio-border bg-studio-card px-4 pt-3 pb-1">
       <div className="flex items-center gap-3">
-        <h3 className="text-[15px] font-medium">How your A/B test {open ? "is going" : "went"}</h3>
+        <h3 className="text-base font-medium">How your A/B test {open ? "is going" : "went"}</h3>
         {test.result && test.result !== "winner" && <span className="rounded-sm bg-chip px-1.5 text-xs leading-5 font-medium">{LABEL[test.result]}</span>}
-        <button type="button" onClick={() => setManaging(true)} className="ml-auto h-9 shrink-0 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+        <button type="button" onClick={() => setManaging(true)} className={`${secondary} ml-auto`}>
           Manage test
         </button>
       </div>
@@ -248,11 +249,11 @@ export function AbReport({ videoId, test, onTest }: { videoId: string; test: AbT
           actions={
             <>
               {canEdit && open && (
-                <button type="button" disabled={busy} onClick={() => run(stopAbTest(videoId), false, "Test stopped")} className={textButton}>
+                <button type="button" disabled={busy} onClick={() => run(stopAbTest(videoId), false, "Test stopped")} className={secondary}>
                   {test.startedAt == null ? "Cancel test" : "Stop test"}
                 </button>
               )}
-              <button type="button" onClick={() => setManaging(false)} className={blueButton}>
+              <button type="button" onClick={() => setManaging(false)} className={primary}>
                 Done
               </button>
             </>
@@ -266,7 +267,7 @@ export function AbReport({ videoId, test, onTest }: { videoId: string; test: AbT
                 <span className="w-[140px] text-center text-[13px] text-muted">Shown to everyone</span>
               ) : (
                 canEdit && (
-                  <button type="button" disabled={busy} onClick={() => run(chooseAbOption(videoId, i), true, "Changes saved")} className="h-9 w-[140px] rounded-sm text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                  <button type="button" disabled={busy} onClick={() => run(chooseAbOption(videoId, i), true, "Changes saved")} className={`${secondary} w-[140px]`}>
                     Use this one
                   </button>
                 )

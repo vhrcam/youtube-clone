@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { streamStats } from "@/lib/actions/broadcast";
 import { formatDuration } from "@/lib/format";
 import type { LiveStats } from "@/lib/streamTypes";
+import { primary, secondary } from "../styles";
 import TrendChart from "../TrendChart";
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
@@ -67,7 +68,7 @@ export function StreamFinished({ id, title, onClose }: { id: string; title: stri
   const stats = useLiveStats(id, true);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-      <div role="dialog" aria-label="Stream finished" className="w-[560px] max-w-full rounded-xl bg-studio-card shadow-2xl">
+      <div role="dialog" aria-label="Stream finished" className="w-[560px] max-w-full rounded-2xl bg-studio-card shadow-2xl">
         <div className="flex items-center justify-between py-3 pr-3 pl-6">
           <h2 className="text-xl font-medium">Stream finished</h2>
           <button onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -88,10 +89,10 @@ export function StreamFinished({ id, title, onClose }: { id: string; title: stri
           <p className="mt-6 text-[13px] text-muted">Your replay is being processed. Viewers can already watch it from the same link.</p>
         </div>
         <div className="flex justify-end gap-2 px-6 py-4">
-          <button onClick={onClose} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+          <button onClick={onClose} className={secondary}>
             Dismiss
           </button>
-          <Link href={`/studio/video/${id}/edit`} className="flex h-9 items-center rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase dark:text-[#0f0f0f]">
+          <Link href={`/studio/video/${id}/edit`} className={primary}>
             Edit in Studio
           </Link>
         </div>

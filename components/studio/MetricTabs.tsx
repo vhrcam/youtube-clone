@@ -12,7 +12,7 @@ export default function MetricTabs({ metrics, labels, tips, days = 28 }: { metri
     <div>
       <div className="no-scrollbar grid auto-cols-[minmax(124px,1fr)] grid-flow-col grid-rows-[1fr_auto_auto] overflow-x-auto border-b border-studio-border">
         {metrics.map((m) => (
-          <button key={m.key} onClick={() => setActive(m.key)} className={`row-span-3 grid grid-rows-subgrid border-b-2 px-4 py-4 text-left ${m.key === active ? "border-blue bg-studio-bg" : "border-transparent hover:bg-studio-bg"}`}>
+          <button key={m.key} onClick={() => setActive(m.key)} className={`row-span-3 grid grid-rows-subgrid border-b-2 px-4 py-4 text-left ${m.key === active ? "border-blue bg-chip" : "border-transparent hover:bg-chip/50"}`}>
             <span className="text-[13px] text-muted">{m.label}</span>
             <span className="mt-1 text-[28px] leading-tight">{m.total}</span>
             {m.change != null && (

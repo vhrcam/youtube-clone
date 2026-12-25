@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { type Cue, loadCues, saveCues } from "@/lib/actions/subtitles";
 import { EditorShell, parseClock, PlayButton, useHls } from "./EditorParts";
+import { input, secondary } from "./styles";
 
 type Track = NonNullable<Awaited<ReturnType<typeof loadCues>>>;
 
@@ -27,7 +28,7 @@ function TimeInput({ value, label, onChange }: { value: number; label: string; o
         if (n == null) setText(fmt(value));
         else onChange(n);
       }}
-      className="h-8 w-full rounded-sm border border-studio-border bg-transparent px-2 text-[13px] tabular-nums outline-none focus:border-blue"
+      className={`${input} h-8 w-full px-2 text-[13px] tabular-nums`}
     />
   );
 }
@@ -96,7 +97,7 @@ export default function SubtitleEditor({ videoId, lang, onClose, onSaved }: { vi
       <div className="flex min-w-0 flex-1 flex-col border-r border-studio-border">
         <div className="flex h-14 shrink-0 items-center justify-between px-6">
           <p className="text-[13px] text-muted">{track ? `${cues.length} subtitles` : "Loading…"}</p>
-          <button onClick={add} disabled={!track} className="flex h-9 items-center gap-1 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+          <button onClick={add} disabled={!track} className={secondary}>
             <Icon name="add" size={20} />
             Caption
           </button>
@@ -110,7 +111,7 @@ export default function SubtitleEditor({ videoId, lang, onClose, onSaved }: { vi
                 aria-label={`Subtitle ${i + 1}`}
                 onFocus={() => seek(c.start)}
                 onChange={(e) => change(i, { text: e.target.value })}
-                className="min-w-0 flex-1 resize-none rounded-sm border border-studio-border bg-transparent px-2 py-1.5 text-[13px] outline-none focus:border-blue"
+                className={`${input} min-w-0 flex-1 resize-none px-2 py-1.5 text-[13px]`}
               />
               <div className="flex w-24 shrink-0 flex-col gap-1">
                 <TimeInput value={c.start} label={`Start of subtitle ${i + 1}`} onChange={(n) => change(i, { start: n })} />

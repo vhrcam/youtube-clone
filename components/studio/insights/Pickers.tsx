@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
 import { FILTERS, type FilterKey, DIMENSIONS, type Metric, METRICS, METRIC_KEYS, PERIODS, periodLabel, type ReportQuery } from "@/lib/insightTypes";
+import { input } from "../styles";
 
 export type Video = { id: string; title: string; thumbnail: string; short: boolean };
 export type Group = { id: string; name: string; videos: string[] };
@@ -85,7 +86,7 @@ export function ContentList({
   const sets = groups.filter((g) => match(g.name));
   return (
     <div className="flex flex-col">
-      <label className="mx-4 mb-1 flex h-10 items-center gap-2 rounded-lg border border-studio-border px-3 focus-within:border-blue">
+      <label className={`${input} mx-4 mb-1 flex h-10 items-center gap-2 px-3`}>
         <Icon name="search" size={20} className="text-muted" />
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your content" aria-label="Search your content" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
       </label>

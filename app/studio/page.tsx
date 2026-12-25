@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: { absolute: "Channel dashboard - YouT
 
 function Card({ title, children, footer }: { title: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
-    <section className="flex flex-col rounded-lg border border-studio-border bg-studio-card">
+    <section className="flex flex-col rounded-2xl border border-studio-border">
       <h2 className="px-6 pt-5 pb-3 text-xl font-medium">{title}</h2>
       <div className="flex-1 px-6 pb-4">{children}</div>
       {footer && <div className="px-6 pb-5">{footer}</div>}
@@ -36,7 +36,7 @@ async function Dashboard() {
   return (
     <div className="px-8 pt-6 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-[25px] font-medium">Channel dashboard</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Channel dashboard</h1>
         <UploadButton icon />
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">

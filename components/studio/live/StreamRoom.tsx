@@ -6,6 +6,7 @@ import { toast } from "@/components/Toast";
 import { endStreamNow, openStream, startStreamNow } from "@/lib/actions/broadcast";
 import type { Health, StreamKey } from "@/lib/streamTypes";
 import { useCan } from "../Access";
+import { danger } from "../styles";
 import EncoderSettings from "./EncoderSettings";
 import EndButton from "./EndButton";
 import LiveRoom, { type RoomProps } from "./LiveRoom";
@@ -76,7 +77,7 @@ export default function StreamRoom({ keys, port, health: initial, ready: initial
         ) : (
           phase === "upcoming" &&
           (!settings.autoStart || ready) && (
-            <button disabled={!ready || starting} onClick={go} className="h-9 rounded-sm bg-[#cc0000] px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+            <button disabled={!ready || starting} onClick={go} className={danger}>
               Go live
             </button>
           )

@@ -13,7 +13,7 @@ async function Library() {
   const tracks = await audioLibrary(me.id);
   return (
     <div className="px-8 pt-6 pb-10">
-      <h1 className="text-[25px] font-medium">Audio library</h1>
+      <h1 className="text-[32px] leading-10 font-bold">Audio library</h1>
       <AudioLibrary tracks={tracks} />
     </div>
   );

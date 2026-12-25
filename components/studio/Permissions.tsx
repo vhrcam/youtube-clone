@@ -8,7 +8,8 @@ import { changeRole, leaveStudioChannel, loadPermissions, removeAccess, sendInvi
 import type { Member } from "@/lib/members";
 import { INVITABLE, type Role, ROLES } from "@/lib/roles";
 import { Box } from "./DetailsForm";
-import StudioDialog, { blueButton, textButton } from "./StudioDialog";
+import StudioDialog from "./StudioDialog";
+import { primary, secondary } from "./styles";
 
 type Loaded = Awaited<ReturnType<typeof loadPermissions>>;
 
@@ -38,10 +39,10 @@ function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: () => 
       onClose={onClose}
       actions={
         <>
-          <button onClick={onClose} className={textButton}>
+          <button onClick={onClose} className={secondary}>
             Cancel
           </button>
-          <button onClick={send} disabled={busy || !email.trim()} className={blueButton}>
+          <button onClick={send} disabled={busy || !email.trim()} className={primary}>
             Done
           </button>
         </>
@@ -146,7 +147,7 @@ export default function Permissions() {
           Your role on {data.channel} is <span className="font-medium">{ROLES[data.role].label}</span>.
         </p>
         <p className="mt-1 text-[13px] text-muted">{ROLES[data.role].text}. Only the owner and managers can see who has access.</p>
-        <button onClick={() => leave(leaveStudioChannel())} className="mt-4 -ml-2 h-9 rounded-sm px-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+        <button onClick={() => leave(leaveStudioChannel())} className={`${secondary} mt-4`}>
           Leave channel
         </button>
       </section>
@@ -160,7 +161,7 @@ export default function Permissions() {
           <h3 className="text-base font-medium">Permissions</h3>
           <p className="mt-1 max-w-[460px] text-[13px] text-muted">Invite people to help manage your channel. They use their own Google Account, so you never share a password.</p>
         </div>
-        <button onClick={() => setInviting(true)} className={blueButton}>
+        <button onClick={() => setInviting(true)} className={primary}>
           Invite
         </button>
       </div>

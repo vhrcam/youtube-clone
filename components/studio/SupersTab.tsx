@@ -7,20 +7,13 @@ import { toast } from "@/components/Toast";
 import { setSupers } from "@/lib/actions/earn";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/supers";
+import Switch from "./Switch";
 
 type Supers = { chat: boolean; stickers: boolean; thanks: boolean };
 type Sale = { kind: string; amount: number; name: string; avatar: string | null; video: { id: string; title: string } | null; at: number };
 
-const card = "rounded-lg border border-studio-border bg-studio-card";
+const card = "rounded-2xl border border-studio-border";
 const KINDS: Record<string, string> = { super_chat: "Super Chat", super_sticker: "Super Sticker", super_thanks: "Super Thanks", membership: "Membership" };
-
-function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
-  return (
-    <button role="switch" aria-checked={on} aria-label={label} onClick={onChange} className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? "bg-blue" : "bg-black/30 dark:bg-white/30"}`}>
-      <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${on ? "left-[18px]" : "left-0.5"}`} />
-    </button>
-  );
-}
 
 export default function SupersTab({ initial, totals, recent }: { initial: Supers; totals: { label: string; amount: number; count: number }[]; recent: Sale[] }) {
   const [supers, setLocal] = useState(initial);

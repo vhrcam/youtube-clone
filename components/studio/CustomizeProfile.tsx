@@ -11,6 +11,7 @@ import { useOrigin } from "@/components/useOrigin";
 import CustomizeTabs from "./CustomizeTabs";
 import { Box } from "./DetailsForm";
 import { Toggle } from "./live/EncoderSettings";
+import { input, primary, secondary } from "./styles";
 
 type Profile = {
   name: string;
@@ -48,14 +49,14 @@ function ImageRow({
 }) {
   return (
     <section className="border-b border-studio-border py-6">
-      <h3 className="text-[15px] font-medium">{title}</h3>
+      <h3 className="text-base font-medium">{title}</h3>
       <p className="mt-1 text-[13px] text-muted">{help}</p>
       <div className="mt-4 flex flex-wrap items-center gap-6">
-        <div className={`flex h-[112px] w-[200px] shrink-0 items-center justify-center overflow-hidden bg-studio-bg ${round ? "rounded-sm" : "rounded-sm"}`}>{preview}</div>
+        <div className={`flex h-[112px] w-[200px] shrink-0 items-center justify-center overflow-hidden bg-chip ${round ? "rounded-sm" : "rounded-sm"}`}>{preview}</div>
         <div>
           <p className="max-w-[400px] text-[13px] text-muted">{spec}</p>
           <div className="mt-3 flex gap-2">
-            <label className="flex h-9 cursor-pointer items-center rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+            <label className={`${secondary} cursor-pointer`}>
               Change
               <input
                 type="file"
@@ -68,7 +69,7 @@ function ImageRow({
                 }}
               />
             </label>
-            <button type="button" onClick={onRemove} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+            <button type="button" onClick={onRemove} className={secondary}>
               Remove
             </button>
           </div>
@@ -122,9 +123,9 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
   return (
     <div className="px-8 pt-6 pb-16">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[25px] font-medium">Channel customization</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Channel customization</h1>
         <div className="flex gap-2">
-          <Link href={`/@${initial.handle}`} className="flex h-9 items-center rounded-sm px-4 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+          <Link href={`/@${initial.handle}`} className={secondary}>
             View channel
           </Link>
           <button
@@ -134,11 +135,11 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
               setFiles({});
               setRemoved({});
             }}
-            className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover disabled:text-muted disabled:hover:bg-transparent"
+            className={secondary}
           >
             Cancel
           </button>
-          <button disabled={!dirty || saving || Boolean(handleError)} onClick={publish} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+          <button disabled={!dirty || saving || Boolean(handleError)} onClick={publish} className={primary}>
             Publish
           </button>
         </div>
@@ -195,7 +196,7 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
                 ] as const
               ).map(([mode, label, help]) => (
                 <label key={mode} className="mt-2 flex cursor-pointer items-start gap-3">
-                  <input type="radio" checked={p.watermarkMode === mode} onChange={() => setP({ ...p, watermarkMode: mode })} className="mt-1 size-4 accent-[#065fd4]" />
+                  <input type="radio" checked={p.watermarkMode === mode} onChange={() => setP({ ...p, watermarkMode: mode })} className="mt-1 size-4 accent-text" />
                   <span>
                     <span className="block text-[15px]">{label}</span>
                     <span className="block text-[13px] text-muted">{help}</span>
@@ -203,7 +204,7 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
                 </label>
               ))}
               {p.watermarkMode === "custom" && (
-                <label className="mt-3 ml-7 flex w-40 flex-col rounded border border-studio-border px-3 py-2 focus-within:border-blue">
+                <label className={`${input} mt-3 ml-7 flex w-40 flex-col px-3 py-2`}>
                   <span className="text-xs text-muted">Start time (seconds)</span>
                   <input type="number" min={0} value={p.watermarkStart} onChange={(e) => setP({ ...p, watermarkStart: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} className="mt-1 bg-transparent text-[15px] outline-none" />
                 </label>
@@ -213,14 +214,14 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
         </ImageRow>
         <section className="space-y-6 py-6">
           <div>
-            <h3 className="text-[15px] font-medium">Name</h3>
+            <h3 className="text-base font-medium">Name</h3>
             <p className="mt-1 mb-3 text-[13px] text-muted">Choose a channel name that represents you and your content. Changes made to your name and picture are visible only on YouTube and not other Google services.</p>
             <Box label="Name">
               <input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value.slice(0, 50) })} className="mt-1 w-full bg-transparent text-[15px] outline-none" />
             </Box>
           </div>
           <div>
-            <h3 className="text-[15px] font-medium">Handle</h3>
+            <h3 className="text-base font-medium">Handle</h3>
             <p className="mt-1 mb-3 text-[13px] text-muted">Choose your unique handle by adding letters and numbers. You can change your handle back within 14 days.</p>
             <Box label="Handle" error={handleError}>
               <span className="mt-1 flex text-[15px]">
@@ -242,13 +243,13 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
             </p>
           </div>
           <div>
-            <h3 className="text-[15px] font-medium">Description</h3>
+            <h3 className="text-base font-medium">Description</h3>
             <Box label="Description" count={p.description.length} max={1000}>
               <textarea value={p.description} onChange={(e) => setP({ ...p, description: e.target.value.slice(0, 1000) })} rows={5} placeholder="Tell viewers about your channel. Your description will appear in the About section of your channel and search results, among other places." className="mt-1 w-full resize-y bg-transparent text-[15px] outline-none" />
             </Box>
           </div>
           <div>
-            <h3 className="text-[15px] font-medium">Links</h3>
+            <h3 className="text-base font-medium">Links</h3>
             <p className="mt-1 mb-3 text-[13px] text-muted">Share external links with your viewers. They&apos;ll be visible on your channel profile and about page.</p>
             {p.links.map((l, i) => (
               <div key={i} className="mb-3 flex flex-wrap items-center gap-3">
@@ -267,17 +268,17 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
                 </button>
               </div>
             ))}
-            <button onClick={() => setP({ ...p, links: [...p.links, { title: "", url: "https://" }] })} className="flex h-9 items-center gap-1 rounded-sm px-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+            <button onClick={() => setP({ ...p, links: [...p.links, { title: "", url: "https://" }] })} className={secondary}>
               <Icon name="add" />
               Add link
             </button>
           </div>
           <div>
-            <h3 className="mb-1 text-[15px] font-medium">Collaborations</h3>
+            <h3 className="mb-1 text-base font-medium">Collaborations</h3>
             <Toggle label="Show collaborations you've joined in your Videos, Shorts, and Live tabs" on={p.showCollabs} onChange={(showCollabs) => setP({ ...p, showCollabs })} />
           </div>
           <div>
-            <h3 className="text-[15px] font-medium">Contact info</h3>
+            <h3 className="text-base font-medium">Contact info</h3>
             <p className="mt-1 mb-3 text-[13px] text-muted">Let people know how to contact you with business inquiries.</p>
             <Box label="Email">
               <input value={p.email} onChange={(e) => setP({ ...p, email: e.target.value })} placeholder="Email address" className="mt-1 w-full bg-transparent text-[15px] outline-none" />

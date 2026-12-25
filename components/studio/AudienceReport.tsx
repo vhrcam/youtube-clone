@@ -24,7 +24,7 @@ export default function AudienceReport({ days, stats, hours, parts }: { days: nu
               <p className="text-[28px] leading-tight">{Number(n).toLocaleString("en-US")}</p>
             </div>
           ))}
-          <div className="col-span-3 mt-2 flex h-3 overflow-hidden rounded-full bg-studio-bg">
+          <div className="col-span-3 mt-2 flex h-3 overflow-hidden rounded-full bg-chip">
             <div className="bg-[var(--viz-1)]" style={{ width: share(stats.returning) }} />
             <div className="ml-0.5 bg-[var(--viz-3)]" style={{ width: share(stats.newViewers) }} />
           </div>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { breakHints } from "@/lib/actions/monetization";
 import { clock, ClockField, EditorShell, PlayButton, useHls } from "./EditorParts";
+import { secondary } from "./styles";
 
 type Placement = { auto: boolean; breaks: number[] };
 type Break = { id: number; at: number };
@@ -89,11 +90,11 @@ export default function AdBreaksEditor({ videoId, duration, hls, initial, saving
     <EditorShell title="Mid-roll ad breaks" dirty={dirty} saving={saving} onSave={() => onSave({ auto, breaks: times })} onClose={onClose}>
       <aside className="flex w-[360px] shrink-0 flex-col border-r border-studio-border bg-studio-card">
         <div className="flex gap-1 border-b border-studio-border p-3">
-          <button onClick={add} className="flex h-9 items-center gap-1 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+          <button onClick={add} className={secondary}>
             <Icon name="add" size={20} />
             Ad break
           </button>
-          <button disabled={!hints || auto} onClick={placeAuto} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover disabled:text-muted disabled:hover:bg-transparent">
+          <button disabled={!hints || auto} onClick={placeAuto} className={secondary}>
             Place automatically
           </button>
         </div>

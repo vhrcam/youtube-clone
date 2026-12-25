@@ -9,6 +9,7 @@ import { deleteCaptions, uploadCaptions } from "@/lib/actions/studio";
 import { formatDuration } from "@/lib/format";
 import { LANGUAGES } from "@/lib/languages";
 import { useCan } from "./Access";
+import { secondary } from "./styles";
 import SubtitleEditor from "./SubtitleEditor";
 
 type Track = { lang: string; label: string; auto: boolean; modified: string };
@@ -109,12 +110,12 @@ export default function SubtitleRow({ video }: { video: { id: string; title: str
                 }}
               />
             </label>
-            <button onClick={() => setAdding(false)} className="h-9 rounded-sm px-3 text-sm font-medium uppercase hover:bg-hover">
+            <button onClick={() => setAdding(false)} className={secondary}>
               Cancel
             </button>
           </div>
         ) : (
-          <button onClick={() => setAdding(true)} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+          <button onClick={() => setAdding(true)} className={secondary}>
             Add language
           </button>
         )}

@@ -7,6 +7,7 @@ import { toast } from "@/components/Toast";
 import { saveCards, type PickChannel } from "@/lib/actions/endscreens";
 import { MAX_CARDS, TEXT_MAX, type CardKind, type InfoCard } from "@/lib/endscreenLayout";
 import { ChannelPicker, clock, ClockField, EditorShell, PlayButton, PlaylistPicker, useEditorOptions, useHls, VideoPicker } from "./EditorParts";
+import { input, secondary } from "./styles";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const LABEL: Record<CardKind, string> = { video: "Video", playlist: "Playlist", channel: "Channel" };
@@ -15,7 +16,7 @@ const TEASER_SECONDS = 5;
 
 function TextBox({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (s: string) => void; placeholder: string }) {
   return (
-    <label className="block rounded border border-studio-border px-3 pt-2 pb-2 focus-within:border-blue">
+    <label className={`${input} block px-3 pt-2 pb-2`}>
       <span className="block text-xs text-muted">{label}</span>
       <input value={value} maxLength={TEXT_MAX} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="mt-1 w-full bg-transparent text-[15px] outline-none placeholder:text-muted" />
       <span className="mt-1 block text-right text-xs text-muted">{`${value.length}/${TEXT_MAX}`}</span>
@@ -129,7 +130,7 @@ export default function CardsEditor({
           setCards((list) => list.filter((c) => c.id !== current.id));
           setSelected(null);
         }}
-        className="mt-6 flex h-9 items-center gap-2 rounded-sm px-3 text-sm font-medium uppercase hover:bg-hover"
+        className={`${secondary} mt-6`}
       >
         <Icon name="trash" size={20} />
         Delete card
@@ -138,7 +139,7 @@ export default function CardsEditor({
   ) : (
     <>
       <div className="relative">
-        <button disabled={cards.length >= MAX_CARDS} onClick={() => setMenu((m) => !m)} className="flex h-9 items-center gap-1 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover disabled:text-muted disabled:hover:bg-transparent">
+        <button disabled={cards.length >= MAX_CARDS} onClick={() => setMenu((m) => !m)} className={secondary}>
           <Icon name="add" size={20} />
           Card
         </button>

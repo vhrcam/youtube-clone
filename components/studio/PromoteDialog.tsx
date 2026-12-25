@@ -15,6 +15,7 @@ import { formatMoney } from "@/lib/supers";
 import { Box } from "./DetailsForm";
 import MetricTabs from "./MetricTabs";
 import { AdPreview, MultiPick } from "./PromotionParts";
+import { primary, secondary } from "./styles";
 
 const DAY = 86_400_000;
 const BUDGETS = [10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000].map((d) => d * 100);
@@ -135,7 +136,7 @@ export default function PromoteDialog({
 
   return (
     <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-label={editing ? "Promotion details" : "New promotion"} className={`flex max-h-full flex-col rounded-lg bg-studio-card shadow-xl ${step === "goal" ? "w-[min(760px,100%)]" : "h-[840px] w-[min(1080px,100%)]"}`}>
+      <div role="dialog" aria-label={editing ? "Promotion details" : "New promotion"} className={`flex max-h-full flex-col rounded-2xl bg-studio-card shadow-xl ${step === "goal" ? "w-[min(760px,100%)]" : "h-[840px] w-[min(1080px,100%)]"}`}>
         <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
           <h2 className="truncate text-xl font-medium">{editing ? from?.headline : "New promotion"}</h2>
           <button onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -145,7 +146,7 @@ export default function PromoteDialog({
 
         {step === "goal" ? (
           <div className="overflow-y-auto px-6 py-6">
-            <h3 className="text-[17px] font-medium">What&apos;s your goal?</h3>
+            <h3 className="text-lg font-bold">What&apos;s your goal?</h3>
             <p className="mt-1 text-[13px] text-muted">We&apos;ll show your promotion to the people most likely to help you reach it.</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-3">
               {(Object.keys(GOALS) as Goal[]).map((goal) => (
@@ -155,7 +156,7 @@ export default function PromoteDialog({
                     set("goal", goal);
                     setStep("setup");
                   }}
-                  className="flex flex-col items-start rounded-lg border border-studio-border p-5 text-left hover:border-blue hover:bg-blue/5"
+                  className="flex flex-col items-start rounded-2xl border border-studio-border p-5 text-left hover:border-text"
                 >
                   <span className="flex size-11 items-center justify-center rounded-full bg-blue/10 text-blue">
                     <Icon name={GOALS[goal].icon} />
@@ -173,7 +174,7 @@ export default function PromoteDialog({
               <fieldset disabled={ended} className="space-y-8">
                 {!editing && (
                   <section>
-                    <h3 className="text-[15px] font-medium">Goal</h3>
+                    <h3 className="text-base font-medium">Goal</h3>
                     <button type="button" onClick={() => setStep("goal")} className="mt-3 flex w-full items-center gap-4 rounded border border-studio-border px-3 py-3 text-left hover:bg-hover">
                       <Icon name={GOALS[input.goal].icon} className="text-muted" />
                       <span className="flex-1 text-[15px]">{GOALS[input.goal].label}</span>
@@ -182,7 +183,7 @@ export default function PromoteDialog({
                   </section>
                 )}
                 <section>
-                  <h3 className="text-[15px] font-medium">Ad</h3>
+                  <h3 className="text-base font-medium">Ad</h3>
                   <div className="mt-3 flex items-center gap-4 rounded border border-studio-border p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={video.thumbnail} alt="" className="h-[54px] w-24 rounded bg-black object-cover" />
@@ -241,7 +242,7 @@ export default function PromoteDialog({
                   </div>
                 </section>
                 <section>
-                  <h3 className="text-[15px] font-medium">Audience</h3>
+                  <h3 className="text-base font-medium">Audience</h3>
                   <p className="mt-1 text-[13px] text-muted">Choose who sees your promotion, or leave it open to reach the most people.</p>
                   <div className="mt-3 grid gap-4 sm:grid-cols-2">
                     <MultiPick label="Locations" all="All countries and regions" options={COUNTRIES} value={input.countries} onChange={(v) => set("countries", v)} />
@@ -251,7 +252,7 @@ export default function PromoteDialog({
                   </div>
                 </section>
                 <section>
-                  <h3 className="text-[15px] font-medium">Budget</h3>
+                  <h3 className="text-base font-medium">Budget</h3>
                   <p className="mt-1 text-[13px] text-muted">The most you&apos;ll spend over the whole promotion. Anything left when it ends is refunded.</p>
                   <div className="mt-4 flex items-baseline justify-between">
                     <span className="text-[28px] leading-none">{formatMoney(input.budget)}</span>
@@ -264,7 +265,7 @@ export default function PromoteDialog({
                     max={budgets.length - 1}
                     value={budgets.indexOf(input.budget)}
                     onChange={(e) => set("budget", budgets[Number(e.target.value)])}
-                    className="mt-3 w-full accent-blue"
+                    className="mt-3 w-full accent-text"
                   />
                   <div className="mt-4 max-w-[240px]">
                     <Box label="End date">
@@ -274,11 +275,11 @@ export default function PromoteDialog({
                 </section>
               </fieldset>
             </div>
-            <aside className="shrink-0 space-y-6 border-t border-studio-border bg-studio-bg px-6 py-6 lg:w-[380px] lg:overflow-y-auto lg:border-t-0 lg:border-l">
+            <aside className="shrink-0 space-y-6 border-t border-studio-border bg-chip px-6 py-6 lg:w-[380px] lg:overflow-y-auto lg:border-t-0 lg:border-l">
               <AdPreview video={video} channel={channel} goal={input.goal} headline={input.headline} text={input.text} url={input.url} cta={input.cta} />
               {!ended && (
                 <section className="border-t border-studio-border pt-5">
-                  <h3 className="text-[15px] font-medium">Estimated results</h3>
+                  <h3 className="text-base font-medium">Estimated results</h3>
                   <p className="mt-2 text-[22px]">
                     {formatCount(Math.round(expected * 0.7))} – {formatCount(Math.round(expected * 1.4))} {input.goal === "visits" ? "views and visits" : "views"}
                   </p>
@@ -294,11 +295,11 @@ export default function PromoteDialog({
         {step === "setup" && (
           <div className="flex items-center gap-4 border-t border-studio-border px-6 py-3">
             <p className="min-w-0 flex-1 text-[13px] text-[#cc0000] dark:text-[#ff4e45]">{error}</p>
-            <button onClick={onClose} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+            <button onClick={onClose} className={secondary}>
               {ended ? "Close" : "Cancel"}
             </button>
             {!ended && (
-              <button onClick={submit} disabled={pending} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:opacity-50 dark:text-[#0f0f0f]">
+              <button onClick={submit} disabled={pending} className={primary}>
                 {editing ? "Save" : "Promote"}
               </button>
             )}

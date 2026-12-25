@@ -14,7 +14,7 @@ async function Subtitles() {
   const videos = await subtitleVideos(studio.channel.id);
   return (
     <div className="px-8 pt-6 pb-10">
-      <h1 className="text-[25px] font-medium">Channel subtitles</h1>
+      <h1 className="text-[32px] leading-10 font-bold">Channel subtitles</h1>
       <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
         <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-[15px] font-medium">All</span>
         <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Drafts</span>

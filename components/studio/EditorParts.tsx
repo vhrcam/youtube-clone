@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { finishAtGap } from "@/components/player/hls";
 import { editorOptions, findChannels, findVideos, type PickChannel, type PickPlaylist, type PickVideo } from "@/lib/actions/endscreens";
 import { formatDuration } from "@/lib/format";
+import { input, primary } from "./styles";
 
 export type EditorOptions = Awaited<ReturnType<typeof editorOptions>>;
 
@@ -70,9 +71,9 @@ export function PlayButton({ videoRef, playing }: { videoRef: React.RefObject<HT
 export function EditorShell({ title, dirty, saving, onSave, onClose, children }: { title: string; dirty: boolean; saving: boolean; onSave: () => void; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-[2200] flex flex-col bg-studio-bg" role="dialog" aria-label={title}>
-      <div className="flex h-16 shrink-0 items-center gap-4 border-b border-studio-border bg-studio-card pr-4 pl-6">
+      <div className="flex h-16 shrink-0 items-center gap-4 border-b border-studio-border pr-4 pl-6">
         <h2 className="flex-1 text-xl font-medium">{title}</h2>
-        <button disabled={!dirty || saving} onClick={onSave} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted">
+        <button disabled={!dirty || saving} onClick={onSave} className={primary}>
           Save
         </button>
         <button onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -120,15 +121,15 @@ export function VideoPicker({ options, value, onPick }: { options: EditorOptions
   const list = tab === "yours" ? (options?.videos ?? []) : q.trim() ? results : [];
   return (
     <div>
-      <div className="flex border-b border-studio-border">
+      <div className="flex gap-6 border-b border-studio-border">
         {(["yours", "search"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`h-10 px-3 text-sm font-medium uppercase ${tab === t ? "border-b-2 border-text" : "text-muted"}`}>
+          <button key={t} onClick={() => setTab(t)} className={`h-10 border-b-2 text-sm font-medium ${tab === t ? "border-text" : "border-transparent text-muted"}`}>
             {t === "yours" ? "Your videos" : "Search YouTube"}
           </button>
         ))}
       </div>
       {tab === "search" && (
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a video" className="mt-3 h-10 w-full rounded border border-studio-border bg-transparent px-3 text-sm outline-none focus:border-blue" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a video" className={`${input} mt-3 h-10 w-full px-3 text-sm`} />
       )}
       <div className="mt-2 max-h-[340px] overflow-y-auto">
         {list.map((v) => (
@@ -186,7 +187,7 @@ export function ChannelPicker({ value, known, onPick }: { value?: string; known:
           </span>
         </div>
       )}
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a channel" className="h-10 w-full rounded border border-studio-border bg-transparent px-3 text-sm outline-none focus:border-blue" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a channel" className={`${input} h-10 w-full px-3 text-sm`} />
       <div className="mt-2 max-h-[260px] overflow-y-auto">
         {(q.trim() ? results : []).map((c) => (
           <Row key={c.id} selected={c.id === value} onClick={() => onPick(c)}>
@@ -217,7 +218,7 @@ export function ClockField({ label, value, min, max, onChange }: { label: string
     setText(clock(next));
   };
   return (
-    <label className="block rounded border border-studio-border px-3 pt-2 pb-2 focus-within:border-blue">
+    <label className={`${input} block px-3 pt-2 pb-2`}>
       <span className="block text-xs text-muted">{label}</span>
       <input value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} className="mt-1 w-full bg-transparent text-[15px] tabular-nums outline-none" />
     </label>

@@ -15,6 +15,7 @@ import { useCan } from "./Access";
 import ContentFilters, { matches, type Filter } from "./ContentFilters";
 import { openUpload } from "./events";
 import { AdsStatus } from "./Monetization";
+import { primary, secondary } from "./styles";
 
 function dateFor(v: StudioVideo, now: number): [number, string] {
   if (v.scheduledAt) return [v.scheduledAt, "Scheduled"];
@@ -116,11 +117,11 @@ export default function ContentTable({ videos: all, now, live = false, partner =
         <Icon name="content" size={96} className="text-muted" />
         <p className="mt-6 text-[15px]">No content available</p>
         {!canEdit ? null : live ? (
-          <Link href="/studio/live" className="mt-6 flex h-9 items-center rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+          <Link href="/studio/live" className={`${primary} mt-6`}>
             Go live
           </Link>
         ) : (
-          <button onClick={openUpload} className="mt-6 h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+          <button onClick={openUpload} className={`${primary} mt-6`}>
             Upload videos
           </button>
         )}
@@ -224,7 +225,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
             const total = v.likes + v.dislikes;
             const processing = v.status === "uploading" || v.status === "processing";
             return (
-              <tr key={v.id} className="group h-[104px] border-b border-studio-border hover:bg-studio-bg">
+              <tr key={v.id} className="group h-[104px] border-b border-studio-border hover:bg-chip/50">
                 <td className="pl-4 align-top">
                   {canEdit && <input type="checkbox" aria-label={`Select ${v.title}`} checked={selected.has(v.id)} onChange={() => toggle(v.id)} className="mt-5 size-4 accent-text" />}
                 </td>
@@ -332,11 +333,11 @@ export default function ContentTable({ videos: all, now, live = false, partner =
       </table>
       {confirm && (
         <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={() => setConfirm(null)}>
-          <div role="dialog" aria-label="Permanently delete" className="w-[480px] max-w-full rounded-xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-label="Permanently delete" className="w-[480px] max-w-full rounded-2xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-xl font-medium">{confirm.length === 1 ? "Permanently delete this video?" : `Permanently delete ${confirm.length} videos?`}</h2>
             <p className="mt-3 text-[13px] text-muted">Deleting {confirm.length === 1 ? confirm[0].title : `${confirm.length} videos`} is permanent and can&apos;t be undone.</p>
             <div className="mt-6 flex justify-end gap-2">
-              <button onClick={() => setConfirm(null)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+              <button onClick={() => setConfirm(null)} className={secondary}>
                 Cancel
               </button>
               <button
@@ -352,7 +353,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                   setSelected(new Set());
                   router.refresh();
                 }}
-                className="h-9 rounded-sm px-4 text-sm font-medium text-blue uppercase hover:bg-blue-hover"
+                className={secondary}
               >
                 Delete forever
               </button>

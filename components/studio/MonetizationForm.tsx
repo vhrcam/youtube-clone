@@ -10,8 +10,9 @@ import { adState, MID_ROLL_SECONDS } from "@/lib/adTypes";
 import { formatMoney } from "@/lib/supers";
 import AdBreaksEditor from "./AdBreaksEditor";
 import { AdsPick, AdsStatus, MidRolls, RatingForm, RatingResult } from "./Monetization";
+import { primary, secondary } from "./styles";
 
-const card = "rounded-lg border border-studio-border bg-studio-card px-6 py-5";
+const card = "rounded-2xl border border-studio-border px-6 py-5";
 
 export default function MonetizationForm({
   video,
@@ -50,12 +51,12 @@ export default function MonetizationForm({
   return (
     <div className="px-8 pt-6 pb-16">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[25px] font-medium">Video monetization</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Video monetization</h1>
         <div className="flex gap-2">
-          <button disabled={!dirty} onClick={() => setAds(initial)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover disabled:text-muted disabled:hover:bg-transparent">
+          <button disabled={!dirty} onClick={() => setAds(initial)} className={secondary}>
             Undo changes
           </button>
-          <button disabled={!dirty || pending} onClick={() => save(ads)} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted dark:text-[#0f0f0f]">
+          <button disabled={!dirty || pending} onClick={() => save(ads)} className={primary}>
             Save
           </button>
         </div>
@@ -72,7 +73,7 @@ export default function MonetizationForm({
           </section>
           {ads.on && !video.isShort && (
             <section className={card}>
-              <h2 className="text-[17px] font-medium">Location of ads in video</h2>
+              <h2 className="text-lg font-bold">Location of ads in video</h2>
               <div className="mt-4">
                 <MidRolls ads={ads} duration={video.duration} onChange={setAds} />
               </div>
@@ -81,7 +82,7 @@ export default function MonetizationForm({
                   <p className="flex-1 text-[13px] text-muted">
                     {breaks == null ? "Ad breaks will be placed when you save" : `${breaks} ad break${breaks === 1 ? "" : "s"}, placed ${ads.auto ? "automatically" : "by you"}`}
                   </p>
-                  <button onClick={() => setEditing(true)} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                  <button onClick={() => setEditing(true)} className={secondary}>
                     Review placements
                   </button>
                 </div>
@@ -91,9 +92,9 @@ export default function MonetizationForm({
           {ads.on && (
             <section className={card}>
               <div className="flex items-center justify-between gap-4">
-                <h2 className="text-[17px] font-medium">Ad suitability</h2>
+                <h2 className="text-lg font-bold">Ad suitability</h2>
                 {!rating && (
-                  <button onClick={() => setRating(true)} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                  <button onClick={() => setRating(true)} className={secondary}>
                     {ads.rating ? "Change rating" : "Rate video"}
                   </button>
                 )}
@@ -108,7 +109,7 @@ export default function MonetizationForm({
         <aside className="w-full shrink-0 xl:w-[320px]">
           <section className={card}>
             <div className="flex items-center justify-between">
-              <h2 className="text-[17px] font-medium">{earned ? "Last 28 days" : "Status"}</h2>
+              <h2 className="text-lg font-bold">{earned ? "Last 28 days" : "Status"}</h2>
               <span className="text-[13px]">
                 <AdsStatus state={adState(initial.on, initial.rating, video.ageRestricted)} />
               </span>
@@ -122,7 +123,7 @@ export default function MonetizationForm({
               ))}
             </dl>
             {earned && (
-              <Link href="/studio/analytics?tab=revenue" className="mt-2 -ml-2 inline-flex h-9 items-center rounded-sm px-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+              <Link href="/studio/analytics?tab=revenue" className={`${secondary} mt-2`}>
                 See channel revenue
               </Link>
             )}

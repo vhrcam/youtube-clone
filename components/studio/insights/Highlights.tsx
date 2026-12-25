@@ -4,10 +4,10 @@ import type { Shelf } from "@/lib/highlights";
 export default function Highlights({ shelves }: { shelves: Shelf[] }) {
   return shelves.map((shelf) => (
     <section key={shelf.title}>
-      <h2 className="mb-3 text-[17px] font-medium">{shelf.title}</h2>
+      <h2 className="mb-3 text-lg font-bold">{shelf.title}</h2>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
         {shelf.cards.map((card) => (
-          <Link key={card.title} href={card.href} className="flex flex-col rounded-lg border border-studio-border bg-studio-card p-4 hover:border-muted">
+          <Link key={card.title} href={card.href} className="flex flex-col rounded-2xl border border-studio-border p-4 hover:border-muted">
             <span className="text-xs text-muted">{card.title}</span>
             <span className="mt-1 text-[15px] leading-[22px] font-medium">{card.text}</span>
             <span className="flex-1" />
@@ -26,7 +26,7 @@ export default function Highlights({ shelves }: { shelves: Shelf[] }) {
                       <span className="truncate text-muted">{b.label}</span>
                       <span className="tabular-nums">{Math.round(b.share * 100)}%</span>
                     </span>
-                    <span className="mt-1 block h-1 rounded-full bg-studio-bg">
+                    <span className="mt-1 block h-1 rounded-full bg-chip">
                       <span className="block h-full rounded-full bg-[var(--viz-1)]" style={{ width: `${b.share * 100}%` }} />
                     </span>
                   </span>

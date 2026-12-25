@@ -7,6 +7,7 @@ import { toast } from "@/components/Toast";
 import { importEndScreen, saveEndScreen, type PickChannel } from "@/lib/actions/endscreens";
 import { ELEMENT_LABEL, elementSize, END_MAX, endScreenLatest, endScreenStart, MAX_ELEMENTS, PICK_LABEL, TEMPLATES, TEXT_MAX, type ElementKind, type EndScreenElement, type VideoPick } from "@/lib/endscreenLayout";
 import { ChannelPicker, clock, ClockField, EditorShell, PlayButton, PlaylistPicker, useEditorOptions, useHls, VideoPicker, type EditorOptions } from "./EditorParts";
+import { input, secondary } from "./styles";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -207,7 +208,7 @@ export default function EndScreenEditor({ videoId, duration, hls, initial, onClo
           <div className="space-y-1">
             {(["recent", "best", "specific"] as VideoPick[]).map((p) => (
               <label key={p} className="flex cursor-pointer items-center gap-3 py-1.5 text-sm">
-                <input type="radio" checked={(current.pick ?? "best") === p} onChange={() => update(current.id, { pick: p, ...(p === "specific" ? {} : { target: undefined }) })} className="size-4 accent-[#065fd4]" />
+                <input type="radio" checked={(current.pick ?? "best") === p} onChange={() => update(current.id, { pick: p, ...(p === "specific" ? {} : { target: undefined }) })} className="size-4 accent-text" />
                 {PICK_LABEL[p]}
               </label>
             ))}
@@ -230,7 +231,7 @@ export default function EndScreenEditor({ videoId, duration, hls, initial, onClo
                 update(current.id, { target: c.id });
               }}
             />
-            <label className="block rounded border border-studio-border px-3 pt-2 pb-2 focus-within:border-blue">
+            <label className={`${input} block px-3 pt-2 pb-2`}>
               <span className="block text-xs text-muted">Custom message (required)</span>
               <input value={current.message ?? ""} maxLength={TEXT_MAX} onChange={(e) => update(current.id, { message: e.target.value })} placeholder="Check out this channel" className="mt-1 w-full bg-transparent text-[15px] outline-none placeholder:text-muted" />
               <span className="mt-1 block text-right text-xs text-muted">{`${(current.message ?? "").length}/${TEXT_MAX}`}</span>
@@ -249,7 +250,7 @@ export default function EndScreenEditor({ videoId, duration, hls, initial, onClo
             setElements((list) => list.filter((e) => e.id !== current.id));
             setSelected(null);
           }}
-          className="mt-6 flex h-9 items-center gap-2 rounded-sm px-3 text-sm font-medium uppercase hover:bg-hover"
+          className={`${secondary} mt-6`}
         >
           <Icon name="trash" size={20} />
           Delete element
@@ -260,11 +261,11 @@ export default function EndScreenEditor({ videoId, duration, hls, initial, onClo
     panel = (
       <>
         <div className="relative flex flex-wrap gap-2">
-          <button disabled={elements.length >= MAX_ELEMENTS} onClick={() => setMenu((m) => !m)} className="flex h-9 items-center gap-1 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover disabled:text-muted disabled:hover:bg-transparent">
+          <button disabled={elements.length >= MAX_ELEMENTS} onClick={() => setMenu((m) => !m)} className={secondary}>
             <Icon name="add" size={20} />
             Element
           </button>
-          <button onClick={() => setImporting(true)} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+          <button onClick={() => setImporting(true)} className={secondary}>
             Import from video
           </button>
           {menu && (

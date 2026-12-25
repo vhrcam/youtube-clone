@@ -10,7 +10,8 @@ import type { PickChannel } from "@/lib/actions/endscreens";
 import type { Collaboration, Collaborator } from "@/lib/collabs";
 import { formatDate } from "@/lib/format";
 import { ChannelPicker } from "./EditorParts";
-import Dialog, { blueButton, textButton } from "./StudioDialog";
+import Dialog from "./StudioDialog";
+import { primary, secondary } from "./styles";
 
 const inviteLink = (id: string) => `${location.origin}/collab/${id}`;
 
@@ -54,10 +55,10 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
         onClose={onClose}
         actions={
           <>
-            <button type="button" onClick={another} className={textButton}>
+            <button type="button" onClick={another} className={secondary}>
               Invite another
             </button>
-            <button type="button" onClick={onClose} className={blueButton}>
+            <button type="button" onClick={onClose} className={primary}>
               Done
             </button>
           </>
@@ -66,7 +67,7 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
         <p className="text-[15px]">Send this link to {channel.name}. They need to open it while signed in to @{channel.handle}.</p>
         <div className="mt-4 flex items-center gap-2 rounded border border-studio-border py-1 pr-1 pl-3">
           <span className="min-w-0 flex-1 truncate text-[15px]">{inviteLink(made)}</span>
-          <button type="button" onClick={() => copyLink(made)} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+          <button type="button" onClick={() => copyLink(made)} className={secondary}>
             Copy
           </button>
         </div>
@@ -81,10 +82,10 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
       onClose={onClose}
       actions={
         <>
-          <button type="button" onClick={onClose} className={textButton}>
+          <button type="button" onClick={onClose} className={secondary}>
             Cancel
           </button>
-          <button type="button" disabled={!channel || busy} onClick={create} className={blueButton}>
+          <button type="button" disabled={!channel || busy} onClick={create} className={primary}>
             Create link
           </button>
         </>
@@ -103,7 +104,7 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
         <ChannelPicker known={[]} onPick={setChannel} />
       )}
       <label className="mt-4 flex cursor-pointer items-start gap-3 text-[15px]">
-        <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-blue" />
+        <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-text" />
         <span>
           Let this channel view analytics for this video
           <span className="block text-[13px] text-muted">Collaborators can&apos;t see revenue</span>
@@ -201,7 +202,7 @@ export function ManageDialog({ videoId, onChange, onClose }: { videoId: string; 
         onClose={() => setAsking(null)}
         actions={
           <>
-            <button type="button" onClick={() => setAsking(null)} className={textButton}>
+            <button type="button" onClick={() => setAsking(null)} className={secondary}>
               Cancel
             </button>
             <button
@@ -212,7 +213,7 @@ export function ManageDialog({ videoId, onChange, onClose }: { videoId: string; 
                 setRemoved([...removed, asking.id]);
                 setAsking(null);
               }}
-              className={blueButton}
+              className={primary}
             >
               {own ? "Remove" : "Withdraw"}
             </button>
@@ -235,15 +236,15 @@ export function ManageDialog({ videoId, onChange, onClose }: { videoId: string; 
       actions={
         own ? (
           <>
-            <button type="button" onClick={onClose} className={textButton}>
+            <button type="button" onClick={onClose} className={secondary}>
               Cancel
             </button>
-            <button type="button" disabled={!removed.length || busy} onClick={save} className={blueButton}>
+            <button type="button" disabled={!removed.length || busy} onClick={save} className={primary}>
               Save
             </button>
           </>
         ) : (
-          <button type="button" onClick={onClose} className={blueButton}>
+          <button type="button" onClick={onClose} className={primary}>
             Done
           </button>
         )
@@ -257,7 +258,7 @@ export function ManageDialog({ videoId, onChange, onClose }: { videoId: string; 
               <More person={c} onRemove={() => setAsking(c)} />
             ) : (
               c.channel.id === data?.you && (
-                <button type="button" onClick={() => setAsking(c)} className="h-9 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                <button type="button" onClick={() => setAsking(c)} className={secondary}>
                   Withdraw
                 </button>
               )
@@ -283,7 +284,7 @@ export default function CollaborationField({ videoId }: { videoId: string }) {
   const button = "h-9 rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover";
   return (
     <section>
-      <h3 className="text-[15px] font-medium">Collaboration</h3>
+      <h3 className="text-base font-medium">Collaboration</h3>
       <p className="mt-1 text-[13px] text-muted">Invite up to 10 channels. Once they accept, their name and a Subscribe button show on your video.</p>
       {list.length > 0 && (
         <ul className="mt-2">

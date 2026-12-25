@@ -11,6 +11,7 @@ import { useCan } from "./Access";
 import CommunitySettings from "./CommunitySettings";
 import { Box } from "./DetailsForm";
 import Permissions from "./Permissions";
+import { primary, secondary, tab as tabStyle } from "./styles";
 
 export const openStudioSettings = () => window.dispatchEvent(new CustomEvent("studio:settings"));
 
@@ -55,9 +56,9 @@ export default function SettingsDialog() {
   const dirty = settings != null && JSON.stringify(settings) !== saved;
 
   const subTabs = (
-    <div className="mb-6 flex max-w-[640px] border-b border-studio-border">
+    <div className="mb-6 flex max-w-[640px] gap-8 border-b border-studio-border">
       {(["basic", "advanced"] as const).map((key) => (
-        <button key={key} onClick={() => setSub(key)} className={`h-12 border-b-[3px] px-6 text-[15px] ${sub === key ? "border-[#cc0000] font-medium" : "border-transparent text-muted"}`}>
+        <button key={key} onClick={() => setSub(key)} className={tabStyle(sub === key)}>
           {key === "basic" ? "Basic info" : "Advanced settings"}
         </button>
       ))}
@@ -66,10 +67,10 @@ export default function SettingsDialog() {
 
   return (
     <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-      <div role="dialog" aria-label="Settings" className="flex h-[min(640px,100%)] w-[min(960px,100%)] flex-col overflow-hidden rounded-lg bg-studio-card shadow-xl">
+      <div role="dialog" aria-label="Settings" className="flex h-[min(640px,100%)] w-[min(960px,100%)] flex-col overflow-hidden rounded-2xl bg-studio-card shadow-xl">
         <h2 className="shrink-0 border-b border-studio-border px-6 py-4 text-xl font-medium">Settings</h2>
         <div className="flex min-h-0 flex-1">
-          <nav className="w-56 shrink-0 border-r border-studio-border py-2">
+          <nav className="w-56 shrink-0 border-r border-studio-border p-2">
             {tabs.map((t) => (
               <button
                 key={t}
@@ -77,7 +78,7 @@ export default function SettingsDialog() {
                   setTab(t);
                   setSub("basic");
                 }}
-                className={`flex h-12 w-full items-center px-6 text-left text-[15px] ${tab === t ? "bg-hover font-medium" : "hover:bg-hover"}`}
+                className={`flex h-10 w-full items-center rounded-lg px-4 text-left text-sm ${tab === t ? "bg-chip font-medium" : "hover:bg-hover"}`}
               >
                 {t}
               </button>
@@ -131,7 +132,7 @@ export default function SettingsDialog() {
                   <div>
                     <h3 className="text-base font-medium">Hype</h3>
                     <label className="mt-2 flex cursor-pointer items-start gap-3 text-[15px]">
-                      <input type="checkbox" checked={settings.hype} onChange={(e) => set({ hype: e.target.checked })} className="mt-1 size-[18px] shrink-0 accent-[#065fd4]" />
+                      <input type="checkbox" checked={settings.hype} onChange={(e) => set({ hype: e.target.checked })} className="mt-1 size-[18px] shrink-0 accent-text" />
                       <span>
                         Allow viewers to hype your videos
                         <span className="mt-0.5 block text-[13px] text-muted">Viewers can hype your eligible videos in their first 7 days to help them reach the Hype leaderboard.</span>
@@ -211,7 +212,7 @@ export default function SettingsDialog() {
           </div>
         </div>
         <div className="flex shrink-0 justify-end gap-2 border-t border-studio-border px-6 py-3">
-          <button onClick={() => setOpen(false)} className="h-9 rounded-sm px-4 text-sm font-medium uppercase hover:bg-hover">
+          <button onClick={() => setOpen(false)} className={secondary}>
             Close
           </button>
           <button
@@ -224,7 +225,7 @@ export default function SettingsDialog() {
                 toast("Settings saved");
               }
             }}
-            className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase disabled:bg-chip disabled:text-muted"
+            className={primary}
           >
             Save
           </button>

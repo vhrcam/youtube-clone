@@ -10,6 +10,7 @@ import LiveChat from "@/components/watch/LiveChat";
 import { formatDuration } from "@/lib/format";
 import type { RoomStream, StreamVisibility } from "@/lib/streamTypes";
 import { useCan } from "../Access";
+import { secondary } from "../styles";
 import ChatTools from "./ChatTools";
 import LiveAnalytics, { StreamFinished, useLiveStats } from "./LiveAnalytics";
 import StreamDialog from "./StreamDialog";
@@ -76,14 +77,14 @@ export default function LiveRoom({
   return (
     <div className="px-4 pt-6 pb-10 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[25px] font-medium">Live control room</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Live control room</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
               void navigator.clipboard.writeText(new URL(link, location.href).href);
               toast("Link copied to clipboard");
             }}
-            className="flex h-9 items-center gap-2 rounded-sm px-3 text-sm font-medium uppercase hover:bg-hover"
+            className={secondary}
           >
             <Icon name="share" size={20} />
             Share
@@ -93,7 +94,7 @@ export default function LiveRoom({
       </div>
       <div className="mt-6 flex flex-col gap-6 xl:flex-row">
         <div className="min-w-0 flex-1 space-y-6">
-          <section className="overflow-hidden rounded-lg border border-studio-border bg-studio-card">
+          <section className="overflow-hidden rounded-2xl border border-studio-border">
             <div className="flex flex-col md:flex-row">
               <div className="w-full shrink-0 md:w-[420px]">
                 <div className="relative aspect-video bg-black">
@@ -113,7 +114,7 @@ export default function LiveRoom({
                     <span className="line-clamp-2">{stream.title}</span>
                   </Fact>
                   {canEdit && (
-                    <button onClick={() => setEditing(true)} className="ml-auto h-9 shrink-0 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                    <button onClick={() => setEditing(true)} className={`${secondary} ml-auto`}>
                       Edit
                     </button>
                   )}
@@ -139,7 +140,7 @@ export default function LiveRoom({
               </div>
             </div>
           </section>
-          <section className="rounded-lg border border-studio-border bg-studio-card">
+          <section className="rounded-2xl border border-studio-border">
             <div role="tablist" className="flex overflow-x-auto border-b border-studio-border px-6">
               {all.map((t) => (
                 <button

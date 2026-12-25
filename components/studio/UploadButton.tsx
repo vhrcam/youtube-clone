@@ -3,6 +3,7 @@
 import { Icon } from "@/components/icons";
 import { useCan } from "./Access";
 import { openUpload } from "./events";
+import { primary } from "./styles";
 
 export default function UploadButton({ icon = false }: { icon?: boolean }) {
   if (!useCan("edit")) return null;
@@ -11,7 +12,7 @@ export default function UploadButton({ icon = false }: { icon?: boolean }) {
       <Icon name="upload" />
     </button>
   ) : (
-    <button onClick={openUpload} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+    <button onClick={openUpload} className={primary}>
       Upload videos
     </button>
   );

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Icon } from "@/components/icons";
 import NoAccess from "@/components/studio/NoAccess";
 import ProductTable from "@/components/studio/ProductTable";
+import { primary, tab, tabs } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { run } from "@/lib/db";
 import { studioProducts } from "@/lib/shopping";
@@ -17,9 +18,9 @@ async function Shopping() {
   const partner = rows[0]?.partner === "partner";
   return (
     <div className="px-8 pt-6 pb-10">
-      <h1 className="text-[25px] font-medium">Shopping</h1>
-      <div className="mt-4 flex border-b border-studio-border">
-        <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-[15px] font-medium">Products</span>
+      <h1 className="text-[32px] leading-10 font-bold">Shopping</h1>
+      <div className={`${tabs} mt-4`}>
+        <span className={tab(true)}>Products</span>
       </div>
       {partner ? (
         <ProductTable products={await studioProducts(me.channel.id)} currency={(rows[0]?.currency as string) ?? "USD"} />
@@ -28,7 +29,7 @@ async function Shopping() {
           <Icon name="shopping" size={96} className="text-muted" />
           <p className="mt-6 text-[15px]">Shopping is part of the YouTube Partner Program</p>
           <p className="mt-1 text-[13px] text-muted">Join the program to feature products in your videos and open a Store tab.</p>
-          <Link href="/studio/earn" className="mt-6 flex h-9 items-center rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+          <Link href="/studio/earn" className={`${primary} mt-6`}>
             Go to Earn
           </Link>
         </div>

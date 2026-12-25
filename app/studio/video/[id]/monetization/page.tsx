@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ReadOnly } from "@/components/studio/Access";
 import MonetizationForm from "@/components/studio/MonetizationForm";
 import NoAccess from "@/components/studio/NoAccess";
+import { primary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { videoAds } from "@/lib/adBreaks";
 import { videoRevenue } from "@/lib/revenue";
@@ -21,9 +22,9 @@ async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/
   if (v.partner !== "partner") {
     return (
       <div className="px-8 pt-6">
-        <h1 className="text-[25px] font-medium">Video monetization</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Video monetization</h1>
         <p className="mt-6 text-[15px]">Join the YouTube Partner Program to earn money from ads on your videos.</p>
-        <Link href="/studio/earn" className="mt-4 inline-flex h-9 items-center rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase dark:text-[#0f0f0f]">
+        <Link href="/studio/earn" className={`${primary} mt-4`}>
           See requirements
         </Link>
       </div>
@@ -50,7 +51,7 @@ async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/
 
 export default function VideoMonetization({ params }: PageProps<"/studio/video/[id]/monetization">) {
   return (
-    <Suspense fallback={<h1 className="px-8 pt-6 text-[25px] font-medium">Video monetization</h1>}>
+    <Suspense fallback={<h1 className="px-8 pt-6 text-[32px] leading-10 font-bold">Video monetization</h1>}>
       <Monetization params={params} />
     </Suspense>
   );

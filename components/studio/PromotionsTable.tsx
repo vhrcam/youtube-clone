@@ -12,6 +12,7 @@ import type { PromotableVideo, Promotion, PromotionStatus } from "@/lib/promotio
 import { formatMoney } from "@/lib/supers";
 import { useCan } from "./Access";
 import PromoteDialog from "./PromoteDialog";
+import { primary } from "./styles";
 
 const STATUS: Record<PromotionStatus, [label: string, dot: string]> = {
   active: ["Active", "bg-[#2ba640]"],
@@ -124,7 +125,7 @@ export default function PromotionsTable({
             </thead>
             <tbody>
               {promotions.map((p) => (
-                <tr key={p.id} className="h-[92px] border-b border-studio-border hover:bg-studio-bg">
+                <tr key={p.id} className="h-[92px] border-b border-studio-border hover:bg-chip/50">
                   <td className="py-3 pl-4">
                     <button disabled={!canEdit} onClick={() => setDialog({ from: p, editing: true })} className="flex items-center gap-4 text-left">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -172,7 +173,7 @@ export default function PromotionsTable({
           <h2 className="mt-6 text-[19px] font-medium">Reach more people with a promotion</h2>
           <p className="mt-2 max-w-[440px] text-[13px] text-muted">Turn a video into an ad that runs on Home, in search, before other videos and between Shorts. You choose the goal, the audience and the budget.</p>
           {canEdit && (
-            <button onClick={create} className="mt-6 h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase dark:text-[#0f0f0f]">
+            <button onClick={create} className={`${primary} mt-6`}>
               Get started
             </button>
           )}

@@ -85,7 +85,7 @@ export default function ResearchReport({ query, seed, videos, viewers, everyone,
   const { q, mine, filters } = query;
   return (
     <div className="mt-6">
-      <form action="/studio/analytics" className="flex max-w-[640px] items-center gap-3 rounded-full border border-studio-border bg-studio-card px-4 focus-within:border-blue">
+      <form action="/studio/analytics" className="flex max-w-[640px] items-center gap-3 rounded-full bg-chip px-4 focus-within:ring-1 focus-within:ring-text">
         {Object.entries({ tab: "research", ...filters, ...(mine && { mine: "1" }) }).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
@@ -108,7 +108,7 @@ export default function ResearchReport({ query, seed, videos, viewers, everyone,
           ))}
         </div>
       ) : (
-        <p className="rounded-lg border border-studio-border bg-studio-card py-14 text-center text-sm text-muted">No videos match. Try fewer filters.</p>
+        <p className="rounded-2xl border border-studio-border py-14 text-center text-sm text-muted">No videos match. Try fewer filters.</p>
       )}
       <div className="mt-10 grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         {q ? (

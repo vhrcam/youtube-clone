@@ -21,7 +21,7 @@ export function MultiPick({ label, all, options, value, onChange }: { label: str
   const row = "flex w-full cursor-pointer items-center gap-3 px-4 py-2 text-[15px] hover:bg-hover";
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`block w-full rounded border px-3 pt-2 pb-2 text-left ${open ? "border-blue" : "border-studio-border"}`}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`block w-full rounded-lg border px-3 py-2 text-left ${open ? "border-text ring-1 ring-text" : "border-studio-border"}`}>
         <span className="block text-xs text-muted">{label}</span>
         <span className="mt-1 flex items-center gap-2 text-[15px]">
           <span className="min-w-0 flex-1 truncate">{names.length ? names.join(", ") : all}</span>
@@ -35,7 +35,7 @@ export function MultiPick({ label, all, options, value, onChange }: { label: str
           )}
           {!q && (
             <label className={row}>
-              <input type="checkbox" checked={!value.length} onChange={() => onChange([])} className="size-[18px] accent-blue" />
+              <input type="checkbox" checked={!value.length} onChange={() => onChange([])} className="size-[18px] accent-text" />
               {all}
             </label>
           )}
@@ -45,7 +45,7 @@ export function MultiPick({ label, all, options, value, onChange }: { label: str
                 type="checkbox"
                 checked={value.includes(o.value)}
                 onChange={() => onChange(value.includes(o.value) ? value.filter((v) => v !== o.value) : [...value, o.value])}
-                className="size-[18px] accent-blue"
+                className="size-[18px] accent-text"
               />
               {o.label}
             </label>
@@ -74,7 +74,7 @@ export function AdPreview({ video, channel, goal, headline, text, url, cta }: Pr
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-medium">Preview</h3>
+        <h3 className="text-base font-medium">Preview</h3>
         {video.isShort ? (
           <span className="text-[13px] text-muted">Shorts feed</span>
         ) : (

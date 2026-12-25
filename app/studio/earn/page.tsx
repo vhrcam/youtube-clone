@@ -8,6 +8,7 @@ import EarnTabs, { type EarnTab } from "@/components/studio/EarnTabs";
 import MembershipsTab from "@/components/studio/MembershipsTab";
 import SupersTab from "@/components/studio/SupersTab";
 import NoAccess from "@/components/studio/NoAccess";
+import { secondary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { run } from "@/lib/db";
 import { formatCount } from "@/lib/format";
@@ -22,7 +23,7 @@ import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel monetization" };
 
-const card = "rounded-lg border border-studio-border bg-studio-card";
+const card = "rounded-2xl border border-studio-border";
 
 function Ring({ value, goal }: { value: number; goal: number }) {
   const done = value >= goal;
@@ -142,7 +143,7 @@ function Partner({ products, memberships, supers, revenue }: { products: number;
               </div>
               <span className={`text-right text-[13px] ${on ? "font-medium" : "text-muted"}`}>{!on ? "Not set up" : amount == null ? "On" : formatMoney(amount)}</span>
               {MANAGE[title] && (
-                <Link href={MANAGE[title]} className="ml-2 flex h-9 items-center rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                <Link href={MANAGE[title]} className={`${secondary} ml-2`}>
                   {on ? "Manage" : "Set up"}
                 </Link>
               )}
@@ -249,7 +250,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
   if (p.status === "partner" && active !== "overview") {
     return (
       <div className="px-8 pt-6 pb-10">
-        <h1 className="text-[25px] font-medium">Earn</h1>
+        <h1 className="text-[32px] leading-10 font-bold">Earn</h1>
         <EarnTabs active={active} />
         <ReadOnly>{active === "memberships" ? <Memberships channelId={me.channel.id} /> : <Supers channelId={me.channel.id} now={now} />}</ReadOnly>
       </div>
@@ -258,7 +259,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
   const flags = p.status === "partner" ? (await run("select memberships_on, super_chat_on, super_stickers_on, super_thanks_on from channels where id = ?", [me.channel.id])).rows[0] : null;
   return (
     <div className="px-8 pt-6 pb-10">
-      <h1 className="text-[25px] font-medium">Earn</h1>
+      <h1 className="text-[32px] leading-10 font-bold">Earn</h1>
       {p.status === "partner" && <EarnTabs active="overview" />}
       <div className="mt-6 flex max-w-[1040px] flex-col gap-6">
         {p.status === "partner" ? (

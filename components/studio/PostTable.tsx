@@ -9,7 +9,8 @@ import { deletePost, setPostComments } from "@/lib/actions/posts";
 import { formatCount, formatDate } from "@/lib/format";
 import type { Post } from "@/lib/posts";
 import { useCan } from "./Access";
-import StudioDialog, { blueButton, textButton } from "./StudioDialog";
+import StudioDialog from "./StudioDialog";
+import { primary, secondary } from "./styles";
 
 const kindOf = (p: Post) => (p.poll ? (p.poll.quiz ? "Quiz" : p.cover ? "Image poll" : "Text poll") : p.images.length ? "Image" : p.video ? "Video" : p.playlist ? "Playlist" : "Text");
 
@@ -28,7 +29,7 @@ export default function PostTable({ posts, handle }: { posts: Post[]; handle: st
         <Icon name="createPost" size={96} className="text-muted" />
         <p className="mt-6 text-[15px]">No posts yet</p>
         {canEdit && (
-          <Link href={`/@${handle}/posts`} className="mt-6 flex h-9 items-center rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase">
+          <Link href={`/@${handle}/posts`} className={`${primary} mt-6`}>
             Create post
           </Link>
         )}
@@ -71,7 +72,7 @@ export default function PostTable({ posts, handle }: { posts: Post[]; handle: st
             const action = "flex size-9 items-center justify-center rounded-full hover:bg-hover";
             const comments = p.comments === "on" ? "Turn off comments" : "Turn on comments";
             return (
-              <tr key={p.id} className="group h-[92px] border-b border-studio-border hover:bg-studio-bg">
+              <tr key={p.id} className="group h-[92px] border-b border-studio-border hover:bg-chip/50">
                 <td className="py-3 pl-4">
                   <div className="flex gap-4">
                     {p.cover && (
@@ -125,10 +126,10 @@ export default function PostTable({ posts, handle }: { posts: Post[]; handle: st
           onClose={() => setDoomed(null)}
           actions={
             <>
-              <button onClick={() => setDoomed(null)} className={textButton}>
+              <button onClick={() => setDoomed(null)} className={secondary}>
                 Cancel
               </button>
-              <button disabled={pending} onClick={() => remove(doomed)} className={blueButton}>
+              <button disabled={pending} onClick={() => remove(doomed)} className={primary}>
                 Delete
               </button>
             </>
