@@ -291,47 +291,51 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
           <h1 className="mt-3 text-xl leading-7 font-bold break-words">{video.title}</h1>
           {video.membersOnly && <MembersOnly className="mt-1" />}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <div className="flex min-w-0 items-center">
-              {video.collaborators ? (
-                <CollabOwner video={{ id: video.id, channel: video.channel, collaborators: video.collaborators }} />
-              ) : (
-                <>
-                  <Link href={`/@${channel.handle}`} className="shrink-0">
-                    <Avatar src={channel.avatar} name={channel.name} size={40} />
-                  </Link>
-                  <div className="mr-6 ml-3 min-w-0">
-                    <Link href={`/@${channel.handle}`} className="flex items-center gap-1 text-base leading-[22px] font-medium">
-                      <span className="truncate">{channel.name}</span>
-                      {channel.verified && <VerifiedIcon className="size-3.5 shrink-0 text-muted" />}
+            <div className="flex min-w-0 items-center @max-[480px]:w-full @max-[480px]:flex-wrap @max-[480px]:gap-y-3">
+              <div className="flex min-w-0 items-center @max-[480px]:grow @max-[480px]:basis-[180px]">
+                {video.collaborators ? (
+                  <CollabOwner video={{ id: video.id, channel: video.channel, collaborators: video.collaborators }} />
+                ) : (
+                  <>
+                    <Link href={`/@${channel.handle}`} className="shrink-0">
+                      <Avatar src={channel.avatar} name={channel.name} size={40} />
                     </Link>
-                    <div className="truncate text-xs leading-[18px] text-muted">{formatSubscribers(subscribers)}</div>
+                    <div className="mr-6 ml-3 min-w-0">
+                      <Link href={`/@${channel.handle}`} className="flex items-center gap-1 text-base leading-[22px] font-medium">
+                        <span className="truncate">{channel.name}</span>
+                        {channel.verified && <VerifiedIcon className="size-3.5 shrink-0 text-muted" />}
+                      </Link>
+                      <div className="truncate text-xs leading-[18px] text-muted">{formatSubscribers(subscribers)}</div>
+                    </div>
+                  </>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center">
+                {join && (
+                  <div className="mr-2">
+                    <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={Boolean(me)} member={join.member} size="lg" />
                   </div>
-                </>
-              )}
-              {join && (
-                <div className="mr-2">
-                  <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={Boolean(me)} member={join.member} size="lg" />
-                </div>
-              )}
-              {own ? (
-                <div className="flex gap-2">
-                  <Link href={`/studio/video/${video.id}/analytics`} className={ownButton}>
-                    Analytics
-                  </Link>
-                  <Link href={`/studio/video/${video.id}/edit`} className={ownButton}>
-                    Edit video
-                  </Link>
-                  {video.visibility !== "private" && !video.membersOnly && video.duration >= 10 && !liveNow && !stream && (
-                    <Link href={`/studio/content?tab=promotions&promote=${video.id}`} className={ownButton}>
-                      Promote
+                )}
+                {own ? (
+                  <div className="flex gap-2">
+                    <Link href={`/studio/video/${video.id}/analytics`} className={ownButton}>
+                      Analytics
                     </Link>
-                  )}
-                </div>
-              ) : video.collaborators ? (
-                <CollabSubscribe key={video.id} videoId={video.id} channelId={channel.id} initial={notify} />
-              ) : (
-                <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} size="lg" />
-              )}
+                    <Link href={`/studio/video/${video.id}/edit`} className={ownButton}>
+                      Edit video
+                    </Link>
+                    {video.visibility !== "private" && !video.membersOnly && video.duration >= 10 && !liveNow && !stream && (
+                      <Link href={`/studio/content?tab=promotions&promote=${video.id}`} className={ownButton}>
+                        Promote
+                      </Link>
+                    )}
+                  </div>
+                ) : video.collaborators ? (
+                  <CollabSubscribe key={video.id} videoId={video.id} channelId={channel.id} initial={notify} />
+                ) : (
+                  <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} size="lg" />
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <LikeButtons videoId={video.id} likes={video.showLikes ? video.likes : 0} showLikes={video.showLikes} initial={reaction} signedIn={Boolean(me)} />
