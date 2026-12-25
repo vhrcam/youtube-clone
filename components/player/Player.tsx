@@ -26,7 +26,7 @@ import EmbedTitle, { type EmbedChannel } from "./EmbedTitle";
 import EndScreen from "./EndScreen";
 import Watermark from "./Watermark";
 import * as I from "./icons";
-import MoreVideos, { useMoreVideos } from "./MoreVideos";
+import MoreVideos, { EndWall, useMoreVideos } from "./MoreVideos";
 import PaidPromotion from "./PaidPromotion";
 import { usePremiereClock } from "./premiere";
 import PremiereSlate from "./PremiereSlate";
@@ -203,7 +203,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const show = !mini && !held && embed?.controls !== false && (active || !on || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
   const upNext = ended && autoplay && !cancelled && Boolean(video.next) && !listNav;
-  const grid = useMoreVideos(root, video.id, fullscreen && !mini && !embed && !ad && !held && !ended, () => setPanel(null));
+  const stops = !mini && !embed && !ad && !held && !isLive;
+  const grid = useMoreVideos(root, video.id, fullscreen && !mini && !embed && !ad && !held && !ended, stops && duration > 0 && time > duration - 20, () => setPanel(null));
+  const wall = stops && ended && !upNext && !video.endscreen?.elements.length ? grid.list : null;
   const covered = grid.open || grid.scrolling;
   const jumpTo = video.jump && !mini && !embed ? nextJump(video.heat, time, duration) : null;
 
@@ -845,7 +847,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           time={time}
           size={size}
           show={show}
-          hidden={upNext}
+          hidden={ended}
           channelName={video.channel.name}
         />
       )}
@@ -1127,6 +1129,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       )}
 
       <MoreVideos grid={grid} show={show} />
+
+      {wall && <EndWall {...wall} />}
 
       {video.quick && <QuickActions videoId={video.id} info={video.quick} enabled={fullscreen && !mini && !ad && !held && !ended && !covered} show={show} />}
 

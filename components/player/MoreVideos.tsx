@@ -35,14 +35,14 @@ function scrolls(from: Element, stop: Element) {
   return false;
 }
 
-export function useMoreVideos(root: RefObject<HTMLDivElement | null>, videoId: string, enabled: boolean, onOpen: () => void) {
+export function useMoreVideos(root: RefObject<HTMLDivElement | null>, videoId: string, enabled: boolean, ending: boolean, onOpen: () => void) {
   const [list, setList] = useState<{ items: VideoCard[]; now: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [scrolling, setScrolling] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const pull = useRef<Pull>({ goal: 0, at: 0, frame: 0, timer: 0 });
   const ready = enabled && Boolean(list?.items.length);
-  const wanted = enabled && !list;
+  const wanted = (enabled || ending) && !list;
 
   useEffect(() => {
     if (!wanted) return;
@@ -124,6 +124,19 @@ function Tile({ video, now }: { video: VideoCard; now: number }) {
         {soon ?? (live ? `${formatCount(video.watching ?? 0)} watching` : `${formatCount(video.views)} • ${formatAgoShort(video.publishedAt, now)}`)}
       </span>
     </Link>
+  );
+}
+
+export function EndWall({ items, now }: { items: VideoCard[]; now: number }) {
+  return (
+    <>
+      <div className="pointer-events-none absolute inset-x-0 -top-[37px] bottom-0 z-10 bg-[linear-gradient(180deg,transparent,transparent_20%,rgba(0,0,0,0.85))]" />
+      <div className="absolute inset-x-0 top-0 bottom-14 z-10 grid grid-cols-3 content-center gap-4 px-6">
+        {items.slice(0, 3).map((v) => (
+          <Tile key={v.id} video={v} now={now} />
+        ))}
+      </div>
+    </>
   );
 }
 
