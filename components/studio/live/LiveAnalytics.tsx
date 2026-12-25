@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { streamStats } from "@/lib/actions/broadcast";
 import { formatDuration } from "@/lib/format";
 import type { LiveStats } from "@/lib/streamTypes";
-import { LineChart } from "../Charts";
+import TrendChart from "../TrendChart";
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 const count = (n: number) => n.toLocaleString("en-US");
@@ -45,7 +45,7 @@ export default function LiveAnalytics({ stats, watching }: { stats: LiveStats | 
         <p className="mt-1 mb-4 text-[32px] leading-10">{count(watching)}</p>
         {stats.points.length > 1 ? (
           <div className="max-w-[760px]">
-            <LineChart values={stats.points.map((p) => p.viewers)} labels={stats.points.map((p) => clock(p.at))} />
+            <TrendChart name="Concurrent viewers" values={stats.points.map((p) => p.viewers)} labels={stats.points.map((p) => clock(p.at))} />
           </div>
         ) : (
           <p className="text-[13px] text-muted">Live data shows up here once your stream starts.</p>
