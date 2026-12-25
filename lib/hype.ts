@@ -1,4 +1,5 @@
 import "server-only";
+import { channelsOf } from "./access";
 import { run } from "./db";
 import { newId } from "./ids";
 import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
@@ -63,7 +64,7 @@ export async function hypeState(videoId: string, viewerId: string | null): Promi
   const now = Date.now();
   const { rows } = await run(
     `select v.published_at, v.is_short, v.visibility, v.status, v.made_for_kids, v.age_restricted, v.live, v.premiere_at, v.duration,
-       c.partner, c.subscriber_count, c.hype_off, c.hidden_at, c.user_id owner,
+       c.partner, c.subscriber_count, c.hype_off, c.hidden_at, c.id channel_id,
        (select coalesce(sum(points), 0) from hypes where video_id = v.id) total,
        (select count(*) from hypes where video_id = v.id and user_id = ?) mine,
        (select count(*) from hypes where user_id = ? and created_at >= ?) used
@@ -99,7 +100,7 @@ export async function hypeState(videoId: string, viewerId: string | null): Promi
     ? "This video can't be hyped"
     : !viewerId
       ? "Sign in to hype this video"
-      : r.owner === viewerId
+      : (await channelsOf(viewerId)).has(r.channel_id as string)
         ? "You can't hype your own video"
         : mine >= FREE_HYPES
           ? "You've already hyped this video 3 times"

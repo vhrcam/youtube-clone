@@ -1,5 +1,6 @@
 import type { EmbedResult } from "@/components/player/embed";
 import { premiereState } from "@/components/video/premiere";
+import { channelsOf } from "./access";
 import { parseChapters } from "./chapters";
 import { getChannel } from "./channels";
 import { creditLine } from "./credits";
@@ -24,7 +25,7 @@ export async function getEmbed(id: string, userId: string | null): Promise<Embed
   const premiere = stream ? "upcoming" : premiereState(video, now);
   const [info, reminder, heat] = await Promise.all([
     getChannel(video.channel.id),
-    premiere && userId && userId !== video.ownerId ? hasReminder(userId, id) : null,
+    premiere && userId && !(await channelsOf(userId)).has(video.channel.id) ? hasReminder(userId, id) : null,
     live || premiere || video.isShort ? null : mostReplayed(id, video.views),
   ]);
 
