@@ -47,7 +47,7 @@ function ShowButton({ label, onClick }: { label: string; onClick: () => void }) 
   );
 }
 
-export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, membership, popout = false }: ChatProps & { ended: boolean; popout?: boolean }) {
+export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, membership, popout = false, readOnly = false }: ChatProps & { ended: boolean; popout?: boolean; readOnly?: boolean }) {
   const router = useRouter();
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const endedHere = live?.id === videoId && live.status === "ended";
@@ -169,7 +169,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
 
   if (hidden) return <ShowButton label="Show chat" onClick={() => setHidden(false)} />;
 
-  const footer = over ? (
+  const footer = readOnly ? null : over ? (
     <p className="px-6 py-4 text-center text-[13px] leading-4 text-muted">Chat is disabled for this live stream.</p>
   ) : !me.signedIn ? (
     <div className="flex justify-center px-6 py-4">
@@ -361,7 +361,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
                   channel={owner}
                   owner={own}
                   crowded={poll !== null}
-                  onAsk={own || locked || form === "ask" ? undefined : () => void openAsk()}
+                  onAsk={own || locked || readOnly || form === "ask" ? undefined : () => void openAsk()}
                   onAction={(body) => void liveAction(videoId, "qna", body)}
                 />
               )}
@@ -370,7 +370,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
           )
         }
         questions={own && qna && !over ? { id: qna.id, list: <Questions videoId={videoId} qna={qna} /> } : undefined}
-        overlay={!over && settings.reactions !== false && <Reactions videoId={videoId} canSend={me.signedIn} />}
+        overlay={!over && settings.reactions !== false && <Reactions videoId={videoId} canSend={me.signedIn && !readOnly} />}
         footer={
           <>
             {notice}

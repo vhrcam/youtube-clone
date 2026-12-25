@@ -9,6 +9,7 @@ import type { EmojiSet } from "@/components/watch/emoji";
 import LiveChat from "@/components/watch/LiveChat";
 import { formatDuration } from "@/lib/format";
 import type { RoomStream, StreamVisibility } from "@/lib/streamTypes";
+import { useCan } from "../Access";
 import ChatTools from "./ChatTools";
 import LiveAnalytics, { StreamFinished, useLiveStats } from "./LiveAnalytics";
 import StreamDialog from "./StreamDialog";
@@ -55,6 +56,7 @@ export default function LiveRoom({
   onEdited: () => void;
   onFinished: () => void;
 }) {
+  const canEdit = useCan("edit");
   const [watching, setWatching] = useState(stream.watching);
   const [mode, setMode] = useState<LiveChatSettings>({ slow: stream.slow, subscribersOnly: stream.who === "subscribers", membersOnly: stream.who === "members", reactions: stream.reactions });
   const [tab, setTab] = useState(tabs[0].label);
@@ -110,9 +112,11 @@ export default function LiveRoom({
                   <Fact label="Title">
                     <span className="line-clamp-2">{stream.title}</span>
                   </Fact>
-                  <button onClick={() => setEditing(true)} className="ml-auto h-9 shrink-0 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
-                    Edit
-                  </button>
+                  {canEdit && (
+                    <button onClick={() => setEditing(true)} className="ml-auto h-9 shrink-0 rounded-sm px-3 text-sm font-medium text-blue uppercase hover:bg-blue-hover">
+                      Edit
+                    </button>
+                  )}
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-4">
                   <Fact label="Category">{stream.category}</Fact>
@@ -153,9 +157,9 @@ export default function LiveRoom({
           </section>
         </div>
         <aside className="flex w-full shrink-0 flex-col gap-2 xl:w-[380px]">
-          <ChatTools id={stream.id} mode={mode} members={members} />
+          {canEdit && <ChatTools id={stream.id} mode={mode} members={members} />}
           <div className="h-[560px] xl:h-[calc(100vh-220px)] xl:min-h-[480px]">
-            <LiveChat videoId={stream.id} owner={channel} ended={phase === "ended"} me={{ signedIn: true, channel }} emojiSet={emojiSet} />
+            <LiveChat videoId={stream.id} owner={channel} ended={phase === "ended"} me={{ signedIn: true, channel: canEdit ? channel : null }} readOnly={!canEdit} emojiSet={emojiSet} />
           </div>
         </aside>
       </div>

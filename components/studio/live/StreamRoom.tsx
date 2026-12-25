@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { endStreamNow, openStream, startStreamNow } from "@/lib/actions/broadcast";
 import type { Health, StreamKey } from "@/lib/streamTypes";
+import { useCan } from "../Access";
 import EncoderSettings from "./EncoderSettings";
 import EndButton from "./EndButton";
 import LiveRoom, { type RoomProps } from "./LiveRoom";
@@ -14,6 +15,7 @@ import { useRoom } from "./useRoom";
 
 export default function StreamRoom({ keys, port, health: initial, ready: initialReady, now: start, ...props }: RoomProps & { keys: StreamKey[]; port: number | null; health: Health; ready: boolean }) {
   const { stream } = props;
+  const canEdit = useCan("edit");
   const { phase, startedAt, settings, health, notes, connected, now, onEvent, change, onEdited, onFinished } = useRoom(stream, start, initial);
   const video = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(initialReady);
@@ -22,8 +24,8 @@ export default function StreamRoom({ keys, port, health: initial, ready: initial
   useLivePreview(video, stream.id, ready && phase !== "ended");
 
   useEffect(() => {
-    void openStream(stream.id);
-  }, [stream.id]);
+    if (canEdit) void openStream(stream.id);
+  }, [canEdit, stream.id]);
 
   const go = async () => {
     setStarting(true);
@@ -69,7 +71,7 @@ export default function StreamRoom({ keys, port, health: initial, ready: initial
       }
       status={<HealthChip health={health} />}
       action={
-        phase === "live" ? (
+        !canEdit ? null : phase === "live" ? (
           <EndButton onEnd={() => endStreamNow(stream.id)} />
         ) : (
           phase === "upcoming" &&

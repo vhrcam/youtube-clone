@@ -8,6 +8,7 @@ import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { removeStream } from "@/lib/actions/broadcast";
 import type { RoomStream } from "@/lib/streamTypes";
+import { useCan } from "../Access";
 import { VISIBILITY } from "./LiveRoom";
 import StreamDialog, { blankStream } from "./StreamDialog";
 
@@ -17,6 +18,8 @@ const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "s
 const time = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 function Options({ stream, onEdit, onDelete }: { stream: RoomStream; onEdit: () => void; onDelete: () => void }) {
+  const canEdit = useCan("edit");
+  const canManage = useCan("manage");
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
@@ -34,9 +37,11 @@ function Options({ stream, onEdit, onDelete }: { stream: RoomStream; onEdit: () 
           <MenuItem href={roomOf(stream)} icon={<Icon name="goLive" />}>
             Open control room
           </MenuItem>
-          <MenuItem icon={<Icon name="edit" />} onClick={pick(onEdit)}>
-            Edit
-          </MenuItem>
+          {canEdit && (
+            <MenuItem icon={<Icon name="edit" />} onClick={pick(onEdit)}>
+              Edit
+            </MenuItem>
+          )}
           <MenuItem
             icon={<Icon name="copy" />}
             onClick={pick(() => {
@@ -46,7 +51,7 @@ function Options({ stream, onEdit, onDelete }: { stream: RoomStream; onEdit: () 
           >
             Get shareable link
           </MenuItem>
-          {stream.live !== "live" && (
+          {canManage && stream.live !== "live" && (
             <MenuItem icon={<Icon name="trash" />} onClick={pick(onDelete)}>
               Delete
             </MenuItem>
@@ -59,6 +64,7 @@ function Options({ stream, onEdit, onDelete }: { stream: RoomStream; onEdit: () 
 
 export default function ManageStreams({ streams, recent, members }: { streams: RoomStream[]; recent: RoomStream[]; members: boolean }) {
   const router = useRouter();
+  const canEdit = useCan("edit");
   const [dialog, setDialog] = useState<"schedule" | RoomStream | null>(null);
   const [deleting, setDeleting] = useState<RoomStream | null>(null);
   const close = useCallback(() => setDialog(null), []);
@@ -76,9 +82,11 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
     <div className="px-4 pt-6 pb-10 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[25px] font-medium">Manage</h1>
-        <button onClick={() => setDialog("schedule")} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase dark:text-[#0f0f0f]">
-          Schedule stream
-        </button>
+        {canEdit && (
+          <button onClick={() => setDialog("schedule")} className="h-9 rounded-sm bg-blue px-4 text-sm font-medium text-white uppercase dark:text-[#0f0f0f]">
+            Schedule stream
+          </button>
+        )}
       </div>
       {streams.length ? (
         <div className="mt-6 rounded-lg border border-studio-border bg-studio-card">
