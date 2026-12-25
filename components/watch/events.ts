@@ -9,4 +9,5 @@ export const openProducts = (videoId: string) => fire("yt:products", { videoId }
 export const openClip = (videoId: string) => fire("yt:clip", { videoId });
 export const saveToWatchLater = (videoId: string) => fire("yt:watch-later", { videoId });
 export const addToQueue = (videoId: string) => fire("yt:queue", { videoId });
+export const announceReaction = (videoId: string, value: -1 | 0 | 1) => fire("yt:reacted", { videoId, value });
 export const announceSaved = (videoId: string, saved: boolean) => fire("yt:saved", { videoId, saved });

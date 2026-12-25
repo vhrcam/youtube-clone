@@ -16,7 +16,7 @@ import Reactions from "@/components/live/Reactions";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveChat } from "@/components/live/useLiveViewer";
 import { usePremiereClock } from "@/components/player/premiere";
-import { liveStore, mediaTime } from "@/components/player/store";
+import { liveStore, mediaTime, playerStore, setChatHidden } from "@/components/player/store";
 import { toast } from "@/components/Toast";
 import { canModerate } from "@/lib/actions/community";
 import type { QnaReplay } from "@/lib/qna";
@@ -36,6 +36,8 @@ type ChatProps = {
   emojiSet?: EmojiSet;
   membership?: ChatMembership;
 };
+
+const useChatHidden = () => [useSyncExternalStore(playerStore.subscribe, () => playerStore.get().chatHidden, () => false), setChatHidden] as const;
 
 function ShowButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -57,7 +59,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
   const [celebrated, setCelebrated] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [moderator, setModerator] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useChatHidden();
   const [text, setText] = useState("");
   const [emoji, setEmoji] = useState(false);
   const [form, setForm] = useState<Adding | "ask" | null>(null);
@@ -392,7 +394,7 @@ function upTo(messages: ChatMessage[], t: number) {
 }
 
 export function ChatReplay({ videoId, owner, emojiSet }: Pick<ChatProps, "videoId" | "owner" | "emojiSet">) {
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useChatHidden();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sessions, setSessions] = useState<QnaReplay[]>([]);
   const [t, setT] = useState(0);

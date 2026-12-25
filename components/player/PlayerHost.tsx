@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
 import Player from "./Player";
 import { playQueued, removeQueued } from "./queue";
 import QueueList from "./QueueList";
-import { playerStore } from "./store";
+import { playerStore, setComments } from "./store";
 
-const empty = { video: null, slot: null, mini: false, theater: false, ambient: true, range: null, queue: [] };
+const empty = { video: null, slot: null, mini: false, theater: false, ambient: true, range: null, queue: [], comments: false, chatHidden: false };
 
 type Movable = HTMLElement & { moveBefore?: (node: Node, child: Node | null) => void };
 
@@ -34,6 +34,16 @@ export default function PlayerHost() {
     if (box.isConnected && target.moveBefore) target.moveBefore(box, null);
     else target.appendChild(box);
   }, [box, target]);
+
+  useEffect(() => {
+    if (!slot && document.fullscreenElement === document.documentElement && !/^\/(watch|clip)\b/.test(location.pathname)) void document.exitFullscreen();
+  }, [slot]);
+
+  useEffect(() => {
+    const onChange = () => !document.fullscreenElement && setComments(false);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
 
   return (
     <>

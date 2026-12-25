@@ -36,7 +36,18 @@ const CSS = `
 .watch:has(>.w-panel>[data-open]){grid-template-areas:"player" "panel" "info" "side" "comments"}
 .watch>.w-panel{grid-area:panel;margin:24px 16px 4px}
 .watch:has(>.w-panel>[data-open])>.w-side{padding-top:12px}
-}`;
+}
+:root:fullscreen{overflow:hidden}
+:root:fullscreen .watch{--full:0px;--wide:27.5vw}
+:root:fullscreen .watch:has(>.w-panel>[data-open],>.w-comments>[data-open]),:root:fullscreen .watch.has-chat:not(:has(>.w-chat>[data-hidden])){--full:var(--wide)}
+:root:fullscreen .watch::before{content:"";position:fixed;inset:0 0 0 auto;z-index:2150;width:var(--full);background:var(--bg)}
+:root:fullscreen .watch .w-slot:empty{position:fixed;inset:0;z-index:2150;height:auto;border-radius:0}
+:root:fullscreen .watch .w-slot>div{position:fixed;inset:0 var(--full) 0 0;z-index:2150}
+:root:fullscreen .watch>.w-panel:has(>[data-open]),:root:fullscreen .watch>.w-comments:has(>[data-open]){position:fixed;inset:16px 16px 16px auto;z-index:2150;align-self:stretch;width:calc(var(--full) - 32px);height:auto;margin:0;padding:0}
+:root:fullscreen .watch:has(>.w-comments>[data-open])>.w-panel{display:none}
+:root:fullscreen .watch.has-chat:not(:has(>.w-chat>[data-hidden],>.w-panel>[data-open],>.w-comments>[data-open]))>.w-chat{position:fixed;inset:0 0 0 auto;z-index:2150;align-self:stretch;width:var(--full);height:auto;margin:0}
+@media (max-width:999px){:root:fullscreen .watch{--wide:min(402px,100vw)}}
+`;
 
 type Props = { wide: boolean; player: ReactNode; info: ReactNode; side: ReactNode; comments: ReactNode; chat?: ReactNode; panel?: ReactNode };
 

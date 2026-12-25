@@ -79,6 +79,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const closeMenu = useCallback(() => setMenu(false), []);
   const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu);
   const channel = me.channel ?? created;
+  const inPanel = Boolean(panel);
   const target = useMemo<Target>(() => (postId ? { kind: "post", id: postId } : { kind: "video", id: videoId! }), [postId, videoId]);
 
   const env = useMemo<CommentsEnv>(
@@ -169,7 +170,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [next, target, sort]);
+  }, [next, target, sort, inPanel]);
 
   useEffect(() => {
     onCount?.(count);

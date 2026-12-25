@@ -3,7 +3,6 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import JoinButton from "@/components/channel/JoinButton";
 import SubscribeButton from "@/components/channel/SubscribeButton";
-import Comments from "@/components/comments/Comments";
 import PlayerSlot from "@/components/player/PlayerSlot";
 import Actions from "@/components/watch/Actions";
 import ProductShelf from "@/components/shopping/ProductShelf";
@@ -20,6 +19,7 @@ import PlaylistPanel, { type PanelList } from "@/components/watch/PlaylistPanel"
 import ProductsPanel from "@/components/watch/ProductsPanel";
 import QueuePanel from "@/components/watch/QueuePanel";
 import TranscriptPanel from "@/components/watch/TranscriptPanel";
+import WatchComments from "@/components/watch/WatchComments";
 import Related from "@/components/watch/Related";
 import SideAd from "@/components/watch/SideAd";
 import WatchLayout from "@/components/watch/WatchLayout";
@@ -219,6 +219,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               latency: video.latency,
               watching: video.watching,
               products: products.length,
+              quick: { reaction, likes: video.showLikes ? video.likes : 0, showLikes: video.showLikes, comments: !liveNow && !stream && !over, chat: Boolean(stream || premiere || liveNow || recording || replayChat), signedIn: Boolean(me) },
               premiere: stream ? { at: video.liveAt ?? null, reminder, stream } : premiere ? { at: video.premiereAt!, reminder } : undefined,
               watermark: video.watermark
                 ? {
@@ -396,7 +397,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
       comments={
         video.locked ? null : (
-          <Comments
+          <WatchComments
             key={video.id}
             videoId={video.id}
             count={video.commentCount}

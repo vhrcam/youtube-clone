@@ -2,12 +2,15 @@ import type { LiveStatus } from "@/components/live/useLiveViewer";
 import type { EndScreenData } from "./EndScreen";
 import type { WatermarkData } from "./Watermark";
 import type { Chapter } from "@/lib/chapters";
+import type { Reaction } from "@/lib/reactions";
 import type { Latency } from "@/lib/streamTypes";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
 export type Caption = { lang: string; label: string; url: string; auto: boolean };
 
 export type NextVideo = { id: string; title: string; channel: string; thumbnail: string; views: number; duration: number };
+
+export type QuickInfo = { reaction: Reaction; likes: number; showLikes: boolean; comments: boolean; chat: boolean; signedIn: boolean };
 
 export type PlayerVideo = {
   id: string;
@@ -37,13 +40,14 @@ export type PlayerVideo = {
   paidPromotion?: boolean;
   embeddable?: boolean;
   adBreaks?: number[];
+  quick?: QuickInfo;
 };
 
 export type Range = { start: number; end: number };
 
 export type QueueItem = { id: string; title: string; channel: string; thumbnail: string; duration: number; live: boolean };
 
-type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; ambient: boolean; range: Range | null; queue: QueueItem[] };
+type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; ambient: boolean; range: Range | null; queue: QueueItem[]; comments: boolean; chatHidden: boolean };
 
 export function stored<T>(key: string, fallback: T): T {
   try {
@@ -63,6 +67,8 @@ let state: State = {
   mini: false,
   range: null,
   queue: [],
+  comments: false,
+  chatHidden: false,
   theater: typeof document !== "undefined" && /(?:^|; )wide=1(?:;|$)/.test(document.cookie),
   ambient: typeof localStorage === "undefined" || localStorage.getItem("player-ambient") !== "false",
 };
@@ -85,7 +91,7 @@ export const playerStore = {
 export function attach(slot: HTMLElement, video: PlayerVideo) {
   const now = state.video;
   const same = now?.id === video.id && (Boolean(now.live) || !video.live);
-  set({ slot, mini: false, video: same ? { ...video, start: now.start, hls: now.hls, offline: now.offline, duration: now.duration, adBreaks: now.adBreaks ?? video.adBreaks } : video });
+  set({ slot, mini: false, comments: same && state.comments, chatHidden: same && state.chatHidden, video: same ? { ...video, start: now.start, hls: now.hls, offline: now.offline, duration: now.duration, adBreaks: now.adBreaks ?? video.adBreaks } : video });
 }
 
 export function detach(slot: HTMLElement) {
@@ -102,6 +108,10 @@ export const openMini = () => set({ mini: Boolean(state.video) });
 export const closeMini = () => set({ mini: false, video: state.slot ? state.video : null, queue: state.slot ? state.queue : [] });
 
 export const playInMini = (video: PlayerVideo) => set({ video, mini: true });
+
+export const setComments = (comments: boolean) => set({ comments });
+
+export const setChatHidden = (chatHidden: boolean) => set({ chatHidden });
 
 export const setQueue = (queue: QueueItem[]) => set({ queue });
 

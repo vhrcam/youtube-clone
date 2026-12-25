@@ -31,6 +31,7 @@ import PaidPromotion from "./PaidPromotion";
 import { usePremiereClock } from "./premiere";
 import PremiereSlate from "./PremiereSlate";
 import ProgressBar from "./ProgressBar";
+import QuickActions from "./QuickActions";
 import { stepQueue } from "./queue";
 import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu";
 import Slider from "./Slider";
@@ -151,6 +152,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [overControls, setOverControls] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const boxed = Boolean(embed);
   const [bezel, setBezel] = useState<{ key: number; icon?: ReactNode; text?: string } | null>(null);
   const [remaining, setRemaining] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
@@ -200,6 +202,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const sound = embed?.sound;
   const show = !mini && !held && embed?.controls !== false && (active || !on || overControls || panel !== null || scrubbing);
   const chapter = chapterAt(video.chapters, time);
+  const upNext = ended && autoplay && !cancelled && Boolean(video.next) && !listNav;
   const grid = useMoreVideos(root, video.id, fullscreen && !mini && !embed && !ad && !held && !ended, () => setPanel(null));
   const covered = grid.open || grid.scrolling;
   const jumpTo = video.jump && !mini && !embed ? nextJump(video.heat, time, duration) : null;
@@ -363,7 +366,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   useEffect(() => {
     born.current = lastActive.current = performance.now();
     const el = root.current!;
-    const onFullscreen = () => setFullscreen(Boolean(document.fullscreenElement && document.fullscreenElement === el.parentElement));
+    const onFullscreen = () => setFullscreen(Boolean(document.fullscreenElement && document.fullscreenElement === (boxed ? el.parentElement : document.documentElement)));
     const observer = new ResizeObserver(([entry]) => {
       setSize({ w: entry.contentRect.width, h: entry.contentRect.height });
       onFullscreen();
@@ -374,7 +377,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       observer.disconnect();
       document.removeEventListener("fullscreenchange", onFullscreen);
     };
-  }, []);
+  }, [boxed]);
 
   useEffect(() => {
     const onThanks = (e: Event) => {
@@ -488,7 +491,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const toggleFullscreen = () => {
     if (embed && !embed.fullscreen) return;
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void root.current?.parentElement?.requestFullscreen();
+    else void (boxed ? root.current?.parentElement : document.documentElement)?.requestFullscreen();
   };
 
   const goMini = () => {
@@ -833,7 +836,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       )}
 
       {video.watermark && !covered && !mini && !ad && !embed && !isLive && !held && !ended && time >= video.watermark.from && (
-        <Watermark data={video.watermark} bottom={show ? 76 : 16} size={Math.round(Math.min(56, Math.max(32, size.w / 24)))} />
+        <Watermark data={video.watermark} bottom={show ? (fullscreen ? 132 : 76) : 16} size={Math.round(Math.min(56, Math.max(32, size.w / 24)))} />
       )}
 
       {video.endscreen && !covered && !mini && !ad && !isLive && !held && !premiering && (
@@ -842,12 +845,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           time={time}
           size={size}
           show={show}
-          hidden={ended && autoplay && !cancelled && Boolean(video.next) && !listNav}
+          hidden={upNext}
           channelName={video.channel.name}
         />
       )}
 
-      {ended && autoplay && !cancelled && !mini && video.next && !listNav && (
+      {upNext && !mini && video.next && (
         <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />
       )}
 
@@ -1124,6 +1127,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       )}
 
       <MoreVideos grid={grid} show={show} />
+
+      {video.quick && <QuickActions videoId={video.id} info={video.quick} enabled={fullscreen && !mini && !ad && !held && !ended && !covered} show={show} />}
 
       {tip?.text && show && !panel && !covered && (
         <div
