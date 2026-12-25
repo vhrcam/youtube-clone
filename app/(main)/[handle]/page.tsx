@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
@@ -25,11 +24,6 @@ import { subscription } from "@/lib/subscriptions";
 import { requestTime } from "@/lib/time";
 import { getVideo } from "@/lib/videos";
 import { channelFromParam } from "./data";
-
-export async function generateMetadata({ params }: PageProps<"/[handle]">): Promise<Metadata> {
-  const channel = await channelFromParam((await params).handle);
-  return { title: channel?.name ?? "This page isn't available" };
-}
 
 const channelVideos: typeof channelUploads = (id, options) => channelUploads(id, { ...options, collabs: true });
 

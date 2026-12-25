@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import Chips from "@/components/home/Chips";
@@ -12,11 +11,6 @@ import { can } from "@/lib/roles";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 import { channelFromParam } from "../data";
-
-export async function generateMetadata({ params }: PageProps<"/[handle]/posts">): Promise<Metadata> {
-  const channel = await channelFromParam((await params).handle);
-  return { title: channel?.name ?? "This page isn't available" };
-}
 
 async function Posts({ params, searchParams }: PageProps<"/[handle]/posts">) {
   const [{ handle }, { cursor, view }, me, now] = await Promise.all([params, searchParams, viewer(), requestTime()]);

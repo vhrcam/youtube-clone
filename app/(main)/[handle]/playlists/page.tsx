@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import SortMenu from "@/components/channel/SortMenu";
 import Unavailable from "@/components/Unavailable";
@@ -8,11 +7,6 @@ import { viewer } from "@/lib/session";
 import { channelFromParam } from "../data";
 
 const SORTS = { added: "Date added (newest)", updated: "Last video added" };
-
-export async function generateMetadata({ params }: PageProps<"/[handle]/playlists">): Promise<Metadata> {
-  const channel = await channelFromParam((await params).handle);
-  return { title: channel?.name ?? "This page isn't available" };
-}
 
 async function Playlists({ params, searchParams }: PageProps<"/[handle]/playlists">) {
   const [{ handle }, { sort }, me] = await Promise.all([params, searchParams, viewer()]);

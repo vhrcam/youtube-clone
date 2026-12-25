@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import JoinButton from "@/components/channel/JoinButton";
@@ -10,11 +9,6 @@ import { viewer } from "@/lib/session";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 import { channelFromParam } from "../data";
-
-export async function generateMetadata({ params }: PageProps<"/[handle]/membership">): Promise<Metadata> {
-  const channel = await channelFromParam((await params).handle);
-  return { title: channel?.name ?? "This page isn't available" };
-}
 
 async function Content({ params }: { params: PageProps<"/[handle]/membership">["params"] }) {
   const channel = await channelFromParam((await params).handle);

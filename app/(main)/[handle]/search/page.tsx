@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import Unavailable from "@/components/Unavailable";
 import VideoListItem from "@/components/video/VideoListItem";
@@ -6,11 +5,6 @@ import { channelSearch } from "@/lib/channels";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 import { channelFromParam } from "../data";
-
-export async function generateMetadata({ params }: PageProps<"/[handle]/search">): Promise<Metadata> {
-  const channel = await channelFromParam((await params).handle);
-  return { title: channel?.name ?? "This page isn't available" };
-}
 
 async function Results({ params, searchParams }: PageProps<"/[handle]/search">) {
   const [{ handle }, { query }] = await Promise.all([params, searchParams]);

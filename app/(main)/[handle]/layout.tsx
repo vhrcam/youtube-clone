@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import ChannelHeader from "@/components/channel/ChannelHeader";
@@ -6,8 +7,14 @@ import { channelCounts } from "@/lib/channels";
 import { destinationByChannel } from "@/lib/destinations";
 import { joinState, membershipsOpen } from "@/lib/memberships";
 import { viewer } from "@/lib/session";
+import { channelTags } from "@/lib/share";
 import { subscription } from "@/lib/subscriptions";
 import { channelFromParam } from "./data";
+
+export async function generateMetadata({ params }: LayoutProps<"/[handle]">): Promise<Metadata> {
+  const channel = await channelFromParam((await params).handle);
+  return channel ? channelTags(channel) : { title: "This page isn't available" };
+}
 
 async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }) {
   const { handle } = await params;
