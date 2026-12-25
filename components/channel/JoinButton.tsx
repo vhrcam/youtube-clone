@@ -11,7 +11,7 @@ export default function JoinButton({ channel, signedIn, member = false, size = "
       <button
         onClick={(e) => (signedIn ? openJoin(channel.id) : setCard(card ? null : e.currentTarget))}
         aria-label={member ? `View perks for ${channel.name}` : `Join ${channel.name}`}
-        className={`${size === "lg" ? "h-10" : "h-9"} rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover`}
+        className={`${size === "lg" ? "h-10" : "h-9"} rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover`}
       >
         {member ? "View perks" : "Join"}
       </button>
