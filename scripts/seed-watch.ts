@@ -154,6 +154,52 @@ async function seedComments(channels: Map<string, string>, users: Map<string, st
   console.log(`comments: ${added} added`);
 }
 
+type Quiz = [at: number, question: string, answers: string[], correct: number, explanation: string];
+
+const QUIZZES: Record<string, Quiz[]> = {
+  "Artemis I Launch Recap: Back to the Moon After 50 Years": [
+    [20, "Which rocket launched Artemis I?", ["Saturn V", "Space Launch System", "Falcon Heavy", "Starship"], 1, "NASA's Space Launch System flew for the first time on this mission."],
+    [76, "How many astronauts were on board?", ["None", "Two", "Three", "Four"], 0, "Artemis I was a test flight without a crew. Artemis II was the first to carry astronauts."],
+    [115, "What is the spacecraft on top of the rocket called?", ["Dragon", "Starliner", "Orion"], 2, ""],
+  ],
+  "The James Webb Space Telescope, Explained in 3 Minutes": [
+    [60, "What kind of light does Webb mainly see?", ["Infrared", "Ultraviolet", "X-rays", "Radio waves"], 0, "Infrared light passes through dust and reaches us from the earliest galaxies."],
+    [130, "How far from Earth is Webb?", ["About 400 km", "About 384,000 km", "About 1.5 million km"], 2, "That's roughly four times as far away as the Moon."],
+  ],
+};
+
+async function seedQuizzes(users: Map<string, string>) {
+  let added = 0;
+  for (const [title, quizzes] of Object.entries(QUIZZES)) {
+    const video = (await db.execute("select id, published_at from videos where title = ? and status = 'ready'", [title])).rows[0];
+    if (!video) {
+      console.log(`skip: ${title} isn't seeded yet`);
+      continue;
+    }
+    const at = Number(video.published_at);
+    for (const [i, [time, question, answers, correct, explanation]] of quizzes.entries()) {
+      const id = `qz${video.id}${i}`;
+      const r = await db.execute("insert or ignore into video_quizzes (id, video_id, at, question, answers, correct, explanation, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)", [
+        id,
+        video.id,
+        time,
+        question,
+        JSON.stringify(answers),
+        correct,
+        explanation,
+        at,
+      ]);
+      if (!r.rowsAffected) continue;
+      added++;
+      for (const [k, user] of [...users.values()].entries()) {
+        const choice = (k * 7 + i * 3) % 10 < 3 ? (correct + 1 + (k % (answers.length - 1))) % answers.length : correct;
+        await db.execute("insert or ignore into video_quiz_answers (quiz_id, user_id, choice, created_at) values (?, ?, ?, ?)", [id, user, choice, at + (k + 1) * 3600_000]);
+      }
+    }
+  }
+  console.log(`quizzes: ${added} added`);
+}
+
 async function main() {
   const channels = new Map<string, string>();
   const users = new Map<string, string>();
@@ -198,6 +244,7 @@ async function main() {
   }
   console.log(`live chat: ${added} messages added`);
   await seedComments(channels, users);
+  await seedQuizzes(users);
 }
 
 void main();
