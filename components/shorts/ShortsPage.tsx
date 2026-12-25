@@ -22,10 +22,10 @@ export function ShortsSkeleton() {
 
 export default async function ShortsPage({ id }: { id: Promise<string | null> }) {
   const [start, me, now, restricted] = await Promise.all([id, viewer(), requestTime(), restrictedMode()]);
-  const first = start ? await shortsStart(start, me?.id ?? null) : null;
+  const first = start ? await shortsStart(start, me) : null;
   if (first && "watch" in first) redirect(`/watch?v=${first.watch}`);
   const lead = first && "short" in first ? [first.short] : [];
-  const { items, more } = await nextShorts(me?.id ?? null, lead.map((s) => s.id), now);
+  const { items, more } = await nextShorts(me, lead.map((s) => s.id), now);
   return (
     <ShortsFeed
       key={start ?? ""}

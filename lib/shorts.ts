@@ -1,9 +1,11 @@
 import "server-only";
+import { channelsOf } from "./access";
 import { shortsAd } from "./ads";
 import type { Ad } from "./adTypes";
 import { run } from "./db";
 import { shortsShelf } from "./feed";
 import { mediaUrl } from "./media";
+import { OWN, type Actor } from "./playlists";
 import type { Reaction } from "./reactions";
 import { canWatchMembersOnly } from "./memberships";
 import { restrictedMode } from "./restricted";
@@ -42,20 +44,20 @@ export type ShortsStart = { short: Short } | { unavailable: string } | { watch: 
 
 const BATCH = 5;
 
-async function details(ids: string[], viewerId: string | null) {
+async function details(ids: string[], viewer: Actor | null) {
   if (!ids.length) return [];
-  const me = viewerId ?? "";
+  const me = viewer?.id ?? "";
   const { rows } = await run(
     `select v.id, v.title, v.description, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments, v.comments_sort, v.paid_promotion, v.altered,
        v.published_at, v.created_at, v.updated_at, v.visibility, v.status, v.is_short, v.age_restricted,
-       c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, c.user_id owner_id, ${COLLABS},
+       c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, ${COLLABS},
        (select r.value from video_reactions r where r.video_id = v.id and r.user_id = ?) reaction,
        (select s.notify from subscriptions s where s.channel_id = v.channel_id and s.user_id = ?) notify,
-       exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where p.user_id = ? and i.video_id = v.id) saved,
+       exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where ${OWN} and i.video_id = v.id) saved,
        (select m.track_id from video_music m where m.video_id = v.id order by m.created_at limit 1) track
      from videos v join channels c on c.id = v.channel_id
      where v.id in (${ids.map(() => "?").join(", ")})`,
-    [me, me, me, ...ids],
+    [me, me, viewer?.ownerId ?? "", me, ...ids],
   );
   const byId = new Map(rows.map((r) => [r.id as string, r]));
   return ids.flatMap((id) => {
@@ -100,24 +102,24 @@ function toShort(r: Record<string, unknown>): Short {
   };
 }
 
-export async function shortsStart(id: string, viewerId: string | null): Promise<ShortsStart> {
-  const [r] = await details([id], viewerId);
-  if (!r || r.status !== "ready" || (r.visibility === "private" && r.owner_id !== viewerId)) return { unavailable: "This video isn't available anymore" };
+export async function shortsStart(id: string, viewer: Actor | null): Promise<ShortsStart> {
+  const [r] = await details([id], viewer);
+  if (!r || r.status !== "ready" || (r.visibility === "private" && !(await channelsOf(viewer?.id)).has(r.channel_id as string))) return { unavailable: "This video isn't available anymore" };
   if (!r.is_short) return { watch: id };
-  if (r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId))) return { unavailable: "Join this channel to get access to members-only content like this video, and other exclusive perks." };
+  if (r.visibility === "members" && !(await canWatchMembersOnly(id, viewer?.id ?? null))) return { unavailable: "Join this channel to get access to members-only content like this video, and other exclusive perks." };
   if (r.age_restricted && (await restrictedMode())) return { unavailable: "This video is unavailable with Restricted Mode enabled." };
   return { short: toShort(r) };
 }
 
-export async function sponsoredShort(viewerId: string | null): Promise<Short | null> {
+export async function sponsoredShort(viewer: Actor | null): Promise<Short | null> {
   const ad = await shortsAd();
-  const [r] = ad ? await details([ad.videoId], viewerId) : [];
+  const [r] = ad ? await details([ad.videoId], viewer) : [];
   return ad && r ? { ...toShort(r), ad } : null;
 }
 
-export async function nextShorts(viewerId: string | null, seen: string[], now: number) {
+export async function nextShorts(viewer: Actor | null, seen: string[], now: number) {
   const skip = new Set(seen);
-  const ids = (await shortsShelf(viewerId, now)).map((v) => v.id).filter((id) => !skip.has(id));
-  const rows = await details(ids.slice(0, BATCH), viewerId);
+  const ids = (await shortsShelf(viewer?.id ?? null, now)).map((v) => v.id).filter((id) => !skip.has(id));
+  const rows = await details(ids.slice(0, BATCH), viewer);
   return { items: rows.map(toShort), more: ids.length > BATCH };
 }

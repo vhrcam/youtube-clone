@@ -34,16 +34,16 @@ export async function loadRelated(videoId: string, filter: RelatedFilter, cursor
 }
 
 export async function loadShorts(seen: string[]) {
-  return nextShorts((await viewer())?.id ?? null, seen.filter((id) => typeof id === "string").slice(0, 500), Date.now());
+  return nextShorts(await viewer(), seen.filter((id) => typeof id === "string").slice(0, 500), Date.now());
 }
 
 export async function loadShortsAd() {
   await ensureViewerKey();
-  return sponsoredShort((await viewer())?.id ?? null);
+  return sponsoredShort(await viewer());
 }
 
 export async function loadSound(id: string) {
-  return getSound(String(id), (await viewer())?.id ?? null);
+  return getSound(String(id), await viewer());
 }
 
 export async function queueVideo(videoId: string) {

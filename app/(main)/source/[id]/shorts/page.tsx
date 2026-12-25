@@ -7,7 +7,7 @@ import { BRAND } from "@/lib/brand";
 import { viewer } from "@/lib/session";
 import { getSound } from "@/lib/sounds";
 
-const load = cache(async (id: string) => getSound(id, (await viewer())?.id ?? null));
+const load = cache(async (id: string) => getSound(id, await viewer()));
 
 export async function generateMetadata({ params }: PageProps<"/source/[id]/shorts">): Promise<Metadata> {
   const sound = await load((await params).id);

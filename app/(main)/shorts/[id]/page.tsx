@@ -9,8 +9,8 @@ import { getVideo } from "@/lib/videos";
 
 export async function generateMetadata({ params }: PageProps<"/shorts/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const viewerId = (await viewer())?.id ?? null;
-  const [start, video] = await Promise.all([shortsStart(id, viewerId), getVideo(id, viewerId)]);
+  const me = await viewer();
+  const [start, video] = await Promise.all([shortsStart(id, me), getVideo(id, me?.id)]);
   return "short" in start && video ? videoTags(video, true) : { title: { absolute: BRAND } };
 }
 
