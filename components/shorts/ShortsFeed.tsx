@@ -14,7 +14,7 @@ import type { Short } from "@/lib/shorts";
 import ActionBar from "./ActionBar";
 import DescriptionPanel from "./DescriptionPanel";
 import { ArrowDownIcon, ArrowUpIcon } from "./icons";
-import ShortPlayer from "./ShortPlayer";
+import ShortPlayer, { shortRatio } from "./ShortPlayer";
 import SoundPanel from "./SoundPanel";
 
 export type Me = { signedIn: boolean; name: string | null; channel: ChannelRef | null };
@@ -57,14 +57,14 @@ const soundStore = {
 function Unavailable({ text }: { text: string }) {
   return (
     <div className="flex h-full">
-      <div className="flex aspect-[9/16] h-full flex-col items-center justify-center gap-2 rounded-xl bg-black px-8 text-center text-white">
+      <div className="flex aspect-[9/16] h-full max-w-[calc(100vw-52px)] flex-col items-center justify-center gap-2 rounded-xl bg-black px-8 text-center text-white">
         <svg viewBox="0 0 24 24" className="size-16 fill-white/70" aria-hidden>
           <path d="M12 2a10 10 0 110 20 10 10 0 010-20Zm0 2a8 8 0 100 16 8 8 0 000-16Zm0 11a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5ZM12 6a1 1 0 011 1v6a1 1 0 01-2 0V7a1 1 0 011-1Z" />
         </svg>
         <div className="text-xl leading-7 font-medium">Video unavailable</div>
         <div className="text-sm leading-5 text-white/70">{text}</div>
       </div>
-      <div className="ml-3 w-12" />
+      <div className="ml-3 w-12 max-[600px]:hidden" />
     </div>
   );
 }
@@ -97,6 +97,13 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   const beside = open && size.w >= group + 140;
   const panelWidth = beside ? 480 : Math.min(480, size.w - 32);
   const panelLeft = beside ? (size.w - 36 - group) / 2 + playerWidth + 108 : size.w - 16 - panelWidth;
+
+  const arrows = size.w >= 768;
+  const room = arrows ? size.w - 96 : size.w;
+  const overlayWidth = (short: Short) => {
+    const width = Math.max(0, size.h - 40) * shortRatio(short, open);
+    return size.w && room - width < 144 ? Math.min(width, room - 52) : null;
+  };
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
@@ -202,46 +209,55 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const nav = "absolute right-6 grid size-14 place-items-center rounded-full bg-chip hover:bg-chip-hover active:bg-press";
+  const nav = "absolute right-6 grid size-14 max-[840px]:hidden place-items-center rounded-full bg-chip hover:bg-chip-hover active:bg-press";
 
   return (
     <div ref={wrap} className="relative h-[calc(100dvh-56px)]">
       <div ref={scroller} className="no-scrollbar relative h-full snap-y snap-mandatory overflow-y-auto pt-2 [scroll-padding-top:8px]">
-        {rows.map((short, i) => (
-          <div key={short?.ad?.id ?? short?.id ?? "unavailable"} data-index={i} className="mb-4 flex h-[calc(100dvh-96px)] snap-start justify-center pr-9">
-            {short ? (
-              <ShortPlayer
-                short={short}
-                active={i === active}
-                near={Math.abs(i - active) <= 1}
-                panelOpen={open}
-                me={me}
-                sound={sound}
-                onSound={changeSound}
-                rate={rate}
-                onRate={setRate}
-                disliked={reactionOf(short) === -1}
-                onDislike={() => react(short, -1)}
-                onDescription={() => setPanel("description")}
-                actions={
-                  <ActionBar
-                    short={short}
-                    signedIn={me.signedIn}
-                    reaction={reactionOf(short)}
-                    likes={likesOf(short)}
-                    onLike={() => react(short, 1)}
-                    comments={counts[short.id] ?? short.commentCount}
-                    onComments={() => setPanel(panel === "comments" ? null : "comments")}
-                    onSource={() => setPanel(panel === "sound" ? null : "sound")}
-                  />
-                }
-              />
-            ) : (
-              <Unavailable text={unavailable!} />
-            )}
-            {beside && <div className="ml-12 w-[480px] shrink-0" />}
-          </div>
-        ))}
+        {rows.map((short, i) => {
+          const width = short && overlayWidth(short);
+          return (
+            <div
+              key={short?.ad?.id ?? short?.id ?? "unavailable"}
+              data-index={i}
+              className={`mb-4 flex h-[calc(100dvh-96px)] snap-start justify-center ${width === null ? `min-[840px]:pr-9 max-[840px]:pl-[60px] ${short ? "" : "max-[600px]:pl-0"}` : "min-[840px]:pr-24"}`}
+            >
+              {short ? (
+                <ShortPlayer
+                  short={short}
+                  overlayWidth={width}
+                  active={i === active}
+                  near={Math.abs(i - active) <= 1}
+                  panelOpen={open}
+                  me={me}
+                  sound={sound}
+                  onSound={changeSound}
+                  rate={rate}
+                  onRate={setRate}
+                  disliked={reactionOf(short) === -1}
+                  onDislike={() => react(short, -1)}
+                  onDescription={() => setPanel("description")}
+                  actions={
+                    <ActionBar
+                      short={short}
+                      overlay={width !== null}
+                      signedIn={me.signedIn}
+                      reaction={reactionOf(short)}
+                      likes={likesOf(short)}
+                      onLike={() => react(short, 1)}
+                      comments={counts[short.id] ?? short.commentCount}
+                      onComments={() => setPanel(panel === "comments" ? null : "comments")}
+                      onSource={() => setPanel(panel === "sound" ? null : "sound")}
+                    />
+                  }
+                />
+              ) : (
+                <Unavailable text={unavailable!} />
+              )}
+              {beside && <div className="ml-12 w-[480px] shrink-0" />}
+            </div>
+          );
+        })}
       </div>
       {open && current && (
         <div className={`absolute top-2 z-10 h-[calc(100dvh-96px)] overflow-hidden rounded-xl border bg-bg ${LINE}`} style={{ left: panelLeft, width: panelWidth }}>

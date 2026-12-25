@@ -149,8 +149,11 @@ function AdCard({ ad, onPause, onInfo }: { ad: Ad; onPause: () => void; onInfo: 
   );
 }
 
+export const shortRatio = (short: Short, panelOpen: boolean) => (panelOpen ? 9 / 16 : Math.min(1, Math.max(9 / 16, short.width / short.height)));
+
 type Props = {
   short: Short;
+  overlayWidth: number | null;
   active: boolean;
   near: boolean;
   panelOpen: boolean;
@@ -165,7 +168,7 @@ type Props = {
   actions: ReactNode;
 };
 
-export default function ShortPlayer({ short, active, near, panelOpen, me, sound, onSound, rate, onRate, disliked, onDislike, onDescription, actions }: Props) {
+export default function ShortPlayer({ short, overlayWidth, active, near, panelOpen, me, sound, onSound, rate, onRate, disliked, onDislike, onDescription, actions }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLVideoElement | null>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -176,7 +179,6 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
   const [fullscreen, setFullscreen] = useState(false);
   const [bezel, setBezel] = useState<{ key: number; play: boolean } | null>(null);
   const [promo, setPromo] = useState(short.paidPromotion && !short.ad);
-  const ratio = panelOpen ? 9 / 16 : Math.min(1, Math.max(9 / 16, short.width / short.height));
   const muted = sound.muted || sound.volume === 0;
   const own = me.channel?.id === short.channel.id;
 
@@ -250,11 +252,11 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
   const controls = hover || !playing || volumeOpen;
 
   return (
-    <div className="flex h-full">
+    <div className="relative flex h-full">
       <div
         ref={box}
         className="relative h-full shrink-0 rounded-xl bg-black text-white select-none [&:fullscreen]:rounded-none"
-        style={{ aspectRatio: fullscreen ? undefined : ratio }}
+        style={fullscreen ? undefined : overlayWidth === null ? { aspectRatio: shortRatio(short, panelOpen) } : { width: overlayWidth }}
         onPointerEnter={() => setHover(true)}
         onPointerLeave={() => setHover(false)}
       >
@@ -338,7 +340,7 @@ export default function ShortPlayer({ short, active, near, panelOpen, me, sound,
           </div>
         )}
 
-        <div className="absolute inset-x-4 bottom-4">
+        <div className={`absolute bottom-4 left-4 ${overlayWidth === null ? "right-4" : "right-[72px]"}`}>
           {promo && active && started && <PaidPromotion className="mb-2 block" onDone={() => setPromo(false)} />}
           {short.ad ? (
             <AdCard ad={short.ad} onPause={() => media.current?.pause()} onInfo={() => showAdInfo(short.ad!, media.current)} />

@@ -30,9 +30,9 @@ function Action({ label, text, pressed, disabled, onClick, children }: ActionPro
   );
 }
 
-type Props = { short: Short; signedIn: boolean; reaction: Reaction; likes: number; onLike: () => void; comments: number; onComments: () => void; onSource: () => void };
+type Props = { short: Short; overlay: boolean; signedIn: boolean; reaction: Reaction; likes: number; onLike: () => void; comments: number; onComments: () => void; onSource: () => void };
 
-export default function ActionBar({ short, signedIn, reaction, likes, onLike, comments, onComments, onSource }: Props) {
+export default function ActionBar({ short, overlay, signedIn, reaction, likes, onLike, comments, onComments, onSource }: Props) {
   const [saved, setSaved] = useState(short.saved);
   const [card, setCard] = useState<{ for: "like" | "save"; at: HTMLElement } | null>(null);
 
@@ -48,7 +48,9 @@ export default function ActionBar({ short, signedIn, reaction, likes, onLike, co
   const ask = (action: "like" | "save", e: MouseEvent<HTMLElement>) => setCard(card?.for === action ? null : { for: action, at: e.currentTarget.parentElement! });
 
   return (
-    <div className="ml-3 flex w-12 shrink-0 flex-col items-center self-end pb-2">
+    <div
+      className={`flex w-12 shrink-0 flex-col items-center pb-2 ${overlay ? "absolute right-3 bottom-2 text-white [--chip-hover:rgba(0,0,0,0.5)] [--chip:rgba(0,0,0,0.3)]" : "ml-3 self-end"}`}
+    >
       <Action label={short.showLikes ? `like this video along with ${likes.toLocaleString("en-US")} other people` : "I like this"} text={short.showLikes && likes > 0 ? formatCount(likes) : "Like"} pressed={reaction === 1} onClick={(e) => (signedIn ? onLike() : ask("like", e))}>
         {reaction === 1 ? <HeartFilledIcon className="size-6" /> : <HeartIcon className="size-6" />}
       </Action>
