@@ -43,7 +43,7 @@ async function Start() {
 
 export default function Masthead() {
   return (
-    <header id="masthead" className="fixed inset-x-0 top-0 z-[2000] flex h-14 items-center justify-between gap-4 bg-bg px-4 text-text">
+    <header id="masthead" className="fixed inset-x-0 top-0 z-[2000] flex h-14 items-center justify-between gap-1 bg-bg px-2 text-text min-[500px]:gap-4 min-[500px]:px-4">
       <Suspense fallback={<MastheadStartClient />}>
         <Start />
       </Suspense>

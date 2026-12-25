@@ -12,7 +12,7 @@ export default function CreateMenu({ handle }: { handle: string | null }) {
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative max-[380px]:hidden">
       <button
         onClick={() => setOpen(!open)}
         aria-label="Create"
