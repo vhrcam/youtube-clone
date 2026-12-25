@@ -4,6 +4,7 @@ import { batch, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { memberBadges } from "./memberships";
+import { newView } from "./visitor";
 
 export function parseStart(t: unknown) {
   if (typeof t !== "string") return 0;
@@ -39,10 +40,7 @@ export async function startView(videoId: string, who: Watcher, source: string, p
   const id = newId();
   const now = Date.now();
   const statements: InStatement[] = [
-    {
-      sql: "insert into video_views (id, video_id, user_id, viewer, source, list_id, watch_seconds, created_at) values (?, ?, ?, ?, ?, ?, 0, ?)",
-      args: [id, videoId, who.userId, who.userId ? null : who.viewer, SOURCES.includes(source) ? source : "direct", listId, now],
-    },
+    await newView({ id, videoId, userId: who.userId, viewer: who.userId ? null : who.viewer, source: SOURCES.includes(source) ? source : "direct", listId, at: now }),
   ];
   if (rows[0].is_short) statements.push({ sql: "update videos set views = views + 1 where id = ?", args: [videoId] });
   if (who.userId && who.record) statements.push(history(who.userId, videoId, position, now));

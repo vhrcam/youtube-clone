@@ -1,15 +1,13 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
-import { cache } from "react";
 import { type Ad, type AdEvent, type AdSlot, type Goal, GOALS, MID_ROLL_SECONDS, MIN_AD_SECONDS } from "./adTypes";
 import { SITE } from "./brand";
 import { batch, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { regionName } from "./regions";
-import { viewer } from "./session";
 import { thumbnailUrl } from "./videos";
+import { newView, visitor } from "./visitor";
 
 const DAY = 86_400_000;
 const FLOOR = 10_000;
@@ -38,25 +36,7 @@ function open(id: string): Token | null {
   return Date.now() - token.t < DAY ? token : null;
 }
 
-function ageBand(birthday: unknown) {
-  const born = typeof birthday === "string" ? Date.parse(birthday) : NaN;
-  if (Number.isNaN(born)) return null;
-  const age = Math.floor((Date.now() - born) / (365.25 * DAY));
-  if (age < 18) return "under 18";
-  return age < 25 ? "18-24" : age < 35 ? "25-34" : age < 45 ? "35-44" : age < 55 ? "45-54" : age < 65 ? "55-64" : "65+";
-}
-
-const audience = cache(async () => {
-  const [me, jar] = await Promise.all([viewer(), cookies()]);
-  const base = { me, owner: me?.id ?? jar.get("vk")?.value ?? "", country: jar.get("gl")?.value ?? "US", age: null as string | null, gender: "unknown", personalized: true };
-  if (!me) return base;
-  const { rows } = await run("select birthday, gender, ads_personalized from users where id = ?", [me.id]);
-  const age = ageBand(rows[0]?.birthday);
-  const gender = String(rows[0]?.gender ?? "").toLowerCase();
-  return { ...base, age, gender: gender === "female" || gender === "male" ? gender : "unknown", personalized: Boolean(rows[0]?.ads_personalized) && age !== "under 18" };
-});
-
-type Audience = Awaited<ReturnType<typeof audience>>;
+type Audience = Awaited<ReturnType<typeof visitor>>;
 
 async function interests(who: Audience) {
   if (!who.personalized || !who.owner) return new Set<string>();
@@ -69,7 +49,7 @@ async function interests(who: Audience) {
 const list = (json: unknown) => JSON.parse(json as string) as string[];
 
 async function auction(slot: AdSlot, count: number, host: Host | null, topic?: string, kids = false): Promise<Ad[]> {
-  const viewing = await audience();
+  const viewing = await visitor();
   const who = kids ? { ...viewing, personalized: false } : viewing;
   const inStream = slot === "pre" || slot === "mid";
   if (who.me?.premium && !(who.me.premiumPlan === "lite" && (!inStream || host?.category === "Music"))) return [];
@@ -152,7 +132,7 @@ export async function adBreak(videoId: string, slot: "pre" | "mid") {
   );
   const v = rows[0];
   if (!v) return [];
-  const who = await audience();
+  const who = await visitor();
   const { rows: last } = await run(`select max(shown_at) at from ad_serves where ${who.me ? "user_id" : "viewer"} = ? and slot in ('pre', 'mid')`, [who.owner]);
   if (Date.now() - Number(last[0]?.at ?? 0) < (slot === "pre" ? PRE_GAP : MID_GAP)) return [];
   const duration = Number(v.duration);
@@ -170,7 +150,7 @@ export const shortsAd = async () => (await auction("shorts", 1, null))[0] ?? nul
 export async function trackAd(id: string, event: AdEvent, seconds: number) {
   const token = open(id);
   if (!token) return;
-  const who = await audience();
+  const who = await visitor();
   if (token.o && token.o !== who.owner) return;
   const now = Date.now();
   const inFeed = token.s === "home" || token.s === "search" || token.s === "watch";
@@ -198,10 +178,7 @@ export async function trackAd(id: string, event: AdEvent, seconds: number) {
     if (!rowsAffected) return;
     await batch([
       { sql: "update videos set views = views + 1 where id = ?", args: [row.video_id] },
-      {
-        sql: "insert into video_views (id, video_id, user_id, viewer, source, watch_seconds, created_at) values (?, ?, ?, ?, 'ad', ?, ?)",
-        args: [newId(), row.video_id, who.me?.id ?? null, who.me ? null : who.owner || null, watched, now],
-      },
+      await newView({ id: newId(), videoId: row.video_id as string, userId: who.me?.id ?? null, viewer: who.me ? null : who.owner || null, source: "ad", seconds: watched, at: now }),
     ]);
     await bill(token);
   }
@@ -222,7 +199,7 @@ export type AdInfo = { channel: { name: string; handle: string; avatar: string |
 export async function adInfo(id: string): Promise<AdInfo | null> {
   const token = open(id);
   if (!token) return null;
-  const who = await audience();
+  const who = await visitor();
   const [{ rows }, liked, host] = await Promise.all([
     run(
       `select p.countries, p.ages, p.genders, p.interests, v.category, c.name, c.handle, c.avatar_id, c.country,
@@ -257,7 +234,7 @@ export async function adInfo(id: string): Promise<AdInfo | null> {
 
 export async function setAdPreference(id: string, value: "like" | "block" | null) {
   const token = open(id);
-  const who = await audience();
+  const who = await visitor();
   if (!token || !who.owner) return;
   if (value === null) await run("delete from ad_preferences where owner = ? and channel_id = (select channel_id from promotions where id = ?)", [who.owner, token.p]);
   else
