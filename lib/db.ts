@@ -94,6 +94,10 @@ const TABLES = [
     lang text not null, label text not null, path text not null, auto integer not null default 0,
     created_at integer not null)`,
   `create index if not exists captions_video on captions (video_id)`,
+  `create table if not exists video_languages (
+    video_id text not null references videos(id) on delete cascade, lang text not null,
+    title text, description text, thumb text, audio text, audio_auto integer not null default 0,
+    updated_at integer not null, primary key (video_id, lang))`,
 
   `create table if not exists video_reactions (
     video_id text not null references videos(id) on delete cascade,
@@ -399,6 +403,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["users", "notify_mentions", "integer not null default 1"],
   ["users", "captions_always", "integer not null default 0"],
   ["users", "captions_auto", "integer not null default 1"],
+  ["users", "languages", "text"],
   ["users", "inline_playback", "integer not null default 1"],
   ["users", "private_subscriptions", "integer not null default 0"],
   ["users", "private_playlists", "integer not null default 1"],

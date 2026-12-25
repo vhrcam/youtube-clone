@@ -5,11 +5,13 @@ import { videoAds } from "./adBreaks";
 import { adState } from "./adTypes";
 import { run } from "./db";
 import { videoId } from "./ids";
+import { languageName, pickLanguage } from "./languages";
 import { viewerCount } from "./live";
 import { mediaUrl } from "./media";
 import { canWatchMembersOnly } from "./memberships";
 import type { ChannelRef } from "./session";
 import { type Latency, streamSettings } from "./streamTypes";
+import { preferredLanguages } from "./translations";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
 
@@ -32,7 +34,12 @@ export type VideoCard = {
   membersOnly?: boolean;
 };
 
+export type AudioTrack = { lang: string; name: string; original: boolean; auto: boolean };
+
 export type VideoDetail = VideoCard & {
+  language: string | null;
+  audioTracks: AudioTrack[];
+  audioLang: string | null;
   music: { id: string; title: string; artist: string | null }[];
   description: string;
   likes: number;
@@ -149,11 +156,17 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const r = rows[0];
   if (!r) return null;
   if ((r.visibility === "private" || r.hidden_at) && !(await channelsOf(viewerId)).has(r.channel_id as string)) return null;
-  const [title, captions, music] = await Promise.all([
+  const [tested, languages, preferred, captions, music] = await Promise.all([
     testTitle(id, viewerId),
+    run("select lang, title, description, audio, audio_auto from video_languages where video_id = ?", [id]),
+    preferredLanguages(),
     run("select lang, label, auto from captions where video_id = ? order by auto, label", [id]),
     run("select t.id, t.title, t.artist from video_music m join audio_tracks t on t.id = m.track_id where m.video_id = ? order by m.created_at", [id]),
   ]);
+  const original = r.language as string | null;
+  const texts = languages.rows.filter((l) => l.title);
+  const text = texts.find((l) => l.lang === pickLanguage(original, texts.map((t) => t.lang as string), preferred));
+  const dubs = original ? languages.rows.filter((l) => l.audio === "published") : [];
   const sb = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
   const edit = r.edited_at == null ? "" : `?v=${Number(r.edited_at).toString(36)}`;
   const ads = videoAds(r);
@@ -162,8 +175,16 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const monetized = r.partner === "partner" && adState(ads.on, ads.rating, Boolean(r.age_restricted)) === "on" && (r.live == null || r.live === "ended");
   return {
     ...toCard(r),
-    ...(title ? { title } : {}),
-    description: r.description as string,
+    title: (text?.title ?? tested ?? r.title) as string,
+    description: (text?.description || r.description) as string,
+    language: original,
+    audioTracks: dubs.length
+      ? [
+          { lang: original!, name: `${languageName(original!)} original`, original: true, auto: false },
+          ...dubs.map((d) => ({ lang: d.lang as string, name: languageName(d.lang as string), original: false, auto: Boolean(d.audio_auto) })),
+        ].sort((a, b) => a.name.localeCompare(b.name))
+      : [],
+    audioLang: pickLanguage(original, dubs.map((d) => d.lang as string), preferred),
     likes: Number(r.likes),
     dislikes: Number(r.dislikes),
     commentCount: Number(r.comment_count),
@@ -227,6 +248,7 @@ export async function indexVideo(id: string) {
   await run("delete from videos_fts where id = ?", [id]);
   const { rows } = await run(
     `select v.title, v.description, v.tags, c.name,
+       (select group_concat(title, ' ') from video_languages where video_id = v.id) titles, (select group_concat(description, ' ') from video_languages where video_id = v.id) descriptions,
        (select group_concat(k.name, ' ') from video_collaborators x join channels k on k.id = x.channel_id where x.video_id = v.id and x.accepted_at is not null) partners
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
@@ -234,5 +256,6 @@ export async function indexVideo(id: string) {
   const r = rows[0];
   if (!r) return;
   const tags = (JSON.parse(r.tags as string) as string[]).join(" ");
-  await run("insert into videos_fts (id, title, description, tags, channel) values (?, ?, ?, ?, ?)", [id, r.title, r.description, tags, [r.name, r.partners].filter(Boolean).join(" ")]);
+  const join = (...parts: unknown[]) => parts.filter(Boolean).join(" ");
+  await run("insert into videos_fts (id, title, description, tags, channel) values (?, ?, ?, ?, ?)", [id, join(r.title, r.titles), join(r.description, r.descriptions), tags, join(r.name, r.partners)]);
 }
