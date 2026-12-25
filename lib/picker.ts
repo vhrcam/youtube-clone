@@ -19,11 +19,11 @@ export async function pickerLink(link: string, userId: string) {
   return video?.status === "ready" ? [pick(video)] : [];
 }
 
-export async function pickerUploads(userId: string) {
+export async function pickerUploads(channelId: string) {
   const { rows } = await run(
     `select ${CARD_COLUMNS}, null reminder, null position from videos v join channels c on c.id = v.channel_id
-     where c.user_id = ? and v.status = 'ready' order by v.created_at desc limit 200`,
-    [userId],
+     where v.channel_id = ? and v.status = 'ready' order by v.created_at desc limit 200`,
+    [channelId],
   );
   return rows.map((r) => pick(toCard(r)));
 }

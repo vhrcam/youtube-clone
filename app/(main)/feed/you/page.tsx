@@ -22,7 +22,7 @@ async function You() {
   const now = await requestTime();
   const [history, library, later, liked, uploads] = await Promise.all([
     historyPage(me.id, { now, limit: 30 }),
-    libraryPlaylists(me.id),
+    libraryPlaylists(me),
     watchLaterId(me.id).then((dbId) => playlistEntries({ kind: "watch_later", dbId }, me.id, 30)),
     playlistEntries({ kind: "liked", dbId: "LL" }, me.id, 30),
     me.channel ? channelVideos(me.channel.id, { viewerId: me.id, limit: 30 }) : [],

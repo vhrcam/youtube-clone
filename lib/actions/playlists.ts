@@ -46,23 +46,23 @@ async function playable(videoId: string, userId: string) {
 
 export async function loadSaveOptions(videoId: string) {
   const user = await viewer();
-  return user ? saveOptions(user.id, videoId) : null;
+  return user ? saveOptions(user, videoId) : null;
 }
 
 export async function setSaved(videoId: string, playlistId: string, on: boolean) {
-  const { id: userId } = await me();
-  if (!(await playable(videoId, userId))) return null;
-  const title = on ? await addToPlaylist(userId, playlistId, videoId) : await removeFromPlaylist(userId, playlistId, videoId);
-  return title === null ? null : { title, saved: await isSaved(userId, videoId) };
+  const user = await me();
+  if (!(await playable(videoId, user.id))) return null;
+  const title = on ? await addToPlaylist(user, playlistId, videoId) : await removeFromPlaylist(user, playlistId, videoId);
+  return title === null ? null : { title, saved: await isSaved(user, videoId) };
 }
 
 export async function setWatchLater(videoId: string, on: boolean) {
   const user = await viewer();
   if (!user || !(await playable(videoId, user.id))) return null;
   const id = await watchLaterId(user.id);
-  if (on) await addToPlaylist(user.id, id, videoId);
-  else await removeFromPlaylist(user.id, id, videoId);
-  return { saved: await isSaved(user.id, videoId) };
+  if (on) await addToPlaylist(user, id, videoId);
+  else await removeFromPlaylist(user, id, videoId);
+  return { saved: await isSaved(user, videoId) };
 }
 
 export async function createPlaylistWith(videoId: string, title: string, visibility: Visibility) {
@@ -70,42 +70,42 @@ export async function createPlaylistWith(videoId: string, title: string, visibil
   const name = title.trim().slice(0, 150);
   if (!name || !VISIBILITIES.includes(visibility)) return null;
   if (visibility === "public" && !user.channel) return { needsChannel: true as const };
-  const id = await createPlaylist(user.id, name, visibility);
-  if (await playable(videoId, user.id)) await addToPlaylist(user.id, id, videoId);
-  return { id, title: name, saved: await isSaved(user.id, videoId) };
+  const id = await createPlaylist(user.ownerId, name, visibility);
+  if (await playable(videoId, user.id)) await addToPlaylist(user, id, videoId);
+  return { id, title: name, saved: await isSaved(user, videoId) };
 }
 
 export async function pickVideos(tab: "search" | "url" | "uploads", query: string) {
-  const { id } = await me();
-  if (tab === "uploads") return pickerUploads(id);
+  const { id, channel } = await me();
+  if (tab === "uploads") return channel ? pickerUploads(channel.id) : [];
   return (tab === "url" ? pickerLink : pickerSearch)(String(query).slice(0, 500), id);
 }
 
 export async function addVideos(id: string, videoIds: string[]) {
-  return addAllToPlaylist((await me()).id, String(id), videoIds.slice(0, 200));
+  return addAllToPlaylist(await me(), String(id), videoIds.slice(0, 200));
 }
 
 export async function removePlaylistEntry(list: string, videoId: string) {
-  const { id } = await me();
+  const user = await me();
   if (list === "LL") {
-    await setVideoReaction(id, videoId, 0);
+    await setVideoReaction(user.id, videoId, 0);
     return { title: "Liked videos" };
   }
-  const title = await removeEntry(id, list, videoId);
+  const title = await removeEntry(user, list, videoId);
   return title === null ? null : { title };
 }
 
 export async function movePlaylistEntry(list: string, videoId: string, before: string | null) {
-  return moveEntry((await me()).id, list, videoId, before);
+  return moveEntry(await me(), list, videoId, before);
 }
 
 export async function setPlaylistSort(list: string, sort: PlaylistSort) {
-  const { id } = await me();
-  return PLAYLIST_SORTS.includes(sort) && sortPlaylist(id, String(list), sort);
+  const user = await me();
+  return PLAYLIST_SORTS.includes(sort) && sortPlaylist(user, String(list), sort);
 }
 
 export async function votePlaylistEntry(list: string, videoId: string, value: number) {
-  return voteEntry((await me()).id, String(list), String(videoId), value > 0 ? 1 : value < 0 ? -1 : 0);
+  return voteEntry(await me(), String(list), String(videoId), value > 0 ? 1 : value < 0 ? -1 : 0);
 }
 
 export async function playlistColor(videoId: string | null) {
@@ -133,31 +133,31 @@ export async function editPlaylist(id: string, patch: PlaylistPatch) {
     if (!VOTING_OPTIONS.includes(patch.voting)) return null;
     clean.voting = patch.voting;
   }
-  return (await updatePlaylist(user.id, id, clean)) ? { ok: true as const } : null;
+  return (await updatePlaylist(user.ownerId, id, clean)) ? { ok: true as const } : null;
 }
 
 export async function removePlaylist(id: string) {
-  return deletePlaylist((await me()).id, id);
+  return deletePlaylist((await me()).ownerId, id);
 }
 
 export async function setPlaylistSaved(id: string, on: boolean) {
   const user = await viewer();
   if (!user) return null;
-  return (await savePlaylist(user.id, id, on === true)) ? { saved: on === true } : null;
+  return (await savePlaylist(user, id, on === true)) ? { saved: on === true } : null;
 }
 
 export async function setCollaboration(id: string, on: boolean) {
-  return setCollaborate((await me()).id, String(id), on === true);
+  return setCollaborate((await me()).ownerId, String(id), on === true);
 }
 
 export async function setNewCollaborators(id: string, open: boolean) {
-  return setCollabOpen((await me()).id, String(id), open === true);
+  return setCollabOpen((await me()).ownerId, String(id), open === true);
 }
 
 export async function dropCollaborator(id: string, userId: string) {
-  return removeCollaborator((await me()).id, String(id), String(userId));
+  return removeCollaborator((await me()).ownerId, String(id), String(userId));
 }
 
 export async function joinCollaboration(id: string, token: string) {
-  return joinPlaylist((await me()).id, String(id), String(token));
+  return joinPlaylist(await me(), String(id), String(token));
 }

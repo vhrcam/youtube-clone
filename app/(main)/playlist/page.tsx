@@ -57,7 +57,7 @@ async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">
     const chart = await chartPlaylist(list, me?.id ?? null);
     if (chart) return <PlaylistView key={`${list}:${now}`} playlist={chart.detail} entries={chart.entries} now={now} signedIn={Boolean(me)} />;
   }
-  const playlist = typeof list === "string" && !isChart(list) ? await getPlaylist(list, me?.id ?? null, typeof jct === "string" ? jct : null) : null;
+  const playlist = typeof list === "string" && !isChart(list) ? await getPlaylist(list, me?.id ?? null, { ownerId: me?.ownerId, jct: typeof jct === "string" ? jct : null }) : null;
   if (!playlist) {
     return (
       <div className="px-6 pt-4">
