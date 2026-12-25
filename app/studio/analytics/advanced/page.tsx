@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Report from "@/components/studio/insights/Report";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
+import { access } from "@/lib/access";
 import { askedReport, filterOptions, getReport, savedReports, specialReport } from "@/lib/insights";
-import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Advanced mode" };
@@ -13,8 +13,8 @@ type Props = PageProps<"/studio/analytics/advanced">;
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 async function Advanced({ searchParams }: Props) {
-  const [me, now, params] = await Promise.all([viewer(), requestTime(), searchParams]);
-  if (!me?.channel) return <NoChannel />;
+  const [me, now, params] = await Promise.all([access("view"), requestTime(), searchParams]);
+  if (!me) return <NoAccess />;
   const { id, name } = me.channel;
   const { q, videos, groups } = await askedReport(id, params);
   const [report, special, saved, options] = await Promise.all([q.special ? null : getReport(id, q, now), q.special && specialReport(id, q, q.special, now), savedReports(id), filterOptions(id)]);

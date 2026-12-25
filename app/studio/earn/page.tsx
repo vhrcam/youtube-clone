@@ -2,18 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
+import { Only, ReadOnly } from "@/components/studio/Access";
 import { ApplyButton, NotifyButton } from "@/components/studio/EarnActions";
 import EarnTabs, { type EarnTab } from "@/components/studio/EarnTabs";
 import MembershipsTab from "@/components/studio/MembershipsTab";
 import SupersTab from "@/components/studio/SupersTab";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
+import { access } from "@/lib/access";
 import { run } from "@/lib/db";
 import { formatCount } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { channelBadges, channelEmoji, channelLevels, channelMembers } from "@/lib/memberships";
 import { channelSupers } from "@/lib/purchases";
 import { channelRevenue } from "@/lib/revenue";
-import { viewer } from "@/lib/session";
 import { productCount } from "@/lib/shopping";
 import { earnProgress, eligible, type EarnProgress, TIERS } from "@/lib/studio";
 import { CREATOR_SHARE, formatMoney } from "@/lib/supers";
@@ -240,8 +241,8 @@ async function Supers({ channelId, now }: { channelId: string; now: number }) {
 }
 
 async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">["searchParams"] }) {
-  const [me, now, { tab }] = await Promise.all([viewer(), requestTime(), searchParams]);
-  if (!me?.channel) return <NoChannel />;
+  const [me, now, { tab }] = await Promise.all([access("revenue"), requestTime(), searchParams]);
+  if (!me) return <NoAccess />;
   const p = await earnProgress(me.channel.id, now);
   const fan = eligible(p, "fan");
   const active: EarnTab = tab === "memberships" || tab === "supers" ? tab : "overview";
@@ -250,7 +251,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
       <div className="px-8 pt-6 pb-10">
         <h1 className="text-[25px] font-medium">Earn</h1>
         <EarnTabs active={active} />
-        {active === "memberships" ? <Memberships channelId={me.channel.id} /> : <Supers channelId={me.channel.id} now={now} />}
+        <ReadOnly>{active === "memberships" ? <Memberships channelId={me.channel.id} /> : <Supers channelId={me.channel.id} now={now} />}</ReadOnly>
       </div>
     );
   }
@@ -281,7 +282,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
                       : "Reach the goals below to apply. You'll get access to more resources and features, like fan funding, Shopping and ads revenue sharing."}
                   </p>
                 </div>
-                {fan ? <ApplyButton /> : <NotifyButton on={p.status === "notify"} />}
+                <Only ability={fan ? "manage" : "edit"}>{fan ? <ApplyButton /> : <NotifyButton on={p.status === "notify"} />}</Only>
               </section>
             )}
             <Tier p={p} tier="fan" title="Fan funding and Shopping" text="Let fans support you and earn from products you feature">

@@ -3,17 +3,17 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
 import CommentRow from "@/components/studio/CommentRow";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
+import { access } from "@/lib/access";
 import { channelComments } from "@/lib/comments";
 import { formatAgo } from "@/lib/format";
-import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel community" };
 
 async function Comments({ searchParams }: { searchParams: PageProps<"/studio/comments">["searchParams"] }) {
-  const [me, params, now] = await Promise.all([viewer(), searchParams, requestTime()]);
-  if (!me?.channel) return <NoChannel />;
+  const [me, params, now] = await Promise.all([access("view"), searchParams, requestTime()]);
+  if (!me) return <NoAccess />;
   const status = params.status === "held" ? "held" : "published";
   const videoId = typeof params.video === "string" ? params.video : null;
   const cursor = typeof params.cursor === "string" ? params.cursor : null;
@@ -50,7 +50,7 @@ async function Comments({ searchParams }: { searchParams: PageProps<"/studio/com
           items.map((c) => (
             <CommentRow
               key={c.id}
-              own={c.author.id === me.channel?.id}
+              own={c.author.id === me.channel.id}
               c={{
                 id: c.id,
                 text: c.text,

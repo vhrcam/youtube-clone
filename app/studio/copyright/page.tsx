@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import CopyrightTable from "@/components/studio/CopyrightTable";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
+import { access } from "@/lib/access";
 import { channelMatches, newMatchCount } from "@/lib/copyright";
-import { viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Channel copyright" };
 
@@ -15,8 +15,8 @@ const TABS = [
 ] as const;
 
 async function Copyright({ searchParams }: { searchParams: PageProps<"/studio/copyright">["searchParams"] }) {
-  const [me, params] = await Promise.all([viewer(), searchParams]);
-  if (!me?.channel) return <NoChannel />;
+  const [me, params] = await Promise.all([access("view"), searchParams]);
+  if (!me) return <NoAccess />;
   const tab = TABS.find(([key]) => key === params.tab)?.[0] ?? "requests";
   const [rows, fresh] = await Promise.all([channelMatches(me.channel.id, tab), newMatchCount(me.channel.id)]);
   return (

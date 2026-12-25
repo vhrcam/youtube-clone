@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
 import SubtitleRow from "@/components/studio/SubtitleRow";
 import { formatDate } from "@/lib/format";
 import { viewer } from "@/lib/session";
@@ -9,9 +9,9 @@ import { subtitleVideos } from "@/lib/studio";
 export const metadata: Metadata = { title: "Channel subtitles" };
 
 async function Subtitles() {
-  const me = await viewer();
-  if (!me?.channel) return <NoChannel />;
-  const videos = await subtitleVideos(me.channel.id);
+  const studio = (await viewer())?.studio;
+  if (!studio) return <NoAccess />;
+  const videos = await subtitleVideos(studio.channel.id);
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[25px] font-medium">Channel subtitles</h1>

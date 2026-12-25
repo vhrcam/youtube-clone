@@ -4,14 +4,14 @@ import { Suspense } from "react";
 import { Icon } from "@/components/icons";
 import CollabTable, { CollabShelf } from "@/components/studio/CollabTable";
 import ContentTable from "@/components/studio/ContentTable";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
 import PlaylistTable from "@/components/studio/PlaylistTable";
 import PostTable from "@/components/studio/PostTable";
 import PromotionsTable from "@/components/studio/PromotionsTable";
+import { access } from "@/lib/access";
 import { collabVideos } from "@/lib/collabs";
 import { channelPosts } from "@/lib/posts";
 import { averageCosts, channelPromotions, promotableVideos } from "@/lib/promotions";
-import { viewer } from "@/lib/session";
 import { isPartner, studioPlaylists, studioVideos } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
@@ -34,8 +34,8 @@ async function Promotions({ channel, promote }: { channel: { id: string; name: s
 }
 
 async function Content({ searchParams }: { searchParams: PageProps<"/studio/content">["searchParams"] }) {
-  const [me, params] = await Promise.all([viewer(), searchParams]);
-  if (!me?.channel) return <NoChannel />;
+  const [me, params] = await Promise.all([access("view"), searchParams]);
+  if (!me) return <NoAccess />;
   if (params.tab === "collaborations") {
     return (
       <div className="px-8 pt-6 pb-10">
@@ -57,7 +57,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
   const posts = tab === "posts" ? (await channelPosts(me.channel.id, me.id, { limit: 100, view: "all" })).items : [];
   const videos = lists || tab === "posts" || tab === "promotions" ? [] : (await studioVideos(me.channel.id, tab)).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
   const collabs = tab === "videos" && !q ? await collabVideos(me.channel.id) : [];
-  const playlists = lists ? (await studioPlaylists(me.id)).filter((p) => tab === "playlists" || p.format === "podcast") : [];
+  const playlists = lists ? (await studioPlaylists(me.ownerId)).filter((p) => tab === "playlists" || p.format === "podcast") : [];
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[25px] font-medium">Channel content</h1>

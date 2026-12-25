@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import AudioLibrary from "@/components/studio/AudioLibrary";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
+import { access } from "@/lib/access";
 import { audioLibrary } from "@/lib/audio";
-import { viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Audio library" };
 
 async function Library() {
-  const me = await viewer();
-  if (!me?.channel) return <NoChannel />;
+  const me = await access("view");
+  if (!me) return <NoAccess />;
   const tracks = await audioLibrary(me.id);
   return (
     <div className="px-8 pt-6 pb-10">

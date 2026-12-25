@@ -6,22 +6,25 @@ import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/icons";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
+import { type Ability, can } from "@/lib/roles";
+import { useRole } from "./Access";
 import { openStudioSettings } from "./SettingsDialog";
 
-const ITEMS: { label: string; href: string; icon: IconName }[] = [
-  { label: "Dashboard", href: "/studio", icon: "dashboard" },
-  { label: "Content", href: "/studio/content", icon: "content" },
-  { label: "Insights", href: "/studio/analytics", icon: "analytics" },
-  { label: "Community", href: "/studio/comments", icon: "community" },
+const ITEMS: { label: string; href: string; icon: IconName; needs?: Ability }[] = [
+  { label: "Dashboard", href: "/studio", icon: "dashboard", needs: "view" },
+  { label: "Content", href: "/studio/content", icon: "content", needs: "view" },
+  { label: "Insights", href: "/studio/analytics", icon: "analytics", needs: "view" },
+  { label: "Community", href: "/studio/comments", icon: "community", needs: "view" },
   { label: "Subtitles", href: "/studio/subtitles", icon: "subtitles" },
-  { label: "Copyright", href: "/studio/copyright", icon: "copyright" },
-  { label: "Earn", href: "/studio/earn", icon: "purchases" },
-  { label: "Customization", href: "/studio/customization", icon: "customize" },
-  { label: "Audio library", href: "/studio/music", icon: "audioLibrary" },
+  { label: "Copyright", href: "/studio/copyright", icon: "copyright", needs: "view" },
+  { label: "Earn", href: "/studio/earn", icon: "purchases", needs: "revenue" },
+  { label: "Customization", href: "/studio/customization", icon: "customize", needs: "view" },
+  { label: "Audio library", href: "/studio/music", icon: "audioLibrary", needs: "view" },
 ];
 
 export default function StudioNav({ channel }: { channel: { name: string; handle: string; avatar: string | null } }) {
   const pathname = usePathname();
+  const role = useRole();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   useEffect(() => {
@@ -43,7 +46,7 @@ export default function StudioNav({ channel }: { channel: { name: string; handle
           <p className="w-full truncate text-[13px] text-muted">{channel.name}</p>
         </div>
         <div className="flex-1">
-          {ITEMS.map((item) => {
+          {ITEMS.filter((item) => !item.needs || can(role, item.needs)).map((item) => {
             const on = active(item.href) && item.href !== "/studio/unavailable";
             return (
               <Link key={item.label} href={item.href} className={`relative flex h-12 items-center gap-6 px-6 text-[15px] hover:bg-hover ${on ? "bg-hover font-medium text-[#cc0000] dark:text-[#ff4e45]" : ""}`}>

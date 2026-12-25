@@ -5,10 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
+import { useCan } from "./Access";
 import { openStudioSettings } from "./SettingsDialog";
 
 export default function VideoNav({ video, partner, shared = false }: { video: { id: string; title: string; thumbnail: string }; partner: boolean; shared?: boolean }) {
   const pathname = usePathname();
+  const canEdit = useCan("edit");
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   useEffect(() => {
@@ -20,7 +22,7 @@ export default function VideoNav({ video, partner, shared = false }: { video: { 
   const all: { label: string; href: string; icon: IconName }[] = [
     { label: "Details", href: `${base}/edit`, icon: "edit" },
     { label: "Insights", href: `${base}/analytics`, icon: "analytics" },
-    { label: "Editor", href: `${base}/editor`, icon: "clip" },
+    ...(canEdit ? [{ label: "Editor", href: `${base}/editor`, icon: "clip" as const }] : []),
     { label: "Comments", href: `/studio/comments?video=${video.id}`, icon: "comment" },
     { label: "Subtitles", href: "/studio/subtitles", icon: "subtitles" },
     { label: "Copyright", href: "/studio/copyright", icon: "copyright" },

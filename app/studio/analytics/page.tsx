@@ -8,9 +8,10 @@ import AudienceReport from "@/components/studio/AudienceReport";
 import ContentReport from "@/components/studio/ContentReport";
 import Highlights from "@/components/studio/insights/Highlights";
 import MetricTabs from "@/components/studio/MetricTabs";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
 import ResearchReport from "@/components/studio/ResearchReport";
 import RevenueReport from "@/components/studio/RevenueReport";
+import { access } from "@/lib/access";
 import { audience, daysAgo, realtime, topContent, totals, viewerHours } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
 import { highlights } from "@/lib/highlights";
@@ -19,7 +20,7 @@ import { parseReport, reportHref } from "@/lib/insightTypes";
 import { researchVideos, searchTrends } from "@/lib/research";
 import { parseResearch, type ResearchQuery } from "@/lib/researchTypes";
 import { channelRevenue, dailyRevenue, monthlyRevenue, topEarning } from "@/lib/revenue";
-import { viewer } from "@/lib/session";
+import { can } from "@/lib/roles";
 import { isPartner } from "@/lib/studio";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
@@ -167,10 +168,10 @@ async function Research({ channelId, userId, now, query }: { channelId: string; 
 }
 
 async function Insights({ searchParams }: { searchParams: PageProps<"/studio/analytics">["searchParams"] }) {
-  const [me, now, params] = await Promise.all([viewer(), requestTime(), searchParams]);
-  if (!me?.channel) return <NoChannel />;
+  const [me, now, params] = await Promise.all([access("view"), requestTime(), searchParams]);
+  if (!me) return <NoAccess />;
   const { id } = me.channel;
-  const partner = await isPartner(id);
+  const partner = can(me.role, "revenue") && (await isPartner(id));
   const tab = params.tab === "content" || params.tab === "audience" || params.tab === "research" || (partner && params.tab === "revenue") ? params.tab : "overview";
   const days = PERIODS.find((d) => String(d) === params.days) ?? 28;
   const type = Object.keys(TYPES).find((t) => t === params.type) ?? "All";
@@ -191,7 +192,7 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
         keep={days === 28 ? {} : { days: String(days) }}
       />
       {tab === "research" ? (
-        <Research channelId={id} userId={me.id} now={now} query={parseResearch(params)} />
+        <Research channelId={id} userId={me.ownerId} now={now} query={parseResearch(params)} />
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
+import { useCan } from "../Access";
 import { openStudioSettings } from "../SettingsDialog";
 
 const ITEMS: { label: string; href: string; icon: IconName }[] = [
@@ -15,6 +16,7 @@ const ITEMS: { label: string; href: string; icon: IconName }[] = [
 
 export default function LiveNav() {
   const pathname = usePathname();
+  const canEdit = useCan("edit");
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   useEffect(() => {
@@ -32,7 +34,7 @@ export default function LiveNav() {
         </Link>
         <p className="px-6 pt-3 pb-4 text-[15px] font-medium">Live control room</p>
         <div className="flex-1">
-          {ITEMS.map((item) => {
+          {ITEMS.filter((item) => canEdit || item.label !== "Webcam").map((item) => {
             const on = pathname === item.href;
             return (
               <Link key={item.label} href={item.href} className={`relative flex h-12 items-center gap-6 px-6 text-[15px] hover:bg-hover ${on ? "bg-hover font-medium text-[#cc0000] dark:text-[#ff4e45]" : ""}`}>

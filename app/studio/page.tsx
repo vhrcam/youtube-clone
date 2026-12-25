@@ -3,12 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
 import UploadButton from "@/components/studio/UploadButton";
+import { access } from "@/lib/access";
 import { formatAgo } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { channelRevenue } from "@/lib/revenue";
-import { viewer } from "@/lib/session";
+import { can } from "@/lib/roles";
 import { channelSummary, isPartner } from "@/lib/studio";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
@@ -28,10 +29,10 @@ function Card({ title, children, footer }: { title: string; children: React.Reac
 const footerLink = "inline-flex h-9 items-center rounded-sm px-2 -ml-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover";
 
 async function Dashboard() {
-  const [me, now] = await Promise.all([viewer(), requestTime()]);
-  if (!me?.channel) return <NoChannel />;
+  const [me, now] = await Promise.all([access("view"), requestTime()]);
+  if (!me) return <NoAccess />;
   const [s, partner] = await Promise.all([channelSummary(me.channel.id, now), isPartner(me.channel.id)]);
-  const revenue = partner ? await channelRevenue(me.channel.id, now - 28 * 86_400_000, now) : null;
+  const revenue = partner && can(me.role, "revenue") ? await channelRevenue(me.channel.id, now - 28 * 86_400_000, now) : null;
   return (
     <div className="px-8 pt-6 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2">

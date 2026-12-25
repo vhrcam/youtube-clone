@@ -3,16 +3,16 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import RoomStart from "@/components/studio/live/RoomStart";
 import WebcamRoom from "@/components/studio/live/WebcamRoom";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
+import { access } from "@/lib/access";
 import { liveHealth } from "@/lib/ingest";
 import { currentStream, recentStreams, roomProps, roomStream } from "@/lib/liveroom";
-import { viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Live control room" };
 
 async function Room({ searchParams }: { searchParams: Promise<{ v?: string | string[] }> }) {
-  const me = await viewer();
-  if (!me?.channel) return <NoChannel />;
+  const me = await access("edit");
+  if (!me) return <NoAccess />;
   const { v } = await searchParams;
   const channel = me.channel;
   const props = await roomProps(channel);

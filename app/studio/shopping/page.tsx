@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
-import NoChannel from "@/components/studio/NoChannel";
+import NoAccess from "@/components/studio/NoAccess";
 import ProductTable from "@/components/studio/ProductTable";
+import { access } from "@/lib/access";
 import { run } from "@/lib/db";
-import { viewer } from "@/lib/session";
 import { studioProducts } from "@/lib/shopping";
 
 export const metadata: Metadata = { title: "Shopping" };
 
 async function Shopping() {
-  const me = await viewer();
-  if (!me?.channel) return <NoChannel />;
+  const me = await access("view");
+  if (!me) return <NoAccess />;
   const { rows } = await run("select partner, currency from channels where id = ?", [me.channel.id]);
   const partner = rows[0]?.partner === "partner";
   return (
