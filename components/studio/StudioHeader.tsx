@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Icon } from "@/components/icons";
 import { openHelp } from "@/components/shell/HelpPanel";
-import { PlayMark } from "@/components/Logo";
+import { StudioLogo } from "@/components/Logo";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import AccountMenu from "@/components/shell/AccountMenu";
 import type { SignedInAccount } from "@/lib/session";
@@ -13,6 +13,7 @@ import { Only } from "./Access";
 import { openUpload } from "./events";
 import NewPlaylistDialog from "./NewPlaylistDialog";
 import PodcastDialog from "./PodcastDialog";
+import { secondary } from "./styles";
 
 export default function StudioHeader({
   me,
@@ -29,25 +30,28 @@ export default function StudioHeader({
   const [newList, setNewList] = useState(false);
   const [podcast, setPodcast] = useState(false);
   return (
-    <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2 border-b border-studio-border bg-studio-card px-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] sm:gap-4">
-      <button aria-label="Menu" onClick={() => window.dispatchEvent(new CustomEvent("studio:nav"))} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover lg:hidden">
+    <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2 bg-studio-bg px-4 sm:gap-4 lg:pl-6">
+      <button
+        aria-label="Menu"
+        onClick={() => (matchMedia("(width >= 64rem)").matches ? document.documentElement.toggleAttribute("data-mini-nav") : window.dispatchEvent(new CustomEvent("studio:nav")))}
+        className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover"
+      >
         <Icon name="menu" />
       </button>
-      <Link href="/studio" aria-label="YouTube Studio" className="flex shrink-0 items-center gap-1 lg:pl-2">
-        <PlayMark className="h-6 w-[34px]" />
-        <span className="text-[22px] leading-none font-medium tracking-[-0.6px]">Studio</span>
+      <Link href="/studio" aria-label="YouTube Studio" className="shrink-0">
+        <StudioLogo />
       </Link>
-      <div className="mx-auto hidden w-full max-w-[600px] md:block">
+      <div className="mx-auto hidden w-full max-w-[450px] md:block">
         <Only ability="view">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               router.push(`/studio/content?q=${encodeURIComponent(q.trim())}`);
             }}
-            className="flex h-10 items-center gap-3 rounded-sm border border-studio-border px-3 focus-within:border-blue"
+            className="flex h-10 items-center gap-4 rounded-full bg-chip px-4"
           >
-            <Icon name="search" className="text-muted" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search across your channel" aria-label="Search across your channel" className="h-full flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted" />
+            <Icon name="search" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search across your channel" aria-label="Search across your channel" className="h-full flex-1 bg-transparent outline-none placeholder:text-muted" />
           </form>
         </Only>
       </div>
@@ -56,8 +60,8 @@ export default function StudioHeader({
       </button>
       <Only>
         <div ref={ref} className="relative shrink-0">
-          <button onClick={() => setOpen(!open)} aria-label="Create" className="flex h-9 items-center gap-2 rounded-sm border border-studio-border px-2 text-sm font-medium uppercase hover:bg-hover sm:pr-4 sm:pl-3">
-            <Icon name="add" className="text-[#cc0000]" />
+          <button onClick={() => setOpen(!open)} aria-label="Create" className={`${secondary} px-1.5 sm:pr-4 sm:pl-2.5`}>
+            <Icon name="add" />
             <span className="hidden sm:inline">Create</span>
           </button>
           {open && (

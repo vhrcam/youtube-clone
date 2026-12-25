@@ -2,6 +2,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@custom-variant mini {
+  @media (width >= 64rem) {
+    &:where([data-mini-nav] *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   --bg: #ffffff;
   --text: #0f0f0f;
@@ -29,9 +37,9 @@
   --shadow: rgba(0, 0, 0, 0.1);
   --skeleton: rgba(0, 0, 0, 0.05);
   --tooltip: rgba(97, 97, 97, 0.92);
-  --studio-bg: #f9f9f9;
+  --studio-bg: #ffffff;
   --studio-card: #ffffff;
-  --studio-border: #e5e5e5;
+  --studio-border: rgba(0, 0, 0, 0.1);
   --viz-1: #257de0;
   --viz-2: #f47230;
   --viz-3: #00b894;
@@ -70,9 +78,9 @@
   --shadow: rgba(0, 0, 0, 0.5);
   --skeleton: rgba(255, 255, 255, 0.1);
   --tooltip: rgba(97, 97, 97, 0.92);
-  --studio-bg: #1f1f1f;
-  --studio-card: #282828;
-  --studio-border: #3f3f3f;
+  --studio-bg: #0f0f0f;
+  --studio-card: #212121;
+  --studio-border: rgba(255, 255, 255, 0.2);
   --viz-1: #338ced;
   --viz-2: #e76624;
   --viz-3: #00a888;

@@ -11,7 +11,7 @@ async function Nav({ params }: { params: Promise<{ id: string }> }) {
   const own = await studioVideo(id, "view");
   const v = own ?? (await analyticsVideo(id, me.channel.id));
   if (!v) return null;
-  return <VideoNav shared={!own} video={{ id, title: v.title as string, thumbnail: thumbnailUrl(id, v.updated_at, "hq720") }} partner={v.partner === "partner"} />;
+  return <VideoNav shared={!own} video={{ id, title: v.title as string, thumbnail: thumbnailUrl(id, v.updated_at, "hq720"), duration: v.duration as number }} partner={v.partner === "partner"} />;
 }
 
 export default function StudioVideoLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {

@@ -18,7 +18,7 @@ import { isPartner } from "@/lib/studio";
 
 export const metadata: Metadata = { title: { default: "Channel dashboard - YouTube Studio", template: "%s - YouTube Studio" } };
 
-const header = <div className="fixed inset-x-0 top-0 h-16 border-b border-studio-border bg-studio-card" />;
+const header = <div className="fixed inset-x-0 top-0 h-16 bg-studio-bg" />;
 
 async function Chrome() {
   const me = await viewer();
@@ -50,7 +50,7 @@ async function Studio({ children }: { children: React.ReactNode }) {
       <Suspense fallback={header}>
         <Chrome />
       </Suspense>
-      <main className="min-h-screen pt-16 lg:pl-[255px]">{children}</main>
+      <main className="min-h-screen pt-16 lg:pl-[255px] mini:pl-18">{children}</main>
       <Suspense>
         <Upload />
       </Suspense>
