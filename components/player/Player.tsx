@@ -37,7 +37,7 @@ import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu
 import Slider from "./Slider";
 import StatsForNerds, { debugInfo, newCpn } from "./StatsForNerds";
 import ThanksBurst from "@/components/watch/ThanksBurst";
-import { closeMini, keep, openMini, playerStore, setAmbient, setLive, setMedia, setTheater, stored, type PlayerVideo } from "./store";
+import { closeMini, keep, openMini, playerStore, setAmbient, setLive, setMedia, setRepeat, setTheater, stored, type PlayerVideo } from "./store";
 import { fromAd, useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
 
@@ -112,7 +112,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const hideTimer = useRef(0);
   const sampleTimer = useRef(0);
   const resumeAfterScrub = useRef(false);
-  const { theater, ambient, range, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
+  const { theater, ambient, range, repeat, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
   const queued = queue.findIndex((q) => q.id === video.id);
   const nav = useSyncExternalStore(listStore.subscribe, listStore.get, () => null);
   const listNav = nav?.videoId === video.id ? nav : null;
@@ -637,6 +637,11 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       play();
       return;
     }
+    if (repeat) {
+      seek(repeat.start);
+      play();
+      return;
+    }
     if (queue.length && stepQueue(1, router.push)) return;
     if (listNav?.next && !mini) {
       router.push(listNav.next);
@@ -713,6 +718,13 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           if (range && !scrubbing && (t >= range.end || t < range.start - 0.5)) {
             seek(range.start);
             return;
+          }
+          if (repeat && !scrubbing && (t >= repeat.end || t < repeat.start - 0.5)) {
+            if (t >= repeat.end && t < repeat.end + 1 && !e.currentTarget.paused) {
+              seek(repeat.start);
+              return;
+            }
+            setRepeat(null);
           }
           moveTo(t);
           if (embed?.end != null && t >= embed.end && !e.currentTarget.paused) {

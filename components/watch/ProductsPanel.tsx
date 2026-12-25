@@ -5,9 +5,13 @@ import { Icon } from "@/components/icons";
 import { openProduct } from "@/components/shopping/ProductDialog";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/shopping";
+import { useOtherPanels } from "./useOtherPanels";
+
+const OWN = ["yt:products"];
 
 export default function ProductsPanel({ videoId, products }: { videoId: string; products: Product[] }) {
   const [open, setOpen] = useState(false);
+  useOtherPanels(open, OWN, () => setOpen(false));
 
   useEffect(() => {
     const onOpen = (e: Event) => (e as CustomEvent<{ videoId: string }>).detail.videoId === videoId && setOpen(true);

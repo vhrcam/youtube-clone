@@ -10,6 +10,7 @@ import ClipPanel from "@/components/watch/ClipPanel";
 import CollabOwner, { CollabSubscribe } from "@/components/watch/CollabOwner";
 import Description from "@/components/watch/Description";
 import { VerifiedIcon } from "@/components/watch/icons";
+import InThisVideo from "@/components/watch/InThisVideo";
 import LikeButtons from "@/components/watch/LikeButtons";
 import MembersGate from "@/components/watch/MembersGate";
 import MembersOnly from "@/components/video/MembersOnly";
@@ -18,7 +19,6 @@ import LiveChat, { ChatReplay, PremiereChat } from "@/components/watch/LiveChat"
 import PlaylistPanel, { type PanelList } from "@/components/watch/PlaylistPanel";
 import ProductsPanel from "@/components/watch/ProductsPanel";
 import QueuePanel from "@/components/watch/QueuePanel";
-import TranscriptPanel from "@/components/watch/TranscriptPanel";
 import WatchComments from "@/components/watch/WatchComments";
 import Related from "@/components/watch/Related";
 import SideAd from "@/components/watch/SideAd";
@@ -281,7 +281,9 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             />
           )}
           {products.length > 0 && <ProductsPanel key={`products-${video.id}`} videoId={video.id} products={products} />}
-          {video.captions.length > 0 && !video.locked && <TranscriptPanel key={`transcript-${video.id}`} tracks={video.captions} chapters={chapters} />}
+          {(video.captions.length > 0 || chapters.length > 0) && !video.locked && (
+            <InThisVideo key={`in-${video.id}`} video={{ id: video.id, duration: video.duration, storyboard: video.storyboard }} tracks={video.captions} chapters={chapters} />
+          )}
         </>
       }
       info={

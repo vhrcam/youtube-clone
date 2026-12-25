@@ -8,15 +8,13 @@ import { Icon } from "@/components/icons";
 import Player from "./Player";
 import { playQueued, removeQueued } from "./queue";
 import QueueList from "./QueueList";
-import { playerStore, setComments } from "./store";
-
-const empty = { video: null, slot: null, mini: false, theater: false, ambient: true, range: null, queue: [], comments: false, chatHidden: false };
+import { EMPTY, playerStore, setComments } from "./store";
 
 type Movable = HTMLElement & { moveBefore?: (node: Node, child: Node | null) => void };
 
 export default function PlayerHost() {
   const router = useRouter();
-  const { video, slot, mini, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, () => empty);
+  const { video, slot, mini, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, () => EMPTY);
   const [listOpen, setListOpen] = useState(false);
   const [box] = useState(() => {
     if (typeof document === "undefined") return null;

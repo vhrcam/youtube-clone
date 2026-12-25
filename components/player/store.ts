@@ -47,7 +47,7 @@ export type Range = { start: number; end: number };
 
 export type QueueItem = { id: string; title: string; channel: string; thumbnail: string; duration: number; live: boolean };
 
-type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; ambient: boolean; range: Range | null; queue: QueueItem[]; comments: boolean; chatHidden: boolean };
+export type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; ambient: boolean; range: Range | null; repeat: Range | null; queue: QueueItem[]; comments: boolean; chatHidden: boolean };
 
 export function stored<T>(key: string, fallback: T): T {
   try {
@@ -60,15 +60,11 @@ export function stored<T>(key: string, fallback: T): T {
 
 export const keep = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
 
+export const EMPTY: State = { video: null, slot: null, mini: false, theater: false, ambient: true, range: null, repeat: null, queue: [], comments: false, chatHidden: false };
+
 const listeners = new Set<() => void>();
 let state: State = {
-  video: null,
-  slot: null,
-  mini: false,
-  range: null,
-  queue: [],
-  comments: false,
-  chatHidden: false,
+  ...EMPTY,
   theater: typeof document !== "undefined" && /(?:^|; )wide=1(?:;|$)/.test(document.cookie),
   ambient: typeof localStorage === "undefined" || localStorage.getItem("player-ambient") !== "false",
 };
@@ -91,7 +87,7 @@ export const playerStore = {
 export function attach(slot: HTMLElement, video: PlayerVideo) {
   const now = state.video;
   const same = now?.id === video.id && (Boolean(now.live) || !video.live);
-  set({ slot, mini: false, comments: same && state.comments, chatHidden: same && state.chatHidden, video: same ? { ...video, start: now.start, hls: now.hls, offline: now.offline, duration: now.duration, adBreaks: now.adBreaks ?? video.adBreaks } : video });
+  set({ slot, mini: false, comments: same && state.comments, chatHidden: same && state.chatHidden, repeat: same ? state.repeat : null, video: same ? { ...video, start: now.start, hls: now.hls, offline: now.offline, duration: now.duration, adBreaks: now.adBreaks ?? video.adBreaks } : video });
 }
 
 export function detach(slot: HTMLElement) {
@@ -120,6 +116,8 @@ export function setTheater(on: boolean) {
   document.documentElement.classList.toggle("theater", on);
   set({ theater: on });
 }
+
+export const setRepeat = (repeat: Range | null) => set({ repeat });
 
 export const setRange = (range: Range | null) => set({ range });
 

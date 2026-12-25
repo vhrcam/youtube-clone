@@ -5,13 +5,11 @@ import { useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
 import { playQueued, removeQueued } from "@/components/player/queue";
 import QueueList from "@/components/player/QueueList";
-import { playerStore, setQueue } from "@/components/player/store";
-
-const none = { video: null, slot: null, mini: false, theater: false, ambient: true, range: null, queue: [], comments: false, chatHidden: false };
+import { EMPTY, playerStore, setQueue } from "@/components/player/store";
 
 export default function QueuePanel() {
   const router = useRouter();
-  const { video, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, () => none);
+  const { video, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, () => EMPTY);
   const [collapsed, setCollapsed] = useState(false);
   if (!queue.length) return null;
   const index = queue.findIndex((q) => q.id === video?.id);

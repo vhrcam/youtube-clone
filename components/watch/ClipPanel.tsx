@@ -11,6 +11,9 @@ import { toast } from "@/components/Toast";
 import { createClip, viewClip } from "@/lib/actions/clips";
 import { formatAgo, formatDuration, formatViews } from "@/lib/format";
 import { shareClip } from "./events";
+import { useOtherPanels } from "./useOtherPanels";
+
+const OWN = ["yt:clip"];
 
 type ClipView = { id: string; title: string; start: number; end: number; views: number; createdAt: number; author: { handle: string; name: string; avatar: string | null } };
 
@@ -168,6 +171,8 @@ export default function ClipPanel({ video, clip, hasChannel, now }: Props) {
     counted.current = true;
     void viewClip(clip.id);
   }, [clip]);
+
+  useOtherPanels(mode !== null, OWN, () => setMode(null));
 
   const cancel = () => setMode(clip ? "view" : null);
 

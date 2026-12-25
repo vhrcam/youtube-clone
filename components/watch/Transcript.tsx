@@ -1,15 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import { MenuPanel, useDismiss } from "@/components/Menu";
 import { parseVtt, type Cue } from "@/components/player/captions";
-import { mediaTime, seekTo } from "@/components/player/store";
+import { seekTo } from "@/components/player/store";
 import type { Chapter } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
-import { MoreVertIcon } from "./icons";
 
-type Track = { lang: string; label: string; url: string; auto: boolean };
+export type Track = { lang: string; label: string; url: string; auto: boolean };
 
 type Row = { kind: "chapter"; key: string; title: string } | { kind: "cue"; key: string; cue: Cue; index: number };
 
@@ -27,86 +25,35 @@ function rows(cues: Cue[], chapters: Chapter[], query: string): Row[] {
   return out;
 }
 
-export default function TranscriptPanel({ tracks, chapters }: { tracks: Track[]; chapters: Chapter[] }) {
-  const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState(() => (tracks.find((t) => !t.auto) ?? tracks[0])?.lang ?? null);
-  const [cues, setCues] = useState<{ lang: string; list: Cue[] } | null>(null);
+export default function Transcript({ track, chapters, time, tabbed }: { track: Track; chapters: Chapter[]; time: number; tabbed: boolean }) {
+  const [cues, setCues] = useState<Cue[] | null>(null);
   const [query, setQuery] = useState("");
-  const [time, setTime] = useState(0);
-  const [menu, setMenu] = useState(false);
-  const closeMenu = useCallback(() => setMenu(false), []);
-  const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu);
   const list = useRef<HTMLDivElement>(null);
   const touched = useRef(0);
-  const track = tracks.find((t) => t.lang === lang) ?? null;
 
   useEffect(() => {
-    const onOpen = () => setOpen(true);
-    window.addEventListener("yt:transcript", onOpen);
-    return () => window.removeEventListener("yt:transcript", onOpen);
-  }, []);
-
-  useEffect(() => {
-    if (!open || !track) return;
     let live = true;
     fetch(track.url)
       .then((r) => r.text())
-      .then((text) => live && setCues({ lang: track.lang, list: parseVtt(text) }))
-      .catch(() => live && setCues({ lang: track.lang, list: [] }));
+      .then((text) => live && setCues(parseVtt(text)))
+      .catch(() => live && setCues([]));
     return () => {
       live = false;
     };
-  }, [open, track]);
+  }, [track.url]);
 
-  useEffect(() => {
-    if (!open) return;
-    const timer = setInterval(() => setTime(mediaTime()), 250);
-    return () => clearInterval(timer);
-  }, [open]);
-
-  const loaded = cues && cues.lang === lang ? cues.list : null;
-  const active = loaded ? loaded.findLastIndex((c) => c.start <= time + 0.05) : -1;
+  const active = cues ? cues.findLastIndex((c) => c.start <= time + 0.05) : -1;
 
   useEffect(() => {
     if (active < 0 || query || performance.now() - touched.current < 3000) return;
     list.current?.querySelector(`[data-cue="${active}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [active, query]);
 
-  if (!open || !track) return null;
-
-  const shown = loaded ? rows(loaded, chapters, query) : [];
+  const shown = cues ? rows(cues, chapters, query) : [];
 
   return (
-    <div data-open="" className="flex h-full flex-col overflow-hidden rounded-xl border border-black/20 bg-bg dark:border-white/20">
-      <div ref={menuRef} className="relative flex h-16 shrink-0 items-center pr-2 pl-4">
-        <h2 className="flex-1 text-xl leading-7 font-semibold">Transcript</h2>
-        <button aria-label="Transcript settings" className="grid size-10 place-items-center rounded-full hover:bg-chip-hover" onClick={() => setMenu(!menu)}>
-          <MoreVertIcon className="size-6" />
-        </button>
-        <button aria-label="Close" className="grid size-10 place-items-center rounded-full hover:bg-chip-hover" onClick={() => setOpen(false)}>
-          <Icon name="close" />
-        </button>
-        {menu && (
-          <MenuPanel className="top-14 right-2 w-max min-w-[240px]">
-            {tracks.map((t) => (
-              <button
-                key={t.lang}
-                role="menuitemradio"
-                aria-checked={t.lang === lang}
-                className="flex h-10 w-full items-center gap-3 px-4 text-left text-sm hover:bg-hover"
-                onClick={() => {
-                  setLang(t.lang);
-                  setMenu(false);
-                }}
-              >
-                <span className="grid size-6 place-items-center">{t.lang === lang && <Icon name="check" size={20} />}</span>
-                {t.label}
-              </button>
-            ))}
-          </MenuPanel>
-        )}
-      </div>
-      <label className="mx-4 mb-2 flex h-[42px] shrink-0 items-center rounded-full bg-chip px-3">
+    <>
+      <label className={`mx-4 flex h-[42px] shrink-0 items-center rounded-full bg-chip px-3 ${tabbed ? "mt-[7px]" : "mb-2"}`}>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -122,11 +69,11 @@ export default function TranscriptPanel({ tracks, chapters }: { tracks: Track[];
       </label>
       <div
         ref={list}
-        className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4"
+        className={`min-h-0 flex-1 overflow-y-auto px-4 pb-4 ${tabbed ? "" : "pt-2"}`}
         onWheel={() => (touched.current = performance.now())}
         onTouchMove={() => (touched.current = performance.now())}
       >
-        {!loaded ? null : shown.length === 0 ? (
+        {!cues ? null : shown.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted">{query ? "No results found" : "Transcript is not available"}</p>
         ) : (
           shown.map((row) =>
@@ -157,6 +104,6 @@ export default function TranscriptPanel({ tracks, chapters }: { tracks: Track[];
           )
         )}
       </div>
-    </div>
+    </>
   );
 }
