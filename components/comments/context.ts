@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useContext } from "react";
 import type { CommentItem, Target } from "@/lib/comments";
 import type { ChannelRef } from "@/lib/session";
 
@@ -16,6 +15,7 @@ export type CommentsEnv = {
   owner: ChannelRef;
   isOwner: boolean;
   moderator: boolean;
+  askSignIn: (at: HTMLElement) => void;
   ensureChannel: () => Promise<boolean>;
   changeCount: (delta: number) => void;
   reload: () => void;
@@ -24,10 +24,5 @@ export type CommentsEnv = {
 export const CommentsContext = createContext<CommentsEnv | null>(null);
 
 export const useComments = () => useContext(CommentsContext)!;
-
-export function useSignIn() {
-  const router = useRouter();
-  return useCallback(() => router.push(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`), [router]);
-}
 
 export const LINE = "border-[#e5e5e5] dark:border-[#3f3f3f]";

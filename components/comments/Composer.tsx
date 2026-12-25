@@ -5,7 +5,7 @@ import Avatar from "@/components/Avatar";
 import { useDismiss } from "@/components/Menu";
 import { EmojiPicker } from "@/components/watch/emoji";
 import { EmojiIcon } from "@/components/watch/icons";
-import { useComments, useSignIn } from "./context";
+import { useComments } from "./context";
 
 type Props = {
   size: 36 | 24;
@@ -31,11 +31,11 @@ function Anonymous() {
 
 export default function Composer({ size, placeholder, submit, initial = "", autoFocus = false, avatar = true, onCancel, onSubmit }: Props) {
   const env = useComments();
-  const signIn = useSignIn();
   const [text, setText] = useState(initial);
   const [open, setOpen] = useState(autoFocus);
   const [pending, setPending] = useState(false);
   const [picker, setPicker] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const closePicker = useCallback(() => setPicker(false), []);
   const pickerRef = useDismiss<HTMLDivElement>(picker, closePicker);
@@ -68,7 +68,7 @@ export default function Composer({ size, placeholder, submit, initial = "", auto
     if (open) return;
     if (!env.signedIn) {
       area.current?.blur();
-      return signIn();
+      return env.askSignIn(root.current!);
     }
     if (!env.channel) {
       area.current?.blur();
@@ -97,7 +97,7 @@ export default function Composer({ size, placeholder, submit, initial = "", auto
   const big = size === 36 && env.signedIn;
 
   return (
-    <div className="flex items-start">
+    <div ref={root} className="flex items-start">
       {avatar &&
         (!env.signedIn ? (
           <Anonymous />

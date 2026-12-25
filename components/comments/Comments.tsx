@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
+import SignInCard from "@/components/SignInCard";
 import { EmojiContext, type EmojiSet } from "@/components/watch/emoji";
 import { SortIcon } from "@/components/watch/icons";
 import { loadComments, postComment } from "@/lib/actions/comments";
@@ -66,6 +67,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const [menu, setMenu] = useState(false);
   const [highlight, setHighlight] = useState<CommentItem[]>([]);
   const [moderator, setModerator] = useState(false);
+  const [asking, setAsking] = useState<HTMLElement | null>(null);
   const [sortedFor, setSortedFor] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const lc = useSearchParams().get("lc");
@@ -94,6 +96,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       owner,
       isOwner: channel?.id === owner.id,
       moderator: channel?.id === owner.id || moderator,
+      askSignIn: (at) => setAsking((now) => (now === at ? null : at)),
       ensureChannel: async () => {
         if (channel) return true;
         const made = await openCreateChannel();
@@ -227,9 +230,12 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
     </div>
   );
 
+  const signInCard = asking && <SignInCard anchor={asking} title="Want to join the conversation?" text="Sign in to continue" onClose={() => setAsking(null)} />;
+
   if (panel)
     return (
       <Provide env={env} emoji={emoji}>
+        {signInCard}
         <div ref={root} className="flex h-full flex-col">
           <div className={`flex h-[57px] shrink-0 items-center border-b pr-2 pl-4 ${LINE}`}>
             <h2 className="text-xl leading-7 font-bold">Comments</h2>
@@ -281,6 +287,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
 
   return (
     <Provide env={env} emoji={emoji}>
+      {signInCard}
       <div ref={root} className="mt-6">
         <div className="flex items-center">
           <h2 className="text-xl leading-7 font-bold">

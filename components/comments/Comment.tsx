@@ -30,7 +30,7 @@ import { hideCommentAuthor } from "@/lib/actions/community";
 import type { CommentItem } from "@/lib/comments";
 import { formatAgo, formatCount } from "@/lib/format";
 import Composer from "./Composer";
-import { LINE, useComments, useSignIn } from "./context";
+import { LINE, useComments } from "./context";
 import SuperThanksChip, { thanksColor } from "./SuperThanksChip";
 
 type Props = { item: CommentItem; size: 36 | 24; top?: boolean; onRemoved: (item: CommentItem) => void; onPosted: (item: CommentItem) => void };
@@ -81,7 +81,6 @@ const unique = (list: CommentItem[]) => list.filter((c, i) => list.findIndex((d)
 
 export default function Comment({ item: initial, size, top, onRemoved, onPosted }: Props) {
   const env = useComments();
-  const signIn = useSignIn();
   const [item, setItem] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [replying, setReplying] = useState(false);
@@ -109,8 +108,8 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
   const tint = item.superAmount != null ? thanksColor(item.superAmount).tint : null;
   const pad = tint ? 8 : 0;
 
-  const react = (value: 1 | -1) => {
-    if (!env.signedIn) return signIn();
+  const react = (value: 1 | -1, at: HTMLElement) => {
+    if (!env.signedIn) return env.askSignIn(at);
     const v = item.reaction === value ? 0 : value;
     const before = item;
     setItem({ ...item, reaction: v, likes: item.likes - (item.reaction === 1 ? 1 : 0) + (v === 1 ? 1 : 0) });
@@ -190,8 +189,8 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
     toast("User hidden from channel", { action: { label: "Undo", onClick: () => void hideCommentAuthor(item.id, false) } });
   };
 
-  const startReply = () => {
-    if (!env.signedIn) return signIn();
+  const startReply = (at: HTMLElement) => {
+    if (!env.signedIn) return env.askSignIn(at);
     setReplying(true);
   };
 
@@ -238,7 +237,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
                   aria-label="Like this comment"
                   aria-pressed={item.reaction === 1}
                   className="grid size-8 place-items-center rounded-full hover:bg-chip active:bg-press"
-                  onClick={() => react(1)}
+                  onClick={(e) => react(1, e.currentTarget)}
                 >
                   {item.reaction === 1 ? <CommentLikeFilledIcon className="size-[18px]" /> : <CommentLikeIcon className="size-[18px]" />}
                 </button>
@@ -247,7 +246,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
                   aria-label="Dislike this comment"
                   aria-pressed={item.reaction === -1}
                   className="grid size-8 place-items-center rounded-full hover:bg-chip active:bg-press"
-                  onClick={() => react(-1)}
+                  onClick={(e) => react(-1, e.currentTarget)}
                 >
                   {item.reaction === -1 ? <CommentDislikeFilledIcon className="size-[18px]" /> : <CommentDislikeIcon className="size-[18px]" />}
                 </button>
@@ -269,7 +268,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
                     </button>
                   )
                 )}
-                <button className="ml-2 h-8 rounded-full px-3 text-xs font-medium hover:bg-chip active:bg-press" onClick={startReply}>
+                <button className="ml-2 h-8 rounded-full px-3 text-xs font-medium hover:bg-chip active:bg-press" onClick={(e) => startReply(e.currentTarget)}>
                   Reply
                 </button>
               </div>
