@@ -170,7 +170,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
             Appearance: {THEME_LABEL[theme]}
           </MenuItem>
           <MenuItem href={later} icon={<Icon name="language" />} end={<Icon name="chevronRight" />}>
-            Language: English
+            Display language: English
           </MenuItem>
           <MenuItem onClick={() => setPage("restricted")} icon={<Icon name="restricted" />} end={<Icon name="chevronRight" />}>
             Restricted Mode: {restricted ? "On" : "Off"}
@@ -190,6 +190,9 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
           <MenuDivider />
           <MenuItem href="/account" icon={<Icon name="settings" />}>
             Settings
+          </MenuItem>
+          <MenuItem href="/reporthistory" icon={<Icon name="flag" />}>
+            Report history
           </MenuItem>
           <MenuDivider />
           <MenuItem

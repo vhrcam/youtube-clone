@@ -10,11 +10,13 @@ import SignInLink from "./SignInLink";
 import VoiceSearch from "./VoiceSearch";
 import { MastheadStartClient } from "./MastheadStartClient";
 
+const END = "flex h-10 items-center justify-end gap-1 min-[500px]:gap-2 min-[1024px]:min-w-[225px]";
+
 async function End() {
   const me = await viewer();
   if (!me) {
     return (
-      <div className="flex items-center gap-1 min-[500px]:gap-2">
+      <div className={END}>
         <MobileSearch />
         <AccountMenu me={null} />
         <SignInLink />
@@ -22,7 +24,7 @@ async function End() {
     );
   }
   return (
-    <div className="flex items-center gap-1 min-[500px]:gap-2">
+    <div className={END}>
       <MobileSearch />
       <CreateMenu handle={me.channel?.handle ?? null} />
       <Notifications initial={await unseenCount(me.id)} />
@@ -44,13 +46,13 @@ export default function Masthead() {
       <Suspense fallback={<MastheadStartClient />}>
         <Start />
       </Suspense>
-      <div className="hidden min-w-0 flex-[0_1_732px] items-center min-[657px]:flex">
+      <div className="hidden min-w-0 flex-[0_1_732px] items-center min-[657px]:flex min-[1024px]:pl-11">
         <Suspense fallback={<div className="ml-8 h-10 flex-1 rounded-full border border-input-border" />}>
           <SearchBox />
         </Suspense>
         <VoiceSearch />
       </div>
-      <Suspense fallback={<div className="h-10 w-[120px]" />}>
+      <Suspense fallback={<div className={END} />}>
         <End />
       </Suspense>
     </header>

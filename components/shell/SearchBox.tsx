@@ -124,7 +124,7 @@ export default function SearchBox({ autoFocus = false }: { autoFocus?: boolean }
           id="search-suggestions"
           role="listbox"
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute top-11 right-16 left-0 z-[2100] rounded-xl bg-menu py-4 shadow-[0_4px_32px_0_rgba(0,0,0,0.1)] dark:shadow-none"
+          className="absolute top-11 right-16 left-0 z-[2100] rounded-xl bg-menu py-4 shadow-[0_2px_4px_rgba(0,0,0,0.2)]"
         >
           {items.map((s, i) => {
             const rest = s.text.toLowerCase().startsWith(lower) ? s.text.slice(lower.length) : s.text;

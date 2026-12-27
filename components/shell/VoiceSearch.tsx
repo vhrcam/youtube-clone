@@ -72,7 +72,7 @@ export default function VoiceSearch() {
           setState("listening");
           setOpen(true);
         }}
-        className="ml-3 flex size-10 shrink-0 items-center justify-center rounded-full bg-chip hover:bg-chip-hover"
+        className="ml-4 flex size-10 shrink-0 items-center justify-center rounded-full bg-chip hover:bg-chip-hover"
       >
         <Icon name="mic" />
       </button>
