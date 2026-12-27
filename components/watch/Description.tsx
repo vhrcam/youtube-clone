@@ -11,6 +11,7 @@ import TrackArt from "@/components/shorts/TrackArt";
 import { type Chapter, chapterAt } from "@/lib/chapters";
 import { formatAgo, formatAgoShort, formatCount, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
 import type { HypeState } from "@/lib/hype";
+import { leave } from "@/lib/leave";
 import { AboutIcon, CalendarIcon, ChevronDownIcon, ChevronRightIcon, HypeIcon, InfoIcon, LikeIcon, SongIcon, VideosIcon } from "./icons";
 import KidsPromo from "./KidsPromo";
 
@@ -142,7 +143,7 @@ function Snippet({ text }: { text: string }) {
         ref={box}
         className={`max-h-[60px] min-h-5 overflow-hidden break-words whitespace-pre-wrap ${at?.cut ? "[mask:linear-gradient(#000_0_0)_top/100%_calc(100%-20px)_no-repeat,linear-gradient(to_left,transparent_48px,#000_72px)_bottom/100%_20px_no-repeat]" : ""}`}
       >
-        <Linkified text={text} />
+        <Linkified text={text} event="video_description" />
       </div>
       <span ref={more} className={`absolute font-medium ${at ? "" : "invisible"}`} style={{ left: at?.x ?? 0, top: at?.y ?? 0 }}>
         ...more
@@ -151,7 +152,7 @@ function Snippet({ text }: { text: string }) {
   );
 }
 
-export function Linkified({ text, times = true }: { text: string; times?: boolean }) {
+export function Linkified({ text, times = true, event = "comments" }: { text: string; times?: boolean; event?: string }) {
   const parts: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(TOKEN)) {
@@ -160,8 +161,8 @@ export function Linkified({ text, times = true }: { text: string; times?: boolea
     const key = m.index;
     if (url)
       parts.push(
-        <a key={key} href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-blue" onClick={(e) => e.stopPropagation()}>
-          {url}
+        <a key={key} href={leave(url, event)} target="_blank" rel="nofollow" className="text-blue" onClick={(e) => e.stopPropagation()}>
+          {url.length > 40 ? `${url.slice(0, 37)}...` : url}
         </a>,
       );
     else if (stamp && !times) parts.push(stamp);
@@ -356,7 +357,7 @@ function Box({ open, setOpen, ...p }: Props & { open: boolean; setOpen: (open: b
       {open ? (
         <>
           <div className="break-words whitespace-pre-wrap">
-            <Linkified text={p.text} />
+            <Linkified text={p.text} event="video_description" />
           </div>
 
           <div className="mt-4">
