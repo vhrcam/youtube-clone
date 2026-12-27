@@ -15,12 +15,14 @@ export default function VideoMenu({
   className = "relative",
   short = false,
   signedIn = true,
+  kids = false,
 }: {
   videoId: string;
   channelId: string;
   className?: string;
   short?: boolean;
   signedIn?: boolean;
+  kids?: boolean;
 }) {
   const onHidden = useRemovable();
   const [open, setOpen] = useState(false);
@@ -56,7 +58,7 @@ export default function VideoMenu({
             </MenuItem>
           )}
           {signedIn && (
-            <MenuItem icon={<Icon name="playlists" />} onClick={run(() => openSave(videoId))}>
+            <MenuItem icon={<Icon name="playlists" />} onClick={run(() => openSave(videoId, kids))}>
               Save to playlist
             </MenuItem>
           )}

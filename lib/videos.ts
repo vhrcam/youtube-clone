@@ -33,6 +33,7 @@ export type VideoCard = {
   liveAt?: number | null;
   reminded?: boolean;
   membersOnly?: boolean;
+  kids?: boolean;
 };
 
 export type AudioTrack = { lang: string; name: string; original: boolean; auto: boolean };
@@ -86,7 +87,7 @@ export const COLLABS = `(select json_group_array(json_array(k.id, k.handle, k.na
     from video_collaborators x join channels k on k.id = x.channel_id
     where x.video_id = v.id and x.accepted_at is not null and k.hidden_at is null) collabs`;
 
-export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at, v.live_scheduled_at, v.visibility,
+export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at, v.live_scheduled_at, v.visibility, v.made_for_kids,
   c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, ${COLLABS}`;
 
 export const progressColumn = (viewerId: string | null | undefined) =>
@@ -133,6 +134,7 @@ export function toCard(r: Row): VideoCard {
     liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
     reminded: r.reminder != null,
     ...(r.visibility === "members" ? { membersOnly: true } : {}),
+    ...(r.made_for_kids ? { kids: true } : {}),
   };
 }
 

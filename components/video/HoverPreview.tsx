@@ -2,15 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Icon } from "@/components/icons";
 import InlinePreview from "@/components/player/InlinePreview";
 import { useInlinePlayback } from "./inlinePlayback";
 
-export default function HoverPreview({ video, className = "", children }: { video: { id: string; duration: number; live?: string | null; membersOnly?: boolean }; className?: string; children: React.ReactNode }) {
+export default function HoverPreview({ video, className = "", children }: { video: { id: string; duration: number; live?: string | null; membersOnly?: boolean; kids?: boolean }; className?: string; children: React.ReactNode }) {
   const enabled = useInlinePlayback();
   const router = useRouter();
   const [playing, setPlaying] = useState(false);
   const timer = useRef(0);
   const time = useRef(0);
+  if (video.kids) {
+    return (
+      <div className={`group/kids relative ${className}`}>
+        {children}
+        <span title="Playback unavailable" className="absolute top-1 left-2 text-white opacity-0 group-hover/kids:opacity-100">
+          <Icon name="playOff" size={20} />
+        </span>
+      </div>
+    );
+  }
   if (!enabled || video.live === "live" || video.membersOnly) return children;
   return (
     <div

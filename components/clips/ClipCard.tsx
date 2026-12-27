@@ -9,9 +9,10 @@ import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { ChannelName } from "@/components/video/VideoCard";
 import Thumbnail from "@/components/video/Thumbnail";
+import { Stats } from "@/components/video/VideoStats";
 import { deleteClip } from "@/lib/actions/clips";
 import type { Clip } from "@/lib/clips";
-import { formatAgo, formatViews } from "@/lib/format";
+import { formatAgoShort } from "@/lib/format";
 
 export default function ClipCard({ clip, now }: { clip: Clip; now: number }) {
   const router = useRouter();
@@ -33,7 +34,7 @@ export default function ClipCard({ clip, now }: { clip: Clip; now: number }) {
   };
 
   return (
-    <div className="group relative min-w-0">
+    <div className="relative min-w-0">
       <Link href={href} className="block">
         <Thumbnail src={clip.video.thumbnail} duration={clip.end - clip.start} progress={null} />
       </Link>
@@ -47,12 +48,10 @@ export default function ClipCard({ clip, now }: { clip: Clip; now: number }) {
           </Link>
           <div className="mt-1 text-sm leading-5 text-muted">
             <ChannelName channel={clip.video.channel} />
-            <p>
-              {formatViews(clip.views)} • {formatAgo(clip.createdAt, now)}
-            </p>
+            <Stats views={clip.views} ago={formatAgoShort(clip.createdAt, now)} />
           </div>
         </div>
-        <div ref={ref} data-open={open || undefined} className="relative -mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100">
+        <div ref={ref} data-open={open || undefined} className="relative -mt-1.5 -mr-2.5">
           <button aria-label="Action menu" onClick={() => setOpen((o) => !o)} className="flex size-10 items-center justify-center rounded-full hover:bg-chip">
             <Icon name="more" />
           </button>

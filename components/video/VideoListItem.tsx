@@ -8,8 +8,8 @@ import NotifyMe from "./NotifyMe";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
 import { premiereState } from "./premiere";
-import { videoMeta } from "./VideoCard";
 import VideoMenu from "./VideoMenu";
+import { rowMeta } from "./VideoStats";
 
 export default function VideoListItem({
   video,
@@ -33,7 +33,7 @@ export default function VideoListItem({
   const href = `/watch?v=${video.id}`;
   return (
     <Removable videoId={video.id} channelId={video.channel.id}>
-      <div className="group flex gap-4">
+      <div className="flex gap-4">
         <Link href={href} className={`shrink-0 grow-0 basis-auto ${thumbClass}`}>
           <HoverPreview video={video} className="overflow-hidden rounded-xl">
             <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} live={video.live === "live"} premiere={premiereState(video, now)} />
@@ -43,7 +43,7 @@ export default function VideoListItem({
           <Link href={href} title={video.title}>
             <h3 className="line-clamp-2 text-lg leading-[26px] font-normal">{video.title}</h3>
           </Link>
-          <p className="text-xs leading-[18px] text-muted">{videoMeta(video, now)}</p>
+          <p className="text-xs leading-[18px] text-muted">{rowMeta(video, now)}</p>
           {(showChannel || video.collaborators) && (
             <div className="flex items-center gap-2 py-3 text-xs leading-[18px] text-muted">
               <CollabAvatars video={video} size={video.collaborators ? 36 : 24} row />
@@ -55,7 +55,7 @@ export default function VideoListItem({
             <div className="mt-2 flex gap-1">
               {video.membersOnly && <MembersOnly />}
               {badges.map((b) => (
-                <span key={b} className="rounded bg-chip px-1 text-xs leading-[18px] font-medium text-muted">
+                <span key={b} className={`rounded px-1 text-xs leading-[18px] font-medium text-muted ${b === "New" ? "pl-0" : "bg-chip"}`}>
                   {b}
                 </span>
               ))}
@@ -67,7 +67,8 @@ export default function VideoListItem({
             videoId={video.id}
             channelId={video.channel.id}
             signedIn={signedIn}
-            className="absolute -top-2 right-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100"
+            kids={video.kids}
+            className="absolute -top-2 right-0"
           />
         </div>
       </div>

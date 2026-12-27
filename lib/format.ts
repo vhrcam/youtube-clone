@@ -62,6 +62,7 @@ export const formatDate = (ms: number) =>
 const SHORT: [number, string][] = [
   [365 * 86_400_000, "y"],
   [30 * 86_400_000, "mo"],
+  [7 * 86_400_000, "w"],
   [86_400_000, "d"],
   [3_600_000, "h"],
   [60_000, "m"],
@@ -72,7 +73,7 @@ export function formatAgoShort(ms: number, now: number) {
   const diff = Math.max(0, now - ms);
   for (const [size, unit] of SHORT) {
     const n = Math.floor(diff / size);
-    if (n >= 1) return `${n}${unit} ago`;
+    if (n >= (unit === "w" ? 2 : 1)) return `${n}${unit} ago`;
   }
   return "0s ago";
 }
