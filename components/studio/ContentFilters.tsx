@@ -83,15 +83,14 @@ function Editor({ kind, initial, onApply }: { kind: Filter["kind"]; initial?: Fi
           </label>
         ))
       ) : kind === "views" ? (
-        <div className="flex gap-2">
-          <select value={op} onChange={(e) => setOp(e.target.value as "gte" | "lte")} className="h-9 rounded border border-studio-border bg-studio-card px-2 text-sm">
-            <option value="gte">≥</option>
-            <option value="lte">≤</option>
-          </select>
-          <input autoFocus type="number" min={0} value={n} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apply()} placeholder="Value" className={`${input} h-9 min-w-0 flex-1 px-2 text-sm`} />
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label={op === "gte" ? "At least" : "At most"} title={op === "gte" ? "At least" : "At most"} onClick={() => setOp(op === "gte" ? "lte" : "gte")} className={`${secondary} w-12 text-base`}>
+            {op === "gte" ? "≥" : "≤"}
+          </button>
+          <input autoFocus type="number" min={0} value={n} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apply()} placeholder="Value" className={`${input} h-9 min-w-0 flex-1 px-3 text-sm`} />
         </div>
       ) : (
-        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apply()} placeholder="Contains" className={`${input} h-9 w-full px-2 text-sm`} />
+        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apply()} placeholder="Contains" className={`${input} h-9 w-full px-3 text-sm`} />
       )}
       <div className="mt-3 flex justify-end">
         <button disabled={!ready} onClick={apply} className={secondary}>
@@ -108,10 +107,10 @@ export default function ContentFilters({ partner, filters, onChange }: { partner
   const ref = useDismiss<HTMLDivElement>(open != null, close);
   const current = (kind: Filter["kind"]) => filters.find((f) => f.kind === kind);
   return (
-    <div ref={ref} className="relative flex min-h-12 flex-wrap items-center gap-2 border-b border-studio-border px-4 py-2">
-      <Icon name="filters" size={20} className="text-muted" />
+    <div ref={ref} className="relative flex min-h-14 flex-wrap items-center gap-2 py-2">
+      <Icon name="filters" className="mr-1" />
       {filters.map((f) => (
-        <span key={f.kind} className="flex h-8 items-center gap-1 rounded-full bg-chip pr-1 pl-3 text-sm">
+        <span key={f.kind} className="flex h-8 items-center gap-1 rounded-lg bg-chip pr-1 pl-3 text-sm font-medium">
           <button onClick={() => setOpen(f.kind)} className="max-w-[260px] truncate">
             {label(f)}
           </button>
@@ -124,11 +123,11 @@ export default function ContentFilters({ partner, filters, onChange }: { partner
         Filter
       </button>
       {open && (
-        <div className="absolute top-full left-4 z-20 mt-1 rounded-lg bg-studio-card shadow-xl ring-1 ring-studio-border">
+        <div className="absolute top-full left-0 z-20 mt-1 rounded-lg bg-menu shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
           {open === "menu" ? (
             <div className="w-56 py-2">
               {KINDS.filter(([kind]) => partner || kind !== "monetization").map(([kind, name]) => (
-                <button key={kind} onClick={() => setOpen(kind)} className="block w-full px-4 py-2 text-left text-sm hover:bg-hover">
+                <button key={kind} onClick={() => setOpen(kind)} className="flex h-10 w-full items-center px-4 text-sm hover:bg-hover">
                   {name}
                 </button>
               ))}

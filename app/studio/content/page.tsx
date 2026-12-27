@@ -13,6 +13,7 @@ import { access } from "@/lib/access";
 import { collabVideos } from "@/lib/collabs";
 import { channelPosts } from "@/lib/posts";
 import { averageCosts, channelPromotions, promotableVideos } from "@/lib/promotions";
+import { topEarning } from "@/lib/revenue";
 import { isPartner, studioPlaylists, studioVideos } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
@@ -32,6 +33,15 @@ async function Promotions({ channel, promote }: { channel: { id: string; name: s
   const now = await requestTime();
   const [promotions, videos, costs] = await Promise.all([channelPromotions(channel.id, now), promotableVideos(channel.id), averageCosts(now)]);
   return <PromotionsTable key={promote} promotions={promotions} videos={videos} channel={{ name: channel.name, avatar: channel.avatar }} costs={costs} now={now} promote={promote} />;
+}
+
+async function Videos({ tab, q, channelId }: { tab: "videos" | "shorts" | "live"; q: string; channelId: string }) {
+  const now = await requestTime();
+  const [all, partner, money] = await Promise.all([studioVideos(channelId, tab), isPartner(channelId), access("revenue")]);
+  const since = Math.min(now - 1, ...all.map((v) => Math.min(v.createdAt, v.publishedAt ?? now)));
+  const earned = partner && money ? await topEarning(channelId, since, now, all.length) : null;
+  const videos = all.filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
+  return <ContentTable key={tab} videos={videos} now={now} live={tab === "live"} partner={partner} revenue={earned && Object.fromEntries(earned.map((v) => [v.id, v.revenue]))} />;
 }
 
 async function Content({ searchParams }: { searchParams: PageProps<"/studio/content">["searchParams"] }) {
@@ -56,7 +66,6 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
   const lists = tab === "playlists" || tab === "podcasts";
   const q = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
   const posts = tab === "posts" ? (await channelPosts(me.channel.id, me.id, { limit: 100, view: "all" })).items : [];
-  const videos = lists || tab === "posts" || tab === "promotions" ? [] : (await studioVideos(me.channel.id, tab)).filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
   const collabs = tab === "videos" && !q ? await collabVideos(me.channel.id) : [];
   const playlists = lists ? (await studioPlaylists(me.ownerId)).filter((p) => tab === "playlists" || p.format === "podcast") : [];
   return (
@@ -71,17 +80,19 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
       </div>
       {collabs.length > 0 && <CollabShelf videos={collabs} />}
       {q && <p className="py-3 text-sm text-muted">Showing results for &quot;{q}&quot;</p>}
-      <div className="overflow-x-auto">
-        {tab === "promotions" ? (
-          <Promotions channel={me.channel} promote={typeof params.promote === "string" ? params.promote : undefined} />
-        ) : tab === "posts" ? (
-          <PostTable posts={posts} handle={me.channel.handle} />
-        ) : lists ? (
-          <PlaylistTable playlists={playlists} podcasts={tab === "podcasts"} />
-        ) : (
-          <ContentTable key={tab} videos={videos} now={await requestTime()} live={tab === "live"} partner={await isPartner(me.channel.id)} />
-        )}
-      </div>
+      {tab === "videos" || tab === "shorts" || tab === "live" ? (
+        <Videos tab={tab} q={q} channelId={me.channel.id} />
+      ) : (
+        <div className="overflow-x-auto">
+          {tab === "promotions" ? (
+            <Promotions channel={me.channel} promote={typeof params.promote === "string" ? params.promote : undefined} />
+          ) : tab === "posts" ? (
+            <PostTable posts={posts} handle={me.channel.handle} />
+          ) : (
+            <PlaylistTable playlists={playlists} podcasts={tab === "podcasts"} />
+          )}
+        </div>
+      )}
     </div>
   );
 }

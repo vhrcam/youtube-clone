@@ -79,7 +79,7 @@ export default function UploadElements({ videoId, language, video }: { videoId: 
             <Row icon="info" title="Add cards" text="Promote related content during your video">
               {button("cards", saved?.cards.length)}
             </Row>
-            <Row icon="help" title="Add quizzes" text="Make your video more interactive with quizzes">
+            <Row icon="quiz" title="Add quizzes" text="Make your video more interactive with quizzes">
               {button("quizzes", saved?.quizzes.length)}
             </Row>
           </>

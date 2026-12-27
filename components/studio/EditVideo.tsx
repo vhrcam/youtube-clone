@@ -11,7 +11,7 @@ import { type Details, saveDetails, uploadThumbnail } from "@/lib/actions/studio
 import { formatDate } from "@/lib/format";
 import type { Notice } from "@/lib/notices";
 import DetailsForm from "./DetailsForm";
-import NoticeIcon from "./NoticeIcon";
+import Notices from "./Notices";
 import PreviewPlayer from "./PreviewPlayer";
 import { primary, secondary } from "./styles";
 import VideoOptions, { type OptionsVideo } from "./VideoOptions";
@@ -163,24 +163,9 @@ export default function EditVideo({
           </div>
           <div className={boxed}>
             <p className={field}>Notices</p>
-            {notices.length ? (
-              <ul className="mt-1 space-y-2">
-                {notices.map((n) => (
-                  <li key={n.label} title={n.impact} className="flex items-center gap-2 text-base">
-                    <NoticeIcon tone={n.tone} />
-                    {n.href ? (
-                      <Link href={n.href} className="hover:underline">
-                        {n.label}
-                      </Link>
-                    ) : (
-                      n.label
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-base text-muted">–</p>
-            )}
+            <div className="mt-1 text-base">
+              <Notices notices={notices} />
+            </div>
           </div>
           <div>
             <button type="button" popoverTarget="visibility" onClick={() => setDraft(details)} style={{ anchorName: "--visibility" }} className={`${boxed} flex w-full items-center text-left hover:bg-hover`}>

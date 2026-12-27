@@ -7,30 +7,15 @@ import { LearnMore } from "./Hint";
 import NewPlaylistDialog from "./NewPlaylistDialog";
 import { input, primary, secondary } from "./styles";
 
-type Row = Awaited<ReturnType<typeof loadVideoPlaylists>>[number];
+export type PlaylistRow = Awaited<ReturnType<typeof loadVideoPlaylists>>[number];
 
-export default function PlaylistsField({ videoId, value, onChange }: { videoId: string; value: string[] | undefined; onChange: (ids: string[]) => void }) {
-  const id = `lists${useId().replace(/\W/g, "")}`;
+export function PlaylistPicker({ id, rows, picked, onChange, onMade, onDone }: { id: string; rows: PlaylistRow[] | null; picked: string[]; onChange: (ids: string[]) => void; onMade: (row: PlaylistRow) => void; onDone?: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
-  const [rows, setRows] = useState<Row[] | null>(null);
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState(false);
-  useEffect(() => {
-    loadVideoPlaylists(videoId).then(setRows, () => {});
-  }, [videoId]);
-  const picked = value ?? rows?.filter((r) => r.has).map((r) => r.id) ?? [];
-  const names = rows?.filter((r) => picked.includes(r.id)).map((r) => r.title) ?? [];
   const found = rows?.filter((r) => r.title.toLowerCase().includes(q.trim().toLowerCase())) ?? [];
   return (
-    <section>
-      <h3 className="text-base font-medium">Playlists</h3>
-      <p className="mt-1 text-sm text-muted">
-        Add your video to one or more playlists to organize your content for viewers. <LearnMore article="playlists" />
-      </p>
-      <button type="button" disabled={!rows} popoverTarget={id} style={{ anchorName: `--${id}` }} className={`${input} mt-3 flex h-12 w-full max-w-[340px] items-center gap-3 pr-2 pl-3 text-left text-base focus-visible:border-text`}>
-        <span className={`min-w-0 flex-1 truncate ${names.length ? "" : "text-muted"}`}>{names.length > 2 ? `${names.length} playlists` : names.join(", ") || "Select"}</span>
-        <Icon name="chevronDown" className="shrink-0" />
-      </button>
+    <>
       <div
         ref={panel}
         id={id}
@@ -64,7 +49,14 @@ export default function PlaylistsField({ videoId, value, onChange }: { videoId: 
           >
             New playlist
           </button>
-          <button type="button" onClick={() => panel.current?.hidePopover()} className={primary}>
+          <button
+            type="button"
+            onClick={() => {
+              panel.current?.hidePopover();
+              onDone?.();
+            }}
+            className={primary}
+          >
             Done
           </button>
         </div>
@@ -74,11 +66,34 @@ export default function PlaylistsField({ videoId, value, onChange }: { videoId: 
           onClose={() => setCreating(false)}
           onCreated={(playlist) => {
             setCreating(false);
-            setRows([{ ...playlist, has: false }, ...(rows ?? [])]);
+            onMade({ ...playlist, has: false });
             onChange([...picked, playlist.id]);
           }}
         />
       )}
+    </>
+  );
+}
+
+export default function PlaylistsField({ videoId, value, onChange }: { videoId: string; value: string[] | undefined; onChange: (ids: string[]) => void }) {
+  const id = `lists${useId().replace(/\W/g, "")}`;
+  const [rows, setRows] = useState<PlaylistRow[] | null>(null);
+  useEffect(() => {
+    loadVideoPlaylists(videoId).then(setRows, () => {});
+  }, [videoId]);
+  const picked = value ?? rows?.filter((r) => r.has).map((r) => r.id) ?? [];
+  const names = rows?.filter((r) => picked.includes(r.id)).map((r) => r.title) ?? [];
+  return (
+    <section>
+      <h3 className="text-base font-medium">Playlists</h3>
+      <p className="mt-1 text-sm text-muted">
+        Add your video to one or more playlists to organize your content for viewers. <LearnMore article="playlists" />
+      </p>
+      <button type="button" disabled={!rows} popoverTarget={id} style={{ anchorName: `--${id}` }} className={`${input} mt-3 flex h-12 w-full max-w-[340px] items-center gap-3 pr-2 pl-3 text-left text-base focus-visible:border-text`}>
+        <span className={`min-w-0 flex-1 truncate ${names.length ? "" : "text-muted"}`}>{names.length > 2 ? `${names.length} playlists` : names.join(", ") || "Select"}</span>
+        <Icon name="chevronDown" className="shrink-0" />
+      </button>
+      <PlaylistPicker id={id} rows={rows} picked={picked} onChange={onChange} onMade={(row) => setRows([row, ...(rows ?? [])])} />
     </section>
   );
 }

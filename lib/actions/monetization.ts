@@ -31,6 +31,3 @@ export async function breakHints(id: string) {
   return (await mine(id)) ? suggestBreaks(id) : { at: [], pauses: [] };
 }
 
-export async function bulkAds(ids: string[], on: boolean) {
-  for (const id of ids.slice(0, 200)) if (await mine(id)) await run("update videos set ads_on = ? where id = ?", [on ? 1 : 0, id]);
-}
