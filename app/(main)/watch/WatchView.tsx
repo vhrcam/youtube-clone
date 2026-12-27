@@ -379,6 +379,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             now={now}
             text={video.description}
             tags={video.tags}
+            location={video.location}
             chapters={chapters}
             storyboard={video.storyboard}
             transcript={video.captions.length > 0}

@@ -22,6 +22,7 @@ type Props = {
   now: number;
   text: string;
   tags: string[];
+  location: string | null;
   chapters: Chapter[];
   storyboard: Storyboard | null;
   transcript: boolean;
@@ -33,7 +34,7 @@ type Props = {
   made: Made;
 };
 
-function HypePoints({ videoId, initial }: { videoId: string; initial: HypeState }) {
+function HypePoints({ videoId, initial, open }: { videoId: string; initial: HypeState; open: boolean }) {
   const [state, setState] = useState(initial);
   useEffect(() => {
     const onHyped = (e: Event) => {
@@ -58,7 +59,7 @@ function HypePoints({ videoId, initial }: { videoId: string; initial: HypeState 
             e.stopPropagation();
             window.dispatchEvent(new CustomEvent("yt:hype-open", { detail: { videoId } }));
           }}
-          className="mr-2 font-medium text-muted"
+          className={`mr-2 font-medium ${open ? "text-blue" : "text-muted"}`}
         >
           {points}
         </button>
@@ -281,7 +282,9 @@ export default function Description(p: Props) {
   const [open, setOpen] = useState(false);
   const { now: clock, phase } = usePremiereClock(p.premiere?.at, p.premiere?.duration ?? 0, p.now, 60_000);
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
-  const hashtags = p.tags.slice(0, 3).map((t) => `#${t.replace(/\s+/g, "")}`);
+  const links = p.location
+    ? [{ text: p.location.toUpperCase(), href: `/results?search_query=${encodeURIComponent(p.location)}` }]
+    : p.tags.slice(0, 3).map((t) => t.replace(/\s+/g, "")).map((t) => ({ text: `#${t}`, href: `/hashtag/${encodeURIComponent(t.toLowerCase())}` }));
 
   return (
     <div
@@ -331,10 +334,10 @@ export default function Description(p: Props) {
             <span className="mr-2">{formatAgoShort(p.publishedAt, p.now)}</span>
           </>
         )}
-        {p.hype && <HypePoints videoId={p.hype.videoId} initial={p.hype.state} />}
-        {hashtags.map((h) => (
-          <Link key={h} href={`/hashtag/${encodeURIComponent(h.slice(1).toLowerCase())}`} className="mr-1 text-blue" onClick={(e) => e.stopPropagation()}>
-            {h}
+        {p.hype && <HypePoints videoId={p.hype.videoId} initial={p.hype.state} open={open} />}
+        {links.map((l) => (
+          <Link key={l.text} href={l.href} className={`mr-1 ${open ? "text-blue" : "text-muted"}`} onClick={(e) => e.stopPropagation()}>
+            {l.text}
           </Link>
         ))}
       </div>
