@@ -13,7 +13,7 @@ import StreamHealth, { HealthChip } from "./StreamHealth";
 import { useCamera } from "./useCamera";
 import { useRoom } from "./useRoom";
 
-const select = "h-9 w-full bg-transparent text-[15px] outline-none";
+const select = "h-9 w-full bg-transparent text-base outline-none";
 
 function MicLevel({ stream }: { stream: MediaStream | null }) {
   const bar = useRef<HTMLDivElement>(null);
@@ -118,7 +118,7 @@ export default function WebcamRoom({ health: initial, now: start, ...props }: Ro
           )}
         </>
       }
-      status={on || started ? <HealthChip health={health} /> : <span className="text-[13px] text-muted">Only you can see this preview</span>}
+      status={on || started ? <HealthChip health={health} /> : <span className="text-sm text-muted">Only you can see this preview</span>}
       action={
         phase === "live" ? (
           <EndButton

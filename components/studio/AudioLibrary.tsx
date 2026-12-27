@@ -37,7 +37,7 @@ const added = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: 
 
 function Chip({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   return (
-    <label className={`relative flex h-8 shrink-0 items-center gap-1 rounded-full border pr-2 pl-3 text-[13px] ${value ? "border-blue bg-blue/10 text-blue" : "border-studio-border"}`}>
+    <label className={`relative flex h-8 shrink-0 items-center gap-1 rounded-full border pr-2 pl-3 text-sm ${value ? "border-blue bg-blue/10 text-blue" : "border-studio-border"}`}>
       {value ? options.find((o) => o[0] === value)?.[1] : label}
       <Icon name="chevronDown" size={18} />
       <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="absolute inset-0 cursor-pointer opacity-0">
@@ -72,7 +72,7 @@ function License({ track }: { track: AudioTrack }) {
       </button>
       {open && (
         <div className="absolute top-9 right-0 z-30 w-[360px] rounded-2xl border border-studio-border p-4 text-left shadow-xl">
-          <p className="text-[13px]">You&apos;re free to use this song in any of your videos, but you must include the following in your video description:</p>
+          <p className="text-sm">You&apos;re free to use this song in any of your videos, but you must include the following in your video description:</p>
           <p className="mt-3 rounded bg-black/5 p-3 text-xs break-words whitespace-pre-wrap dark:bg-white/10">{track.attribution}</p>
           <button
             onClick={async () => {
@@ -169,7 +169,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
       </div>
       <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-b border-studio-border py-2">
         <Icon name="filters" className="shrink-0 text-muted" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search or filter library" className="h-8 min-w-[200px] flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search or filter library" className="h-8 min-w-[200px] flex-1 bg-transparent text-base outline-none placeholder:text-muted" />
         {tab === "music" && (
           <>
             <Chip label="Genre" value={filters.genre} options={values("genre")} onChange={(genre) => setFilters({ ...filters, genre })} />
@@ -201,7 +201,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
       </div>
       {shown.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-left text-[13px]">
+          <table className="w-full min-w-[900px] border-collapse text-left text-sm">
             <thead>
               <tr className="h-12 border-b border-studio-border text-xs text-muted">
                 <th className="w-14" />
@@ -255,8 +255,8 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
       ) : (
         <div className="flex flex-col items-center py-24 text-center">
           <Icon name="audioLibrary" size={96} className="text-muted" />
-          <p className="mt-6 text-[15px]">{tab === "starred" && !filtered ? "No starred tracks yet" : "No results found"}</p>
-          <p className="mt-1 text-[13px] text-muted">{tab === "starred" && !filtered ? "Star tracks to find them here later." : "Try different keywords or remove filters."}</p>
+          <p className="mt-6 text-base">{tab === "starred" && !filtered ? "No starred tracks yet" : "No results found"}</p>
+          <p className="mt-1 text-sm text-muted">{tab === "starred" && !filtered ? "Star tracks to find them here later." : "Try different keywords or remove filters."}</p>
         </div>
       )}
       <audio
@@ -273,7 +273,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
             <Svg d={paused ? PLAY : PAUSE} />
           </button>
           <div className="w-56 min-w-0 shrink-0">
-            <p className="truncate text-[13px] font-medium">{playing.title}</p>
+            <p className="truncate text-sm font-medium">{playing.title}</p>
             <p className="truncate text-xs text-muted">{playing.artist ?? playing.category}</p>
           </div>
           <span className="shrink-0 text-xs text-muted tabular-nums">{formatDuration(time)}</span>

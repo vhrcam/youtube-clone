@@ -25,11 +25,11 @@ export default function PodcastDialog({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={() => !busy && onClose()}>
       <div role="dialog" aria-label="Submit RSS feed" className="w-[560px] max-w-full rounded-2xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-xl font-medium">Submit RSS feed</h2>
-        <p className="mt-2 text-[13px] leading-5 text-muted">
+        <p className="mt-2 text-sm text-muted">
           We&apos;ll create a podcast playlist from your feed and upload your latest episodes as videos with your podcast artwork. New episodes are added automatically when
           your feed updates.
         </p>
-        <label className="mt-5 block text-[13px] text-muted">
+        <label className="mt-5 block text-sm text-muted">
           RSS feed URL
           <input
             autoFocus
@@ -37,10 +37,10 @@ export default function PodcastDialog({ onClose }: { onClose: () => void }) {
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && url.trim() && !busy && submit()}
             placeholder="https://example.com/podcast.rss"
-            className={`${input} mt-1 w-full px-3 py-2 text-[15px] text-text`}
+            className={`${input} mt-1 w-full px-3 py-2 text-base text-text`}
           />
         </label>
-        {error && <p className="mt-2 text-[13px] text-[#cc0000]">{error}</p>}
+        {error && <p className="mt-2 text-sm text-[#cc0000]">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <button onClick={onClose} disabled={busy} className={secondary}>
             Cancel

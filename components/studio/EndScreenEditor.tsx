@@ -233,7 +233,7 @@ export default function EndScreenEditor({ videoId, duration, hls, initial, onClo
             />
             <label className={`${input} block px-3 pt-2 pb-2`}>
               <span className="block text-xs text-muted">Custom message (required)</span>
-              <input value={current.message ?? ""} maxLength={TEXT_MAX} onChange={(e) => update(current.id, { message: e.target.value })} placeholder="Check out this channel" className="mt-1 w-full bg-transparent text-[15px] outline-none placeholder:text-muted" />
+              <input value={current.message ?? ""} maxLength={TEXT_MAX} onChange={(e) => update(current.id, { message: e.target.value })} placeholder="Check out this channel" className="mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted" />
               <span className="mt-1 block text-right text-xs text-muted">{`${(current.message ?? "").length}/${TEXT_MAX}`}</span>
             </label>
           </div>
@@ -242,7 +242,7 @@ export default function EndScreenEditor({ videoId, duration, hls, initial, onClo
           <ClockField label="Start time" value={current.start} min={minStart} max={maxStart} onChange={(t) => update(current.id, { start: t })} />
           <div className="rounded border border-studio-border px-3 pt-2 pb-2 text-muted">
             <span className="block text-xs">End time</span>
-            <span className="mt-1 block text-[15px] tabular-nums">{clock(duration)}</span>
+            <span className="mt-1 block text-base tabular-nums">{clock(duration)}</span>
           </div>
         </div>
         <button

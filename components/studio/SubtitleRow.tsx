@@ -45,10 +45,10 @@ export default function SubtitleRow({ video }: { video: { id: string; title: str
             <img src={video.thumbnail} alt="" className={`size-full ${video.isShort ? "object-contain" : "object-cover"}`} />
             <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs text-white">{formatDuration(video.duration)}</span>
           </div>
-          <p className="line-clamp-2 text-[13px]">{video.title}</p>
+          <p className="line-clamp-2 text-sm">{video.title}</p>
         </div>
       </td>
-      <td className="py-3 text-[13px]">
+      <td className="py-3 text-sm">
         {video.tracks.length ? (
           <div className="flex flex-wrap gap-2">
             {video.tracks.map((t) => (
@@ -85,11 +85,11 @@ export default function SubtitleRow({ video }: { video: { id: string; title: str
           <span className="text-muted">–</span>
         )}
       </td>
-      <td className="py-3 text-[13px]">{video.tracks[0]?.modified ?? "–"}</td>
+      <td className="py-3 text-sm">{video.tracks[0]?.modified ?? "–"}</td>
       <td className="py-3 pr-4 text-right">
         {!canEdit ? null : adding ? (
           <div className="flex items-center justify-end gap-2">
-            <select value={lang} onChange={(e) => setLang(e.target.value)} className="h-9 rounded-sm border border-studio-border bg-studio-card px-2 text-[13px]">
+            <select value={lang} onChange={(e) => setLang(e.target.value)} className="h-9 rounded-sm border border-studio-border bg-studio-card px-2 text-sm">
               {LANGUAGES.map(([code, label]) => (
                 <option key={code} value={code}>
                   {label}

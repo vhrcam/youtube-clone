@@ -27,7 +27,7 @@ export default function PostTable({ posts, handle }: { posts: Post[]; handle: st
     return (
       <div className="flex flex-col items-center py-24 text-center">
         <Icon name="createPost" size={96} className="text-muted" />
-        <p className="mt-6 text-[15px]">No posts yet</p>
+        <p className="mt-6 text-base">No posts yet</p>
         {canEdit && (
           <Link href={`/@${handle}/posts`} className={`${primary} mt-6`}>
             Create post
@@ -55,7 +55,7 @@ export default function PostTable({ posts, handle }: { posts: Post[]; handle: st
 
   return (
     <>
-      <table className="w-full min-w-[900px] border-collapse text-left text-[13px]">
+      <table className="w-full min-w-[900px] border-collapse text-left text-sm">
         <thead>
           <tr className="h-12 border-b border-studio-border text-xs text-muted">
             <th className="pl-4 font-medium">Post</th>

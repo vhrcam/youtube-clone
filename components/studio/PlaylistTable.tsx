@@ -17,15 +17,15 @@ export default function PlaylistTable({ playlists, podcasts = false }: { playlis
     return (
       <div className="flex flex-col items-center py-24 text-center">
         <Icon name={podcasts ? "podcasts" : "playlists"} size={96} className="text-muted" />
-        <p className="mt-6 text-[15px]">{podcasts ? "No podcasts yet" : "No playlists yet"}</p>
-        <p className="mt-1 text-[13px] text-muted">
+        <p className="mt-6 text-base">{podcasts ? "No podcasts yet" : "No playlists yet"}</p>
+        <p className="mt-1 text-sm text-muted">
           {podcasts ? "Set a playlist as a podcast from the Playlists tab." : "Save a video to a new playlist from its watch page to create one."}
         </p>
       </div>
     );
   }
   return (
-    <table className="w-full min-w-[800px] border-collapse text-left text-[13px]">
+    <table className="w-full min-w-[800px] border-collapse text-left text-sm">
       <thead>
         <tr className="h-12 border-b border-studio-border text-xs text-muted">
           <th className="pl-4 font-medium">Playlist</th>

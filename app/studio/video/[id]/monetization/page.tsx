@@ -18,12 +18,12 @@ async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/
   const [{ id }, me, now] = await Promise.all([params, access("view"), requestTime()]);
   if (!me) return <NoAccess />;
   const v = await studioVideo(id, "view");
-  if (!v) return <p className="px-8 pt-10 text-[15px]">This video isn&apos;t available.</p>;
+  if (!v) return <p className="px-8 pt-10 text-base">This video isn&apos;t available.</p>;
   if (v.partner !== "partner") {
     return (
       <div className="px-8 pt-6">
         <h1 className="text-[32px] leading-10 font-bold">Video monetization</h1>
-        <p className="mt-6 text-[15px]">Join the YouTube Partner Program to earn money from ads on your videos.</p>
+        <p className="mt-6 text-base">Join the YouTube Partner Program to earn money from ads on your videos.</p>
         <Link href="/studio/earn" className={`${primary} mt-4`}>
           See requirements
         </Link>

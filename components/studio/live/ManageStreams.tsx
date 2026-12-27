@@ -91,7 +91,7 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
       </div>
       {streams.length ? (
         <div className="mt-6 rounded-2xl border border-studio-border">
-          <table className="w-full text-left text-[13px]">
+          <table className="w-full text-left text-sm">
             <thead>
               <tr className="h-12 border-b border-studio-border text-muted">
                 <th className="pl-4 font-medium sm:pl-6">Live stream</th>
@@ -152,11 +152,11 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
       ) : (
         <div className="mt-6 flex flex-col items-center rounded-2xl border border-studio-border px-6 py-16 text-center">
           <Icon name="scheduled" size={48} className="text-muted" />
-          <p className="mt-4 text-[15px] font-medium">No upcoming streams</p>
-          <p className="mt-1 text-[13px] text-muted">Schedule a stream so your viewers can set a reminder and show up on time</p>
+          <p className="mt-4 text-base font-medium">No upcoming streams</p>
+          <p className="mt-1 text-sm text-muted">Schedule a stream so your viewers can set a reminder and show up on time</p>
         </div>
       )}
-      <p className="mt-4 text-[13px] text-muted">
+      <p className="mt-4 text-sm text-muted">
         Looking for past streams?{" "}
         <Link href="/studio/content?tab=live" className="text-blue hover:underline">
           See them in Channel content
@@ -182,7 +182,7 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
           <div role="dialog" aria-label="Delete stream" className="w-[440px] max-w-full rounded-2xl bg-studio-card p-6 shadow-2xl">
             <h2 className="text-xl font-medium">Delete this stream?</h2>
-            <p className="mt-3 text-[15px] text-muted">
+            <p className="mt-3 text-base text-muted">
               &quot;{deleting.title}&quot; and its page will be gone for good{deleting.at ? ", along with any reminders viewers set" : ""}.
             </p>
             <div className="mt-6 flex justify-end gap-2">

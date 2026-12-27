@@ -18,7 +18,7 @@ function TextBox({ label, value, onChange, placeholder }: { label: string; value
   return (
     <label className={`${input} block px-3 pt-2 pb-2`}>
       <span className="block text-xs text-muted">{label}</span>
-      <input value={value} maxLength={TEXT_MAX} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="mt-1 w-full bg-transparent text-[15px] outline-none placeholder:text-muted" />
+      <input value={value} maxLength={TEXT_MAX} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted" />
       <span className="mt-1 block text-right text-xs text-muted">{`${value.length}/${TEXT_MAX}`}</span>
     </label>
   );

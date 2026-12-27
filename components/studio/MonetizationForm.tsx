@@ -67,7 +67,7 @@ export default function MonetizationForm({
             <div className="max-w-[360px]">
               <AdsPick on={ads.on} onChange={(on) => setAds({ ...ads, on })} />
             </div>
-            <p className="mt-3 text-[13px] text-muted">
+            <p className="mt-3 text-sm text-muted">
               {!ads.on ? "This video won't show ads or earn money from them." : video.isShort ? "This Short earns a share of the ads shown between videos in the Shorts feed." : "Ads can play before your video. You earn 55% of what advertisers pay."}
             </p>
           </section>
@@ -79,7 +79,7 @@ export default function MonetizationForm({
               </div>
               {long && (ads.auto || ads.breaks.length > 0) && (
                 <div className="mt-4 flex items-center gap-4 border-t border-studio-border pt-4">
-                  <p className="flex-1 text-[13px] text-muted">
+                  <p className="flex-1 text-sm text-muted">
                     {breaks == null ? "Ad breaks will be placed when you save" : `${breaks} ad break${breaks === 1 ? "" : "s"}, placed ${ads.auto ? "automatically" : "by you"}`}
                   </p>
                   <button onClick={() => setEditing(true)} className={secondary}>
@@ -110,11 +110,11 @@ export default function MonetizationForm({
           <section className={card}>
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">{earned ? "Last 28 days" : "Status"}</h2>
-              <span className="text-[13px]">
+              <span className="text-sm">
                 <AdsStatus state={adState(initial.on, initial.rating, video.ageRestricted)} />
               </span>
             </div>
-            <dl className="mt-3 divide-y divide-studio-border text-[13px]">
+            <dl className="mt-3 divide-y divide-studio-border text-sm">
               {facts.map(([label, value]) => (
                 <div key={label} className="flex justify-between py-2.5">
                   <dt>{label}</dt>

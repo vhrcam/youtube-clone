@@ -92,12 +92,12 @@ export function AbSetup({
         </>
       }
     >
-      <p className="text-[13px] text-muted">
+      <p className="text-sm text-muted">
         Add up to 3 options. Viewers will see one of them, and the option with the most watch time will be shown to everyone when the test ends. A test can take up to 2 weeks.
       </p>
       <div className="mt-4 flex flex-wrap gap-x-8">
         {KINDS.map(([key, label]) => (
-          <label key={key} className="flex cursor-pointer items-center gap-3 py-2 text-[15px]">
+          <label key={key} className="flex cursor-pointer items-center gap-3 py-2 text-base">
             <input type="radio" name="ab-kind" checked={kind === key} onChange={() => setKind(key)} className="size-5 accent-text" />
             {label}
           </label>
@@ -106,7 +106,7 @@ export function AbSetup({
       <ul className="mt-3 grid gap-4 pb-2 sm:grid-cols-3">
         {drafts.map((d, i) => (
           <li key={i} className="min-w-0">
-            <p className="mb-2 text-[13px] font-medium">
+            <p className="mb-2 text-sm font-medium">
               Option {i + 1}
               {i === 0 && <span className="font-normal text-muted"> • Default</span>}
               {i === 2 && <span className="font-normal text-muted"> • Optional</span>}
@@ -159,7 +159,7 @@ export function AbSetup({
                   onChange={(e) => set(i, { title: e.target.value.replace(/\n/g, "").slice(0, 100) })}
                   rows={3}
                   placeholder="Add a title"
-                  className="w-full resize-none bg-transparent text-[15px] outline-none"
+                  className="w-full resize-none bg-transparent text-base outline-none"
                 />
                 <span className="block text-right text-xs text-muted">{d.title.length}/100</span>
               </label>
@@ -181,12 +181,12 @@ function Options({ test, action }: { test: AbTest; action?: (option: number) => 
             <img src={o.image} alt={`Thumbnail for option ${i + 1}`} className="aspect-video w-[120px] shrink-0 rounded object-cover" />
           )}
           <div className="min-w-[160px] flex-1">
-            <p className="line-clamp-2 text-[15px]">{o.title ?? `Option ${i + 1}`}</p>
+            <p className="line-clamp-2 text-base">{o.title ?? `Option ${i + 1}`}</p>
             {test.winner === i && <span className="mt-1 inline-block rounded-sm bg-[#2ba640] px-1.5 text-xs leading-5 font-medium text-white">Winner</span>}
           </div>
           {test.startedAt != null && (
             <div className="w-[150px]">
-              <p className="flex justify-between text-[13px]">
+              <p className="flex justify-between text-sm">
                 <span className="text-muted">Watch time share</span>
                 {o.share == null ? "–" : `${(o.share * 100).toFixed(1)}%`}
               </p>
@@ -238,7 +238,7 @@ export function AbReport({ videoId, test, onTest }: { videoId: string; test: AbT
           Manage test
         </button>
       </div>
-      <p className="mt-1 mb-3 text-[13px] text-muted">{progress(test)}</p>
+      <p className="mt-1 mb-3 text-sm text-muted">{progress(test)}</p>
       <Options test={test} />
       {managing && (
         <StudioDialog
@@ -259,12 +259,12 @@ export function AbReport({ videoId, test, onTest }: { videoId: string; test: AbT
             </>
           }
         >
-          <p className="mb-3 text-[13px] text-muted">{open && test.startedAt != null ? "If you change your video's title or thumbnail, the test stops and you'll need to start a new one." : progress(test)}</p>
+          <p className="mb-3 text-sm text-muted">{open && test.startedAt != null ? "If you change your video's title or thumbnail, the test stops and you'll need to start a new one." : progress(test)}</p>
           <Options
             test={test}
             action={(i) =>
               open ? null : test.used === i ? (
-                <span className="w-[140px] text-center text-[13px] text-muted">Shown to everyone</span>
+                <span className="w-[140px] text-center text-sm text-muted">Shown to everyone</span>
               ) : (
                 canEdit && (
                   <button type="button" disabled={busy} onClick={() => run(chooseAbOption(videoId, i), true, "Changes saved")} className={`${secondary} w-[140px]`}>

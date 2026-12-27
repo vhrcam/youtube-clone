@@ -26,7 +26,7 @@ export default function CommentRow({ c, own }: { c: StudioComment; own: boolean 
   const [replying, setReplying] = useState(false);
   const [text, setText] = useState("");
 
-  if (gone) return <div className="border-b border-studio-border px-6 py-5 text-[13px] text-muted">{gone}</div>;
+  if (gone) return <div className="border-b border-studio-border px-6 py-5 text-sm text-muted">{gone}</div>;
 
   const act = async (action: "approve" | "remove" | "delete") => {
     await moderate(c.id, action);
@@ -43,7 +43,7 @@ export default function CommentRow({ c, own }: { c: StudioComment; own: boolean 
           <span className="font-medium">@{c.author.handle}</span> <span className="text-muted">• {c.ago}</span>
           {c.isReply && <span className="ml-2 text-muted">Reply</span>}
         </p>
-        <p className="mt-1 text-[13px] whitespace-pre-wrap">{c.text}</p>
+        <p className="mt-1 text-sm whitespace-pre-wrap">{c.text}</p>
         {canEdit && (
           <div className="mt-1 -ml-2 flex items-center gap-1">
             {c.held ? (
@@ -95,7 +95,7 @@ export default function CommentRow({ c, own }: { c: StudioComment; own: boolean 
             }}
             className="mt-2 flex items-center gap-2"
           >
-            <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a reply..." className="flex-1 border-b border-studio-border bg-transparent py-1 text-[13px] outline-none focus:border-text" />
+            <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a reply..." className="flex-1 border-b border-studio-border bg-transparent py-1 text-sm outline-none focus:border-text" />
             <button type="button" onClick={() => setReplying(false)} className="h-8 rounded-full px-3 text-xs font-medium hover:bg-hover">
               Cancel
             </button>

@@ -105,13 +105,13 @@ export default function EditVideo({
             <div className="space-y-3 px-4 py-3">
               <div>
                 <p className="text-xs text-muted">Video link</p>
-                <a href={link} target="_blank" rel="noreferrer" className="block truncate text-[15px] text-blue">
+                <a href={link} target="_blank" rel="noreferrer" className="block truncate text-base text-blue">
                   {link}
                 </a>
               </div>
               <div>
                 <p className="text-xs text-muted">Filename</p>
-                <p className="truncate text-[15px]">{fileName}</p>
+                <p className="truncate text-base">{fileName}</p>
               </div>
               <div>
                 <p className="text-xs text-muted">Video quality</p>
@@ -129,7 +129,7 @@ export default function EditVideo({
             <select
               value={details.scheduledAt ? "scheduled" : details.visibility}
               onChange={(e) => setDetails({ ...details, visibility: e.target.value === "scheduled" ? "private" : (e.target.value as Details["visibility"]), scheduledAt: e.target.value === "scheduled" ? details.scheduledAt ?? Date.now() + 86_400_000 : null })}
-              className="mt-1 w-full bg-transparent text-[15px] outline-none"
+              className="mt-1 w-full bg-transparent text-base outline-none"
             >
               <option value="private" className="bg-studio-card">Private</option>
               <option value="unlisted" className="bg-studio-card">Unlisted</option>
@@ -144,7 +144,7 @@ export default function EditVideo({
           </Box>
           {levels && levels.length > 1 && details.visibility === "members" && (
             <Box label="Available to">
-              <select value={details.memberLevel ?? ""} onChange={(e) => setDetails({ ...details, memberLevel: e.target.value || null })} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+              <select value={details.memberLevel ?? ""} onChange={(e) => setDetails({ ...details, memberLevel: e.target.value || null })} className="mt-1 w-full bg-transparent text-base outline-none">
                 <option value="" className="bg-studio-card">
                   All levels
                 </option>

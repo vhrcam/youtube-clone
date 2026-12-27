@@ -23,7 +23,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
   const [{ id }, me] = await Promise.all([params, access("view")]);
   if (!me) return <NoAccess />;
   const v = await studioVideo(id, "view");
-  if (!v) return <p className="px-8 pt-10 text-[15px]">This video isn&apos;t available.</p>;
+  if (!v) return <p className="px-8 pt-10 text-base">This video isn&apos;t available.</p>;
   const { rows } = await run("select partner from channels where id = ?", [v.channel_id]);
   const partner = rows[0]?.partner === "partner";
   const files = await readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[]);

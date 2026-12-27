@@ -33,7 +33,7 @@ export function CollabShelf({ videos }: { videos: CollabVideo[] }) {
   return (
     <section className="border-b border-studio-border py-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-[15px] font-medium">Collaborations</h2>
+        <h2 className="text-base font-medium">Collaborations</h2>
         <Link href="/studio/content?tab=collaborations" className={secondary}>
           View all
         </Link>
@@ -42,7 +42,7 @@ export function CollabShelf({ videos }: { videos: CollabVideo[] }) {
         {videos.slice(0, 5).map((v) => (
           <div key={v.id} className="w-[200px] shrink-0">
             <Thumb video={v} className="w-full" />
-            <p className="mt-2 line-clamp-2 text-[13px]">{v.title}</p>
+            <p className="mt-2 line-clamp-2 text-sm">{v.title}</p>
             <p className="truncate text-xs text-muted">{v.owner.name}</p>
           </div>
         ))}
@@ -59,14 +59,14 @@ export default function CollabTable({ videos }: { videos: CollabVideo[] }) {
     return (
       <div className="flex flex-col items-center py-24 text-center">
         <Icon name="community" size={96} className="text-muted" />
-        <p className="mt-6 text-[15px]">Videos you join as a collaborator show up here</p>
+        <p className="mt-6 text-base">Videos you join as a collaborator show up here</p>
       </div>
     );
   }
   const icon = "flex size-9 items-center justify-center rounded-full hover:bg-hover";
   return (
     <>
-      <table className="w-full min-w-[800px] border-collapse text-left text-[13px]">
+      <table className="w-full min-w-[800px] border-collapse text-left text-sm">
         <thead>
           <tr className="h-12 border-b border-studio-border text-xs text-muted">
             <th className="pl-4 font-medium">Video</th>

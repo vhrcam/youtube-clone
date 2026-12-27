@@ -49,10 +49,10 @@ export default function VideoProducts({ videoId, products, tagged }: { videoId: 
             ))}
           </div>
         ) : (
-          <p className="mt-1 text-[13px] text-muted">Tag products from your store so viewers can shop while they watch.</p>
+          <p className="mt-1 text-sm text-muted">Tag products from your store so viewers can shop while they watch.</p>
         )
       ) : (
-        <p className="mt-1 text-[13px] text-muted">
+        <p className="mt-1 text-sm text-muted">
           <Link href="/studio/shopping" className="text-blue">
             Add products
           </Link>{" "}
@@ -80,14 +80,14 @@ export default function VideoProducts({ videoId, products, tagged }: { videoId: 
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.image ?? ""} alt="" className="size-12 rounded bg-white object-cover" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px]">{p.title}</span>
-                    <span className="block text-[13px] text-muted">{formatPrice(p.price, p.currency)}</span>
+                    <span className="block truncate text-base">{p.title}</span>
+                    <span className="block text-sm text-muted">{formatPrice(p.price, p.currency)}</span>
                   </span>
                 </label>
               ))}
             </div>
             <div className="flex items-center justify-between border-t border-studio-border px-6 py-3">
-              <span className="text-[13px] text-muted">{picked.length} selected</span>
+              <span className="text-sm text-muted">{picked.length} selected</span>
               <div className="flex gap-2">
                 <button onClick={() => setOpen(false)} className={secondary}>
                   Cancel

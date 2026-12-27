@@ -15,7 +15,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, me] = await Promise.all([params, access("edit")]);
   if (!me) return <NoAccess />;
   const video = await getVideo(id, me.id);
-  if (video?.channel.id !== me.channel.id) return <p className="px-8 pt-10 text-[15px]">This video isn&apos;t available.</p>;
+  if (video?.channel.id !== me.channel.id) return <p className="px-8 pt-10 text-base">This video isn&apos;t available.</p>;
   const blocked =
     video.status !== "ready"
       ? "You can edit this video once it's done processing."

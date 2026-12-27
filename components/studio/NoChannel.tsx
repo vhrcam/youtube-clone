@@ -26,7 +26,7 @@ export default function NoChannel({ account }: { account?: SignedInAccount }) {
       </button>
       {account && account.channels.length > 0 && (
         <div className="mt-10 w-[360px] max-w-full rounded-2xl border border-studio-border py-2 text-left">
-          <p className="px-4 py-2 text-[13px] text-muted">Channels you have access to</p>
+          <p className="px-4 py-2 text-sm text-muted">Channels you have access to</p>
           {account.channels.map((c) => (
             <AccountRow key={c.id} name={c.name} detail={`@${c.handle} • ${ROLES[c.role].label}`} avatar={c.avatar} active={false} onClick={() => open(account.id, c.id)} />
           ))}

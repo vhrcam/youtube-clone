@@ -28,7 +28,7 @@ function TimeInput({ value, label, onChange }: { value: number; label: string; o
         if (n == null) setText(fmt(value));
         else onChange(n);
       }}
-      className={`${input} h-8 w-full px-2 text-[13px] tabular-nums`}
+      className={`${input} h-8 w-full px-2 text-sm tabular-nums`}
     />
   );
 }
@@ -41,7 +41,7 @@ function Preview({ src, videoRef, onTime, caption }: { src: string; videoRef: Re
       <div className="relative aspect-video overflow-hidden rounded bg-black">
         <video ref={videoRef} className="size-full" onTimeUpdate={(e) => onTime(e.currentTarget.currentTime)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
         {caption && (
-          <p className="absolute inset-x-0 bottom-6 mx-auto w-fit max-w-[90%] rounded bg-black/75 px-2 py-0.5 text-center text-[15px] whitespace-pre-line text-white">{caption}</p>
+          <p className="absolute inset-x-0 bottom-6 mx-auto w-fit max-w-[90%] rounded bg-black/75 px-2 py-0.5 text-center text-base whitespace-pre-line text-white">{caption}</p>
         )}
       </div>
       <div className="mt-2 flex items-center gap-2">
@@ -96,7 +96,7 @@ export default function SubtitleEditor({ videoId, lang, onClose, onSaved }: { vi
     <EditorShell title={title} dirty={dirty} saving={saving} onSave={save} onClose={onClose}>
       <div className="flex min-w-0 flex-1 flex-col border-r border-studio-border">
         <div className="flex h-14 shrink-0 items-center justify-between px-6">
-          <p className="text-[13px] text-muted">{track ? `${cues.length} subtitles` : "Loading…"}</p>
+          <p className="text-sm text-muted">{track ? `${cues.length} subtitles` : "Loading…"}</p>
           <button onClick={add} disabled={!track} className={secondary}>
             <Icon name="add" size={20} />
             Caption
@@ -111,7 +111,7 @@ export default function SubtitleEditor({ videoId, lang, onClose, onSaved }: { vi
                 aria-label={`Subtitle ${i + 1}`}
                 onFocus={() => seek(c.start)}
                 onChange={(e) => change(i, { text: e.target.value })}
-                className={`${input} min-w-0 flex-1 resize-none px-2 py-1.5 text-[13px]`}
+                className={`${input} min-w-0 flex-1 resize-none px-2 py-1.5 text-sm`}
               />
               <div className="flex w-24 shrink-0 flex-col gap-1">
                 <TimeInput value={c.start} label={`Start of subtitle ${i + 1}`} onChange={(n) => change(i, { start: n })} />

@@ -51,7 +51,7 @@ export default function Ideas({ channelId, ideas }: { channelId: string; ideas: 
     >
       <h3 className="mt-6 text-base leading-[22px] font-medium">{idea.title}</h3>
       <div className="mt-3 flex min-h-[116px] items-start justify-between gap-4">
-        <p className="min-w-0 flex-1 text-sm leading-5 text-muted">{idea.text}</p>
+        <p className="min-w-0 flex-1 text-sm text-muted">{idea.text}</p>
         <span className="flex size-[116px] shrink-0 items-center justify-center rounded-full border-[6px] border-[#ffe0ff] bg-gradient-to-br from-[#ffa594] to-[#ff7ad9] text-[#0f0f0f]">
           <Icon name={idea.icon} size={52} />
         </span>

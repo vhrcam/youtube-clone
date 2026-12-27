@@ -42,20 +42,20 @@ export default function LiveAnalytics({ stats, watching }: { stats: LiveStats | 
   return (
     <div className="space-y-8">
       <section>
-        <h3 className="text-[13px] text-muted">Concurrent viewers</h3>
+        <h3 className="text-sm text-muted">Concurrent viewers</h3>
         <p className="mt-1 mb-4 text-[32px] leading-10">{count(watching)}</p>
         {stats.points.length > 1 ? (
           <div className="max-w-[760px]">
             <TrendChart name="Concurrent viewers" values={stats.points.map((p) => p.viewers)} labels={stats.points.map((p) => clock(p.at))} />
           </div>
         ) : (
-          <p className="text-[13px] text-muted">Live data shows up here once your stream starts.</p>
+          <p className="text-sm text-muted">Live data shows up here once your stream starts.</p>
         )}
       </section>
       <dl className="grid max-w-[760px] grid-cols-2 gap-6 sm:grid-cols-3">
         {facts(stats).map(([label, value]) => (
           <div key={label}>
-            <dt className="text-[13px] text-muted">{label}</dt>
+            <dt className="text-sm text-muted">{label}</dt>
             <dd className="mt-1 text-xl">{value}</dd>
           </div>
         ))}
@@ -76,17 +76,17 @@ export function StreamFinished({ id, title, onClose }: { id: string; title: stri
           </button>
         </div>
         <div className="px-6 pb-2">
-          <p className="truncate text-[15px]">{title}</p>
-          <p className="mt-1 text-[13px] text-muted">{stats ? `Your stream was live for ${formatDuration(stats.seconds)}` : " "}</p>
+          <p className="truncate text-base">{title}</p>
+          <p className="mt-1 text-sm text-muted">{stats ? `Your stream was live for ${formatDuration(stats.seconds)}` : " "}</p>
           <dl className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3">
             {(stats ? facts(stats) : []).map(([label, value]) => (
               <div key={label}>
-                <dt className="text-[13px] text-muted">{label}</dt>
+                <dt className="text-sm text-muted">{label}</dt>
                 <dd className="mt-1 text-2xl">{value}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-6 text-[13px] text-muted">Your replay is being processed. Viewers can already watch it from the same link.</p>
+          <p className="mt-6 text-sm text-muted">Your replay is being processed. Viewers can already watch it from the same link.</p>
         </div>
         <div className="flex justify-end gap-2 px-6 py-4">
           <button onClick={onClose} className={secondary}>

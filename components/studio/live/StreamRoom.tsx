@@ -59,8 +59,8 @@ export default function StreamRoom({ keys, port, health: initial, ready: initial
           )}
           {ready && !connected && phase === "live" && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 px-6 text-center text-white">
-              <p className="text-[15px] font-medium">Your encoder disconnected</p>
-              <p className="text-[13px]">{settings.autoStop ? "Reconnect within a minute to keep your stream going" : "Viewers are waiting for your stream to come back"}</p>
+              <p className="text-base font-medium">Your encoder disconnected</p>
+              <p className="text-sm">{settings.autoStop ? "Reconnect within a minute to keep your stream going" : "Viewers are waiting for your stream to come back"}</p>
             </div>
           )}
           {ready && (

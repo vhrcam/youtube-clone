@@ -50,11 +50,11 @@ function ImageRow({
   return (
     <section className="border-b border-studio-border py-6">
       <h3 className="text-base font-medium">{title}</h3>
-      <p className="mt-1 text-[13px] text-muted">{help}</p>
+      <p className="mt-1 text-sm text-muted">{help}</p>
       <div className="mt-4 flex flex-wrap items-center gap-6">
         <div className={`flex h-[112px] w-[200px] shrink-0 items-center justify-center overflow-hidden bg-chip ${round ? "rounded-sm" : "rounded-sm"}`}>{preview}</div>
         <div>
-          <p className="max-w-[400px] text-[13px] text-muted">{spec}</p>
+          <p className="max-w-[400px] text-sm text-muted">{spec}</p>
           <div className="mt-3 flex gap-2">
             <label className={`${secondary} cursor-pointer`}>
               Change
@@ -187,7 +187,7 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
         >
           {watermark && (
             <div className="mt-4">
-              <p className="text-[13px] font-medium">Display time</p>
+              <p className="text-sm font-medium">Display time</p>
               {(
                 [
                   ["end", "End of video", "Appears for the last 15 seconds"],
@@ -198,15 +198,15 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
                 <label key={mode} className="mt-2 flex cursor-pointer items-start gap-3">
                   <input type="radio" checked={p.watermarkMode === mode} onChange={() => setP({ ...p, watermarkMode: mode })} className="mt-1 size-4 accent-text" />
                   <span>
-                    <span className="block text-[15px]">{label}</span>
-                    <span className="block text-[13px] text-muted">{help}</span>
+                    <span className="block text-base">{label}</span>
+                    <span className="block text-sm text-muted">{help}</span>
                   </span>
                 </label>
               ))}
               {p.watermarkMode === "custom" && (
                 <label className={`${input} mt-3 ml-7 flex w-40 flex-col px-3 py-2`}>
                   <span className="text-xs text-muted">Start time (seconds)</span>
-                  <input type="number" min={0} value={p.watermarkStart} onChange={(e) => setP({ ...p, watermarkStart: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} className="mt-1 bg-transparent text-[15px] outline-none" />
+                  <input type="number" min={0} value={p.watermarkStart} onChange={(e) => setP({ ...p, watermarkStart: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} className="mt-1 bg-transparent text-base outline-none" />
                 </label>
               )}
             </div>
@@ -215,16 +215,16 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
         <section className="space-y-6 py-6">
           <div>
             <h3 className="text-base font-medium">Name</h3>
-            <p className="mt-1 mb-3 text-[13px] text-muted">Choose a channel name that represents you and your content. Changes made to your name and picture are visible only on YouTube and not other Google services.</p>
+            <p className="mt-1 mb-3 text-sm text-muted">Choose a channel name that represents you and your content. Changes made to your name and picture are visible only on YouTube and not other Google services.</p>
             <Box label="Name">
-              <input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value.slice(0, 50) })} className="mt-1 w-full bg-transparent text-[15px] outline-none" />
+              <input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value.slice(0, 50) })} className="mt-1 w-full bg-transparent text-base outline-none" />
             </Box>
           </div>
           <div>
             <h3 className="text-base font-medium">Handle</h3>
-            <p className="mt-1 mb-3 text-[13px] text-muted">Choose your unique handle by adding letters and numbers. You can change your handle back within 14 days.</p>
+            <p className="mt-1 mb-3 text-sm text-muted">Choose your unique handle by adding letters and numbers. You can change your handle back within 14 days.</p>
             <Box label="Handle" error={handleError}>
-              <span className="mt-1 flex text-[15px]">
+              <span className="mt-1 flex text-base">
                 <span className="text-muted">@</span>
                 <input
                   value={p.handle}
@@ -238,29 +238,29 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
               </span>
             </Box>
             {handleError && <p className="mt-1 text-xs text-[#cc0000]">{handleError}</p>}
-            <p className="mt-2 text-[13px] text-muted">
+            <p className="mt-2 text-sm text-muted">
               {origin}/@{p.handle}
             </p>
           </div>
           <div>
             <h3 className="text-base font-medium">Description</h3>
             <Box label="Description" count={p.description.length} max={1000}>
-              <textarea value={p.description} onChange={(e) => setP({ ...p, description: e.target.value.slice(0, 1000) })} rows={5} placeholder="Tell viewers about your channel. Your description will appear in the About section of your channel and search results, among other places." className="mt-1 w-full resize-y bg-transparent text-[15px] outline-none" />
+              <textarea value={p.description} onChange={(e) => setP({ ...p, description: e.target.value.slice(0, 1000) })} rows={5} placeholder="Tell viewers about your channel. Your description will appear in the About section of your channel and search results, among other places." className="mt-1 w-full resize-y bg-transparent text-base outline-none" />
             </Box>
           </div>
           <div>
             <h3 className="text-base font-medium">Links</h3>
-            <p className="mt-1 mb-3 text-[13px] text-muted">Share external links with your viewers. They&apos;ll be visible on your channel profile and about page.</p>
+            <p className="mt-1 mb-3 text-sm text-muted">Share external links with your viewers. They&apos;ll be visible on your channel profile and about page.</p>
             {p.links.map((l, i) => (
               <div key={i} className="mb-3 flex flex-wrap items-center gap-3">
                 <div className="flex-1">
                   <Box label="Link title (required)">
-                    <input value={l.title} onChange={(e) => setP({ ...p, links: p.links.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} className="mt-1 w-full bg-transparent text-[15px] outline-none" />
+                    <input value={l.title} onChange={(e) => setP({ ...p, links: p.links.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} className="mt-1 w-full bg-transparent text-base outline-none" />
                   </Box>
                 </div>
                 <div className="flex-1">
                   <Box label="URL (required)">
-                    <input value={l.url} onChange={(e) => setP({ ...p, links: p.links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })} className="mt-1 w-full bg-transparent text-[15px] outline-none" />
+                    <input value={l.url} onChange={(e) => setP({ ...p, links: p.links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })} className="mt-1 w-full bg-transparent text-base outline-none" />
                   </Box>
                 </div>
                 <button aria-label="Delete link" onClick={() => setP({ ...p, links: p.links.filter((_, j) => j !== i) })} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -279,9 +279,9 @@ export default function CustomizeProfile({ initial }: { initial: Profile }) {
           </div>
           <div>
             <h3 className="text-base font-medium">Contact info</h3>
-            <p className="mt-1 mb-3 text-[13px] text-muted">Let people know how to contact you with business inquiries.</p>
+            <p className="mt-1 mb-3 text-sm text-muted">Let people know how to contact you with business inquiries.</p>
             <Box label="Email">
-              <input value={p.email} onChange={(e) => setP({ ...p, email: e.target.value })} placeholder="Email address" className="mt-1 w-full bg-transparent text-[15px] outline-none" />
+              <input value={p.email} onChange={(e) => setP({ ...p, email: e.target.value })} placeholder="Email address" className="mt-1 w-full bg-transparent text-base outline-none" />
             </Box>
           </div>
         </section>

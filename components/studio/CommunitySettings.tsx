@@ -11,13 +11,13 @@ function People({ title, help, people, onChange }: { title: string; help: string
   const [adding, setAdding] = useState(false);
   return (
     <div>
-      <h4 className="text-[15px]">{title}</h4>
-      <p className="mt-1 text-[13px] text-muted">{help}</p>
+      <h4 className="text-base">{title}</h4>
+      <p className="mt-1 text-sm text-muted">{help}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {people.map((p) => (
           <span key={p.id} className="flex h-8 items-center gap-2 rounded-full bg-chip pr-1 pl-1">
             <Avatar src={p.avatar} name={p.name} size={24} />
-            <span className="text-[13px]">{p.name}</span>
+            <span className="text-sm">{p.name}</span>
             <button onClick={() => onChange(people.filter((x) => x.id !== p.id))} aria-label={`Remove ${p.name}`} className="flex size-6 items-center justify-center rounded-full hover:bg-hover">
               <Icon name="close" size={16} />
             </button>
@@ -60,8 +60,8 @@ export default function CommunitySettings({ value, onChange }: { value: Communit
         onChange={(hidden) => onChange({ ...value, hidden })}
       />
       <div>
-        <h4 className="text-[15px]">Blocked words</h4>
-        <p className="mt-1 text-[13px] text-muted">Comments and live chat messages that closely match these words will be held for review. Separate them with commas.</p>
+        <h4 className="text-base">Blocked words</h4>
+        <p className="mt-1 text-sm text-muted">Comments and live chat messages that closely match these words will be held for review. Separate them with commas.</p>
         <textarea
           value={words}
           onChange={(e) => {
@@ -70,14 +70,14 @@ export default function CommunitySettings({ value, onChange }: { value: Communit
           }}
           rows={3}
           placeholder="Add words or phrases"
-          className={`${input} mt-3 w-full resize-y p-3 text-[15px]`}
+          className={`${input} mt-3 w-full resize-y p-3 text-base`}
         />
       </div>
       <label className="flex cursor-pointer items-start gap-3">
         <input type="checkbox" checked={value.blockLinks} onChange={(e) => onChange({ ...value, blockLinks: e.target.checked })} className="mt-1 size-4 accent-text" />
         <span>
-          <span className="block text-[15px]">Block links</span>
-          <span className="block text-[13px] text-muted">Comments with hashtags and URLs will be held for review, and live chat messages with URLs will be blocked.</span>
+          <span className="block text-base">Block links</span>
+          <span className="block text-sm text-muted">Comments with hashtags and URLs will be held for review, and live chat messages with URLs will be blocked.</span>
         </span>
       </label>
     </section>

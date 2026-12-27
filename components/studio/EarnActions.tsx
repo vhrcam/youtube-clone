@@ -62,13 +62,13 @@ export function ApplyButton() {
               </button>
             </div>
             <div className="px-6 py-4">
-              <p className="text-[15px]">YouTube Partner Program base terms</p>
-              <ul className="mt-3 list-disc space-y-2 pl-5 text-[13px] text-muted">
+              <p className="text-base">YouTube Partner Program base terms</p>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted">
                 {TERMS.map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>
-              <label className="mt-5 flex cursor-pointer items-start gap-3 text-[15px]">
+              <label className="mt-5 flex cursor-pointer items-start gap-3 text-base">
                 <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-4 accent-text" />
                 I agree to the YouTube Partner Program base terms
               </label>

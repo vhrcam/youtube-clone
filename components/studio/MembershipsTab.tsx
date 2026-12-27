@@ -26,16 +26,16 @@ function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () =>
   const [price, setPrice] = useState(level.price ?? 499);
   const [perks, setPerks] = useState((level.perks ?? []).join("\n"));
   const [busy, setBusy] = useState(false);
-  const field = `${input} mt-1 w-full px-3 py-2 text-[15px]`;
+  const field = `${input} mt-1 w-full px-3 py-2 text-base`;
   return (
     <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={onClose}>
       <div role="dialog" aria-label={level.id ? "Edit level" : "Add level"} className="w-[520px] max-w-full rounded-2xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-xl font-medium">{level.id ? "Edit level" : "Add level"}</h2>
-        <label className="mt-5 block text-[13px] text-muted">
+        <label className="mt-5 block text-sm text-muted">
           Level name
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} className={field} />
         </label>
-        <label className="mt-4 block text-[13px] text-muted">
+        <label className="mt-4 block text-sm text-muted">
           Price per month
           <select value={price} onChange={(e) => setPrice(Number(e.target.value))} className={field}>
             {LEVEL_PRICES.map((p) => (
@@ -45,7 +45,7 @@ function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () =>
             ))}
           </select>
         </label>
-        <label className="mt-4 block text-[13px] text-muted">
+        <label className="mt-4 block text-sm text-muted">
           Perks (one per line, up to 5)
           <textarea value={perks} onChange={(e) => setPerks(e.target.value)} rows={4} className={`${field} resize-none`} placeholder="Members-only posts" />
         </label>
@@ -124,15 +124,15 @@ export default function MembershipsTab({
       <section className={`${card} flex flex-wrap items-center gap-6 px-6 py-5`}>
         <div className="min-w-[240px] flex-1">
           <h2 className="text-xl font-medium">Channel memberships</h2>
-          <p className="mt-1 text-[13px] text-muted">{on ? "Viewers can join your channel from your channel page and watch pages." : "Turn memberships on so viewers see a Join button."}</p>
+          <p className="mt-1 text-sm text-muted">{on ? "Viewers can join your channel from your channel page and watch pages." : "Turn memberships on so viewers see a Join button."}</p>
         </div>
         <div className="text-center">
           <p className="text-xl font-medium">{members.length}</p>
-          <p className="text-[13px] text-muted">Active members</p>
+          <p className="text-sm text-muted">Active members</p>
         </div>
         <div className="text-center">
           <p className="text-xl font-medium">{formatMoney(monthly)}</p>
-          <p className="text-[13px] text-muted">Est. monthly revenue</p>
+          <p className="text-sm text-muted">Est. monthly revenue</p>
         </div>
         <Switch on={on} label="Channel memberships" onChange={async () => done(await setMembershipsOn(!on), on ? "Memberships turned off" : "Memberships turned on")} />
       </section>
@@ -141,7 +141,7 @@ export default function MembershipsTab({
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-medium">Levels and perks</h2>
-            <p className="mt-1 text-[13px] text-muted">Members get the perks of their level and every level below it.</p>
+            <p className="mt-1 text-sm text-muted">Members get the perks of their level and every level below it.</p>
           </div>
           <button onClick={() => setEditing({})} disabled={levels.length >= 6} className={secondary}>
             Add level
@@ -151,12 +151,12 @@ export default function MembershipsTab({
           {levels.map((l) => (
             <li key={l.id} className="flex flex-wrap items-start gap-4 py-4">
               <div className="min-w-[220px] flex-1">
-                <p className="text-[15px] font-medium">
+                <p className="text-base font-medium">
                   {l.name} <span className="font-normal text-muted">• {formatMoney(l.price)}/month</span>
                 </p>
-                <p className="mt-1 text-[13px] text-muted">{l.perks.length ? l.perks.join(" • ") : "Loyalty badges and custom emoji"}</p>
+                <p className="mt-1 text-sm text-muted">{l.perks.length ? l.perks.join(" • ") : "Loyalty badges and custom emoji"}</p>
               </div>
-              <span className="text-[13px] text-muted">
+              <span className="text-sm text-muted">
                 {l.members} member{l.members === 1 ? "" : "s"}
               </span>
               <div className="flex">
@@ -169,19 +169,19 @@ export default function MembershipsTab({
               </div>
             </li>
           ))}
-          {!levels.length && <li className="py-4 text-[13px] text-muted">Add your first level to start offering memberships.</li>}
+          {!levels.length && <li className="py-4 text-sm text-muted">Add your first level to start offering memberships.</li>}
         </ul>
       </section>
 
       <section className={`${card} px-6 py-5`}>
         <h2 className="text-xl font-medium">Loyalty badges</h2>
-        <p className="mt-1 text-[13px] text-muted">Badges show next to members&apos; names in comments and live chat. Upload your own or use the default badge for each length.</p>
+        <p className="mt-1 text-sm text-muted">Badges show next to members&apos; names in comments and live chat. Upload your own or use the default badge for each length.</p>
         <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
           {badges.map((b) => (
             <li key={b.months} className="flex flex-col items-center gap-2 rounded-lg border border-studio-border px-3 py-4 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={b.url} alt="" className="size-8" />
-              <p className="text-[13px]">{b.label}</p>
+              <p className="text-sm">{b.label}</p>
               <div className="flex">
                 <Upload label={b.custom ? "Change" : "Upload"} onFile={async (form) => done(await uploadBadge(b.months, form), "Badge updated")} />
                 {b.custom && (
@@ -197,13 +197,13 @@ export default function MembershipsTab({
 
       <section className={`${card} px-6 py-5`}>
         <h2 className="text-xl font-medium">Custom emoji</h2>
-        <p className="mt-1 text-[13px] text-muted">Members can use these in comments and live chat by typing :_name:.</p>
+        <p className="mt-1 text-sm text-muted">Members can use these in comments and live chat by typing :_name:.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <input
             value={emojiName}
             onChange={(e) => setEmojiName(e.target.value.replace(/[^\w]/g, "").slice(0, 24))}
             placeholder="Emoji name"
-            className={`${input} h-9 w-48 px-3 text-[15px]`}
+            className={`${input} h-9 w-48 px-3 text-base`}
           />
           <Upload
             label="Upload emoji"
@@ -230,14 +230,14 @@ export default function MembershipsTab({
               </button>
             </li>
           ))}
-          {!emoji.length && <li className="text-[13px] text-muted">No custom emoji yet.</li>}
+          {!emoji.length && <li className="text-sm text-muted">No custom emoji yet.</li>}
         </ul>
       </section>
 
       <section className={`${card} flex items-center gap-6 px-6 py-5`}>
         <div className="flex-1">
           <h2 className="text-xl font-medium">Member recognition shelf</h2>
-          <p className="mt-1 text-[13px] text-muted">Show a rotating set of your members&apos; pictures on your channel&apos;s Home tab once you have 8 or more members.</p>
+          <p className="mt-1 text-sm text-muted">Show a rotating set of your members&apos; pictures on your channel&apos;s Home tab once you have 8 or more members.</p>
         </div>
         <Switch on={recognition} label="Member recognition shelf" onChange={async () => done(await setRecognition(!recognition), recognition ? "Recognition shelf turned off" : "Recognition shelf turned on")} />
       </section>
@@ -245,7 +245,7 @@ export default function MembershipsTab({
       <section className={`${card} flex items-center gap-6 px-6 py-5`}>
         <div className="flex-1">
           <h2 className="text-xl font-medium">Member Milestone Chats</h2>
-          <p className="mt-1 text-[13px] text-muted">From their second month, members can send one highlighted chat a month during your live streams and Premieres to celebrate how long they&apos;ve been a member.</p>
+          <p className="mt-1 text-sm text-muted">From their second month, members can send one highlighted chat a month during your live streams and Premieres to celebrate how long they&apos;ve been a member.</p>
         </div>
         <Switch on={milestones} label="Member Milestone Chats" onChange={async () => done(await setMilestones(!milestones), milestones ? "Milestone Chats turned off" : "Milestone Chats turned on")} />
       </section>
@@ -254,7 +254,7 @@ export default function MembershipsTab({
         <h2 className="text-xl font-medium">Your members</h2>
         {members.length ? (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[13px]">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="text-muted">
                 <tr className="border-b border-studio-border">
                   <th className="py-2 font-normal">Member</th>
@@ -270,7 +270,7 @@ export default function MembershipsTab({
                     <td className="py-2.5">
                       <span className="flex items-center gap-3">
                         <Avatar src={m.avatar} name={m.name} size={32} />
-                        <span className="text-[15px]">{m.name}</span>
+                        <span className="text-base">{m.name}</span>
                       </span>
                     </td>
                     <td>{m.level}</td>
@@ -283,7 +283,7 @@ export default function MembershipsTab({
             </table>
           </div>
         ) : (
-          <p className="mt-2 text-[13px] text-muted">No members yet.</p>
+          <p className="mt-2 text-sm text-muted">No members yet.</p>
         )}
       </section>
       {editing && <LevelDialog level={editing} onClose={() => setEditing(null)} />}

@@ -36,13 +36,13 @@ export default function SupersTab({ initial, totals, recent }: { initial: Supers
     <div className="mt-6 flex max-w-[1040px] flex-col gap-6">
       <section className={`${card} px-6 py-5`}>
         <h2 className="text-xl font-medium">Supers</h2>
-        <p className="mt-1 text-[13px] text-muted">Let viewers show their support with Super Chat, Super Stickers and Super Thanks. You get 70% of the revenue.</p>
+        <p className="mt-1 text-sm text-muted">Let viewers show their support with Super Chat, Super Stickers and Super Thanks. You get 70% of the revenue.</p>
         <ul className="mt-3 divide-y divide-studio-border border-t border-studio-border">
           {rows.map(([key, name, text]) => (
             <li key={key} className="flex items-center gap-4 py-4">
               <div className="flex-1">
-                <p className="text-[15px]">{name}</p>
-                <p className="text-[13px] text-muted">{text}</p>
+                <p className="text-base">{name}</p>
+                <p className="text-sm text-muted">{text}</p>
               </div>
               <Switch on={supers[key]} label={name} onChange={() => toggle(key, name)} />
             </li>
@@ -52,11 +52,11 @@ export default function SupersTab({ initial, totals, recent }: { initial: Supers
 
       <section className={`${card} px-6 py-5`}>
         <h2 className="text-xl font-medium">Last 28 days</h2>
-        <p className="mt-1 text-[13px] text-muted">Your estimated revenue after YouTube&apos;s share</p>
+        <p className="mt-1 text-sm text-muted">Your estimated revenue after YouTube&apos;s share</p>
         <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
           {totals.map((t) => (
             <div key={t.label} className="rounded-lg border border-studio-border px-4 py-3">
-              <p className="text-[13px] text-muted">{t.label}</p>
+              <p className="text-sm text-muted">{t.label}</p>
               <p className="mt-1 text-xl font-medium">{formatMoney(t.amount)}</p>
               <p className="text-xs text-muted">
                 {t.count} purchase{t.count === 1 ? "" : "s"}
@@ -74,22 +74,22 @@ export default function SupersTab({ initial, totals, recent }: { initial: Supers
               <li key={i} className="flex items-center gap-4 py-3">
                 <Avatar src={s.avatar} name={s.name} size={32} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px]">
+                  <p className="truncate text-base">
                     {s.name} <span className="text-muted">• {KINDS[s.kind] ?? s.kind}</span>
                   </p>
                   {s.video && (
-                    <Link href={`/watch?v=${s.video.id}`} className="block truncate text-[13px] text-muted hover:underline">
+                    <Link href={`/watch?v=${s.video.id}`} className="block truncate text-sm text-muted hover:underline">
                       {s.video.title}
                     </Link>
                   )}
                 </div>
-                <span className="text-[15px] font-medium">{formatMoney(s.amount)}</span>
-                <span className="w-24 text-right text-[13px] text-muted">{formatDate(s.at)}</span>
+                <span className="text-base font-medium">{formatMoney(s.amount)}</span>
+                <span className="w-24 text-right text-sm text-muted">{formatDate(s.at)}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-[13px] text-muted">When viewers buy Supers, they show up here.</p>
+          <p className="mt-2 text-sm text-muted">When viewers buy Supers, they show up here.</p>
         )}
       </section>
     </div>

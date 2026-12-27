@@ -70,7 +70,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
         ))}
       </div>
       {collabs.length > 0 && <CollabShelf videos={collabs} />}
-      {q && <p className="py-3 text-[13px] text-muted">Showing results for &quot;{q}&quot;</p>}
+      {q && <p className="py-3 text-sm text-muted">Showing results for &quot;{q}&quot;</p>}
       <div className="overflow-x-auto">
         {tab === "promotions" ? (
           <Promotions channel={me.channel} promote={typeof params.promote === "string" ? params.promote : undefined} />

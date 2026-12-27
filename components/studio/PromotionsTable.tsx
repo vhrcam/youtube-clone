@@ -109,7 +109,7 @@ export default function PromotionsTable({
               </button>
             </div>
           )}
-          <table className="w-full min-w-[1060px] border-collapse border-t border-studio-border text-left text-[13px]">
+          <table className="w-full min-w-[1060px] border-collapse border-t border-studio-border text-left text-sm">
             <thead>
               <tr className="h-12 border-b border-studio-border text-xs text-muted">
                 <th className="pl-4 font-medium">Promotion</th>
@@ -171,7 +171,7 @@ export default function PromotionsTable({
         <div className="flex flex-col items-center py-20 text-center">
           <Icon name="trending" size={96} className="text-muted" />
           <h2 className="mt-6 text-[19px] font-medium">Reach more people with a promotion</h2>
-          <p className="mt-2 max-w-[440px] text-[13px] text-muted">Turn a video into an ad that runs on Home, in search, before other videos and between Shorts. You choose the goal, the audience and the budget.</p>
+          <p className="mt-2 max-w-[440px] text-sm text-muted">Turn a video into an ad that runs on Home, in search, before other videos and between Shorts. You choose the goal, the audience and the budget.</p>
           {canEdit && (
             <button onClick={create} className={`${primary} mt-6`}>
               Get started

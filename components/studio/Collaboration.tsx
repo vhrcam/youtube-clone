@@ -64,14 +64,14 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
           </>
         }
       >
-        <p className="text-[15px]">Send this link to {channel.name}. They need to open it while signed in to @{channel.handle}.</p>
+        <p className="text-base">Send this link to {channel.name}. They need to open it while signed in to @{channel.handle}.</p>
         <div className="mt-4 flex items-center gap-2 rounded border border-studio-border py-1 pr-1 pl-3">
-          <span className="min-w-0 flex-1 truncate text-[15px]">{inviteLink(made)}</span>
+          <span className="min-w-0 flex-1 truncate text-base">{inviteLink(made)}</span>
           <button type="button" onClick={() => copyLink(made)} className={secondary}>
             Copy
           </button>
         </div>
-        <p className="mt-3 text-[13px] text-muted">The link works once your video is uploaded and expires after 14 days.</p>
+        <p className="mt-3 text-sm text-muted">The link works once your video is uploaded and expires after 14 days.</p>
       </Dialog>
     );
   }
@@ -91,7 +91,7 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
         </>
       }
     >
-      <p className="mb-4 text-[13px] text-muted">Search for a channel by its handle, then send them the link to join your video.</p>
+      <p className="mb-4 text-sm text-muted">Search for a channel by its handle, then send them the link to join your video.</p>
       {channel ? (
         <ul className="rounded border border-studio-border pr-1 pl-3">
           <Person channel={channel} detail={`@${channel.handle}`}>
@@ -103,11 +103,11 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
       ) : (
         <ChannelPicker known={[]} onPick={setChannel} />
       )}
-      <label className="mt-4 flex cursor-pointer items-start gap-3 text-[15px]">
+      <label className="mt-4 flex cursor-pointer items-start gap-3 text-base">
         <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-text" />
         <span>
           Let this channel view analytics for this video
-          <span className="block text-[13px] text-muted">Collaborators can&apos;t see revenue</span>
+          <span className="block text-sm text-muted">Collaborators can&apos;t see revenue</span>
         </span>
       </label>
     </Dialog>
@@ -156,8 +156,8 @@ function Person({ channel, name = channel.name, detail, children }: { channel: P
     <li className="flex h-16 items-center gap-3">
       <Avatar src={channel.avatar} name={channel.name} size={40} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px]">{name}</span>
-        <span className="block truncate text-[13px] text-muted">{detail}</span>
+        <span className="block truncate text-base">{name}</span>
+        <span className="block truncate text-sm text-muted">{detail}</span>
       </span>
       {children}
     </li>
@@ -220,7 +220,7 @@ export function ManageDialog({ videoId, onChange, onClose }: { videoId: string; 
           </>
         }
       >
-        <p className="text-[15px] text-muted">
+        <p className="text-base text-muted">
           {own
             ? `${asking.channel.name}'s name comes off the video, and the video leaves their channel page. You'll need to invite them again to add them back.`
             : "Your name comes off the video, and the video leaves your channel page. You'll need a new invitation to join again."}
@@ -285,7 +285,7 @@ export default function CollaborationField({ videoId }: { videoId: string }) {
   return (
     <section>
       <h3 className="text-base font-medium">Collaboration</h3>
-      <p className="mt-1 text-[13px] text-muted">Invite up to 10 channels. Once they accept, their name and a Subscribe button show on your video.</p>
+      <p className="mt-1 text-sm text-muted">Invite up to 10 channels. Once they accept, their name and a Subscribe button show on your video.</p>
       {list.length > 0 && (
         <ul className="mt-2">
           {list.map((c) => (

@@ -24,7 +24,7 @@ export function AdsStatus({ state }: { state: AdState }) {
 export function AdsPick({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   return (
     <Box label="Monetization">
-      <select value={on ? "on" : "off"} onChange={(e) => onChange(e.target.value === "on")} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+      <select value={on ? "on" : "off"} onChange={(e) => onChange(e.target.value === "on")} className="mt-1 w-full bg-transparent text-base outline-none">
         <option value="on" className="bg-studio-card">
           On
         </option>
@@ -48,8 +48,8 @@ export function MidRolls({ ads, duration, onChange }: { ads: VideoAds; duration:
         className="mt-0.5 size-[18px] shrink-0 accent-text"
       />
       <span>
-        <span className="block text-[15px]">Place ads during video (mid-roll)</span>
-        <span className="block text-[13px] text-muted">{duration != null && long ? "Ads can play at natural pauses in your video" : "For videos that are 8 minutes or longer"}</span>
+        <span className="block text-base">Place ads during video (mid-roll)</span>
+        <span className="block text-sm text-muted">{duration != null && long ? "Ads can play at natural pauses in your video" : "For videos that are 8 minutes or longer"}</span>
       </span>
     </label>
   );
@@ -60,20 +60,20 @@ export function RatingForm({ value, onChange }: { value: string[] | null; onChan
   const box = "mt-0.5 size-[18px] shrink-0 accent-text";
   return (
     <fieldset>
-      <legend className="text-[15px]">Do your video, title, thumbnail or description contain any of the following?</legend>
+      <legend className="text-base">Do your video, title, thumbnail or description contain any of the following?</legend>
       <div className="mt-3 divide-y divide-studio-border rounded border border-studio-border">
         {RATINGS.map(([key, label, help]) => (
           <label key={key} className={row}>
             <input type="checkbox" checked={Boolean(value?.includes(key))} onChange={(e) => onChange(e.target.checked ? [...(value ?? []), key] : (value ?? []).filter((v) => v !== key))} className={box} />
             <span>
-              <span className="block text-[15px]">{label}</span>
-              <span className="block text-[13px] text-muted">{help}</span>
+              <span className="block text-base">{label}</span>
+              <span className="block text-sm text-muted">{help}</span>
             </span>
           </label>
         ))}
         <label className={row}>
           <input type="checkbox" checked={value?.length === 0} onChange={() => onChange([])} className={box} />
-          <span className="text-[15px]">None of the above</span>
+          <span className="text-base">None of the above</span>
         </label>
       </div>
     </fieldset>
@@ -91,8 +91,8 @@ export function RatingResult({ rating, ageRestricted }: { rating: string[] | nul
     <div className="flex items-start gap-3 rounded bg-chip px-4 py-3">
       <Icon name={icon} className={`shrink-0 ${color}`} />
       <div>
-        <p className="text-[15px]">{title}</p>
-        <p className="text-[13px] text-muted">{text}</p>
+        <p className="text-base">{title}</p>
+        <p className="text-sm text-muted">{text}</p>
       </div>
     </div>
   );

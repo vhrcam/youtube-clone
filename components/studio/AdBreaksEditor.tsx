@@ -129,7 +129,7 @@ export default function AdBreaksEditor({ videoId, duration, hls, initial, saving
               )}
             </div>
           ))}
-          {!sorted.length && <p className="px-2 py-4 text-[13px] text-muted">No ad breaks yet. Move to a spot in the video and add one, or have them placed for you.</p>}
+          {!sorted.length && <p className="px-2 py-4 text-sm text-muted">No ad breaks yet. Move to a spot in the video and add one, or have them placed for you.</p>}
         </div>
         <p className="border-t border-studio-border p-4 text-xs text-muted">{auto ? "Ad breaks are placed at natural pauses in your video." : "Viewers won't see an ad at every break. Breaks at natural pauses are less disruptive."}</p>
       </aside>

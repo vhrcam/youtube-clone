@@ -38,7 +38,7 @@ function VideoChooser({ videos, onPick, onClose }: { videos: Video[]; onPick: (i
                 <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-[11px] leading-4 text-white">{clock(v.duration)}</span>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-[15px]">{v.title}</span>
+                <span className="line-clamp-2 text-base">{v.title}</span>
                 <span className="block text-xs text-muted">{formatViews(v.views)}</span>
               </span>
             </button>
@@ -52,14 +52,14 @@ function VideoChooser({ videos, onPick, onClose }: { videos: Video[]; onPick: (i
 function Spotlight({ title, help, video, onChoose, onRemove }: { title: string; help: string; video: Video | undefined; onChoose: () => void; onRemove: () => void }) {
   return (
     <div className="border-b border-studio-border py-5 last:border-0">
-      <h4 className="text-[15px]">{title}</h4>
-      <p className="mt-1 max-w-[640px] text-[13px] text-muted">{help}</p>
+      <h4 className="text-base">{title}</h4>
+      <p className="mt-1 max-w-[640px] text-sm text-muted">{help}</p>
       {video ? (
         <div className="mt-4 flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={video.thumbnail} alt="" className="aspect-video w-[160px] shrink-0 rounded object-cover" />
           <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 text-[15px]">{video.title}</p>
+            <p className="line-clamp-2 text-base">{video.title}</p>
             <div className="mt-2 flex gap-2">
               <button onClick={onChoose} className={secondary}>
                 Change
@@ -141,7 +141,7 @@ export default function CustomizeHome({ handle, initial, videos, playlists, chan
       <div className="max-w-[900px]">
         <section className="border-b border-studio-border pt-6 pb-2">
           <h3 className="text-base font-medium">Video spotlight</h3>
-          <p className="mt-1 text-[13px] text-muted">Add a video to the top of your channel homepage</p>
+          <p className="mt-1 text-sm text-muted">Add a video to the top of your channel homepage</p>
           <Spotlight
             title="Channel trailer for people who haven't subscribed"
             help="Share a preview of your channel with people who haven't subscribed yet."
@@ -163,7 +163,7 @@ export default function CustomizeHome({ handle, initial, videos, playlists, chan
               <h3 className="text-base font-medium">
                 Featured sections ({layout.sections.length}/{MAX_SECTIONS})
               </h3>
-              <p className="mt-1 text-[13px] text-muted">Customize the layout of your channel homepage with up to {MAX_SECTIONS} sections.</p>
+              <p className="mt-1 text-sm text-muted">Customize the layout of your channel homepage with up to {MAX_SECTIONS} sections.</p>
             </div>
             <div className="relative">
               <button disabled={layout.sections.length >= MAX_SECTIONS} onClick={() => setMenu((m) => !m)} className={secondary}>
@@ -190,7 +190,7 @@ export default function CustomizeHome({ handle, initial, videos, playlists, chan
             {layout.sections.map((s, i) => (
               <div key={i} className="rounded border border-studio-border">
                 <div className="flex items-center gap-2 py-1 pr-1 pl-4">
-                  <span className="min-w-0 flex-1 truncate text-[15px]">{label(s)}</span>
+                  <span className="min-w-0 flex-1 truncate text-base">{label(s)}</span>
                   {(s.type === "playlist" || s.type === "channels") && (
                     <button onClick={() => setOpen(open === i ? null : i)} aria-label="Edit section" className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
                       <Icon name="edit" size={20} />
@@ -216,7 +216,7 @@ export default function CustomizeHome({ handle, initial, videos, playlists, chan
                 {open === i && s.type === "playlist" && (
                   <div className="border-t border-studio-border px-4 py-3">
                     {playlists.length ? (
-                      <select value={s.playlistId ?? ""} onChange={(e) => patch(i, { playlistId: e.target.value })} className="h-10 w-full rounded border border-studio-border bg-transparent px-2 text-[15px]">
+                      <select value={s.playlistId ?? ""} onChange={(e) => patch(i, { playlistId: e.target.value })} className="h-10 w-full rounded border border-studio-border bg-transparent px-2 text-base">
                         {playlists.map((p) => (
                           <option key={p.id} value={p.id} className="bg-studio-card">
                             {p.title} ({p.count})
@@ -232,7 +232,7 @@ export default function CustomizeHome({ handle, initial, videos, playlists, chan
                   <div className="space-y-3 border-t border-studio-border px-4 py-3">
                     <label className={`${input} block px-3 pt-2 pb-2`}>
                       <span className="block text-xs text-muted">Section title</span>
-                      <input value={s.title ?? ""} maxLength={30} onChange={(e) => patch(i, { title: e.target.value })} placeholder={SECTION_LABEL.channels} className="mt-1 w-full bg-transparent text-[15px] outline-none placeholder:text-muted" />
+                      <input value={s.title ?? ""} maxLength={30} onChange={(e) => patch(i, { title: e.target.value })} placeholder={SECTION_LABEL.channels} className="mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted" />
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {(s.channelIds ?? []).map((id) => {

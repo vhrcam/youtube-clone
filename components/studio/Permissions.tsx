@@ -13,7 +13,7 @@ import { primary, secondary } from "./styles";
 
 type Loaded = Awaited<ReturnType<typeof loadPermissions>>;
 
-const select = "bg-transparent text-[15px] outline-none";
+const select = "bg-transparent text-base outline-none";
 const options = INVITABLE.map((r) => (
   <option key={r} value={r} className="bg-studio-card">
     {ROLES[r].label}
@@ -64,7 +64,7 @@ function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: () => 
               setEmail(e.target.value);
               setError(null);
             }}
-            className="mt-1 w-full bg-transparent text-[15px] outline-none"
+            className="mt-1 w-full bg-transparent text-base outline-none"
           />
         </Box>
         {error && <p className="text-xs text-[#cc0000]">{error}</p>}
@@ -73,7 +73,7 @@ function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: () => 
             {options}
           </select>
         </Box>
-        <p className="text-[13px] text-muted">{ROLES[role].text}</p>
+        <p className="text-sm text-muted">{ROLES[role].text}</p>
       </form>
     </StudioDialog>
   );
@@ -91,11 +91,11 @@ function Row({ m, onRole, onRemove }: { m: Member; onRole: (r: Role) => void; on
         <Avatar src={m.avatar} name={m.name ?? m.email} size={40} />
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px]">
+        <p className="truncate text-base">
           {m.name ?? m.email}
           {m.you && <span className="text-muted"> (you)</span>}
         </p>
-        <p className="truncate text-[13px] text-muted">{pending ? (m.daysLeft ? `Invited, expires in ${m.daysLeft} day${m.daysLeft === 1 ? "" : "s"}` : "Invitation expired") : m.email}</p>
+        <p className="truncate text-sm text-muted">{pending ? (m.daysLeft ? `Invited, expires in ${m.daysLeft} day${m.daysLeft === 1 ? "" : "s"}` : "Invitation expired") : m.email}</p>
       </div>
       {Boolean(m.daysLeft) && (
         <button
@@ -111,7 +111,7 @@ function Row({ m, onRole, onRemove }: { m: Member; onRole: (r: Role) => void; on
         </button>
       )}
       {m.role === "owner" ? (
-        <span className="w-[150px] text-[15px] text-muted">{ROLES.owner.label}</span>
+        <span className="w-[150px] text-base text-muted">{ROLES.owner.label}</span>
       ) : (
         <select value={m.role} aria-label={`Role for ${m.name ?? m.email}`} onChange={(e) => (e.target.value === "remove" ? onRemove() : onRole(e.target.value as Role))} className={`w-[150px] ${select}`}>
           {options}
@@ -131,7 +131,7 @@ export default function Permissions() {
   useEffect(() => {
     loadPermissions().then(setData);
   }, []);
-  if (!data) return <p className="text-[15px] text-muted">Loading…</p>;
+  if (!data) return <p className="text-base text-muted">Loading…</p>;
 
   const leave = async (action: Promise<void>) => {
     await action;
@@ -143,10 +143,10 @@ export default function Permissions() {
     return (
       <section className="max-w-[560px]">
         <h3 className="text-base font-medium">Permissions</h3>
-        <p className="mt-2 text-[15px]">
+        <p className="mt-2 text-base">
           Your role on {data.channel} is <span className="font-medium">{ROLES[data.role].label}</span>.
         </p>
-        <p className="mt-1 text-[13px] text-muted">{ROLES[data.role].text}. Only the owner and managers can see who has access.</p>
+        <p className="mt-1 text-sm text-muted">{ROLES[data.role].text}. Only the owner and managers can see who has access.</p>
         <button onClick={() => leave(leaveStudioChannel())} className={`${secondary} mt-4`}>
           Leave channel
         </button>
@@ -159,7 +159,7 @@ export default function Permissions() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-base font-medium">Permissions</h3>
-          <p className="mt-1 max-w-[460px] text-[13px] text-muted">Invite people to help manage your channel. They use their own Google Account, so you never share a password.</p>
+          <p className="mt-1 max-w-[460px] text-sm text-muted">Invite people to help manage your channel. They use their own Google Account, so you never share a password.</p>
         </div>
         <button onClick={() => setInviting(true)} className={primary}>
           Invite

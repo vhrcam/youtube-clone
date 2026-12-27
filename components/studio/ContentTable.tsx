@@ -115,7 +115,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
     return (
       <div className="flex flex-col items-center py-24 text-center">
         <Icon name="content" size={96} className="text-muted" />
-        <p className="mt-6 text-[15px]">No content available</p>
+        <p className="mt-6 text-base">No content available</p>
         {!canEdit ? null : live ? (
           <Link href="/studio/live" className={`${primary} mt-6`}>
             Go live
@@ -195,7 +195,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
           </button>
         </div>
       )}
-      <table className="w-full min-w-[1000px] border-collapse text-left text-[13px]">
+      <table className="w-full min-w-[1000px] border-collapse text-left text-sm">
         <thead>
           <tr className="h-12 border-b border-studio-border text-xs text-muted">
             <th className={canEdit ? "w-12 pl-4" : "w-4"}>
@@ -245,7 +245,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                       )}
                     </Link>
                     <div className="min-w-0 flex-1">
-                      <Link href={v.room ?? `/studio/video/${v.id}/edit`} className="line-clamp-1 text-[13px] hover:underline">
+                      <Link href={v.room ?? `/studio/video/${v.id}/edit`} className="line-clamp-1 text-sm hover:underline">
                         {v.title}
                       </Link>
                       <div className="text-xs text-muted group-hover:hidden">
@@ -324,7 +324,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
           })}
           {!videos.length && (
             <tr>
-              <td colSpan={partner ? 9 : 8} className="py-16 text-center text-[15px] text-muted">
+              <td colSpan={partner ? 9 : 8} className="py-16 text-center text-base text-muted">
                 No content matches your filters
               </td>
             </tr>
@@ -335,7 +335,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
         <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={() => setConfirm(null)}>
           <div role="dialog" aria-label="Permanently delete" className="w-[480px] max-w-full rounded-2xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-xl font-medium">{confirm.length === 1 ? "Permanently delete this video?" : `Permanently delete ${confirm.length} videos?`}</h2>
-            <p className="mt-3 text-[13px] text-muted">Deleting {confirm.length === 1 ? confirm[0].title : `${confirm.length} videos`} is permanent and can&apos;t be undone.</p>
+            <p className="mt-3 text-sm text-muted">Deleting {confirm.length === 1 ? confirm[0].title : `${confirm.length} videos`} is permanent and can&apos;t be undone.</p>
             <div className="mt-6 flex justify-end gap-2">
               <button onClick={() => setConfirm(null)} className={secondary}>
                 Cancel

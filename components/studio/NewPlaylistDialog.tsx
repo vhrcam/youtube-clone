@@ -34,13 +34,13 @@ export default function NewPlaylistDialog({ onClose }: { onClose: () => void }) 
         </div>
         <div className="flex flex-col gap-6 px-6 py-6">
           <Box label="Title (required)" count={title.length} max={150}>
-            <input autoFocus value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} placeholder="Add title" className="mt-1 w-full bg-transparent text-[15px] outline-none placeholder:text-muted" />
+            <input autoFocus value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} placeholder="Add title" className="mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted" />
           </Box>
           <Box label="Description" count={description.length} max={5000}>
-            <textarea value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} placeholder="Add description" rows={4} className="mt-1 w-full resize-none bg-transparent text-[15px] outline-none placeholder:text-muted" />
+            <textarea value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} placeholder="Add description" rows={4} className="mt-1 w-full resize-none bg-transparent text-base outline-none placeholder:text-muted" />
           </Box>
           <Box label="Visibility">
-            <select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+            <select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)} className="mt-1 w-full bg-transparent text-base outline-none">
               <option value="public" className="bg-studio-card">Public</option>
               <option value="unlisted" className="bg-studio-card">Unlisted</option>
               <option value="private" className="bg-studio-card">Private</option>

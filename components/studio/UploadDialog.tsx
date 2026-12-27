@@ -40,7 +40,7 @@ function Stepper({ steps, skip, step, setStep, ready }: { steps: string[]; skip:
       {steps.map((s, i) => (
         <li key={s} className="flex items-start">
           {i > 0 && <span className={`mt-[11px] h-0.5 ${steps.length > 4 ? "w-10" : "w-24"} ${i <= step ? "bg-blue" : "bg-studio-border"}`} />}
-          <button type="button" disabled={s === skip || (!ready && i > step)} onClick={() => setStep(i)} className="flex w-24 flex-col items-center gap-2 text-[13px]">
+          <button type="button" disabled={s === skip || (!ready && i > step)} onClick={() => setStep(i)} className="flex w-24 flex-col items-center gap-2 text-sm">
             <span className={`flex size-6 items-center justify-center rounded-full border-2 ${i < step ? "border-blue bg-blue text-white" : i === step ? "border-blue" : "border-studio-border"}`}>
               {i < step ? <Icon name="check" size={16} /> : i === step ? <span className="size-2.5 rounded-full bg-blue" /> : null}
             </span>
@@ -170,9 +170,9 @@ export default function UploadDialog({ members = false, partner = false }: { mem
       {published ? (
         <div role="dialog" aria-label="Video published" className="w-[560px] max-w-full rounded-2xl bg-studio-card p-6">
           <h2 className="text-xl font-medium">Video published</h2>
-          <p className="mt-4 text-[13px] text-muted">Share a link</p>
+          <p className="mt-4 text-sm text-muted">Share a link</p>
           <div className="mt-1 flex items-center gap-2 rounded bg-chip px-3 py-2">
-            <a href={published} target="_blank" rel="noreferrer" className="flex-1 truncate text-[15px] text-blue">
+            <a href={published} target="_blank" rel="noreferrer" className="flex-1 truncate text-base text-blue">
               {published}
             </a>
             <button
@@ -219,9 +219,9 @@ export default function UploadDialog({ members = false, partner = false }: { mem
             <div className={`flex size-[136px] items-center justify-center rounded-full ${dragging ? "bg-blue text-white" : "bg-chip text-muted"}`}>
               <Icon name="upload" size={64} />
             </div>
-            <p className="mt-6 text-[15px]">Drag and drop video files to upload</p>
-            <p className="mt-1 text-[13px] text-muted">Your videos will be private until you publish them.</p>
-            {error && <p className="mt-3 text-[13px] text-[#cc0000]">{error}</p>}
+            <p className="mt-6 text-base">Drag and drop video files to upload</p>
+            <p className="mt-1 text-sm text-muted">Your videos will be private until you publish them.</p>
+            {error && <p className="mt-3 text-sm text-[#cc0000]">{error}</p>}
             <button onClick={() => picker.current?.click()} className={`${primary} mt-8`}>
               Select files
             </button>
@@ -246,7 +246,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
           <div className="flex h-16 shrink-0 items-center justify-between px-6">
             <h2 className="truncate text-xl font-medium">{details.title || fileName}</h2>
             <div className="flex items-center gap-1">
-              <span className="text-[13px] text-muted">{details.visibility === "private" ? "Saved as private" : ""}</span>
+              <span className="text-sm text-muted">{details.visibility === "private" ? "Saved as private" : ""}</span>
               <button aria-label="Close" onClick={reset} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
                 <Icon name="close" />
               </button>
@@ -287,7 +287,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
               {current === "Monetization" && (
                 <>
                   <h3 className="text-2xl font-medium">Monetization</h3>
-                  <p className="mt-1 text-[13px] text-muted">Choose if you want to earn money from ads on this video</p>
+                  <p className="mt-1 text-sm text-muted">Choose if you want to earn money from ads on this video</p>
                   <div className="mt-4 max-w-[360px]">
                     <AdsPick on={ads.on} onChange={(on) => setAds({ ...ads, on })} />
                   </div>
@@ -301,7 +301,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
               {current === "Ad suitability" && (
                 <>
                   <h3 className="text-2xl font-medium">Ad suitability</h3>
-                  <p className="mt-1 mb-4 text-[13px] text-muted">Tell us what&apos;s in your video. Your answers help decide which ads can show.</p>
+                  <p className="mt-1 mb-4 text-sm text-muted">Tell us what&apos;s in your video. Your answers help decide which ads can show.</p>
                   <RatingForm value={ads.rating} onChange={(rating) => setAds({ ...ads, rating })} />
                   {ads.rating && (
                     <div className="mt-4">
@@ -313,7 +313,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
               {current === "Video elements" && (
                 <>
                   <h3 className="text-2xl font-medium">Video elements</h3>
-                  <p className="mt-1 text-[13px] text-muted">Use cards and an end screen to show viewers related videos, websites, and calls to action.</p>
+                  <p className="mt-1 text-sm text-muted">Use cards and an end screen to show viewers related videos, websites, and calls to action.</p>
                   {[
                     { title: "Add subtitles", text: subtitles ? `Added: ${subtitles}` : "Reach a broader audience by adding subtitles to your video", enabled: true },
                     { title: "Add an end screen", text: "Promote related content at the end of your video", enabled: false },
@@ -322,8 +322,8 @@ export default function UploadDialog({ members = false, partner = false }: { mem
                   ].map((row) => (
                     <div key={row.title} className="mt-4 flex items-center gap-4 rounded border border-studio-border bg-chip px-4 py-4">
                       <div className="flex-1">
-                        <p className="text-[15px] font-medium">{row.title}</p>
-                        <p className="text-[13px] text-muted">{row.text}</p>
+                        <p className="text-base font-medium">{row.title}</p>
+                        <p className="text-sm text-muted">{row.text}</p>
                       </div>
                       {row.enabled ? (
                         <label className={`${secondary} cursor-pointer`}>
@@ -358,24 +358,24 @@ export default function UploadDialog({ members = false, partner = false }: { mem
               {current === "Checks" && (
                 <>
                   <h3 className="text-2xl font-medium">Checks</h3>
-                  <p className="mt-1 text-[13px] text-muted">We&apos;ll check your video for issues that may restrict its visibility and then you will have the opportunity to fix issues before publishing your video.</p>
+                  <p className="mt-1 text-sm text-muted">We&apos;ll check your video for issues that may restrict its visibility and then you will have the opportunity to fix issues before publishing your video.</p>
                   <div className="mt-6 flex items-center justify-between border-b border-studio-border pb-4">
-                    <span className="text-[15px] font-medium">Copyright</span>
-                    <span className="flex items-center gap-2 text-[13px] text-muted">
+                    <span className="text-base font-medium">Copyright</span>
+                    <span className="flex items-center gap-2 text-sm text-muted">
                       {ready ? "No issues found" : "Checking ..."}
                       {ready && <Icon name="check" className="text-[#2ba640]" />}
                     </span>
                   </div>
-                  <p className="mt-4 text-[13px] text-muted">Remember: These check results aren&apos;t final. Issues may come up in the future that impact your video.</p>
+                  <p className="mt-4 text-sm text-muted">Remember: These check results aren&apos;t final. Issues may come up in the future that impact your video.</p>
                 </>
               )}
               {current === "Visibility" && (
                 <>
                   <h3 className="text-2xl font-medium">Visibility</h3>
-                  <p className="mt-1 text-[13px] text-muted">Choose when to publish and who can see your video</p>
+                  <p className="mt-1 text-sm text-muted">Choose when to publish and who can see your video</p>
                   <div className="mt-4 rounded border border-studio-border px-4 py-3">
-                    <p className="text-[15px] font-medium">Save or publish</p>
-                    <p className="text-[13px] text-muted">Make your video public, unlisted, or private</p>
+                    <p className="text-base font-medium">Save or publish</p>
+                    <p className="text-sm text-muted">Make your video public, unlisted, or private</p>
                     <div className="mt-2 pl-2">
                       <Radio checked={details.visibility === "private" && !details.scheduledAt} onChange={() => setDetails({ ...details, visibility: "private", scheduledAt: null })} label="Private" help="Only you and people you choose can watch your video" />
                       <Radio checked={details.visibility === "unlisted"} onChange={() => setDetails({ ...details, visibility: "unlisted", scheduledAt: null })} label="Unlisted" help="Anyone with the video link can watch your video" />
@@ -389,7 +389,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
                       )}
                       <Radio checked={details.visibility === "public"} onChange={() => setDetails({ ...details, visibility: "public", scheduledAt: null, premiere: false })} label="Public" help="Everyone can watch your video" />
                       {details.visibility === "public" && !details.scheduledAt && (
-                        <label className="ml-9 flex cursor-pointer items-center gap-3 py-1 text-[15px]">
+                        <label className="ml-9 flex cursor-pointer items-center gap-3 py-1 text-base">
                           <input type="checkbox" checked={Boolean(details.premiere)} onChange={(e) => setDetails({ ...details, premiere: e.target.checked })} className="size-4 accent-text" />
                           Set as instant Premiere
                         </label>
@@ -408,15 +408,15 @@ export default function UploadDialog({ members = false, partner = false }: { mem
                         type="datetime-local"
                         value={new Date(details.scheduledAt - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16)}
                         onChange={(e) => setDetails({ ...details, scheduledAt: new Date(e.target.value).getTime() || details.scheduledAt })}
-                        className="mt-2 ml-9 rounded border border-studio-border bg-transparent px-3 py-2 text-[15px]"
+                        className="mt-2 ml-9 rounded border border-studio-border bg-transparent px-3 py-2 text-base"
                       />
                     )}
                     {details.scheduledAt && (
-                      <label className="mt-3 ml-9 flex cursor-pointer items-start gap-3 text-[15px]">
+                      <label className="mt-3 ml-9 flex cursor-pointer items-start gap-3 text-base">
                         <input type="checkbox" checked={Boolean(details.premiere)} onChange={(e) => setDetails({ ...details, premiere: e.target.checked })} className="mt-1 size-4 accent-text" />
                         <span>
                           Set as Premiere
-                          <span className="block text-[13px] text-muted">Make a public watch page now so viewers can set reminders and chat before the video premieres</span>
+                          <span className="block text-sm text-muted">Make a public watch page now so viewers can set reminders and chat before the video premieres</span>
                         </span>
                       </label>
                     )}
@@ -426,7 +426,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
             </div>
             <aside className="w-[320px] shrink-0">
               <div className="overflow-hidden rounded bg-chip">
-                <div className="flex aspect-video items-center justify-center bg-black text-[13px] text-white/80">
+                <div className="flex aspect-video items-center justify-center bg-black text-sm text-white/80">
                   {ready && status?.thumbnails.length ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={details.thumb === "custom" && customThumb ? customThumb : (status.thumbnails.find((t) => t.key === details.thumb) ?? status.thumbnails[0]).url} alt="" className="size-full object-contain" />
@@ -437,13 +437,13 @@ export default function UploadDialog({ members = false, partner = false }: { mem
                 <div className="space-y-3 px-4 py-3">
                   <div>
                     <p className="text-xs text-muted">Video link</p>
-                    <a href={`/watch?v=${id}`} target="_blank" rel="noreferrer" className="block truncate text-[15px] text-blue">
+                    <a href={`/watch?v=${id}`} target="_blank" rel="noreferrer" className="block truncate text-base text-blue">
                       {origin}/watch?v={id}
                     </a>
                   </div>
                   <div>
                     <p className="text-xs text-muted">Filename</p>
-                    <p className="truncate text-[15px]">{fileName}</p>
+                    <p className="truncate text-base">{fileName}</p>
                   </div>
                 </div>
               </div>
@@ -451,7 +451,7 @@ export default function UploadDialog({ members = false, partner = false }: { mem
           </div>
           <div className="flex h-16 shrink-0 items-center gap-4 border-t border-studio-border px-6">
             <Icon name={ready ? "check" : "cloudUpload"} className={ready ? "text-[#2ba640]" : "text-muted"} />
-            <span className={`flex-1 truncate text-[13px] ${error || status?.status === "failed" ? "text-[#cc0000]" : "text-muted"}`}>{statusLine}</span>
+            <span className={`flex-1 truncate text-sm ${error || status?.status === "failed" ? "text-[#cc0000]" : "text-muted"}`}>{statusLine}</span>
             {step > 0 && (
               <button onClick={() => go(-1)} className={secondary}>
                 Back

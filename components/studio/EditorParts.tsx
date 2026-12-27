@@ -220,7 +220,7 @@ export function ClockField({ label, value, min, max, onChange }: { label: string
   return (
     <label className={`${input} block px-3 pt-2 pb-2`}>
       <span className="block text-xs text-muted">{label}</span>
-      <input value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} className="mt-1 w-full bg-transparent text-[15px] tabular-nums outline-none" />
+      <input value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} className="mt-1 w-full bg-transparent text-base tabular-nums outline-none" />
     </label>
   );
 }

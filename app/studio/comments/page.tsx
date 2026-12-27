@@ -24,9 +24,9 @@ async function Comments({ searchParams }: { searchParams: PageProps<"/studio/com
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[32px] leading-10 font-bold">Channel community</h1>
       <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
-        <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-[15px] font-medium">Comments</span>
-        <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Mentions</span>
-        <span className="flex h-12 shrink-0 items-center px-6 text-[15px] text-muted/60">Posts</span>
+        <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-base font-medium">Comments</span>
+        <span className="flex h-12 shrink-0 items-center px-6 text-base text-muted/60">Mentions</span>
+        <span className="flex h-12 shrink-0 items-center px-6 text-base text-muted/60">Posts</span>
       </div>
       <div className="flex items-center gap-2 border-b border-studio-border py-3">
         {(
@@ -35,12 +35,12 @@ async function Comments({ searchParams }: { searchParams: PageProps<"/studio/com
             ["held", "Held for review"],
           ] as const
         ).map(([key, label]) => (
-          <Link key={key} href={`${base}status=${key}`} className={`flex h-8 items-center rounded-full px-3 text-[13px] ${status === key ? "bg-chip-active text-chip-active-text" : "bg-chip hover:bg-chip-hover"}`}>
+          <Link key={key} href={`${base}status=${key}`} className={`flex h-8 items-center rounded-full px-3 text-sm ${status === key ? "bg-chip-active text-chip-active-text" : "bg-chip hover:bg-chip-hover"}`}>
             {label}
           </Link>
         ))}
         {videoId && (
-          <Link href={`/studio/comments?status=${status}`} className="ml-2 flex h-8 items-center gap-1 rounded-full border border-studio-border px-3 text-[13px] hover:bg-hover">
+          <Link href={`/studio/comments?status=${status}`} className="ml-2 flex h-8 items-center gap-1 rounded-full border border-studio-border px-3 text-sm hover:bg-hover">
             One video
             <Icon name="close" size={16} />
           </Link>
@@ -65,7 +65,7 @@ async function Comments({ searchParams }: { searchParams: PageProps<"/studio/com
             />
           ))
         ) : (
-          <div className="flex flex-col items-center py-20 text-center text-[13px] text-muted">
+          <div className="flex flex-col items-center py-20 text-center text-sm text-muted">
             <Icon name="comment" size={64} />
             <p className="mt-3">{status === "held" ? "No comments are being held for review" : "No comments here yet"}</p>
           </div>

@@ -69,7 +69,7 @@ function Reuse({ recent, onPick }: { recent: RoomStream[]; onPick: (s: RoomStrea
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={s.thumbnail} alt="" className="h-[45px] w-20 shrink-0 rounded object-cover" />
               <span className="min-w-0">
-                <span className="line-clamp-2 text-[13px]">{s.title}</span>
+                <span className="line-clamp-2 text-sm">{s.title}</span>
                 {s.startedAt && <span className="block text-xs text-muted">{new Date(s.startedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}</span>}
               </span>
             </button>
@@ -162,7 +162,7 @@ export default function StreamDialog({
             <Icon name="close" />
           </button>
         </div>
-        <div className="flex border-b border-studio-border px-6 text-[15px]" role="tablist">
+        <div className="flex border-b border-studio-border px-6 text-base" role="tablist">
           {STEPS.map((label, i) => (
             <button
               key={label}
@@ -188,14 +188,14 @@ export default function StreamDialog({
                 </section>
               )}
               <Box label="Title (required)" count={form.title.length} max={100}>
-                <input autoFocus={!schedule} value={form.title} onChange={(e) => set("title", e.target.value.slice(0, 100))} placeholder="Add a title that describes your stream" className="mt-1 w-full bg-transparent text-[15px] outline-none" />
+                <input autoFocus={!schedule} value={form.title} onChange={(e) => set("title", e.target.value.slice(0, 100))} placeholder="Add a title that describes your stream" className="mt-1 w-full bg-transparent text-base outline-none" />
               </Box>
               <Box label="Description" count={form.description.length} max={5000}>
-                <textarea value={form.description} onChange={(e) => set("description", e.target.value.slice(0, 5000))} rows={5} placeholder="Tell viewers more about your stream" className="mt-1 w-full resize-y bg-transparent text-[15px] outline-none" />
+                <textarea value={form.description} onChange={(e) => set("description", e.target.value.slice(0, 5000))} rows={5} placeholder="Tell viewers more about your stream" className="mt-1 w-full resize-y bg-transparent text-base outline-none" />
               </Box>
               <section>
                 <h3 className="text-base font-medium">Thumbnail</h3>
-                <p className="mt-1 text-[13px] text-muted">Select or upload a picture that represents your stream. A good thumbnail stands out and draws viewers&apos; attention.</p>
+                <p className="mt-1 text-sm text-muted">Select or upload a picture that represents your stream. A good thumbnail stands out and draws viewers&apos; attention.</p>
                 <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => file.current?.click()} className="flex h-[84px] w-[150px] flex-col items-center justify-center gap-1 rounded border border-dashed border-studio-border text-[11px] text-muted hover:bg-hover">
                     <Icon name="cloudUpload" size={20} />
@@ -219,7 +219,7 @@ export default function StreamDialog({
                 </div>
               </section>
               <Box label="Category">
-                <select value={form.category} onChange={(e) => set("category", e.target.value)} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+                <select value={form.category} onChange={(e) => set("category", e.target.value)} className="mt-1 w-full bg-transparent text-base outline-none">
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c} className="bg-studio-card">
                       {c}
@@ -233,16 +233,16 @@ export default function StreamDialog({
             <>
               <section>
                 <h3 className="text-base font-medium">Participant modes</h3>
-                <p className="mt-1 mb-2 text-[13px] text-muted">Choose who can send messages in your live chat</p>
+                <p className="mt-1 mb-2 text-sm text-muted">Choose who can send messages in your live chat</p>
                 {WHO.filter(([value]) => value !== "members" || members).map(([value, label, help]) => (
                   <Radio key={value} checked={form.who === value} onChange={() => set("who", value)} label={label} help={help} />
                 ))}
               </section>
               <section>
                 <h3 className="text-base font-medium">Slow mode</h3>
-                <p className="mt-1 mb-3 text-[13px] text-muted">Limit how often each viewer can send a message</p>
+                <p className="mt-1 mb-3 text-sm text-muted">Limit how often each viewer can send a message</p>
                 <Box label="Time between messages">
-                  <select value={form.slow} onChange={(e) => set("slow", Number(e.target.value))} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+                  <select value={form.slow} onChange={(e) => set("slow", Number(e.target.value))} className="mt-1 w-full bg-transparent text-base outline-none">
                     {SLOW.map(([n, label]) => (
                       <option key={n} value={n} className="bg-studio-card">
                         {label}
@@ -253,11 +253,11 @@ export default function StreamDialog({
               </section>
               <section>
                 <h3 className="mb-2 text-base font-medium">Reactions</h3>
-                <label className="flex cursor-pointer items-start gap-3 text-[15px]">
+                <label className="flex cursor-pointer items-start gap-3 text-base">
                   <input type="checkbox" checked={form.reactions} onChange={(e) => set("reactions", e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-text" />
                   <span>
                     Live reactions
-                    <span className="block text-[13px] text-muted">Viewers can react to moments in your stream. Reactions are anonymous</span>
+                    <span className="block text-sm text-muted">Viewers can react to moments in your stream. Reactions are anonymous</span>
                   </span>
                 </label>
               </section>
@@ -267,7 +267,7 @@ export default function StreamDialog({
             <>
               <section>
                 <h3 className="text-base font-medium">Visibility</h3>
-                <p className="mt-1 mb-2 text-[13px] text-muted">Choose when to stream and who can see it</p>
+                <p className="mt-1 mb-2 text-sm text-muted">Choose when to stream and who can see it</p>
                 {VISIBILITY.filter(([value]) => value !== "members" || members).map(([value, label, help]) => (
                   <Radio key={value} checked={form.visibility === value} onChange={() => set("visibility", value)} label={label} help={help} />
                 ))}
@@ -276,7 +276,7 @@ export default function StreamDialog({
                 <section>
                   <h3 className="mb-3 text-base font-medium">Schedule</h3>
                   <Box label="Date and time">
-                    <input type="datetime-local" value={localInput(form.at)} onChange={(e) => set("at", new Date(e.target.value).getTime() || form.at)} className="mt-1 w-full bg-transparent text-[15px] outline-none [color-scheme:light_dark]" />
+                    <input type="datetime-local" value={localInput(form.at)} onChange={(e) => set("at", new Date(e.target.value).getTime() || form.at)} className="mt-1 w-full bg-transparent text-base outline-none [color-scheme:light_dark]" />
                   </Box>
                 </section>
               )}

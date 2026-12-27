@@ -20,7 +20,7 @@ type Tab = (typeof TABS)[number];
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "INR", "BRL", "MXN", "KRW", "GHS", "CHF", "SEK"];
 
-const select = "mt-1 w-full bg-transparent text-[15px] outline-none";
+const select = "mt-1 w-full bg-transparent text-base outline-none";
 const option = "bg-studio-card";
 
 export default function SettingsDialog() {
@@ -90,7 +90,7 @@ export default function SettingsDialog() {
               {tab === "Permissions" && (!canView || settings) ? (
                 <Permissions />
               ) : !settings ? (
-                <p className="text-[15px] text-muted">{loading ? "Loading…" : "Create a channel to change these settings."}</p>
+                <p className="text-base text-muted">{loading ? "Loading…" : "Create a channel to change these settings."}</p>
               ) : tab === "General" ? (
                 <section className="max-w-[420px]">
                   <h3 className="mb-4 text-base font-medium">Default units</h3>
@@ -108,7 +108,7 @@ export default function SettingsDialog() {
                 <section className="max-w-[560px] space-y-6">
                   <div>
                     <h3 className="text-base font-medium">Country of residence</h3>
-                    <p className="mt-1 mb-3 text-[13px] text-muted">Choose the country where you&apos;re currently a resident.</p>
+                    <p className="mt-1 mb-3 text-sm text-muted">Choose the country where you&apos;re currently a resident.</p>
                     <Box label="Country">
                       <select value={settings.country ?? ""} onChange={(e) => set({ country: e.target.value || null })} className={select}>
                         <option value="" className={option}>
@@ -124,24 +124,24 @@ export default function SettingsDialog() {
                   </div>
                   <div>
                     <h3 className="text-base font-medium">Keywords</h3>
-                    <p className="mt-1 mb-3 text-[13px] text-muted">Add keywords to help viewers find your channel, separated by commas.</p>
+                    <p className="mt-1 mb-3 text-sm text-muted">Add keywords to help viewers find your channel, separated by commas.</p>
                     <Box label="Keywords" count={settings.keywords.length} max={500}>
-                      <input value={settings.keywords} onChange={(e) => set({ keywords: e.target.value.slice(0, 500) })} placeholder="Enter keywords" className="mt-1 w-full bg-transparent text-[15px] outline-none" />
+                      <input value={settings.keywords} onChange={(e) => set({ keywords: e.target.value.slice(0, 500) })} placeholder="Enter keywords" className="mt-1 w-full bg-transparent text-base outline-none" />
                     </Box>
                   </div>
                   <div>
                     <h3 className="text-base font-medium">Hype</h3>
-                    <label className="mt-2 flex cursor-pointer items-start gap-3 text-[15px]">
+                    <label className="mt-2 flex cursor-pointer items-start gap-3 text-base">
                       <input type="checkbox" checked={settings.hype} onChange={(e) => set({ hype: e.target.checked })} className="mt-1 size-[18px] shrink-0 accent-text" />
                       <span>
                         Allow viewers to hype your videos
-                        <span className="mt-0.5 block text-[13px] text-muted">Viewers can hype your eligible videos in their first 7 days to help them reach the Hype leaderboard.</span>
+                        <span className="mt-0.5 block text-sm text-muted">Viewers can hype your eligible videos in their first 7 days to help them reach the Hype leaderboard.</span>
                       </span>
                     </label>
                   </div>
                   <div>
                     <h3 className="text-base font-medium">Other settings</h3>
-                    <a href="/remove_content" target="_blank" rel="noreferrer" className="mt-2 inline-block text-[15px] text-blue hover:underline">
+                    <a href="/remove_content" target="_blank" rel="noreferrer" className="mt-2 inline-block text-base text-blue hover:underline">
                       Remove YouTube Content
                     </a>
                   </div>
@@ -151,10 +151,10 @@ export default function SettingsDialog() {
                   {sub === "basic" ? (
                     <div className="space-y-5">
                       <Box label="Title" count={d.title.length} max={100}>
-                        <input value={d.title} onChange={(e) => setD({ title: e.target.value.slice(0, 100) })} placeholder="Add a title" className="mt-1 w-full bg-transparent text-[15px] outline-none" />
+                        <input value={d.title} onChange={(e) => setD({ title: e.target.value.slice(0, 100) })} placeholder="Add a title" className="mt-1 w-full bg-transparent text-base outline-none" />
                       </Box>
                       <Box label="Description" count={d.description.length} max={5000}>
-                        <textarea value={d.description} onChange={(e) => setD({ description: e.target.value.slice(0, 5000) })} rows={5} placeholder="Tell viewers about your video" className="mt-1 w-full resize-y bg-transparent text-[15px] outline-none" />
+                        <textarea value={d.description} onChange={(e) => setD({ description: e.target.value.slice(0, 5000) })} rows={5} placeholder="Tell viewers about your video" className="mt-1 w-full resize-y bg-transparent text-base outline-none" />
                       </Box>
                       <Box label="Visibility">
                         <select value={d.visibility} onChange={(e) => setD({ visibility: e.target.value as typeof d.visibility })} className={select}>
@@ -168,7 +168,7 @@ export default function SettingsDialog() {
                           value={d.tags.join(", ")}
                           onChange={(e) => setD({ tags: e.target.value.split(",").map((t) => t.trimStart()) })}
                           placeholder="Add tag, separated by commas"
-                          className="mt-1 w-full bg-transparent text-[15px] outline-none"
+                          className="mt-1 w-full bg-transparent text-base outline-none"
                         />
                       </Box>
                     </div>
@@ -205,7 +205,7 @@ export default function SettingsDialog() {
               ) : (
                 <div className="flex flex-col items-center pt-16 text-center">
                   <Icon name="settings" size={64} className="text-muted" />
-                  <p className="mt-4 text-[15px]">This page isn&apos;t available. Sorry about that.</p>
+                  <p className="mt-4 text-base">This page isn&apos;t available. Sorry about that.</p>
                 </div>
               )}
             </fieldset>

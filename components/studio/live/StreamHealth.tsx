@@ -14,7 +14,7 @@ const STATUS: Record<Health["status"], { label: string; dot: string }> = {
 export function HealthChip({ health }: { health: Health }) {
   const { label, dot } = STATUS[health.status];
   return (
-    <span className="flex items-center gap-2 text-[13px]">
+    <span className="flex items-center gap-2 text-sm">
       <span className={`size-2 rounded-full ${dot}`} />
       {label}
     </span>
@@ -50,7 +50,7 @@ export default function StreamHealth({ health, notes, now }: { health: Health; n
         <h3 className="text-base font-medium">Stream status</h3>
         <ul className="mt-3 divide-y divide-studio-border border-y border-studio-border">
           {notes.map((n, i) => (
-            <li key={`${n.at}-${i}`} className="flex gap-4 py-3 text-[13px]">
+            <li key={`${n.at}-${i}`} className="flex gap-4 py-3 text-sm">
               <span className="w-[84px] shrink-0 text-muted tabular-nums">{time(n.at)}</span>
               <Icon name={n.status === "good" ? "check" : "info"} size={20} className={`shrink-0 ${n.status === "good" ? "text-[#2ba640]" : n.status === "bad" ? "text-[#cc0000]" : n.status === "ok" ? "text-[#b06000] dark:text-[#f4b400]" : "text-muted"}`} />
               <span>
@@ -61,7 +61,7 @@ export default function StreamHealth({ health, notes, now }: { health: Health; n
           ))}
         </ul>
       </section>
-      <dl className="space-y-4 text-[13px]">
+      <dl className="space-y-4 text-sm">
         {facts.map(([label, value]) => (
           <div key={label}>
             <dt className="text-muted">{label}</dt>

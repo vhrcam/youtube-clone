@@ -46,11 +46,11 @@ function Goal({ value, goal, label, window, hours }: { value: number; goal: numb
     <div className="flex min-w-[190px] flex-1 items-center gap-4">
       <Ring value={value} goal={goal} />
       <div>
-        <p className="text-[15px]">
+        <p className="text-base">
           <span className="text-xl font-medium">{shown}</span>
           <span className="text-muted"> / {formatCount(goal)}</span>
         </p>
-        <p className="text-[13px]">{label}</p>
+        <p className="text-sm">{label}</p>
         {window && <p className="text-xs text-muted">{window}</p>}
       </div>
     </div>
@@ -66,8 +66,8 @@ function Benefit({ icon, title, text, locked }: { icon: React.ComponentProps<typ
     <li className="flex gap-4 py-3">
       <Icon name={icon} className="shrink-0 text-muted" />
       <div className="flex-1">
-        <p className="text-[15px]">{title}</p>
-        <p className="text-[13px] text-muted">{text}</p>
+        <p className="text-base">{title}</p>
+        <p className="text-sm text-muted">{text}</p>
       </div>
       {locked && <Icon name="lock" size={20} className="shrink-0 text-muted" />}
     </li>
@@ -82,7 +82,7 @@ function Tier({ p, tier, title, text, children }: { p: EarnProgress; tier: keyof
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-xl font-medium">{title}</h2>
-          <p className="mt-1 text-[13px] text-muted">{text}</p>
+          <p className="mt-1 text-sm text-muted">{text}</p>
         </div>
         {ok && <span className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-blue/10 px-2 text-xs font-medium text-blue"><Icon name="check" size={16} />Eligible</span>}
       </div>
@@ -123,13 +123,13 @@ function Partner({ products, memberships, supers, revenue }: { products: number;
         </span>
         <div>
           <h2 className="text-xl font-medium">You&apos;re in the YouTube Partner Program</h2>
-          <p className="mt-1 text-[13px] text-muted">Your channel can earn money from ads, YouTube Premium and fan funding.</p>
+          <p className="mt-1 text-sm text-muted">Your channel can earn money from ads, YouTube Premium and fan funding.</p>
         </div>
       </section>
       <section className={`${card} px-6 py-5`}>
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-xl font-medium">Ways to earn</h2>
-          <Link href="/studio/analytics?tab=revenue" className="text-[13px] text-muted hover:text-text">
+          <Link href="/studio/analytics?tab=revenue" className="text-sm text-muted hover:text-text">
             {formatMoney(revenue.total)} in the last 28 days
           </Link>
         </div>
@@ -138,10 +138,10 @@ function Partner({ products, memberships, supers, revenue }: { products: number;
             <li key={title} className="flex items-center gap-4 py-3">
               <Icon name={icon} className="shrink-0 text-muted" />
               <div className="flex-1">
-                <p className="text-[15px]">{title}</p>
-                <p className="text-[13px] text-muted">{text}</p>
+                <p className="text-base">{title}</p>
+                <p className="text-sm text-muted">{text}</p>
               </div>
-              <span className={`text-right text-[13px] ${on ? "font-medium" : "text-muted"}`}>{!on ? "Not set up" : amount == null ? "On" : formatMoney(amount)}</span>
+              <span className={`text-right text-sm ${on ? "font-medium" : "text-muted"}`}>{!on ? "Not set up" : amount == null ? "On" : formatMoney(amount)}</span>
               {MANAGE[title] && (
                 <Link href={MANAGE[title]} className={`${secondary} ml-2`}>
                   {on ? "Manage" : "Set up"}
@@ -159,17 +159,17 @@ function Review() {
   return (
     <section className={`${card} px-6 py-5`}>
       <h2 className="text-xl font-medium">We&apos;re reviewing your channel</h2>
-      <p className="mt-1 text-[13px] text-muted">Reviewers check that your channel follows YouTube&apos;s policies and guidelines. This usually takes about a month.</p>
+      <p className="mt-1 text-sm text-muted">Reviewers check that your channel follows YouTube&apos;s policies and guidelines. This usually takes about a month.</p>
       <ol className="mt-4 divide-y divide-studio-border border-t border-studio-border">
         <li className="flex items-center gap-4 py-3">
           <Icon name="check" className="text-blue" />
-          <span className="flex-1 text-[15px]">Review base terms</span>
-          <span className="text-[13px] text-muted">Accepted</span>
+          <span className="flex-1 text-base">Review base terms</span>
+          <span className="text-sm text-muted">Accepted</span>
         </li>
         <li className="flex items-center gap-4 py-3">
           <Icon name="scheduled" className="text-muted" />
-          <span className="flex-1 text-[15px]">Get reviewed</span>
-          <span className="text-[13px] text-muted">In progress</span>
+          <span className="flex-1 text-base">Get reviewed</span>
+          <span className="text-sm text-muted">In progress</span>
         </li>
       </ol>
     </section>
@@ -277,7 +277,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
               <section className={`${card} flex flex-wrap items-center justify-between gap-4 px-6 py-5`}>
                 <div className="max-w-[620px]">
                   <h2 className="text-[22px] font-medium">Join YouTube Partner Program</h2>
-                  <p className="mt-1 text-[13px] text-muted">
+                  <p className="mt-1 text-sm text-muted">
                     {fan
                       ? "Your channel meets the requirements. Apply to start earning from fan funding and Shopping."
                       : "Reach the goals below to apply. You'll get access to more resources and features, like fan funding, Shopping and ads revenue sharing."}

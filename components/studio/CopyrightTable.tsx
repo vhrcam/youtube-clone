@@ -72,8 +72,8 @@ function RemovalDialog({ m, onClose }: { m: MatchRow; onClose: () => void }) {
     <label className="flex cursor-pointer gap-3 py-2">
       <input type="radio" name="timing" checked={timing === value} onChange={() => setTiming(value)} className="mt-1 size-4 accent-text" />
       <span>
-        <span className="block text-[15px]">{title}</span>
-        <span className="block text-[13px] text-muted">{text}</span>
+        <span className="block text-base">{title}</span>
+        <span className="block text-sm text-muted">{text}</span>
       </span>
     </label>
   );
@@ -86,7 +86,7 @@ function RemovalDialog({ m, onClose }: { m: MatchRow; onClose: () => void }) {
             <Icon name="close" />
           </button>
         </div>
-        <div className="px-6 py-4 text-[13px]">
+        <div className="px-6 py-4 text-sm">
           <Matched m={m} />
           <p className="mt-4 text-muted">
             Matches {formatDuration(m.seconds)} of your video &ldquo;{m.original.title}&rdquo;, starting at {formatDuration(m.originalStart)}.
@@ -94,7 +94,7 @@ function RemovalDialog({ m, onClose }: { m: MatchRow; onClose: () => void }) {
           <h3 className="mt-5 text-base font-medium">Removal timing</h3>
           {option("notice", "Send a 7-day notice", "The uploader has 7 days to delete the video before YouTube removes it.")}
           {option("now", "Remove now", "The video is taken down right away.")}
-          <label className="mt-4 flex cursor-pointer items-start gap-3 text-[15px]">
+          <label className="mt-4 flex cursor-pointer items-start gap-3 text-base">
             <input type="checkbox" checked={owner} onChange={(e) => setOwner(e.target.checked)} className="mt-1 size-4 accent-text" />
             I own the rights to this content, and this channel doesn&apos;t have my permission to use it
           </label>
@@ -121,8 +121,8 @@ export default function CopyrightTable({ list, rows }: { list: List; rows: Match
     return (
       <div className="flex flex-col items-center py-24 text-center">
         <Icon name="copyright" size={96} className="text-muted" />
-        <p className="mt-6 text-[15px]">{title}</p>
-        <p className="mt-1 max-w-[420px] text-[13px] text-muted">{text}</p>
+        <p className="mt-6 text-base">{title}</p>
+        <p className="mt-1 max-w-[420px] text-sm text-muted">{text}</p>
       </div>
     );
   }
@@ -133,7 +133,7 @@ export default function CopyrightTable({ list, rows }: { list: List; rows: Match
   };
   return (
     <>
-      <table className="w-full min-w-[960px] border-collapse text-left text-[13px]">
+      <table className="w-full min-w-[960px] border-collapse text-left text-sm">
         <thead>
           <tr className="h-12 border-b border-studio-border text-xs text-muted">
             <th className="pl-4 font-medium">{list === "requests" ? "Video" : "Matched video"}</th>

@@ -28,8 +28,8 @@ export function Toggle({ label, help, on, disabled, onChange }: { label: string;
   return (
     <label className={`flex items-center justify-between gap-4 py-2 ${disabled ? "opacity-50" : "cursor-pointer"}`}>
       <span>
-        <span className="block text-[15px]">{label}</span>
-        {help && <span className="block text-[13px] text-muted">{help}</span>}
+        <span className="block text-base">{label}</span>
+        {help && <span className="block text-sm text-muted">{help}</span>}
       </span>
       <input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="sr-only" />
       <span aria-hidden className={`flex h-6 w-10 shrink-0 rounded-full p-0.5 transition-colors ${on ? "bg-text" : "bg-text/30"}`}>
@@ -48,7 +48,7 @@ export function LatencyPick({ value, disabled, live = disabled, onChange }: { va
           <Radio key={key} checked={value === key} onChange={() => onChange(key)} label={LATENCIES[key].label} help={LATENCIES[key].detail} />
         ))}
       </fieldset>
-      {live && <p className="mt-1 text-[13px] text-muted">You can&apos;t change latency during a live stream</p>}
+      {live && <p className="mt-1 text-sm text-muted">You can&apos;t change latency during a live stream</p>}
     </section>
   );
 }
@@ -89,7 +89,7 @@ function StreamKeys({ keys: initial, selected, started, onSelect }: { keys: Stre
             setNaming(e.target.value === "new");
             if (e.target.value !== "new") onSelect(e.target.value);
           }}
-          className="h-9 w-full bg-transparent text-[15px] outline-none disabled:opacity-50"
+          className="h-9 w-full bg-transparent text-base outline-none disabled:opacity-50"
         >
           {keys.map((k) => (
             <option key={k.id} value={k.id} className="bg-studio-card">
@@ -109,7 +109,7 @@ function StreamKeys({ keys: initial, selected, started, onSelect }: { keys: Stre
           }}
           className="space-y-2 rounded border border-studio-border p-3"
         >
-          <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Name your stream key" className={`${input} h-9 w-full px-2 text-[15px]`} />
+          <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Name your stream key" className={`${input} h-9 w-full px-2 text-base`} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setNaming(false)} className={secondary}>
               Cancel
@@ -121,7 +121,7 @@ function StreamKeys({ keys: initial, selected, started, onSelect }: { keys: Stre
         </form>
       )}
       <Field label="Stream key (paste in encoder)" help="Anyone with this key can stream to your channel">
-        <input readOnly aria-label="Stream key" type={shown ? "text" : "password"} autoComplete="off" value={current.key} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 bg-transparent text-[15px] outline-none" />
+        <input readOnly aria-label="Stream key" type={shown ? "text" : "password"} autoComplete="off" value={current.key} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 bg-transparent text-base outline-none" />
         <button onClick={() => setShown(!shown)} className={secondary}>
           {shown ? "Hide" : "Reveal"}
         </button>
@@ -141,7 +141,7 @@ function StreamKeys({ keys: initial, selected, started, onSelect }: { keys: Stre
               <Icon name="lock" />
               Reset stream key?
             </h2>
-            <p className="mt-3 text-[15px] text-muted">Your current key will stop working and any encoder using it will be disconnected. You&apos;ll need to paste the new key into your encoder.</p>
+            <p className="mt-3 text-base text-muted">Your current key will stop working and any encoder using it will be disconnected. You&apos;ll need to paste the new key into your encoder.</p>
             <div className="mt-6 flex justify-end gap-2">
               <button onClick={() => setAsking(false)} className={secondary}>
                 Cancel
@@ -182,14 +182,14 @@ export default function EncoderSettings({
     <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
       <section className="space-y-3">
         <h3 className="text-base font-medium">Stream key</h3>
-        {port === null && <p className="rounded bg-[#cc0000]/10 px-3 py-2 text-[13px] text-[#cc0000] dark:text-[#ff4e45]">Encoders can&apos;t connect right now because another program is using the streaming port.</p>}
+        {port === null && <p className="rounded bg-[#cc0000]/10 px-3 py-2 text-sm text-[#cc0000] dark:text-[#ff4e45]">Encoders can&apos;t connect right now because another program is using the streaming port.</p>}
         {canEdit ? (
           <StreamKeys keys={keys} selected={settings.key} started={started} onSelect={(key) => onChange({ key })} />
         ) : (
-          <p className="text-[13px] text-muted">Your role can&apos;t see the stream key.</p>
+          <p className="text-sm text-muted">Your role can&apos;t see the stream key.</p>
         )}
         <Field label="Stream URL">
-          <input readOnly aria-label="Stream URL" value={url} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 bg-transparent text-[15px] outline-none" />
+          <input readOnly aria-label="Stream URL" value={url} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 bg-transparent text-base outline-none" />
           <button onClick={() => copy(url, "Stream URL")} className={secondary}>
             Copy
           </button>

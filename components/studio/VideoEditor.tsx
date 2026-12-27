@@ -451,7 +451,7 @@ export default function VideoEditor({ video, initial, tracks, children }: { vide
           <span className="text-sm tabular-nums">
             {clock(time)} / {clock(duration)}
           </span>
-          {length < duration - 0.05 && <span className="ml-auto text-[13px] text-muted">New length: {clock(length)}</span>}
+          {length < duration - 0.05 && <span className="ml-auto text-sm text-muted">New length: {clock(length)}</span>}
         </div>
       </div>
       <div className="mt-6 rounded-2xl border border-studio-border">
@@ -554,7 +554,7 @@ export default function VideoEditor({ video, initial, tracks, children }: { vide
           </div>
         )}
         {audio?.track.attribution && (
-          <div className="border-t border-studio-border px-4 py-3 text-[13px]">
+          <div className="border-t border-studio-border px-4 py-3 text-sm">
             <p className="font-medium">This track requires attribution</p>
             <p className="mt-1 text-muted">Copy and paste this into your video&apos;s description:</p>
             <p className="mt-2 rounded bg-hover p-2 text-xs whitespace-pre-line">{audio.track.attribution}</p>

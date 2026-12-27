@@ -27,8 +27,8 @@ async function Shopping() {
       ) : (
         <div className="flex flex-col items-center py-24 text-center">
           <Icon name="shopping" size={96} className="text-muted" />
-          <p className="mt-6 text-[15px]">Shopping is part of the YouTube Partner Program</p>
-          <p className="mt-1 text-[13px] text-muted">Join the program to feature products in your videos and open a Store tab.</p>
+          <p className="mt-6 text-base">Shopping is part of the YouTube Partner Program</p>
+          <p className="mt-1 text-sm text-muted">Join the program to feature products in your videos and open a Store tab.</p>
           <Link href="/studio/earn" className={`${primary} mt-6`}>
             Go to Earn
           </Link>

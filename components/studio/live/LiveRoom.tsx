@@ -26,7 +26,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 flex items-center gap-2 text-[15px]">{children}</dd>
+      <dd className="mt-0.5 flex items-center gap-2 text-base">{children}</dd>
     </div>
   );
 }
@@ -133,7 +133,7 @@ export default function LiveRoom({
                     </Fact>
                   )}
                 </dl>
-                <a href={link} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1 text-[13px] text-blue hover:underline">
+                <a href={link} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1 text-sm text-blue hover:underline">
                   View on watch page
                   <Icon name="external" size={16} />
                 </a>
@@ -148,7 +148,7 @@ export default function LiveRoom({
                   role="tab"
                   aria-selected={tab === t.label}
                   onClick={() => setTab(t.label)}
-                  className={`mr-8 h-12 shrink-0 border-b-2 text-[15px] font-medium ${tab === t.label ? "border-text" : "border-transparent text-muted hover:text-text"}`}
+                  className={`mr-8 h-12 shrink-0 border-b-2 text-base font-medium ${tab === t.label ? "border-text" : "border-transparent text-muted hover:text-text"}`}
                 >
                   {t.label}
                 </button>

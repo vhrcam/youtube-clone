@@ -11,7 +11,7 @@ function ExtraBox({ label, text, disabled = false, onEdit }: { label: string; te
   return (
     <div className="flex items-center gap-3 rounded border border-studio-border py-2 pr-1 pl-3">
       <div className="min-w-0 flex-1">
-        <p className="text-[15px]">{label}</p>
+        <p className="text-base">{label}</p>
         <p className="text-xs text-muted">{text}</p>
       </div>
       <button disabled={disabled} onClick={onEdit} aria-label={`Edit ${label.toLowerCase()}`} className="flex size-10 items-center justify-center rounded-full hover:bg-hover disabled:text-muted disabled:hover:bg-transparent">
