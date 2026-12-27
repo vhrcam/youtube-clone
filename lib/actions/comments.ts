@@ -1,6 +1,6 @@
 "use server";
 
-import { addComment, commentPath, commentReplies, deleteComment, editComment, heartComment, pinComment, reactToComment, takesComments, threadComments, type CommentSort, type Target } from "../comments";
+import { addComment, commentMode, commentPath, commentReplies, deleteComment, editComment, heartComment, pinComment, reactToComment, takesComments, threadComments, type CommentSort, type Target } from "../comments";
 import { getPost } from "../posts";
 import { channelSupers, recordPurchase } from "../purchases";
 import { viewer, type Viewer } from "../session";
@@ -23,7 +23,7 @@ async function open(target: Target, userId: string | null) {
   }
   if (target.kind !== "video") return false;
   const video = await getVideo(target.id, userId);
-  return video?.status === "ready" && video.commentsMode !== "off" && !video.locked;
+  return video?.status === "ready" && commentMode(video.commentsMode, video.madeForKids) !== "off" && !video.locked;
 }
 
 export async function loadComments(target: Target, sort: CommentSort, cursor: string | null, linked: string | null = null) {
@@ -77,7 +77,7 @@ export async function buySuperThanks(videoId: string, amount: number, text: stri
   if (!user.channel) return { needsChannel: true as const };
   if (!SUPER_THANKS.includes(amount) || typeof text !== "string") return { error: "Something went wrong. Try again later." };
   const video = await getVideo(videoId, user.id);
-  if (!video || video.status !== "ready" || video.live === "live" || !takesComments(video.commentsMode) || video.locked || video.ownerId === user.ownerId) return { error: "Super Thanks isn't available for this video." };
+  if (!video || video.status !== "ready" || video.live === "live" || !takesComments(commentMode(video.commentsMode, video.madeForKids)) || video.locked || video.ownerId === user.ownerId) return { error: "Super Thanks isn't available for this video." };
   if (!(await channelSupers(video.channel.id)).thanks) return { error: "Super Thanks isn't available for this video." };
   await recordPurchase({ userId: user.id, kind: "super_thanks", item: "Super Thanks", amount, channelId: video.channel.id, videoId: video.id });
   const item = await addComment(user.channel, user.id, { kind: "video", id: video.id }, text, null, amount);

@@ -2,6 +2,7 @@ import "server-only";
 import { channelsOf } from "./access";
 import { shortsAd } from "./ads";
 import type { Ad } from "./adTypes";
+import { commentMode } from "./comments";
 import { run } from "./db";
 import { shortsShelf } from "./feed";
 import { pickLanguage } from "./languages";
@@ -32,6 +33,7 @@ export type Short = {
   showLikes: boolean;
   commentCount: number;
   commentsMode: CommentMode;
+  kids: boolean;
   commentsSort: "top" | "newest";
   paidPromotion: boolean;
   altered: boolean;
@@ -56,7 +58,7 @@ async function details(ids: string[], viewer: Actor | null) {
   const me = viewer?.id ?? "";
   const query = run(
     `select v.id, v.title, v.description, v.language, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments, v.comments_sort, v.paid_promotion, v.altered,
-       v.published_at, v.created_at, v.updated_at, v.visibility, v.status, v.is_short, v.age_restricted,
+       v.published_at, v.created_at, v.updated_at, v.visibility, v.status, v.is_short, v.age_restricted, v.made_for_kids,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, ${COLLABS},
        (select r.value from video_reactions r where r.video_id = v.id and r.user_id = ?) reaction,
        (select s.notify from subscriptions s where s.channel_id = v.channel_id and s.user_id = ?) notify,
@@ -96,7 +98,8 @@ function toShort(r: Row): Short {
     likes: r.show_likes ? Number(r.likes) : 0,
     showLikes: Boolean(r.show_likes),
     commentCount: Number(r.comment_count),
-    commentsMode: r.comments as CommentMode,
+    commentsMode: commentMode(r.comments, r.made_for_kids),
+    kids: Boolean(r.made_for_kids),
     commentsSort: r.comments_sort === "newest" ? "newest" : "top",
     paidPromotion: Boolean(r.paid_promotion),
     altered: Boolean(r.altered),

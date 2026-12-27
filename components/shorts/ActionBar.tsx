@@ -54,10 +54,12 @@ export default function ActionBar({ short, overlay, signedIn, reaction, likes, o
       <Action label={short.showLikes ? `like this video along with ${likes.toLocaleString("en-US")} other people` : "I like this"} text={short.showLikes && likes > 0 ? formatCount(likes) : "Like"} pressed={reaction === 1} onClick={(e) => (signedIn ? onLike() : ask("like", e))}>
         {reaction === 1 ? <HeartFilledIcon className="size-6" /> : <HeartIcon className="size-6" />}
       </Action>
-      <Action label={short.commentsMode === "off" ? "Comments are turned off" : `View ${comments.toLocaleString("en-US")} comments`} text={short.commentsMode === "off" ? "Comments" : formatCount(comments)} onClick={onComments}>
-        <CommentIcon className="size-6" />
-      </Action>
-      <Action label="Save" text="Save" pressed={saved} onClick={(e) => (signedIn ? openSave(short.id) : ask("save", e))}>
+      {!short.kids && (
+        <Action label={short.commentsMode === "off" ? "Comments are turned off" : `View ${comments.toLocaleString("en-US")} comments`} text={short.commentsMode === "off" ? "Comments" : formatCount(comments)} onClick={onComments}>
+          <CommentIcon className="size-6" />
+        </Action>
+      )}
+      <Action label="Save" text="Save" pressed={saved} onClick={(e) => (signedIn ? openSave(short.id, short.kids) : ask("save", e))}>
         {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
       </Action>
       <Action label="Share" text="Share" onClick={() => shareShort(short.id)}>

@@ -60,6 +60,8 @@ const HOLDS: Partial<Record<CommentMode, RegExp[]>> = {
   hold_all: [/(?:)/],
 };
 
+export const commentMode = (mode: unknown, kids: unknown) => (kids ? "off" : mode) as CommentMode;
+
 export const takesComments = (mode: unknown) => mode !== "off" && mode !== "paused";
 
 const PAGE = 20;
@@ -188,11 +190,12 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
   const { rows } = await run(
     target.kind === "post"
       ? "select p.comments, p.channel_id, o.user_id owner from posts p join channels o on o.id = p.channel_id where p.id = ? and p.scheduled_at is null"
-      : "select v.comments, v.channel_id, o.user_id owner from videos v join channels o on o.id = v.channel_id where v.id = ? and v.status = 'ready'",
+      : "select v.comments, v.made_for_kids, v.channel_id, o.user_id owner from videos v join channels o on o.id = v.channel_id where v.id = ? and v.status = 'ready'",
     [target.id],
   );
   const video = rows[0];
-  if (!video || !takesComments(video.comments)) return null;
+  const mode = commentMode(video?.comments, video?.made_for_kids);
+  if (!video || !takesComments(mode)) return null;
   let repliedTo: unknown = null;
   if (parentId) {
     const parent = await context(parentId);
@@ -207,7 +210,7 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
   }
   const owner = author.id === video.channel_id;
   const screened = await screenComment(video.channel_id as string, author.id, text);
-  const status = owner ? "published" : screened === "hidden" ? "hidden" : screened === "held" || HOLDS[video.comments as CommentMode]?.some((risk) => risk.test(text)) ? "held" : "published";
+  const status = owner ? "published" : screened === "hidden" ? "hidden" : screened === "held" || HOLDS[mode]?.some((risk) => risk.test(text)) ? "held" : "published";
   const held = status !== "published";
   const id = newId();
   const statements: InStatement[] = [
