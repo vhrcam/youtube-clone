@@ -14,7 +14,7 @@ type Card = { at: HTMLElement; title: string; text: string };
 
 const button = "grid h-8 place-items-center rounded-2xl hover:bg-white/10 active:bg-white/20";
 
-export default function QuickActions({ videoId, info, enabled, show }: { videoId: string; info: QuickInfo; enabled: boolean; show: boolean }) {
+export default function QuickActions({ videoId, kids, info, enabled, show }: { videoId: string; kids?: boolean; info: QuickInfo; enabled: boolean; show: boolean }) {
   const [value, react] = useReaction(videoId, info.reaction);
   const chatOpen = useSyncExternalStore(playerStore.subscribe, () => !playerStore.get().chatHidden && !playerStore.get().comments, () => true);
   const [card, setCard] = useState<Card | null>(null);
@@ -72,7 +72,7 @@ export default function QuickActions({ videoId, info, enabled, show }: { videoId
                 icon={<SaveIcon className="size-6" />}
                 onClick={() => {
                   close();
-                  if (info.signedIn) openSave(videoId);
+                  if (info.signedIn) openSave(videoId, kids);
                   else ask(ref.current!, "Want to watch this again later?", "Sign in to add this video to a playlist.");
                 }}
               >

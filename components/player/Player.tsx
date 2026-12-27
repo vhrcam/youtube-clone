@@ -114,7 +114,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const hideTimer = useRef(0);
   const sampleTimer = useRef(0);
   const resumeAfterScrub = useRef(false);
-  const { theater, ambient, range, repeat, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
+  const { theater, ambient, range, repeat, queue, mini: docked } = useSyncExternalStore(playerStore.subscribe, playerStore.get, playerStore.get);
   const queued = queue.findIndex((q) => q.id === video.id);
   const nav = useSyncExternalStore(listStore.subscribe, listStore.get, () => null);
   const listNav = nav?.videoId === video.id ? nav : null;
@@ -218,9 +218,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   useViewTracking(media, video.id, live ? 0 : initial.duration, undefined, embed?.privacy ? cpn : undefined);
   const lines = caption ? cues.filter((c) => c.start <= time && time < c.end) : [];
 
-  const onBlocked = useEffectEvent((error: unknown) => {
-    setWaiting(false);
-    embed?.onBlocked(error);
+  const begin = useEffectEvent((el: HTMLVideoElement) => {
+    if (adStore.get().held || (mini && video.kids)) return;
+    el.play().catch((error: unknown) => {
+      setWaiting(false);
+      embed?.onBlocked(error);
+    });
   });
 
   useEffect(() => {
@@ -267,7 +270,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         el.src = video.hls;
         if (start) el.addEventListener("loadedmetadata", () => (el.currentTime = start), { once: true });
       }
-      if (!adStore.get().held) el.play().catch(onBlocked);
+      begin(el);
     });
     return () => {
       cancelled = true;
@@ -310,6 +313,17 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     if (live) setLive({ id: video.id, status, viewers });
     else if (held || premiering) setLive({ id: video.id, status: "live", viewers: presence.viewers });
   }, [live, held, premiering, video.id, status, viewers, presence.viewers]);
+
+  const asleep = mini && docked && Boolean(video.kids);
+  useEffect(() => {
+    if (!asleep) return;
+    const el = adMedia.current ?? media.current!;
+    el.pause();
+    toast("Miniplayer is off for videos made for kids. Tap play to resume");
+    return () => {
+      if (el.isConnected) void el.play().catch(() => {});
+    };
+  }, [asleep]);
 
   const present = live || held || premiering;
   useEffect(() => {
@@ -426,7 +440,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     if (!ads.held || ad) void target().play().catch(() => {});
   };
 
+  const expand = () => router.push(`/watch?v=${video.id}`);
+
   const toggle = () => {
+    if (asleep) return expand();
     const el = target();
     if (el.paused || el.ended) {
       play();
@@ -513,8 +530,6 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     if (back && back.origin === location.origin && back.pathname !== "/watch") router.back();
     else router.push("/");
   };
-
-  const expand = () => router.push(`/watch?v=${video.id}`);
 
   const changeRate = (r: number) => {
     const el = media.current!;
@@ -1154,7 +1169,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
       {wall && <EndWall {...wall} />}
 
-      {video.quick && <QuickActions videoId={video.id} info={video.quick} enabled={fullscreen && !mini && !ad && !held && !ended && !covered} show={show} />}
+      {video.quick && <QuickActions videoId={video.id} kids={video.kids} info={video.quick} enabled={fullscreen && !mini && !ad && !held && !ended && !covered} show={show} />}
 
       {tip?.text && show && !panel && !covered && (
         <div
@@ -1238,7 +1253,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
             <button
               aria-label={on ? "Pause (k)" : "Play (k)"}
               className="absolute top-1/2 left-1/2 grid size-[42px] -translate-1/2 place-items-center"
-              onClick={() => (ended ? seek(0) : toggle())}
+              onClick={() => (ended && !asleep ? seek(0) : toggle())}
             >
               {on ? <I.PauseIcon className="size-[42px]" /> : <I.PlayIcon className="size-[42px]" />}
             </button>

@@ -40,6 +40,7 @@ export type PlayerVideo = {
   premium?: "on" | "upsell";
   jump?: boolean;
   paidPromotion?: boolean;
+  kids?: boolean;
   embeddable?: boolean;
   adBreaks?: number[];
   quick?: QuickInfo;

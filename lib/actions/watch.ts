@@ -82,6 +82,7 @@ export async function queueVideo(videoId: string) {
       watching: video.watching,
       paidPromotion: video.paidPromotion,
       embeddable: video.embeddable,
+      kids: video.madeForKids,
     },
   };
 }
