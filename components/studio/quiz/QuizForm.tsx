@@ -2,9 +2,9 @@
 
 import { Icon } from "@/components/icons";
 import { ANSWER_MAX, EXPLANATION_MAX, MAX_ANSWERS, MIN_ANSWERS, QUESTION_MAX, type Quiz } from "@/lib/quizTypes";
+import { input, secondary } from "../styles";
 import ClockInput from "./ClockInput";
 
-const field = "rounded-[10px] border border-studio-border bg-transparent focus-within:border-text focus-within:ring-1 focus-within:ring-text";
 const counter = "hidden shrink-0 text-xs text-muted tabular-nums group-focus-within:block";
 
 export default function QuizForm({
@@ -33,7 +33,7 @@ export default function QuizForm({
   return (
     <section aria-label={`Quiz ${index + 1}`} className="border-b border-studio-border">
       <div className={`flex h-12 items-center border-l-4 pr-[17px] pl-6 ${open ? "border-text bg-hover" : "border-transparent hover:bg-hover"}`}>
-        <button aria-expanded={open} onClick={onToggle} className="h-full min-w-0 flex-1 truncate text-left text-[13px]">
+        <button aria-expanded={open} onClick={onToggle} className="h-full min-w-0 flex-1 truncate text-left text-sm">
           Quiz {index + 1}: {quiz.question}
         </button>
         <span className="ml-3">
@@ -56,7 +56,7 @@ export default function QuizForm({
             maxLength={QUESTION_MAX}
             rows={2}
             onChange={(e) => onChange({ question: e.target.value.replace(/\n/g, " ") }, true)}
-            className="mt-3 block field-sizing-content min-h-10 w-full resize-none bg-transparent px-4 text-[13px] leading-5 outline-none placeholder:text-muted"
+            className="mt-3 block field-sizing-content min-h-10 w-full resize-none bg-transparent px-4 text-sm leading-5 outline-none placeholder:text-muted"
           />
           <div className="mt-3 space-y-4">
             {quiz.answers.map((answer, i) => {
@@ -79,7 +79,7 @@ export default function QuizForm({
                       <span className="size-[22px] rounded-full border-2 border-text" />
                     )}
                   </button>
-                  <label className={`group flex h-12 min-w-0 flex-1 items-center gap-2 px-4 ${field}`}>
+                  <label className={`${input} group flex h-12 min-w-0 flex-1 items-center gap-2 px-4`}>
                     <input
                       aria-label={`Answer ${i + 1}`}
                       placeholder={`Answer ${i + 1}`}
@@ -87,7 +87,7 @@ export default function QuizForm({
                       readOnly={locked}
                       maxLength={ANSWER_MAX}
                       onChange={(e) => onChange({ answers: quiz.answers.map((a, k) => (k === i ? e.target.value : a)) }, true)}
-                      className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted"
+                      className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
                     />
                     {locked ? (
                       <span className="shrink-0 text-xs text-muted tabular-nums">{total ? Math.round((votes[i] / total) * 100) : 0}%</span>
@@ -110,13 +110,13 @@ export default function QuizForm({
             })}
           </div>
           {!locked && quiz.answers.length < MAX_ANSWERS && (
-            <button onClick={() => onChange({ answers: [...quiz.answers, ""] })} className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-full bg-chip text-[13px] font-medium hover:bg-chip-hover">
+            <button onClick={() => onChange({ answers: [...quiz.answers, ""] })} className={`${secondary} mt-4 w-full`}>
               <Icon name="add" />
               Add an answer
             </button>
           )}
           {(!locked || quiz.explanation) && (
-            <label className={`group mt-4 block px-4 py-2.5 ${field}`}>
+            <label className={`${input} group mt-4 block px-4 py-2.5`}>
               <textarea
                 aria-label="Explanation"
                 placeholder="Add an explanation (optional)"
@@ -125,7 +125,7 @@ export default function QuizForm({
                 maxLength={EXPLANATION_MAX}
                 rows={2}
                 onChange={(e) => onChange({ explanation: e.target.value }, true)}
-                className="block field-sizing-content min-h-10 w-full resize-none bg-transparent text-[13px] leading-5 outline-none placeholder:text-muted"
+                className="block field-sizing-content min-h-10 w-full resize-none bg-transparent text-sm leading-5 outline-none placeholder:text-muted"
               />
               <span className="block h-[18px] text-right text-xs leading-[18px] text-muted tabular-nums">{!locked && <span className="hidden group-focus-within:inline">{`${quiz.explanation.length}/${EXPLANATION_MAX}`}</span>}</span>
             </label>

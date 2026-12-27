@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { input } from "../styles";
 import { frameClock, parseFrameClock } from "./clock";
 
 export default function ClockInput({ label, value, max, disabled = false, onChange }: { label: string; value: number; max: number; disabled?: boolean; onChange: (t: number) => void }) {
@@ -19,7 +20,7 @@ export default function ClockInput({ label, value, max, disabled = false, onChan
       onFocus={(e) => e.target.select()}
       onBlur={commit}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      className="h-8 w-[78px] shrink-0 rounded-lg border border-studio-border bg-studio-card text-center text-[13px] tabular-nums outline-none focus:border-text disabled:text-muted"
+      className={`${input} h-8 w-[78px] shrink-0 text-center text-sm tabular-nums disabled:text-muted`}
     />
   );
 }

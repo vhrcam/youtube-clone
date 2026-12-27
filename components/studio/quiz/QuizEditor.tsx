@@ -12,14 +12,13 @@ import { complete, MAX_QUIZZES, type Quiz, type SavedQuiz } from "@/lib/quizType
 import type { Storyboard } from "@/lib/videos";
 import { useHls } from "../EditorParts";
 import StudioDialog from "../StudioDialog";
+import { primary, secondary } from "../styles";
 import ClockInput from "./ClockInput";
 import { QuizIcon, RedoIcon, Skip, UndoIcon, ZoomInIcon, ZoomOutIcon } from "./icons";
 import QuizForm from "./QuizForm";
 import Timeline from "./Timeline";
 
 const ZOOMS = [1, 2, 4, 8, 16];
-const pill = "flex h-9 items-center gap-2 rounded-full bg-chip px-4 text-[13px] font-medium enabled:hover:bg-chip-hover disabled:text-muted";
-const black = "h-9 rounded-full bg-cta px-4 text-[13px] font-medium text-cta-text disabled:bg-chip disabled:text-muted";
 const overlay = "grid size-10 place-items-center rounded-full text-white hover:bg-white/20";
 
 const blank = (at: number): Quiz => ({ id: crypto.randomUUID(), at, question: "", answers: ["", ""], correct: 0, explanation: "" });
@@ -121,17 +120,17 @@ export default function QuizEditor({ videoId, duration, hls, saved, onClose, onS
           <button aria-label="Send feedback" onClick={openFeedback} className="grid size-10 place-items-center rounded-full hover:bg-hover">
             <FeedbackIcon className="size-6" />
           </button>
-          <button onClick={onClose} className={pill}>
+          <button onClick={onClose} className={secondary}>
             Discard changes
           </button>
-          <button disabled={!ready || saving} onClick={() => (added.length ? setConfirming(true) : save())} className={black}>
+          <button disabled={!ready || saving} onClick={() => (added.length ? setConfirming(true) : save())} className={primary}>
             Save
           </button>
         </div>
         <div className="flex min-h-0 flex-[0_1_376px] max-[760px]:flex-col-reverse max-[760px]:overflow-y-auto">
           <div className="flex min-h-0 w-1/2 flex-col border-r border-studio-border max-[760px]:w-full">
             <div className="shrink-0 px-5 py-[11px]">
-              <button disabled={quizzes.length >= MAX_QUIZZES} onClick={add} className={`${pill} pl-3`}>
+              <button disabled={quizzes.length >= MAX_QUIZZES} onClick={add} className={`${secondary} pl-3`}>
                 <Icon name="add" />
                 Add quiz
               </button>
@@ -155,7 +154,7 @@ export default function QuizEditor({ videoId, duration, hls, saved, onClose, onS
               ))}
             </div>
           </div>
-          <div className="flex w-1/2 items-center bg-studio-bg max-[760px]:w-full">
+          <div className="flex w-1/2 items-center bg-chip max-[760px]:w-full">
             <div className="relative aspect-video w-full bg-black">
               <video
                 ref={videoRef}
@@ -188,11 +187,11 @@ export default function QuizEditor({ videoId, duration, hls, saved, onClose, onS
         <div className="shrink-0 border-t border-studio-border">
           <div className="flex h-[52px] items-center gap-2 pr-8 pl-6">
             <ClockInput label="Current time" value={time} max={duration} onChange={seek} />
-            <button disabled={steps.at === 0} onClick={() => step(-1)} className={`${pill} pl-3`}>
+            <button disabled={steps.at === 0} onClick={() => step(-1)} className={`${secondary} pl-3`}>
               <UndoIcon size={22} />
               Undo
             </button>
-            <button disabled={steps.at === steps.list.length - 1} onClick={() => step(1)} className={`${pill} pl-3`}>
+            <button disabled={steps.at === steps.list.length - 1} onClick={() => step(1)} className={`${secondary} pl-3`}>
               <RedoIcon size={22} />
               Redo
             </button>
@@ -232,10 +231,10 @@ export default function QuizEditor({ videoId, duration, hls, saved, onClose, onS
           onClose={() => setConfirming(false)}
           actions={
             <>
-              <button onClick={() => setConfirming(false)} className={pill}>
+              <button onClick={() => setConfirming(false)} className={secondary}>
                 Cancel
               </button>
-              <button disabled={saving} onClick={save} className={black}>
+              <button disabled={saving} onClick={save} className={primary}>
                 Save
               </button>
             </>
