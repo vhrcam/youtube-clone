@@ -6,19 +6,23 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { createStudioPlaylist } from "@/lib/actions/studio";
 import { Box } from "./DetailsForm";
+import Select from "./Select";
 import { primary, secondary } from "./styles";
 
-export default function NewPlaylistDialog({ onClose }: { onClose: () => void }) {
+type Made = { id: string; title: string; visibility: "public" | "unlisted" | "private" };
+
+export default function NewPlaylistDialog({ onClose, onCreated }: { onClose: () => void; onCreated?: (playlist: Made) => void }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "unlisted" | "private">("public");
+  const [visibility, setVisibility] = useState<Made["visibility"]>("public");
   const [pending, start] = useTransition();
   const create = () =>
     start(async () => {
       const res = await createStudioPlaylist(title, description, visibility);
       if (res.error) return toast(res.error);
       toast("Playlist created");
+      if (onCreated && res.id) return onCreated({ id: res.id, title: title.trim(), visibility });
       onClose();
       router.push("/studio/content?tab=playlists");
       router.refresh();
@@ -39,13 +43,16 @@ export default function NewPlaylistDialog({ onClose }: { onClose: () => void }) 
           <Box label="Description" count={description.length} max={5000}>
             <textarea value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} placeholder="Add description" rows={4} className="mt-1 w-full resize-none bg-transparent text-base outline-none placeholder:text-muted" />
           </Box>
-          <Box label="Visibility">
-            <select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)} className="mt-1 w-full bg-transparent text-base outline-none">
-              <option value="public" className="bg-studio-card">Public</option>
-              <option value="unlisted" className="bg-studio-card">Unlisted</option>
-              <option value="private" className="bg-studio-card">Private</option>
-            </select>
-          </Box>
+          <Select
+            label="Visibility"
+            value={visibility}
+            options={[
+              ["public", "Public"],
+              ["unlisted", "Unlisted"],
+              ["private", "Private"],
+            ]}
+            onChange={setVisibility}
+          />
         </div>
         <div className="flex justify-end gap-2 border-t border-studio-border px-6 py-3">
           <button onClick={onClose} className={secondary}>

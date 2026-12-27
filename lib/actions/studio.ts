@@ -14,13 +14,31 @@ import { publish } from "../live";
 import { channelLevels, membershipsOpen } from "../memberships";
 import { INSTANT_COUNTDOWN } from "../premieres";
 import { run } from "../db";
-import { createPlaylist } from "../playlists";
+import { LANGUAGES } from "../languages";
+import { addToPlaylist, createPlaylist, removeFromPlaylist } from "../playlists";
 import type { Ability } from "../roles";
-import { channelSettings, type ChannelSettings, earnProgress, eligible, publishIfReady, startScheduler, studioVideo } from "../studio";
+import { channelSettings, type ChannelSettings, earnProgress, eligible, publishIfReady, startScheduler, studioVideo, videoPlaylists } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
+import { CERTIFICATES, COMMENT_MODES, type CommentMode, type Remix, REMIXES } from "../videoOptions";
 import { indexVideo } from "../videos";
 
 const exec = promisify(execFile);
+
+function tagList(tags: string[]) {
+  const list: string[] = [];
+  for (const tag of tags.map((t) => t.trim())) if (tag && [...list, tag].join(",").length <= 500) list.push(tag);
+  return list;
+}
+
+async function setVideoPlaylists(videoId: string, wanted: string[]) {
+  const me = await access("edit");
+  if (!me) return;
+  for (const p of await videoPlaylists(me.ownerId, videoId)) {
+    if (p.has === wanted.includes(p.id)) continue;
+    if (p.has) await removeFromPlaylist(me, p.id, videoId);
+    else await addToPlaylist(me, p.id, videoId);
+  }
+}
 
 async function mine(id: string, ability?: Ability) {
   const video = await studioVideo(id, ability);
@@ -35,7 +53,7 @@ export type Details = {
   category: string;
   madeForKids: boolean;
   ageRestricted: boolean;
-  comments: "on" | "hold_some" | "hold_all" | "off";
+  comments: CommentMode;
   license: "youtube" | "cc";
   thumb: string;
   visibility?: "public" | "unlisted" | "private" | "members";
@@ -48,7 +66,18 @@ export type Details = {
   notifySubscribers?: boolean;
   commentsSort?: "top" | "newest";
   showLikes?: boolean;
+  playlists?: string[];
+  language?: string | null;
+  captionCert?: string | null;
+  recordedOn?: string | null;
+  location?: string;
+  remix?: Remix;
 };
+
+export async function loadVideoPlaylists(videoId: string) {
+  const me = await access("view");
+  return me ? videoPlaylists(me.ownerId, videoId) : [];
+}
 
 export async function saveDetails(id: string, d: Details) {
   const video = await studioVideo(id);
@@ -73,11 +102,11 @@ export async function saveDetails(id: string, d: Details) {
     [
       title,
       d.description.slice(0, 5000),
-      JSON.stringify(d.tags.map((t) => t.trim()).filter(Boolean).slice(0, 30)),
+      JSON.stringify(tagList(d.tags)),
       CATEGORIES.includes(d.category) ? d.category : "People & Blogs",
       d.madeForKids ? 1 : 0,
       d.ageRestricted ? 1 : 0,
-      ["on", "hold_some", "hold_all", "off"].includes(d.comments) ? d.comments : "on",
+      COMMENT_MODES.includes(d.comments) ? d.comments : "on",
       d.license === "cc" ? "cc" : "youtube",
       thumb,
       ["public", "unlisted", "private", "members"].includes(visibility) ? visibility : "private",
@@ -97,6 +126,16 @@ export async function saveDetails(id: string, d: Details) {
     flag(d.showLikes, video.show_likes),
     id,
   ]);
+  const text = (v: string | null | undefined, current: unknown, ok: (v: string) => boolean) => (v === undefined ? (current as string | null) : v && ok(v) ? v : null);
+  await run("update videos set language = ?, caption_cert = ?, recorded_on = ?, location = ?, remix = ? where id = ?", [
+    text(d.language, video.language, (v) => LANGUAGES.some(([code]) => code === v)),
+    text(d.captionCert, video.caption_cert, (v) => v in CERTIFICATES),
+    text(d.recordedOn, video.recorded_on, (v) => /^\d{4}-\d{2}-\d{2}$/.test(v)),
+    text(d.location?.trim().slice(0, 100), video.location, () => true),
+    d.remix && d.remix in REMIXES ? d.remix : (video.remix as string),
+    id,
+  ]);
+  if (d.playlists) await setVideoPlaylists(id, d.playlists);
   await indexVideo(id);
   if (title !== video.title || thumb !== video.thumb) await detailsChanged(id);
   if (visibility === "public" || visibility === "members") await publishIfReady(id);
@@ -184,7 +223,7 @@ export async function saveSettings(s: ChannelSettings) {
     visibility: ["public", "unlisted", "private"].includes(d.visibility) ? d.visibility : "private",
     category: CATEGORIES.includes(d.category) ? d.category : "People & Blogs",
     license: d.license === "cc" ? "cc" : "youtube",
-    comments: ["on", "hold_some", "hold_all", "off"].includes(d.comments) ? d.comments : "on",
+    comments: COMMENT_MODES.includes(d.comments) ? d.comments : "on",
   };
   await run("update channels set country = ?, keywords = ?, currency = ?, hype_off = ?, upload_defaults = ? where id = ?", [
     s.country?.slice(0, 80) || null,

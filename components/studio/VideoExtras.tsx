@@ -1,27 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "@/components/icons";
-import { MIN_DURATION, type EndScreenElement, type InfoCard } from "@/lib/endscreenLayout";
+import { Icon, type IconName } from "@/components/icons";
+import { type EndScreenElement, type InfoCard, MIN_DURATION } from "@/lib/endscreenLayout";
 import CardsEditor from "./CardsEditor";
 import EndScreenEditor from "./EndScreenEditor";
 import QuizBox from "./quiz/QuizBox";
 
-function ExtraBox({ label, text, disabled = false, onEdit }: { label: string; text: string; disabled?: boolean; onEdit: () => void }) {
+export function ExtraBox({ icon, label, blocked, onEdit }: { icon: IconName; label: string; blocked?: string; onEdit: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded border border-studio-border py-2 pr-1 pl-3">
-      <div className="min-w-0 flex-1">
-        <p className="text-base">{label}</p>
-        <p className="text-xs text-muted">{text}</p>
-      </div>
-      <button disabled={disabled} onClick={onEdit} aria-label={`Edit ${label.toLowerCase()}`} className="flex size-10 items-center justify-center rounded-full hover:bg-hover disabled:text-muted disabled:hover:bg-transparent">
-        <Icon name="edit" />
-      </button>
-    </div>
+    <button type="button" disabled={Boolean(blocked)} title={blocked} aria-label={`Edit ${label.toLowerCase()}`} onClick={onEdit} className="flex h-12 w-full items-center gap-3 rounded-lg border border-studio-border px-3 text-left text-base enabled:hover:bg-hover disabled:text-muted">
+      <Icon name={icon} />
+      <span className="flex-1">{label}</span>
+      <Icon name="edit" />
+    </button>
   );
 }
-
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function VideoExtras({
   videoId,
@@ -39,16 +33,10 @@ export default function VideoExtras({
   titles: Record<string, string>;
 }) {
   const [open, setOpen] = useState<"end" | "cards" | null>(null);
-  const tooShort = duration < MIN_DURATION;
   return (
     <>
-      <ExtraBox
-        label="End screen"
-        text={tooShort ? "Your video must be at least 25 seconds long" : endScreen.length ? count(endScreen.length, "element") : "Promote related content at the end of your video"}
-        disabled={tooShort}
-        onEdit={() => setOpen("end")}
-      />
-      <ExtraBox label="Cards" text={cards.length ? count(cards.length, "card") : "Promote related content during your video"} onEdit={() => setOpen("cards")} />
+      <ExtraBox icon="endScreen" label="End screen" blocked={duration < MIN_DURATION ? "Your video must be at least 25 seconds long" : undefined} onEdit={() => setOpen("end")} />
+      <ExtraBox icon="info" label="Cards" onEdit={() => setOpen("cards")} />
       <QuizBox videoId={videoId} duration={duration} hls={hls} />
       {open === "end" && <EndScreenEditor videoId={videoId} duration={duration} hls={hls} initial={endScreen} onClose={() => setOpen(null)} />}
       {open === "cards" && <CardsEditor videoId={videoId} duration={duration} hls={hls} initial={cards} titles={titles} onClose={() => setOpen(null)} />}

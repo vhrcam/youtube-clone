@@ -9,12 +9,14 @@ import VideoExtras from "@/components/studio/VideoExtras";
 import VideoProducts from "@/components/studio/VideoProducts";
 import { abReport, cantTest } from "@/lib/abStudio";
 import { access } from "@/lib/access";
-import { run } from "@/lib/db";
+import { adState } from "@/lib/adTypes";
 import { cardsFor, getCards, getEndScreen } from "@/lib/endscreens";
 import { channelLevels, membershipsOpen } from "@/lib/memberships";
+import { noticesFor } from "@/lib/notices";
 import { channelProducts, videoProducts } from "@/lib/shopping";
 import { studioVideo } from "@/lib/studio";
 import { videoDir } from "@/lib/media";
+import type { CommentMode, Remix } from "@/lib/videoOptions";
 import { thumbnailUrl } from "@/lib/videos";
 
 export const metadata: Metadata = { title: "Video details" };
@@ -24,8 +26,8 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
   if (!me) return <NoAccess />;
   const v = await studioVideo(id, "view");
   if (!v) return <p className="px-8 pt-10 text-base">This video isn&apos;t available.</p>;
-  const { rows } = await run("select partner from channels where id = ?", [v.channel_id]);
-  const partner = rows[0]?.partner === "partner";
+  const partner = v.partner === "partner";
+  const stream = `/stream/${id}/master.m3u8${v.edited_at == null ? "" : `?v=${Number(v.edited_at).toString(36)}`}`;
   const files = await readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[]);
   const [endScreen, cards, shownCards, open] = await Promise.all([getEndScreen(id), getCards(id), cardsFor(id, null), membershipsOpen(v.channel_id as string)]);
   const levels = open ? (await channelLevels(v.channel_id as string)).map((l) => ({ id: l.id, name: l.name })) : null;
@@ -34,7 +36,19 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
   return (
     <ReadOnly>
       <EditVideo
-        id={id}
+        video={{
+          id,
+          title: v.title as string,
+          thumbnail: thumbnailUrl(id, v.updated_at),
+          duration: Number(v.duration),
+          views: Number(v.views),
+          createdAt: Number(v.created_at),
+          publishedAt: v.published_at == null ? null : Number(v.published_at),
+          scheduledAt: v.scheduled_at == null ? null : Number(v.scheduled_at),
+          live: v.live as string | null,
+          status: v.status as string,
+          visibility: v.visibility as string,
+        }}
         initial={{
           title: v.title as string,
           description: v.description as string,
@@ -42,7 +56,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
           category: v.category as string,
           madeForKids: Boolean(v.made_for_kids),
           ageRestricted: Boolean(v.age_restricted),
-          comments: v.comments as "on",
+          comments: v.comments as CommentMode,
           license: v.license as "youtube",
           thumb: v.thumb as string,
           visibility: v.visibility as "public",
@@ -54,19 +68,34 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
           commentsSort: v.comments_sort === "newest" ? "newest" : "top",
           showLikes: v.show_likes == null ? true : Boolean(v.show_likes),
           scheduledAt: v.scheduled_at == null ? null : Number(v.scheduled_at),
+          language: v.language as string | null,
+          captionCert: v.caption_cert as string | null,
+          recordedOn: v.recorded_on as string | null,
+          location: (v.location as string | null) ?? "",
+          remix: v.remix as Remix,
         }}
         thumbnails={thumbs}
         customThumb={files.includes("custom.jpg") ? `/api/upload/${id}/thumb/custom?v=${v.updated_at}` : null}
         vertical={Number(v.height) > Number(v.width)}
         fileName={(v.file_name as string) ?? ""}
         qualities={JSON.parse(v.qualities as string)}
-        preview={thumbnailUrl(id, v.updated_at)}
+        stream={stream}
+        notices={noticesFor(
+          {
+            id,
+            copyright: v.copyright as "scheduled" | "removed" | null,
+            ageRestricted: Boolean(v.age_restricted),
+            madeForKids: Boolean(v.made_for_kids),
+            ads: adState(Boolean(v.ads_on), v.ad_rating ? (JSON.parse(v.ad_rating as string) as string[]) : null, Boolean(v.age_restricted)),
+          },
+          partner,
+        )}
         levels={levels}
         test={await abReport(id)}
         canTest={!cantTest(v)}
         extras={
           v.is_short ? null : (
-            <VideoExtras videoId={id} duration={Number(v.duration)} hls={`/stream/${id}/master.m3u8`} endScreen={endScreen} cards={cards} titles={titles} />
+            <VideoExtras videoId={id} duration={Number(v.duration)} hls={stream} endScreen={endScreen} cards={cards} titles={titles} />
           )
         }
         shopping={

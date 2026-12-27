@@ -22,6 +22,50 @@ export const HELP: HelpArticle[] = [
     steps: ["Select your profile picture, then Create a channel.", "Add a picture, a name and a handle.", "Select Create channel."],
   },
   {
+    id: "titles",
+    title: "Tips for video titles and descriptions",
+    intro: "Titles and descriptions tell viewers what your video is about and help it show up in search.",
+    notes: [
+      "Keep titles short and put the important words first. Titles can be up to 100 characters.",
+      "Use words your viewers would search for.",
+      "Start the description with a sentence or two about the video. Only the first lines show before viewers select more.",
+      "Add timestamps starting at 0:00 to split the video into chapters.",
+      "Type @ and a handle to mention another channel.",
+    ],
+  },
+  {
+    id: "thumbnails",
+    title: "Add video thumbnails",
+    intro: "Thumbnails give viewers a quick look at your video. Pick one of three automatic options or upload your own.",
+    steps: ["Go to YouTube Studio, then Content.", "Select the video.", "Under Thumbnail, choose an automatic option or select Upload file.", "Select Save."],
+    notes: ["Use a JPG, PNG or GIF under 2 MB, ideally 1280 x 720.", "Select A/B Testing to compare up to three thumbnails."],
+  },
+  {
+    id: "playlists",
+    title: "Create and manage playlists",
+    intro: "A playlist is a collection of videos. Viewers can play it from start to finish or share it.",
+    steps: ["Go to YouTube Studio and select Create, then New playlist.", "Add a title and choose a visibility.", "Select Create.", "To add a video, open its details and choose the playlist under Playlists."],
+  },
+  {
+    id: "kids",
+    title: "Set your video's audience",
+    intro: "You need to tell us whether each video is made for kids so that we can protect children's privacy.",
+    notes: [
+      "A video is made for kids if children are its main audience, or if it uses characters, games or songs aimed at them.",
+      "Videos made for kids don't have comments, live chat, end screens, cards or personalized ads.",
+    ],
+  },
+  {
+    id: "age",
+    title: "Age-restricted content",
+    intro: "Some videos don't break our rules but aren't right for viewers under 18.",
+    notes: [
+      "Viewers need to be signed in and over 18 to watch an age-restricted video.",
+      "These videos can't be watched on most other websites and earn limited or no money from ads.",
+      "You can restrict your own video under Audience on its details page.",
+    ],
+  },
+  {
     id: "visibility",
     title: "Change a video's privacy settings",
     intro: "Every video has a visibility setting that controls who can find and watch it.",
@@ -30,7 +74,7 @@ export const HELP: HelpArticle[] = [
       "Public: everyone can find and watch it.",
       "Unlisted: anyone with the link can watch it.",
       "Members only: only your channel members can watch it. Available when memberships are on.",
-      "Private: only you can watch it.",
+      "Private: only you and people you choose can watch it. Select Share privately to add up to 50 email addresses.",
     ],
   },
   {

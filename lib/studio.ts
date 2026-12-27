@@ -17,6 +17,7 @@ import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import type { Ability } from "./roles";
 import { streamSettings } from "./streamTypes";
 import { enqueue, finishVideo, runJob, videoDir } from "./transcode";
+import type { CommentMode } from "./videoOptions";
 import { thumbnailUrl } from "./videos";
 
 export async function publishIfReady(id: string) {
@@ -103,13 +104,14 @@ const TAB_FILTER = {
   live: "live is not null",
 };
 
+const COPYRIGHT = `(select status from copyright_matches m where m.match_id = v.id and m.status in ('scheduled', 'removed')
+  order by m.status = 'removed' desc limit 1) copyright`;
+
 const controlRoom = (id: string, stream: unknown) => `/studio/live/${streamSettings(stream)?.source === "webcam" ? "webcam" : "stream"}?v=${id}`;
 
 export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILTER): Promise<StudioVideo[]> {
   const { rows } = await run(
-    `select v.*, (select status from copyright_matches m where m.match_id = v.id and m.status in ('scheduled', 'removed')
-       order by m.status = 'removed' desc limit 1) copyright
-     from videos v where channel_id = ? and ${TAB_FILTER[tab]} order by created_at desc`,
+    `select v.*, ${COPYRIGHT} from videos v where channel_id = ? and ${TAB_FILTER[tab]} order by created_at desc`,
     [channelId],
   );
   return rows.map((r) => ({
@@ -144,7 +146,7 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
 export async function studioVideo(id: string, ability: Ability = "edit") {
   const me = await access(ability);
   if (!me) return null;
-  const { rows } = await run("select v.*, c.partner from videos v join channels c on c.id = v.channel_id where v.id = ? and v.channel_id = ?", [id, me.channel.id]);
+  const { rows } = await run(`select v.*, c.partner, ${COPYRIGHT} from videos v join channels c on c.id = v.channel_id where v.id = ? and v.channel_id = ?`, [id, me.channel.id]);
   return rows[0] ?? null;
 }
 
@@ -194,6 +196,15 @@ export async function studioPlaylists(userId: string): Promise<StudioPlaylist[]>
   });
 }
 
+export async function videoPlaylists(ownerId: string, videoId: string) {
+  const { rows } = await run(
+    `select p.id, p.title, p.visibility, exists (select 1 from playlist_items i where i.playlist_id = p.id and i.video_id = ?) has
+     from playlists p where p.user_id = ? and p.kind = 'custom' order by p.updated_at desc`,
+    [videoId, ownerId],
+  );
+  return rows.map((r) => ({ id: r.id as string, title: r.title as string, visibility: r.visibility as "public" | "unlisted" | "private", has: Boolean(r.has) }));
+}
+
 export type UploadDefaults = {
   title: string;
   description: string;
@@ -201,7 +212,7 @@ export type UploadDefaults = {
   visibility: "public" | "unlisted" | "private";
   category: string;
   license: "youtube" | "cc";
-  comments: "on" | "hold_some" | "hold_all" | "off";
+  comments: CommentMode;
 };
 
 export const NO_DEFAULTS: UploadDefaults = { title: "", description: "", tags: [], visibility: "private", category: "People & Blogs", license: "youtube", comments: "on" };

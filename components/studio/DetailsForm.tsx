@@ -2,37 +2,46 @@
 
 import { useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import type { Details } from "@/lib/actions/studio";
-import { CATEGORIES } from "@/lib/categories";
 import type { AbTest } from "@/lib/abStudio";
 import type { AbKind } from "@/lib/abTests";
-import { useCan } from "./Access";
+import type { Details } from "@/lib/actions/studio";
+import { CATEGORIES } from "@/lib/categories";
+import { LANGUAGES } from "@/lib/languages";
+import { CERTIFICATES, type CommentMode, MODERATION, type Remix, REMIXES } from "@/lib/videoOptions";
 import { AbReport, AbSetup, isOpen, type OnTest } from "./AbTesting";
+import { useCan } from "./Access";
 import CollaborationField from "./Collaboration";
-import { input } from "./styles";
+import Hint, { LearnMore } from "./Hint";
+import PlaylistsField from "./PlaylistsField";
+import Select from "./Select";
+import { input, secondary } from "./styles";
+import TagsInput from "./TagsInput";
 
-export function Box({ label, count, max, error, action, children }: { label: string; count?: number; max?: number; error?: string | null; action?: React.ReactNode; children: React.ReactNode }) {
+export function Box({ label, hint, count, max, error, action, children }: { label: string; hint?: React.ReactNode; count?: number; max?: number; error?: string | null; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <label className={`block ${input} px-3 py-2 ${error ? "border-[#cc0000] focus-within:border-[#cc0000] focus-within:ring-[#cc0000]" : ""}`}>
-      <span className={`block text-xs ${error ? "text-[#cc0000]" : "text-muted"}`}>{label}</span>
+    <div className={`group/box ${input} px-3 py-2 ${error ? "border-[#cc0000] focus-within:border-[#cc0000] focus-within:ring-[#cc0000]" : ""}`}>
+      <div className={`flex items-center gap-1.5 text-xs ${error ? "text-[#cc0000]" : "text-muted"}`}>
+        {label}
+        {hint}
+      </div>
       {children}
-      {max != null && (
-        <span className="mt-1 flex items-center text-xs text-muted">
-          {action}
-          <span className="ml-auto">{`${count ?? 0}/${max}`}</span>
-        </span>
+      {(action || max != null) && (
+        <div className="mt-1 flex min-h-4 items-end justify-between text-xs text-muted">
+          {action || <span />}
+          {max != null && <span className="opacity-0 group-focus-within/box:opacity-100">{`${count ?? 0}/${max}`}</span>}
+        </div>
       )}
-    </label>
+    </div>
   );
 }
 
-export function Radio({ checked, onChange, label, help }: { checked: boolean; onChange: () => void; label: string; help?: string }) {
+export function Radio({ checked, onChange, label, help }: { checked: boolean; onChange: () => void; label: React.ReactNode; help?: string }) {
   return (
-    <label className="flex cursor-pointer items-start gap-4 py-2">
-      <input type="radio" checked={checked} onChange={onChange} className="mt-0.5 size-5 shrink-0 accent-text" />
-      <span>
-        <span className="block text-base">{label}</span>
-        {help && <span className="block text-sm text-muted">{help}</span>}
+    <label className="flex cursor-pointer items-start gap-4 py-1.5">
+      <input type="radio" checked={checked} onChange={onChange} className="size-5 shrink-0 accent-text" />
+      <span className="text-sm">
+        <span className="block">{label}</span>
+        {help && <span className="block text-muted">{help}</span>}
       </span>
     </label>
   );
@@ -40,12 +49,29 @@ export function Radio({ checked, onChange, label, help }: { checked: boolean; on
 
 function Check({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="mt-2 flex cursor-pointer items-start gap-3 text-base">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-text" />
+    <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-px size-[18px] shrink-0 accent-text" />
       {label}
     </label>
   );
 }
+
+function Field({ title, text, article, children }: { title: string; text?: React.ReactNode; article?: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="text-base font-medium">{title}</h3>
+      {text && (
+        <p className="mt-1 text-sm text-muted">
+          {text} {article && <LearnMore article={article} />}
+        </p>
+      )}
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+const pairs = <T extends string>(options: Record<T, string>) => Object.entries(options) as [T, string][];
+const area = "mt-1 block w-full bg-transparent text-base leading-[22px] outline-none";
 
 export default function DetailsForm({
   videoId,
@@ -68,6 +94,7 @@ export default function DetailsForm({
 }) {
   const canEdit = useCan("edit");
   const [more, setMore] = useState(!canEdit);
+  const [ages, setAges] = useState(value.ageRestricted);
   const [testing, setTesting] = useState<AbKind | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Details>(key: K, v: Details[K]) => onChange({ ...value, [key]: v });
@@ -78,34 +105,55 @@ export default function DetailsForm({
     const used = applied && test?.used != null ? test.options[test.used] : null;
     if (used) onChange({ ...value, title: used.title ?? value.title, thumb: used.thumb ?? value.thumb });
   };
-  const tile = `relative shrink-0 overflow-hidden rounded ${vertical ? "h-[120px] w-[68px]" : "h-[68px] w-[120px]"}`;
+  const tile = `relative shrink-0 overflow-hidden rounded-lg ${vertical ? "h-[120px] w-[68px]" : "h-[76px] w-[135px]"}`;
+  const empty = `${tile} flex flex-col items-center justify-center gap-1 border border-dashed border-studio-border text-center text-xs hover:bg-hover`;
+  const shown = value.comments === "off" || value.comments === "paused" ? value.comments : "on";
   return (
     <div className="space-y-6">
       <Box
         label="Title (required)"
+        hint={
+          <Hint about="titles" article="titles">
+            A catchy title can help you hook viewers. When you create video titles, it&apos;s a good idea to include keywords your audience might use when looking for videos like yours.
+          </Hint>
+        }
         count={value.title.length}
         max={100}
         error={value.title.trim() ? null : "Your video needs a title"}
         action={
           canTest && (
-            <button type="button" onClick={() => setTesting("title")} className="-mb-0.5 -ml-1.5 flex h-7 items-center gap-1.5 rounded-sm px-1.5 text-sm font-medium text-blue hover:bg-blue-hover">
-              <Icon name="flask" size={18} />
+            <button type="button" onClick={() => setTesting("title")} className={`${secondary} mb-1`}>
+              <Icon name="compare" size={20} />
               A/B Testing
             </button>
           )
         }
       >
-        <textarea value={value.title} onChange={(e) => set("title", e.target.value.replace(/\n/g, "").slice(0, 100))} rows={2} placeholder="Add a title that describes your video" className="mt-1 w-full resize-none bg-transparent text-base outline-none" />
+        <textarea aria-label="Title" value={value.title} onChange={(e) => set("title", e.target.value.replace(/\n/g, "").slice(0, 100))} rows={2} placeholder="Add a title that describes your video (type @ to mention a channel)" className={`${area} resize-none`} />
       </Box>
-      <Box label="Description" count={value.description.length} max={5000}>
-        <textarea value={value.description} onChange={(e) => set("description", e.target.value.slice(0, 5000))} rows={6} placeholder="Tell viewers about your video" className="mt-1 w-full resize-y bg-transparent text-base outline-none" />
+      <Box
+        label="Description"
+        hint={
+          <Hint about="descriptions" article="titles">
+            Writing descriptions with keywords can help viewers find your videos more easily through search. You can give an overview of your video and place keywords at the beginning of the description.
+          </Hint>
+        }
+        count={value.description.length}
+        max={5000}
+      >
+        <textarea
+          aria-label="Description"
+          value={value.description}
+          onChange={(e) => set("description", e.target.value.slice(0, 5000))}
+          rows={6}
+          placeholder="Tell viewers about your video (type @ to mention a channel)"
+          className={`${area} field-sizing-content max-h-[440px] min-h-[132px] resize-none`}
+        />
       </Box>
-      <section>
-        <h3 className="text-base font-medium">Thumbnail</h3>
-        <p className="mt-1 text-sm text-muted">Set a thumbnail that stands out and draws viewers&apos; attention.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => file.current?.click()} className={`${tile} flex flex-col items-center justify-center gap-1 border border-dashed border-studio-border text-[11px] text-muted hover:bg-hover`}>
-            <Icon name="cloudUpload" size={20} />
+      <Field title="Thumbnail" text="Set a thumbnail that stands out and draws viewers' attention." article="thumbnails">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => file.current?.click()} className={empty}>
+            <Icon name="images" />
             Upload file
           </button>
           <input
@@ -120,8 +168,8 @@ export default function DetailsForm({
             }}
           />
           {canTest && (
-            <button type="button" onClick={() => setTesting("thumbnail")} className={`${tile} flex flex-col items-center justify-center gap-1 border border-dashed border-studio-border text-[11px] text-muted hover:bg-hover`}>
-              <Icon name="flask" size={20} />
+            <button type="button" onClick={() => setTesting("thumbnail")} className={empty}>
+              <Icon name="compare" />
               A/B Testing
             </button>
           )}
@@ -131,16 +179,13 @@ export default function DetailsForm({
               type="button"
               onClick={() => set("thumb", t.key)}
               aria-label={`Thumbnail ${t.key}`}
-              className={`${tile} ${value.thumb === t.key ? "outline-2 outline-offset-1 outline-text" : "opacity-80 hover:opacity-100"}`}
+              className={`${tile} ${value.thumb === t.key ? "outline-2 outline-offset-1 outline-text" : "opacity-60 hover:opacity-100"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={t.url} alt="" className="size-full object-cover" />
             </button>
           ))}
-          {!thumbnails.length &&
-            [0, 1, 2].map((i) => (
-              <div key={i} className={`${tile} bg-skeleton`} />
-            ))}
+          {!thumbnails.length && [0, 1, 2].map((i) => <div key={i} className={`${tile} bg-skeleton`} />)}
         </div>
         {ab.test && (
           <div className="mt-4">
@@ -158,84 +203,129 @@ export default function DetailsForm({
             onTest={onTest}
           />
         )}
-      </section>
+      </Field>
+      <PlaylistsField videoId={videoId} value={value.playlists} onChange={(playlists) => set("playlists", playlists)} />
       <section>
         <h3 className="text-base font-medium">Audience</h3>
-        <p className="mt-1 text-sm font-medium">Is this video made for kids? (required)</p>
-        <p className="mt-1 text-sm text-muted">Regardless of your location, you&apos;re legally required to comply with the Children&apos;s Online Privacy Protection Act (COPPA) and other laws.</p>
-        <Radio checked={value.madeForKids} onChange={() => set("madeForKids", true)} label="Yes, it's made for kids" />
-        <Radio checked={!value.madeForKids} onChange={() => set("madeForKids", false)} label="No, it's not made for kids" />
-        <label className="mt-2 flex cursor-pointer items-center gap-3 text-base">
-          <input type="checkbox" checked={value.ageRestricted} onChange={(e) => set("ageRestricted", e.target.checked)} className="size-[18px] accent-text" />
-          Restrict my video to viewers over 18
-        </label>
+        <p className="mt-3 text-sm font-medium">{value.madeForKids ? "This video is set to made for kids" : "This video is set to not made for kids"}</p>
+        <p className="mt-1 text-sm text-muted">
+          Regardless of your location, you&apos;re legally required to comply with the Children&apos;s Online Privacy Protection Act (COPPA) and/or other laws. You&apos;re required to tell us whether your videos are made for kids. <LearnMore article="kids" />
+        </p>
+        <div className="mt-3">
+          <Radio checked={value.madeForKids} onChange={() => onChange({ ...value, madeForKids: true, ageRestricted: false })} label="Yes, it's made for kids" />
+          <Radio checked={!value.madeForKids} onChange={() => set("madeForKids", false)} label="No, it's not made for kids" />
+        </div>
+        <button type="button" aria-expanded={ages} onClick={() => setAges(!ages)} className="mt-3 flex items-center gap-1 text-sm font-medium">
+          <Icon name={ages ? "chevronUp" : "chevronDown"} size={20} />
+          Age restriction (advanced)
+        </button>
+        {ages && (
+          <div className="mt-3 pl-6">
+            <p className="text-sm font-medium">Do you want to restrict your video to an adult audience?</p>
+            <p className="mt-1 mb-2 text-sm text-muted">
+              Age-restricted videos are not shown in certain areas of YouTube. These videos may have limited or no ads monetization. <LearnMore article="age" />
+            </p>
+            <Radio checked={value.ageRestricted} onChange={() => onChange({ ...value, ageRestricted: true, madeForKids: false })} label="Yes, restrict my video to viewers over 18" />
+            <Radio checked={!value.ageRestricted} onChange={() => set("ageRestricted", false)} label="No, don't restrict my video to viewers over 18 only" />
+          </div>
+        )}
       </section>
       {canEdit && (
-        <button type="button" onClick={() => setMore(!more)} className="h-9 rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
-          {more ? "Show less" : "Show more"}
-        </button>
+        <div>
+          <button type="button" onClick={() => setMore(!more)} className={secondary}>
+            {more ? "Show less" : "Show more"}
+          </button>
+          {!more && <p className="mt-2 text-xs text-muted">Paid promotion, tags, language, comments, and more</p>}
+        </div>
       )}
       {more && (
-        <div className="space-y-6">
-          <section>
-            <h3 className="text-base font-medium">Paid promotion</h3>
-            <p className="mt-1 text-sm text-muted">If you accepted anything of value from a third party to make your video, you must let us know.</p>
+        <div className="space-y-8">
+          <Field title="Paid promotion" text="If you accepted anything of value from a third party to make your video, you must let us know. We'll show viewers a message that tells them your video contains paid promotion.">
             <Check checked={Boolean(value.paidPromotion)} onChange={(v) => set("paidPromotion", v)} label="My video contains paid promotion like a product placement, sponsorship, or endorsement" />
-          </section>
-          <section>
-            <h3 className="text-base font-medium">Altered content</h3>
-            <p className="mt-1 text-sm text-muted">
-              Do any of the following describe your content? Makes a real person appear to say or do something they didn&apos;t say or do; alters footage of a real event or
-              place; generates a realistic-looking scene that didn&apos;t actually occur.
+          </Field>
+          <Field title="Altered content" text="Do any of the following describe your content?">
+            <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-muted">
+              <li>Makes a real person appear to say or do something they didn&apos;t say or do</li>
+              <li>Alters footage of a real event or place</li>
+              <li>Generates a realistic-looking scene that didn&apos;t actually occur</li>
+            </ul>
+            <p className="mb-2 text-sm text-muted">
+              To follow our policies, you&apos;re required to tell us if your content is altered or synthetic and seems real. Selecting &quot;Yes&quot; adds a label to your content.
             </p>
             <Radio checked={Boolean(value.altered)} onChange={() => set("altered", true)} label="Yes" />
             <Radio checked={!value.altered} onChange={() => set("altered", false)} label="No" />
-          </section>
+          </Field>
           <CollaborationField videoId={videoId} />
-          <Box label="Tags">
-            <input
-              value={value.tags.join(", ")}
-              onChange={(e) => set("tags", e.target.value.split(",").map((t) => t.trimStart()))}
-              placeholder="Add tag, separated by commas"
-              className="mt-1 w-full bg-transparent text-base outline-none"
+          <Field title="Tags" text="Tags can be useful if content in your video is commonly misspelled. Otherwise, tags play a minimal role in helping viewers find your video.">
+            <TagsInput value={value.tags} onChange={(tags) => set("tags", tags)} />
+          </Field>
+          <Field title="Language and captions certification" text="Select your video's language and, if needed, a caption certification.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select label="Video language" value={value.language ?? ""} options={[["", "Not set"], ...LANGUAGES]} onChange={(language) => set("language", language || null)} />
+              <Select label="Caption certification" value={value.captionCert ?? ""} options={[["", "None"], ...pairs(CERTIFICATES)]} onChange={(cert) => set("captionCert", cert || null)} />
+            </div>
+          </Field>
+          <Field title="Recording date and location" text="Add when and where your video was recorded. Viewers can search for videos by location.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={`${input} block px-3 py-2`}>
+                <span className="block text-xs text-muted">Recording date</span>
+                <input type="date" value={value.recordedOn ?? ""} onChange={(e) => set("recordedOn", e.target.value || null)} className="w-full bg-transparent text-base outline-none" />
+              </label>
+              <label className={`${input} block px-3 py-2`}>
+                <span className="block text-xs text-muted">Video location</span>
+                <input value={value.location ?? ""} maxLength={100} onChange={(e) => set("location", e.target.value)} placeholder="None" className="w-full bg-transparent text-base outline-none placeholder:text-muted" />
+              </label>
+            </div>
+          </Field>
+          <Field title="License">
+            <Select
+              className="max-w-[340px]"
+              label="License"
+              value={value.license}
+              options={[
+                ["youtube", "Standard YouTube License"],
+                ["cc", "Creative Commons - Attribution"],
+              ]}
+              onChange={(license) => set("license", license)}
             />
-          </Box>
-          <Box label="Category">
-            <select value={value.category} onChange={(e) => set("category", e.target.value)} className="mt-1 w-full bg-transparent text-base outline-none">
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c} className="bg-studio-card">
-                  {c}
-                </option>
-              ))}
-            </select>
-          </Box>
-          <section>
-            <h3 className="text-base font-medium">License</h3>
-            <Radio checked={value.license === "youtube"} onChange={() => set("license", "youtube")} label="Standard YouTube License" />
-            <Radio checked={value.license === "cc"} onChange={() => set("license", "cc")} label="Creative Commons - Attribution" />
             <Check checked={value.embeddable !== false} onChange={(v) => set("embeddable", v)} label="Allow embedding" />
             <Check checked={value.notifySubscribers !== false} onChange={(v) => set("notifySubscribers", v)} label="Publish to subscriptions feed and notify subscribers" />
-          </section>
-          <section>
-            <h3 className="text-base font-medium">Comments</h3>
-            <Radio checked={value.comments === "on"} onChange={() => set("comments", "on")} label="On" />
-            <Radio checked={value.comments === "hold_some"} onChange={() => set("comments", "hold_some")} label="Hold potentially inappropriate comments for review" />
-            <Radio checked={value.comments === "hold_all"} onChange={() => set("comments", "hold_all")} label="Hold all comments for review" />
-            <Radio checked={value.comments === "off"} onChange={() => set("comments", "off")} label="Off" />
-            <div className="mt-3 max-w-[240px]">
-              <Box label="Sort by">
-                <select value={value.commentsSort ?? "top"} onChange={(e) => set("commentsSort", e.target.value as "top" | "newest")} className="mt-1 w-full bg-transparent text-base outline-none">
-                  <option value="top" className="bg-studio-card">
-                    Top
-                  </option>
-                  <option value="newest" className="bg-studio-card">
-                    Newest
-                  </option>
-                </select>
-              </Box>
+          </Field>
+          <Field title="Shorts remixing" text="Let others create Shorts using content from this video.">
+            {pairs(REMIXES).map(([key, label]) => (
+              <Radio key={key} checked={(value.remix ?? "all") === key} onChange={() => set("remix", key as Remix)} label={label} />
+            ))}
+          </Field>
+          <Field title="Category" text="Add your video to a category so viewers can find it more easily.">
+            <Select className="max-w-[340px]" name="Category" value={value.category} options={CATEGORIES.map((c) => [c, c] as const)} onChange={(category) => set("category", category)} />
+          </Field>
+          <Field title="Comments and ratings" text="Choose if and how you want to show comments.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select
+                label="Comments"
+                value={shown}
+                options={[
+                  ["on", "On"],
+                  ["paused", "Pause"],
+                  ["off", "Off"],
+                ]}
+                onChange={(mode) => set("comments", mode)}
+              />
+              {shown === "on" && <Select<CommentMode> label="Moderation" value={value.comments} options={MODERATION.map(([key, label, help]) => [key, `${label} – ${help}`] as const)} onChange={(mode) => set("comments", mode)} />}
+              {shown !== "off" && (
+                <Select
+                  label="Sort by"
+                  value={value.commentsSort ?? "top"}
+                  options={[
+                    ["top", "Top"],
+                    ["newest", "Newest"],
+                  ]}
+                  onChange={(sort) => set("commentsSort", sort)}
+                />
+              )}
             </div>
             <Check checked={value.showLikes !== false} onChange={(v) => set("showLikes", v)} label="Show how many viewers like this video" />
-          </section>
+          </Field>
         </div>
       )}
     </div>

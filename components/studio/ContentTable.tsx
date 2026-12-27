@@ -8,14 +8,15 @@ import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { bulkVisibility } from "@/lib/actions/bulk";
 import { bulkAds } from "@/lib/actions/monetization";
-import { deleteVideo } from "@/lib/actions/studio";
 import { formatDate, formatDuration } from "@/lib/format";
 import type { StudioVideo } from "@/lib/studio";
 import { useCan } from "./Access";
 import ContentFilters, { matches, type Filter } from "./ContentFilters";
 import { openUpload } from "./events";
 import { AdsStatus } from "./Monetization";
-import { primary, secondary } from "./styles";
+import { primary } from "./styles";
+import VideoOptions, { DeleteVideos, useCanDelete } from "./VideoOptions";
+import { VISIBILITY } from "./VisibilityPick";
 
 function dateFor(v: StudioVideo, now: number): [number, string] {
   if (v.scheduledAt) return [v.scheduledAt, "Scheduled"];
@@ -28,67 +29,10 @@ function dateFor(v: StudioVideo, now: number): [number, string] {
   return v.publishedAt ? [v.publishedAt, "Published"] : [v.createdAt, "Uploaded"];
 }
 
-const VISIBILITY: Record<string, [IconName, string]> = {
-  public: ["public", "Public"],
-  unlisted: ["unlisted", "Unlisted"],
-  private: ["lock", "Private"],
-  members: ["community", "Members only"],
-  scheduled: ["scheduled", "Scheduled"],
-};
-
-function Options({ video, canEdit, onDelete }: { video: StudioVideo; canEdit: boolean; onDelete: (() => void) | null }) {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const ref = useDismiss<HTMLDivElement>(open, close);
-  return (
-    <div ref={ref} className="relative">
-      <button aria-label="Options" title="Options" onClick={() => setOpen(!open)} className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
-        <Icon name="more" />
-      </button>
-      {open && (
-        <MenuPanel className="top-9 left-0 w-max min-w-[200px]">
-          {canEdit && (
-            <MenuItem href={`/studio/video/${video.id}/edit`} icon={<Icon name="edit" />}>
-              Edit title and description
-            </MenuItem>
-          )}
-          <MenuItem
-            icon={<Icon name="copy" />}
-            onClick={() => {
-              close();
-              navigator.clipboard?.writeText(`${location.origin}/watch?v=${video.id}`);
-              toast("Link copied to clipboard");
-            }}
-          >
-            Get shareable link
-          </MenuItem>
-          {canEdit && video.status === "ready" && (video.visibility === "public" || video.visibility === "unlisted") && video.duration >= 10 && (
-            <MenuItem href={`/studio/content?tab=promotions&promote=${video.id}`} icon={<Icon name="trending" />}>
-              Promote
-            </MenuItem>
-          )}
-          {onDelete && (
-            <MenuItem
-              icon={<Icon name="trash" />}
-              onClick={() => {
-                close();
-                onDelete();
-              }}
-            >
-              Delete forever
-            </MenuItem>
-          )}
-        </MenuPanel>
-      )}
-    </div>
-  );
-}
-
 export default function ContentTable({ videos: all, now, live = false, partner = false }: { videos: StudioVideo[]; now: number; live?: boolean; partner?: boolean }) {
   const router = useRouter();
   const canEdit = useCan("edit");
-  const canManage = useCan("manage");
-  const canDelete = (v: StudioVideo) => canManage || (canEdit && !v.publishedAt && !v.scheduledAt && !v.live);
+  const canDelete = useCanDelete();
   const [filters, setFilters] = useState<Filter[]>([]);
   const videos = all.filter((v) => filters.every((f) => matches(v, f, now)));
   const [confirm, setConfirm] = useState<StudioVideo[] | null>(null);
@@ -270,7 +214,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                             <Icon name={icon} size={20} />
                           </Link>
                         ))}
-                        <Options video={v} canEdit={canEdit} onDelete={canDelete(v) ? () => setConfirm([v]) : null} />
+                        <VideoOptions video={v} edit onDeleted={() => router.refresh()} />
                       </div>
                     </div>
                   </div>
@@ -332,34 +276,15 @@ export default function ContentTable({ videos: all, now, live = false, partner =
         </tbody>
       </table>
       {confirm && (
-        <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={() => setConfirm(null)}>
-          <div role="dialog" aria-label="Permanently delete" className="w-[480px] max-w-full rounded-2xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-medium">{confirm.length === 1 ? "Permanently delete this video?" : `Permanently delete ${confirm.length} videos?`}</h2>
-            <p className="mt-3 text-sm text-muted">Deleting {confirm.length === 1 ? confirm[0].title : `${confirm.length} videos`} is permanent and can&apos;t be undone.</p>
-            <div className="mt-6 flex justify-end gap-2">
-              <button onClick={() => setConfirm(null)} className={secondary}>
-                Cancel
-              </button>
-              <button
-                onClick={async () => {
-                  const list = confirm;
-                  setConfirm(null);
-                  let error: string | undefined;
-                  for (const v of list) {
-                    const result = await deleteVideo(v.id);
-                    if ("error" in result) error = result.error;
-                  }
-                  toast(error ?? (list.length === 1 ? "Video deleted" : `${list.length} videos deleted`));
-                  setSelected(new Set());
-                  router.refresh();
-                }}
-                className={secondary}
-              >
-                Delete forever
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeleteVideos
+          videos={confirm}
+          onClose={() => setConfirm(null)}
+          onDeleted={() => {
+            setConfirm(null);
+            setSelected(new Set());
+            router.refresh();
+          }}
+        />
       )}
     </>
   );
