@@ -8,6 +8,7 @@ import { HELP, type HelpArticle, POPULAR } from "@/lib/help";
 import { openFeedback } from "./FeedbackPanel";
 
 export const openHelp = () => window.dispatchEvent(new CustomEvent("yt:help"));
+export const openArticle = (id: string) => window.dispatchEvent(new CustomEvent("yt:help", { detail: id }));
 
 function Article({ a }: { a: HelpArticle }) {
   const [voted, setVoted] = useState(false);
@@ -59,9 +60,9 @@ export default function HelpPanel() {
   const [article, setArticle] = useState<HelpArticle | null>(null);
 
   useEffect(() => {
-    const show = () => {
+    const show = (e: Event) => {
       setQuery("");
-      setArticle(null);
+      setArticle(HELP.find((a) => a.id === (e as CustomEvent<string>).detail) ?? null);
       setOpen(true);
     };
     window.addEventListener("yt:help", show);

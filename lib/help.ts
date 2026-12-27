@@ -112,6 +112,32 @@ export const HELP: HelpArticle[] = [
     steps: ["Select More (⋮) next to the content.", "Select Report.", "Choose a reason and select Report."],
     notes: ["See what you've reported in Report history."],
   },
+  {
+    id: "permissions",
+    title: "Give people access to your channel",
+    intro: "Channel permissions let other people help run your channel from their own account, without sharing your password.",
+    steps: ["In YouTube Studio, select Settings, then Permissions.", "Select Invite and enter the person's email address.", "Choose a role, then select Done. They'll get an invitation in their notifications."],
+    notes: [
+      "Managers and editors can upload, edit and publish. Only managers can invite other people.",
+      "Subtitle editors can only work on subtitles, and viewers can look without changing anything.",
+      "Limited roles can't see revenue.",
+    ],
+  },
+  {
+    id: "quizzes",
+    title: "Add quizzes to your videos",
+    intro: "Ask viewers a question at a moment you pick. The quiz shows up in the player while the video keeps playing.",
+    steps: ["In YouTube Studio, open a video's details.", "Select Quizzes, then Add quiz.", "Write a question and 2 to 4 answers, and mark the right one.", "Drag the marker on the timeline to the moment it should appear, then select Save."],
+    notes: ["A video can have up to 10 quizzes.", "You can't edit a quiz after saving it, but you can delete it and add a new one."],
+  },
+  {
+    id: "insights",
+    title: "Build your own reports in Insights",
+    intro: "Advanced mode breaks your channel's numbers down by content, traffic source, geography, age, device and more.",
+    steps: ["In YouTube Studio, select Insights, then Advanced mode.", "Pick a breakdown, a date range and the metrics to show.", "Add filters, or compare two periods or videos."],
+    notes: ["Save a report to open it again later, or download it as a CSV file."],
+  },
 ];
 
 export const POPULAR = ["upload", "premium-cancel", "memberships", "visibility", "history", "captions"];
+export const WHATS_NEW = ["permissions", "quizzes", "insights"];
