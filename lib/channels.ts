@@ -74,7 +74,7 @@ export async function channelVideos(
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position
      from videos v join channels c on c.id = v.channel_id
-     where ${collabs ? ON_CHANNEL : "v.channel_id = ?1"} and ${LISTED} and v.is_short = ? and ${await restrictedFilter()}${live === undefined ? "" : ` and v.live is ${live ? "not " : ""}null`}
+     where ${collabs ? ON_CHANNEL : "v.channel_id = ?1"} and ${LISTED} and v.is_short = ? and ${await restrictedFilter(false)}${live === undefined ? "" : ` and v.live is ${live ? "not " : ""}null`}
      order by ${ORDER[sort] ?? ORDER.latest} limit ?`,
     [channelId, shorts ? 1 : 0, limit],
   );
@@ -87,7 +87,7 @@ export async function channelSearch(channelId: string, query: string, viewerId: 
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description
      from videos_fts f join videos v on v.id = f.id join channels c on c.id = v.channel_id
-     where videos_fts match ?2 and ${ON_CHANNEL} and ${LISTED} and ${await restrictedFilter()}
+     where videos_fts match ?2 and ${ON_CHANNEL} and ${LISTED} and ${await restrictedFilter(false)}
      order by bm25(videos_fts, 0, 10, 2, 4, 1) limit 50`,
     [channelId, terms],
   );
@@ -128,7 +128,7 @@ export async function channelCollabs(channelId: string, viewerId: string | null,
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position
      from videos v join channels c on c.id = v.channel_id
      where v.id in (select x.video_id from video_collaborators x join videos w on w.id = x.video_id where x.accepted_at is not null and (x.channel_id = ?1 or w.channel_id = ?1))
-       and ${LISTED} and ${await restrictedFilter()} order by v.published_at desc limit ?`,
+       and ${LISTED} and ${await restrictedFilter(false)} order by v.published_at desc limit ?`,
     [channelId, limit],
   );
   return withTests(rows.map(toCard), viewerId);

@@ -40,7 +40,7 @@ function moments(id: string, duration: number, description: string, storyboard: 
 export async function searchVideos(q: string, viewerId: string | null, filters: SearchFilters = {}, now: number) {
   const match = ftsQuery(q);
   if (!match) return { videos: [] as (VideoCard & { description: string; badges: string[]; moments: Moment[] })[], shorts: [] as VideoCard[] };
-  const where = [`videos_fts match ?`, LISTED, await restrictedFilter()];
+  const where = [`videos_fts match ?`, LISTED, await restrictedFilter(false)];
   const args: (string | number)[] = [match];
   if (filters.date) {
     where.push("v.published_at >= ?");

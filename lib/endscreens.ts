@@ -134,7 +134,7 @@ async function videoById(ids: string[], viewerId: string | null) {
   if (!ids.length) return new Map<string, VideoCard>();
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position from videos v join channels c on c.id = v.channel_id
-     where v.id in (${placeholders(ids.length)}) and v.status = 'ready' and v.visibility in ('public', 'unlisted') and ${await restrictedFilter()}`,
+     where v.id in (${placeholders(ids.length)}) and v.status = 'ready' and v.visibility in ('public', 'unlisted') and ${await restrictedFilter(false)}`,
     ids,
   );
   return new Map(rows.map((r) => [r.id as string, toCard(r)]));
