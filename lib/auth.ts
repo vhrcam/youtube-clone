@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { run } from "./db";
 import { hashPassword } from "./password";
 
@@ -68,7 +68,13 @@ export async function startSession(userId: string, theme = "device", add = false
   const existing = await tokenFor(userId, kept);
   if (existing) return activateToken(existing, kept, theme);
   const token = randomBytes(32).toString("base64url");
-  await run("insert into sessions (id, user_id, expires_at, created_at) values (?, ?, ?, ?)", [tokenHash(token), userId, Date.now() + 180 * DAY, Date.now()]);
+  await run("insert into sessions (id, user_id, expires_at, created_at, user_agent) values (?, ?, ?, ?, ?)", [
+    tokenHash(token),
+    userId,
+    Date.now() + 180 * DAY,
+    Date.now(),
+    (await headers()).get("user-agent"),
+  ]);
   await activateToken(token, kept, theme);
 }
 

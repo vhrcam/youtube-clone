@@ -14,6 +14,10 @@ const TABLES = [
     id text primary key, user_id text not null references users(id) on delete cascade,
     expires_at integer not null, created_at integer not null)`,
   `create index if not exists sessions_user on sessions (user_id)`,
+  `create table if not exists recovery_codes (
+    id text primary key, user_id text not null references users(id) on delete cascade, code_hash text not null,
+    tries integer not null default 0, expires_at integer not null, created_at integer not null)`,
+  `create index if not exists recovery_codes_user on recovery_codes (user_id, created_at)`,
 
   `create table if not exists media (
     id text primary key, owner_id text references users(id) on delete cascade,
@@ -406,11 +410,15 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["users", "notify_replies", "integer not null default 1"],
   ["users", "notify_mentions", "integer not null default 1"],
   ["users", "languages", "text"],
+  ["users", "phone", "text"],
+  ["users", "recovery_email", "text"],
+  ["users", "password_changed_at", "integer"],
   ["users", "private_subscriptions", "integer not null default 0"],
   ["users", "private_playlists", "integer not null default 1"],
   ["notifications", "post_id", "text references posts(id) on delete cascade"],
   ["notifications", "invite_id", "text references channel_members(id) on delete cascade"],
   ["sessions", "channel_id", "text references channels(id) on delete set null"],
+  ["sessions", "user_agent", "text"],
   ["reports", "post_id", "text references posts(id) on delete cascade"],
   ["videos", "live", "text"],
   ["videos", "live_started_at", "integer"],
