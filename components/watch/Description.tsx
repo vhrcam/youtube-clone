@@ -24,6 +24,7 @@ type Props = {
   text: string;
   tags: string[];
   location: string | null;
+  ageRestricted: boolean;
   chapters: Chapter[];
   storyboard: Storyboard | null;
   transcript: boolean;
@@ -417,6 +418,7 @@ function Box({ open, setOpen, ...p }: Props & { open: boolean; setOpen: (open: b
                 <Detail icon={<VideosIcon />} label="Views" value={p.views.toLocaleString("en-US")} />
               )}
               {p.likes != null && <Detail icon={<LikeIcon />} label="Likes" value={p.likes.toLocaleString("en-US")} />}
+              {p.ageRestricted && <Detail icon={<InfoIcon />} label="Notice" value="Age-restricted video" />}
               {p.made && (
                 <Detail
                   icon={<InfoIcon />}

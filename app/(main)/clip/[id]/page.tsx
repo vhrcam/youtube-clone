@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { getClip } from "@/lib/clips";
 import { viewer } from "@/lib/session";
-import WatchView, { Unavailable, WatchSkeleton } from "../../watch/WatchView";
+import WatchView, { Blocked, WatchSkeleton } from "../../watch/WatchView";
 
 export async function generateMetadata({ params }: PageProps<"/clip/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/clip/[id]">): Pro
 async function Clip({ params }: { params: PageProps<"/clip/[id]">["params"] }) {
   const [{ id }, me, jar] = await Promise.all([params, viewer(), cookies()]);
   const clip = await getClip(id, me?.id);
-  if (!clip) return <Unavailable wide={jar.get("wide")?.value === "1"} reason="This clip isn't available anymore" />;
+  if (!clip) return <Blocked wide={jar.get("wide")?.value === "1"} screen="clip" path={`/clip/${id}`} />;
   return <WatchView id={clip.video.id} clip={clip} />;
 }
 

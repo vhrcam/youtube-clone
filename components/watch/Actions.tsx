@@ -14,9 +14,9 @@ import ThanksDialog, { type ThanksProp } from "./ThanksDialog";
 
 const pill = "flex h-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-medium hover:bg-chip-hover active:bg-press";
 
-type Props = { videoId: string; kids: boolean; saved: boolean; signedIn: boolean; transcript: boolean; clip: boolean; channel: string; hype: HypeState | null; download: DownloadProp | null; thanks: ThanksProp | null };
+type Props = { videoId: string; kids: boolean; share: boolean; saved: boolean; signedIn: boolean; transcript: boolean; clip: boolean; channel: string; hype: HypeState | null; download: DownloadProp | null; thanks: ThanksProp | null };
 
-export default function Actions({ videoId, kids, saved: initialSaved, signedIn, transcript, clip, channel, hype: initialHype, download, thanks }: Props) {
+export default function Actions({ videoId, kids, share, saved: initialSaved, signedIn, transcript, clip, channel, hype: initialHype, download, thanks }: Props) {
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState<HTMLElement | null>(null);
   const [saved, setSaved] = useState(initialSaved);
@@ -52,14 +52,16 @@ export default function Actions({ videoId, kids, saved: initialSaved, signedIn, 
 
   return (
     <>
-      <button
-        aria-label="Share"
-        className={`${pill} w-10 @min-[1000px]:w-auto @min-[1000px]:pr-4 @min-[1000px]:pl-3`}
-        onClick={() => openShare(videoId, Math.floor(document.querySelector<HTMLVideoElement>("[data-player] video")?.currentTime ?? 0))}
-      >
-        <ShareIcon className="size-6" />
-        <span className="ml-1.5 hidden @min-[1000px]:inline">Share</span>
-      </button>
+      {share && (
+        <button
+          aria-label="Share"
+          className={`${pill} w-10 @min-[1000px]:w-auto @min-[1000px]:pr-4 @min-[1000px]:pl-3`}
+          onClick={() => openShare(videoId, Math.floor(document.querySelector<HTMLVideoElement>("[data-player] video")?.currentTime ?? 0))}
+        >
+          <ShareIcon className="size-6" />
+          <span className="ml-1.5 hidden @min-[1000px]:inline">Share</span>
+        </button>
+      )}
       {signedIn && download && (
         <button
           aria-label={dl.label}

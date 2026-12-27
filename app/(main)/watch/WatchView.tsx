@@ -3,6 +3,7 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import JoinButton from "@/components/channel/JoinButton";
 import SubscribeButton from "@/components/channel/SubscribeButton";
+import Interstitial, { type Screen } from "@/components/player/Interstitial";
 import PlayerSlot from "@/components/player/PlayerSlot";
 import Actions from "@/components/watch/Actions";
 import ProductShelf from "@/components/shopping/ProductShelf";
@@ -47,7 +48,7 @@ import { quizzesFor } from "@/lib/quizzes";
 import { videoProducts } from "@/lib/shopping";
 import { requestTime } from "@/lib/time";
 import { getVideo, type VideoCard } from "@/lib/videos";
-import { hasChatReplay, mostReplayed, parseStart } from "@/lib/watch";
+import { hasChatReplay, isPrivate, mostReplayed, parseStart } from "@/lib/watch";
 
 export function WatchSkeleton() {
   return (
@@ -81,17 +82,13 @@ export function WatchSkeleton() {
   );
 }
 
-export function Unavailable({ wide, reason }: { wide: boolean; reason: string }) {
+export function Blocked({ wide, screen, path }: { wide: boolean; screen: Screen; path: string }) {
   return (
     <WatchLayout
       wide={wide}
       player={
-        <div className="w-slot flex flex-col items-center justify-center gap-2 text-center text-white">
-          <svg viewBox="0 0 24 24" className="size-16 fill-white/70" aria-hidden>
-            <path d="M12 2a10 10 0 110 20 10 10 0 010-20Zm0 2a8 8 0 100 16 8 8 0 000-16Zm0 11a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5ZM12 6a1 1 0 011 1v6a1 1 0 01-2 0V7a1 1 0 011-1Z" />
-          </svg>
-          <div className="text-xl leading-7 font-medium">Video unavailable</div>
-          <div className="text-sm leading-5 text-white/70">{reason}</div>
+        <div className="w-slot">
+          <Interstitial screen={screen} path={path} />
         </div>
       }
       info={null}
@@ -124,19 +121,24 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const [me, jar, restricted] = await Promise.all([viewer(), cookies(), restrictedMode()]);
   const wide = jar.get("wide")?.value === "1";
   const video = id ? await getVideo(id, me?.id) : null;
-  if (!video) return <Unavailable wide={wide} reason="This video isn't available anymore" />;
+  const path = `/watch?v=${id}`;
+  const blocked = (screen: Screen) => <Blocked wide={wide} screen={screen} path={path} />;
+  if (!video) return blocked(!(await isPrivate(id)) ? "gone" : me ? "closed" : "private");
   const liveNow = video.live === "live";
   const over = video.live === "ended" && video.status !== "ready";
   const recording = over && !video.replay;
-  if (recording && video.status === "failed") return <Unavailable wide={wide} reason="This live stream recording is not available." />;
-  if (video.status !== "ready" && !over && !video.waiting) return <Unavailable wide={wide} reason="This video is still processing. Try again later." />;
-  if (video.ageRestricted && restricted) return <Unavailable wide={wide} reason="This video is unavailable with Restricted Mode enabled." />;
+  if (recording && video.status === "failed") return blocked("recording");
+  if (video.status !== "ready" && !over && !video.waiting) return blocked("processing");
+  if (video.ageRestricted && restricted) return blocked("restricted");
 
   const now = await requestTime();
   const stream = video.waiting || video.liveAt != null;
   const premiere = stream ? "upcoming" : premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
   const kids = video.madeForKids;
+  const own = me?.channel?.id === video.channel.id;
+  const gated = video.ageRestricted && !me?.adult && !own;
+  const closed = video.locked || gated;
   const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList, sideAds, quizzes] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
@@ -144,7 +146,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     me ? isSaved(me, video.id) : false,
     relatedVideos(video.id, me?.id ?? null),
     nextUp(video.id, me?.id ?? null),
-    !kids && !video.locked && ((video.live === "ended" && !recording) || premiered) ? hasChatReplay(video.id) : false,
+    !kids && !closed && ((video.live === "ended" && !recording) || premiered) ? hasChatReplay(video.id) : false,
     kids ? [] : videoProducts(video.id),
     me && me.channel?.id !== video.channel.id ? hasReminder(me.id, video.id) : null,
     list ? panelList(list, me?.id ?? null) : null,
@@ -154,10 +156,10 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     video.isShort || liveNow || over || premiere ? null : mostReplayed(video.id, video.views),
     hypeState(video.id, me?.id ?? null),
     channelSupers(video.channel.id),
-    kids || me?.channel?.id === video.channel.id ? null : joinState(video.channel.id, me?.id),
+    kids || own ? null : joinState(video.channel.id, me?.id),
     channelEmoji(video.channel.id),
-    video.locked ? [] : feedAds("watch", 1, video.id),
-    video.locked || video.isShort || clip || liveNow ? [] : quizzesFor(video.id, me?.id ?? null),
+    closed ? [] : feedAds("watch", 1, video.id),
+    closed || video.isShort || clip || liveNow ? [] : quizzesFor(video.id, me?.id ?? null),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -165,17 +167,16 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const chapters = parseChapters(video.description, video.duration);
   const position = video.progress != null ? video.progress * video.duration : 0;
   const start = clip ? clip.start : parseStart(t) || (position > 5 && position < video.duration - 20 ? position : 0);
-  const clippable = !video.locked && !video.isShort && !kids && !liveNow && !over && !premiere && video.duration >= 5;
+  const clippable = !closed && !video.isShort && !kids && !liveNow && !over && !premiere && video.duration >= 5;
   const channel = video.channel;
-  const own = me?.channel?.id === channel.id;
   const comments = commentMode(video.commentsMode, kids);
-  const downloadable = !liveNow && !over && !premiere && !video.locked;
+  const downloadable = !liveNow && !over && !premiere && !closed;
   const thanks =
     me && supers.thanks && downloadable && me.channel?.id !== channel.id && takesComments(comments)
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
       : null;
   const chatSupers = { chat: supers.chat, stickers: supers.stickers, channel: channel.name };
-  const chatOpen = Boolean(join) && !video.locked && (liveNow || premiere != null);
+  const chatOpen = Boolean(join) && !closed && (liveNow || premiere != null);
   const levels = chatOpen ? await channelLevels(channel.id) : [];
   const mine = chatOpen && me ? await membership(me.id, channel.id) : null;
   const chatMembership = join
@@ -186,14 +187,18 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
     : undefined;
   const emojiSet = { channelId: channel.id, channel: { name: channel.name, avatar: channel.avatar }, list: emojiList, member: Boolean(join?.member) || own };
-  const adBreaks = video.monetized && !video.isShort && !clip && !premiere && !video.locked ? video.adBreaks : undefined;
+  const adBreaks = video.monetized && !video.isShort && !clip && !premiere && !closed ? video.adBreaks : undefined;
   const offline = me?.premium && downloadable && !(me.premiumPlan === "lite" && video.category === "Music") ? me.id : null;
 
   return (
     <WatchLayout
       wide={wide}
       player={
-        video.locked ? (
+        gated ? (
+          <div className="w-slot">
+            <Interstitial screen={me ? "young" : "age"} path={path} />
+          </div>
+        ) : video.locked ? (
           <MembersGate thumbnail={video.thumbnail} channel={{ name: channel.name, avatar: channel.avatar }} />
         ) : recording ? (
           <div className="w-slot grid place-items-center px-6 text-center text-lg leading-[26px] text-white">This live event has ended.</div>
@@ -255,7 +260,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         )
       }
       chat={
-        video.locked || kids ? undefined : stream ? (
+        closed || kids ? undefined : stream ? (
           <LiveChat key={video.id} videoId={video.id} owner={channel} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
         ) : premiere ? (
           <PremiereChat
@@ -288,7 +293,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             />
           )}
           {products.length > 0 && <ProductsPanel key={`products-${video.id}`} videoId={video.id} products={products} />}
-          {(video.captions.length > 0 || chapters.length > 0) && !video.locked && (
+          {(video.captions.length > 0 || chapters.length > 0) && !closed && (
             <InThisVideo key={`in-${video.id}`} video={{ id: video.id, duration: video.duration, storyboard: video.storyboard }} tracks={video.captions} chapters={chapters} />
           )}
         </>
@@ -340,7 +345,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                 ) : video.collaborators ? (
                   <CollabSubscribe key={video.id} videoId={video.id} channelId={channel.id} initial={notify} />
                 ) : (
-                  <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} size="lg" />
+                  <SubscribeButton key={channel.id} channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={Boolean(me)} size="lg" kids={kids} />
                 )}
               </div>
             </div>
@@ -349,9 +354,10 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               <Actions
                 videoId={video.id}
                 kids={kids}
+                share={!gated}
                 saved={saved}
                 signedIn={Boolean(me)}
-                transcript={video.captions.length > 0}
+                transcript={video.captions.length > 0 && !gated}
                 clip={Boolean(me) && clippable}
                 channel={channel.name}
                 hype={hype}
@@ -387,7 +393,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             location={video.location}
             chapters={chapters}
             storyboard={video.storyboard}
-            transcript={video.captions.length > 0}
+            transcript={video.captions.length > 0 && !gated}
             channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers }}
             live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}
             premiere={
@@ -399,6 +405,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             }
             hype={hype ? { videoId: video.id, state: hype } : null}
             music={video.music}
+            ageRestricted={video.ageRestricted && !gated}
             made={video.altered ? "ai" : video.audioTracks.some((t) => t.auto) ? "dubbed" : null}
           />
           <ProductShelf products={products} />
@@ -413,7 +420,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         </>
       }
       comments={
-        video.locked ? null : (
+        closed ? null : (
           <WatchComments
             key={video.id}
             videoId={video.id}
