@@ -26,6 +26,7 @@ export default function SubscribeButton({
   size = "md",
   up = false,
   ask = null,
+  kids = false,
 }: {
   channel: { id: string; name: string };
   initial: Notify | null;
@@ -34,6 +35,7 @@ export default function SubscribeButton({
   size?: "md" | "lg";
   up?: boolean;
   ask?: { avatar: string | null; detail: string } | null;
+  kids?: boolean;
 }) {
   const router = useRouter();
   const height = size === "lg" ? "h-10" : "h-9";
@@ -94,10 +96,10 @@ export default function SubscribeButton({
       {notify ? (
         <button
           onClick={() => setOpen(!open)}
-          aria-label={`Subscribed to ${channel.name}. Change notification settings`}
+          aria-label={kids ? "Current setting is receive no notifications. Action is currently disabled." : `Subscribed to ${channel.name}. Change notification settings`}
           className={`flex ${height} items-center gap-1.5 rounded-full bg-chip pr-2.5 pl-3 text-sm font-medium hover:bg-chip-hover`}
         >
-          <Icon name={BELL[notify]} />
+          <Icon name={kids ? "bellOff" : BELL[notify]} />
           Subscribed
           <Icon name="chevronDown" />
         </button>
@@ -117,11 +119,18 @@ export default function SubscribeButton({
       )}
       {open && signedIn && notify && (
         <MenuPanel className={`left-0 w-max min-w-[200px] ${place}`}>
-          {(["all", "personalized", "none"] as const).map((value) => (
-            <MenuItem key={value} icon={<Icon name={BELL[value]} />} onClick={() => choose(value)}>
-              <span className={notify === value ? "font-medium" : ""}>{value === "all" ? "All" : value === "personalized" ? "Personalized" : "None"}</span>
-            </MenuItem>
-          ))}
+          {kids ? (
+            <p aria-disabled className="flex h-10 items-center gap-4 px-4 text-sm text-muted opacity-60">
+              <Icon name="bellOff" />
+              Disabled
+            </p>
+          ) : (
+            (["all", "personalized", "none"] as const).map((value) => (
+              <MenuItem key={value} icon={<Icon name={BELL[value]} />} onClick={() => choose(value)}>
+                <span className={notify === value ? "font-medium" : ""}>{value === "all" ? "All" : value === "personalized" ? "Personalized" : "None"}</span>
+              </MenuItem>
+            ))
+          )}
           <MenuDivider />
           <MenuItem
             icon={<Icon name="personRemove" />}
