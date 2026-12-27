@@ -1,5 +1,6 @@
 "use client";
 
+import type HlsType from "hls.js";
 import Link from "next/link";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
@@ -7,6 +8,7 @@ import { CollabAvatars, openCollaborators } from "@/components/channel/Collabora
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import AdLink from "@/components/player/AdLink";
 import { showAdInfo } from "@/components/player/ads";
+import { type AudioLanguage, chooseAudio, openAudio } from "@/components/player/audio";
 import { finishAtGap } from "@/components/player/hls";
 import { FullscreenExitIcon, VolumeMutedIcon } from "@/components/player/icons";
 import PaidPromotion from "@/components/player/PaidPromotion";
@@ -31,36 +33,47 @@ type MediaProps = {
   sound: Sound;
   rate: number;
   onElement: (el: HTMLVideoElement | null) => void;
+  onHls: (hls: HlsType | null) => void;
+  onLanguages: (languages: AudioLanguage[]) => void;
+  onLanguage: (lang: string) => void;
   onBlocked: () => void;
   onPlaying: (playing: boolean) => void;
   onStarted: () => void;
 };
 
-function Media({ short, active, sound, rate, onElement, onBlocked, onPlaying, onStarted }: MediaProps) {
+function Media({ short, active, sound, rate, onElement, onHls, onLanguages, onLanguage, onBlocked, onPlaying, onStarted }: MediaProps) {
   const media = useRef<HTMLVideoElement>(null);
+  const player = useRef<HlsType | null>(null);
   const [ready, setReady] = useState(false);
   const blocked = useEffectEvent(onBlocked);
+  const setHls = useEffectEvent((hls: HlsType | null) => onHls((player.current = hls)));
+  const pickAudio = useEffectEvent(() => player.current && onLanguages(openAudio(player.current, short.audioLang)));
+  const spoken = useEffectEvent(onLanguage);
   useViewTracking(media, short.ad ? "" : short.id, short.duration, "shorts");
   useAdTracking(media, short.ad ?? null);
 
   useEffect(() => {
     const el = media.current!;
     let dead = false;
-    let hls: { destroy(): void } | null = null;
+    let hls: HlsType | null = null;
     import("hls.js").then(({ default: Hls }) => {
       if (dead) return;
       if (Hls.isSupported()) {
         const instance = new Hls({ maxBufferLength: 12 });
+        hls = instance;
+        setHls(instance);
+        instance.on(Hls.Events.MANIFEST_PARSED, () => pickAudio());
+        instance.on(Hls.Events.AUDIO_TRACK_SWITCHING, (_, data) => spoken(data.lang ?? ""));
         finishAtGap(Hls, instance, el);
         instance.loadSource(short.hls);
         instance.attachMedia(el);
-        hls = instance;
       } else el.src = short.hls;
       setReady(true);
     });
     return () => {
       dead = true;
       hls?.destroy();
+      setHls(null);
     };
   }, [short.hls]);
 
@@ -82,6 +95,7 @@ function Media({ short, active, sound, rate, onElement, onBlocked, onPlaying, on
       if (el.currentTime) el.currentTime = 0;
       return;
     }
+    pickAudio();
     el.play().catch((e: DOMException) => {
       if (e.name !== "NotAllowedError" || el.muted) return;
       el.muted = true;
@@ -172,6 +186,9 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
   const box = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLVideoElement | null>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const hls = useRef<HlsType | null>(null);
+  const [languages, setLanguages] = useState<AudioLanguage[]>([]);
+  const [language, setLanguage] = useState("");
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [hover, setHover] = useState(false);
@@ -276,6 +293,9 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
               sound={sound}
               rate={rate}
               onElement={(el) => void (media.current = el)}
+              onHls={(instance) => void (hls.current = instance)}
+              onLanguages={setLanguages}
+              onLanguage={setLanguage}
               onBlocked={() => onSound({ ...sound, muted: true })}
               onPlaying={setPlaying}
               onStarted={() => setStarted(true)}
@@ -327,6 +347,9 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
                 signedIn={me.signedIn}
                 disliked={disliked}
                 rate={rate}
+                languages={languages}
+                language={language}
+                onLanguage={(lang) => chooseAudio(hls.current, lang)}
                 onDescription={onDescription}
                 onDislike={onDislike}
                 onFullscreen={toggleFullscreen}

@@ -4,6 +4,7 @@ import { shortsAd } from "./ads";
 import type { Ad } from "./adTypes";
 import { run } from "./db";
 import { shortsShelf } from "./feed";
+import { pickLanguage } from "./languages";
 import { mediaUrl } from "./media";
 import { OWN, type Actor } from "./playlists";
 import type { Reaction } from "./reactions";
@@ -11,6 +12,7 @@ import { canWatchMembersOnly } from "./memberships";
 import { restrictedMode } from "./restricted";
 import type { ChannelRef } from "./session";
 import type { Notify } from "./subscriptions";
+import { preferredLanguages, translations } from "./translations";
 import { COLLABS, thumbnailUrl, toCollaborators } from "./videos";
 
 export type Short = {
@@ -18,6 +20,8 @@ export type Short = {
   title: string;
   description: string;
   hls: string;
+  audioLang: string | null;
+  autoDubbed: boolean;
   duration: number;
   width: number;
   height: number;
@@ -42,37 +46,47 @@ export type Short = {
 
 export type ShortsStart = { short: Short } | { unavailable: string } | { watch: string };
 
+type Row = Record<string, unknown> & { audio_lang: string | null };
+
 const BATCH = 5;
 
 async function details(ids: string[], viewer: Actor | null) {
   if (!ids.length) return [];
   const me = viewer?.id ?? "";
-  const { rows } = await run(
-    `select v.id, v.title, v.description, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments, v.comments_sort, v.paid_promotion, v.altered,
+  const query = run(
+    `select v.id, v.title, v.description, v.language, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments, v.comments_sort, v.paid_promotion, v.altered,
        v.published_at, v.created_at, v.updated_at, v.visibility, v.status, v.is_short, v.age_restricted,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, ${COLLABS},
        (select r.value from video_reactions r where r.video_id = v.id and r.user_id = ?) reaction,
        (select s.notify from subscriptions s where s.channel_id = v.channel_id and s.user_id = ?) notify,
        exists (select 1 from playlist_items i join playlists p on p.id = i.playlist_id where ${OWN} and i.video_id = v.id) saved,
-       (select m.track_id from video_music m where m.video_id = v.id order by m.created_at limit 1) track
+       (select m.track_id from video_music m where m.video_id = v.id order by m.created_at limit 1) track,
+       (select json_group_array(l.lang) from video_languages l where l.video_id = v.id and l.audio = 'published') dubs,
+       exists (select 1 from video_languages l where l.video_id = v.id and l.audio = 'published' and l.audio_auto = 1) auto_dubbed
      from videos v join channels c on c.id = v.channel_id
      where v.id in (${ids.map(() => "?").join(", ")})`,
     [me, me, viewer?.ownerId ?? "", me, ...ids],
   );
+  const [{ rows }, texts, preferred] = await Promise.all([query, translations(ids), preferredLanguages()]);
   const byId = new Map(rows.map((r) => [r.id as string, r]));
   return ids.flatMap((id) => {
     const r = byId.get(id);
-    return r ? [r] : [];
+    const text = texts.get(id);
+    if (!r) return [];
+    const audio_lang = pickLanguage(r.language as string | null, JSON.parse(r.dubs as string), preferred);
+    return [{ ...r, title: text?.title ?? r.title, description: text?.description || r.description, audio_lang } as Row];
   });
 }
 
-function toShort(r: Record<string, unknown>): Short {
+function toShort(r: Row): Short {
   const collaborators = toCollaborators(r.collabs);
   return {
     id: r.id as string,
     title: r.title as string,
     description: r.description as string,
     hls: `/stream/${r.id}/master.m3u8`,
+    audioLang: r.audio_lang,
+    autoDubbed: Boolean(r.auto_dubbed),
     duration: Number(r.duration),
     width: Number(r.width) || 720,
     height: Number(r.height) || 1280,

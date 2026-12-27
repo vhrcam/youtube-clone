@@ -130,7 +130,7 @@ export default function SettingsMenu(p: Props) {
               </Round>
               <Slider
                 label="Playback speed"
-                className="flex-1"
+                className="flex-1 text-white"
                 value={(p.rate - 0.25) / 1.75}
                 onChange={(v) => p.setRate(round(0.25 + v * 1.75))}
               />

@@ -2,14 +2,14 @@
 
 import { useRef } from "react";
 
-type Props = { value: number; onChange: (value: number) => void; label: string; className?: string };
+type Props = { value: number; onChange: (value: number) => void; label: string; thumb?: number; className?: string };
 
-export default function Slider({ value, onChange, label, className = "" }: Props) {
+export default function Slider({ value, onChange, label, thumb = 12, className = "" }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
   const move = (x: number) => {
     const r = ref.current!.getBoundingClientRect();
-    onChange(Math.min(1, Math.max(0, (x - r.left - 6) / (r.width - 12))));
+    onChange(Math.min(1, Math.max(0, (x - r.left - thumb / 2) / (r.width - thumb))));
   };
 
   return (
@@ -36,12 +36,12 @@ export default function Slider({ value, onChange, label, className = "" }: Props
         onChange(Math.min(1, Math.max(0, value + (e.key === "ArrowLeft" ? -0.05 : 0.05))));
       }}
     >
-      <div className="absolute inset-x-1.5 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/20">
-        <div className="h-full rounded-full bg-white" style={{ width: `${value * 100}%` }} />
+      <div className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-current/20" style={{ insetInline: thumb / 2 }}>
+        <div className="h-full rounded-full bg-current" style={{ width: `${value * 100}%` }} />
       </div>
       <div
-        className="absolute top-1/2 size-3 -translate-y-1/2 rounded-full bg-white"
-        style={{ left: `calc(${value} * (100% - 12px))` }}
+        className="absolute top-1/2 -translate-y-1/2 rounded-full bg-current"
+        style={{ width: thumb, height: thumb, left: `calc(${value} * (100% - ${thumb}px))` }}
       />
     </div>
   );
