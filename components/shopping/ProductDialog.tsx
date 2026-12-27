@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { formatPrice } from "@/lib/format";
+import { leave } from "@/lib/leave";
 import type { Product } from "@/lib/shopping";
 
 export const openProduct = (product: Product) => window.dispatchEvent(new CustomEvent<Product>("yt:product", { detail: product }));
@@ -43,7 +44,7 @@ export default function ProductDialog() {
           {product.description && <p className="mt-4 text-sm leading-5 whitespace-pre-line text-muted">{product.description}</p>}
           <div className="mt-auto flex flex-wrap gap-2 pt-6">
             {product.url ? (
-              <a href={product.url} target="_blank" rel="noopener noreferrer nofollow" className="flex h-9 items-center gap-2 rounded-full bg-text px-4 text-sm font-medium text-bg">
+              <a href={leave(product.url, "product_shelf")} target="_blank" rel="nofollow" className="flex h-9 items-center gap-2 rounded-full bg-text px-4 text-sm font-medium text-bg">
                 Shop
                 <Icon name="link" size={18} />
               </a>

@@ -3,6 +3,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import type { Channel } from "@/lib/channels";
 import { formatCount, formatDate, formatSubscribers } from "@/lib/format";
+import { leave } from "@/lib/leave";
 import type { Notify } from "@/lib/subscriptions";
 import AboutDialog, { type About } from "./AboutDialog";
 import ChannelSubscribe from "./ChannelSubscribe";
@@ -82,7 +83,7 @@ export default function ChannelHeader({
           )}
           {channel.links.length > 0 && (
             <p className="mt-3 flex flex-wrap text-sm leading-5">
-              <a href={channel.links[0].url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue">
+              <a href={leave(channel.links[0].url, "channel_header")} target="_blank" rel="nofollow" className="flex items-center gap-1 text-blue">
                 <Icon name="link" size={14} />
                 {host(channel.links[0].url)}
               </a>

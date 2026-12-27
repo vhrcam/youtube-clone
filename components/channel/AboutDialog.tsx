@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { openReport } from "@/components/shell/ReportDialog";
 import { toast } from "@/components/Toast";
+import { leave } from "@/lib/leave";
 
 export type About = {
   id: string;
@@ -58,7 +59,7 @@ export default function AboutDialog({ about, children, className = "" }: { about
                 <>
                   <h3 className="mt-6 mb-2 text-xl leading-7 font-bold">Links</h3>
                   {about.links.map((l) => (
-                    <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="flex items-center gap-4 py-2">
+                    <a key={l.url} href={leave(l.url, "channel_description")} target="_blank" rel="nofollow" className="flex items-center gap-4 py-2">
                       <span className="flex size-6 shrink-0 items-center justify-center rounded bg-chip">
                         <Icon name="link" size={16} />
                       </span>
