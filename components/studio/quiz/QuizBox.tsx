@@ -15,7 +15,7 @@ export default function QuizBox({ videoId, duration, hls }: { videoId: string; d
   }, [load]);
   return (
     <>
-      <ExtraBox icon="help" label="Quizzes" onEdit={() => setOpen(true)} />
+      <ExtraBox icon="quiz" label="Quizzes" onEdit={() => setOpen(true)} />
       {open && saved && (
         <QuizEditor
           videoId={videoId}
