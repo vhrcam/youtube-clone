@@ -11,7 +11,7 @@ export type SearchFilters = {
   type?: "video" | "short" | "channel";
   date?: "today" | "week" | "month" | "year";
   duration?: "short" | "medium" | "long";
-  features?: ("live" | "hd" | "4k" | "cc" | "creativecommons")[];
+  features?: ("live" | "hd" | "4k" | "cc" | "creativecommons" | "location")[];
   sort?: "relevance" | "popularity";
 };
 
@@ -55,6 +55,7 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
     if (f === "cc") where.push("exists (select 1 from captions cap where cap.video_id = v.id and cap.auto = 0)");
     if (f === "creativecommons") where.push("v.license = 'cc'");
     if (f === "live") where.push("v.live is not null");
+    if (f === "location") where.push("v.location is not null");
   }
   const order = filters.sort === "popularity" ? "v.views desc" : "bm25(videos_fts, 0, 10, 2, 4, 3) - log(v.views + 10) * 0.15";
   const select = (terms: string) =>

@@ -31,7 +31,7 @@ const hasFilters = (f: Filters) => Boolean(f.type || f.date || f.duration || f.f
 function filtersFrom(params: Params): Filters & { unsupported: boolean } {
   const type = one(params.type);
   const features = one(params.features).split(",").filter(Boolean);
-  const known = ["live", "hd", "4k", "cc", "creativecommons"];
+  const known = ["live", "hd", "4k", "cc", "creativecommons", "location"];
   return {
     type: (["video", "short", "channel"].includes(type) ? type : undefined) as Filters["type"],
     date: (["today", "week", "month", "year"].includes(one(params.date)) ? one(params.date) : undefined) as Filters["date"],

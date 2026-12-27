@@ -12,6 +12,7 @@ import { canWatchMembersOnly } from "./memberships";
 import type { ChannelRef } from "./session";
 import { type Latency, streamSettings } from "./streamTypes";
 import { preferredLanguages } from "./translations";
+import type { CommentMode, Remix } from "./videoOptions";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
 
@@ -45,7 +46,7 @@ export type VideoDetail = VideoCard & {
   likes: number;
   dislikes: number;
   commentCount: number;
-  commentsMode: "on" | "hold_some" | "hold_all" | "off";
+  commentsMode: CommentMode;
   showLikes: boolean;
   visibility: "public" | "unlisted" | "private";
   status: "uploading" | "processing" | "ready" | "failed" | "waiting";
@@ -58,6 +59,8 @@ export type VideoDetail = VideoCard & {
   category: string;
   tags: string[];
   madeForKids: boolean;
+  location: string | null;
+  remix: Remix;
   ageRestricted: boolean;
   ownerId: string;
   liveStartedAt: number | null;
@@ -188,7 +191,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     likes: Number(r.likes),
     dislikes: Number(r.dislikes),
     commentCount: Number(r.comment_count),
-    commentsMode: r.comments as VideoDetail["commentsMode"],
+    commentsMode: r.comments as CommentMode,
     showLikes: Boolean(r.show_likes),
     visibility: (r.visibility === "members" ? "public" : r.visibility) as VideoDetail["visibility"],
     membersOnly: r.visibility === "members",
@@ -224,6 +227,8 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     category: r.category as string,
     tags: JSON.parse(r.tags as string) as string[],
     madeForKids: Boolean(r.made_for_kids),
+    location: r.location as string | null,
+    remix: r.remix as Remix,
     ageRestricted: Boolean(r.age_restricted),
     ownerId: r.owner_id as string,
   };
@@ -247,7 +252,7 @@ export async function createVideo(channelId: string, fileName: string, draft = f
 export async function indexVideo(id: string) {
   await run("delete from videos_fts where id = ?", [id]);
   const { rows } = await run(
-    `select v.title, v.description, v.tags, c.name,
+    `select v.title, v.description, v.tags, v.location, c.name,
        (select group_concat(title, ' ') from video_languages where video_id = v.id) titles, (select group_concat(description, ' ') from video_languages where video_id = v.id) descriptions,
        (select group_concat(k.name, ' ') from video_collaborators x join channels k on k.id = x.channel_id where x.video_id = v.id and x.accepted_at is not null) partners
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
@@ -257,5 +262,5 @@ export async function indexVideo(id: string) {
   if (!r) return;
   const tags = (JSON.parse(r.tags as string) as string[]).join(" ");
   const join = (...parts: unknown[]) => parts.filter(Boolean).join(" ");
-  await run("insert into videos_fts (id, title, description, tags, channel) values (?, ?, ?, ?, ?)", [id, join(r.title, r.titles), join(r.description, r.descriptions), tags, join(r.name, r.partners)]);
+  await run("insert into videos_fts (id, title, description, tags, channel) values (?, ?, ?, ?, ?)", [id, join(r.title, r.titles), join(r.description, r.descriptions), join(tags, r.location), join(r.name, r.partners)]);
 }
