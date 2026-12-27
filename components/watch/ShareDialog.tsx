@@ -10,21 +10,9 @@ import EmbedDialog from "./EmbedDialog";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import Modal, { CloseButton } from "./Modal";
 import { SHARE_ICONS } from "./shareIcons";
+import { openShareLink, SHARE_TARGETS } from "./shareTargets";
 
 type Info = { title: string; description: string; embeddable?: boolean };
-
-const enc = encodeURIComponent;
-
-const TARGETS: { name: string; href: (url: string, info: Info, thumb: string) => string }[] = [
-  { name: "WhatsApp", href: (u) => `https://wa.me/?text=${enc(u)}` },
-  { name: "Facebook", href: (u) => `https://www.facebook.com/sharer/sharer.php?u=${enc(u)}` },
-  { name: "X", href: (u, i) => `https://twitter.com/intent/tweet?url=${enc(u)}&text=${enc(i.title)}` },
-  { name: "Messages", href: (u) => `https://messages.google.com/web/share?text=${enc(u)}` },
-  { name: "Email", href: (u) => `mailto:?body=${enc(u)}` },
-  { name: "Reddit", href: (u, i) => `https://www.reddit.com/submit?url=${enc(u)}&title=${enc(i.title)}` },
-  { name: "Pinterest", href: (u, i, t) => `https://pinterest.com/pin/create/button/?url=${enc(u)}&description=${enc(i.title)}&is_video=true&media=${enc(t)}` },
-  { name: "LinkedIn", href: (u, i) => `https://www.linkedin.com/shareArticle?url=${enc(u)}&title=${enc(i.title)}&summary=${enc(i.description)}` },
-];
 
 function parseTime(text: string) {
   const parts = text.trim().split(":");
@@ -73,7 +61,6 @@ export default function ShareDialog({
           ? `${location.origin}/shorts/${videoId}`
           : `${location.origin}/watch?v=${videoId}${startAt && time > 0 ? `&t=${time}` : ""}`;
   const image = playlist ? playlist.thumbnail : post ? post.image : `/vi/${videoId}/hq720.jpg`;
-  const thumb = image ? location.origin + image : "";
 
   useEffect(() => {
     if (videoId) shareInfo(videoId).then((i) => i && setInfo(clip ? { ...i, title: clip.title } : i));
@@ -92,11 +79,6 @@ export default function ShareDialog({
   useEffect(measure, []);
 
   const page = (dir: 1 | -1) => row.current?.scrollBy({ left: dir * (row.current.clientWidth - 70), behavior: "smooth" });
-
-  const open = (href: string) => {
-    if (href.startsWith("mailto:")) window.location.assign(href);
-    else window.open(href, "_blank", "popup,noopener,noreferrer,width=600,height=600");
-  };
 
   const commitTime = () => {
     const t = parseTime(text);
@@ -140,13 +122,13 @@ export default function ShareDialog({
               <span className="mt-2 w-[68px] truncate text-center text-xs leading-[18px]">Embed</span>
             </button>
           )}
-          {TARGETS.map((t) => (
+          {SHARE_TARGETS.map((t) => (
             <button
               key={t.name}
               className="flex h-[93px] w-[70px] shrink-0 flex-col items-center rounded-[3px] pt-[5px]"
-              onClick={() => open(t.href(url, info, thumb))}
+              onClick={() => openShareLink(t.href({ url, title: info.title, description: info.description, image: image ? location.origin + image : "" }))}
             >
-              <span className="block size-[60px] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: SHARE_ICONS[t.name] }} />
+              <span className="block size-[60px] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: t.icon }} />
               <span className="mt-2 w-[68px] truncate text-center text-xs leading-[18px]">{t.name}</span>
             </button>
           ))}
