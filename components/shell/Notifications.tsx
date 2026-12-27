@@ -45,6 +45,8 @@ function message(n: NotificationItem) {
       return `${who} gifted you a channel membership. Enjoy your member perks for 1 month!`;
     case "channel_invite":
       return `${who} invited you to help manage their channel`;
+    case "private_video":
+      return `${who} shared a private video with you: ${n.video?.title ?? ""}`;
     case "video_comment":
       return n.post ? `${handle} commented on your post: ${quote}` : `${handle} commented: ${quote}`;
     default:

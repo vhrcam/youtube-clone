@@ -99,6 +99,10 @@ const TABLES = [
     title text, description text, thumb text, audio text, audio_auto integer not null default 0,
     updated_at integer not null, primary key (video_id, lang))`,
 
+  `create table if not exists video_shares (
+    video_id text not null references videos(id) on delete cascade, email text not null,
+    created_at integer not null, primary key (video_id, email))`,
+
   `create table if not exists video_reactions (
     video_id text not null references videos(id) on delete cascade,
     user_id text not null references users(id) on delete cascade,
@@ -493,6 +497,10 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["video_views", "age", "text"],
   ["video_views", "gender", "text"],
   ["video_views", "subscribed", "integer"],
+  ["videos", "caption_cert", "text"],
+  ["videos", "recorded_on", "text"],
+  ["videos", "location", "text"],
+  ["videos", "remix", "text not null default 'all'"],
 ];
 
 async function addMissingColumns() {

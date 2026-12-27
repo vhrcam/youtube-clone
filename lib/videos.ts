@@ -1,5 +1,5 @@
 import "server-only";
-import { channelsOf } from "./access";
+import { channelsOf, sharedWith } from "./access";
 import { testTitle } from "./abTests";
 import { videoAds } from "./adBreaks";
 import { adState } from "./adTypes";
@@ -155,7 +155,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   );
   const r = rows[0];
   if (!r) return null;
-  if ((r.visibility === "private" || r.hidden_at) && !(await channelsOf(viewerId)).has(r.channel_id as string)) return null;
+  if ((r.visibility === "private" || r.hidden_at) && !(await channelsOf(viewerId)).has(r.channel_id as string) && (r.hidden_at || !(await sharedWith(id, viewerId)))) return null;
   const [tested, languages, preferred, captions, music] = await Promise.all([
     testTitle(id, viewerId),
     run("select lang, title, description, audio, audio_auto from video_languages where video_id = ?", [id]),
