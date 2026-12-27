@@ -1,8 +1,11 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { parseChapters } from "../chapters";
 import { creditLine } from "../credits";
+import { run } from "../db";
 import { relatedVideos, type RelatedFilter } from "../feed";
+import { LANGUAGES } from "../languages";
 import { setVideoReaction, type Reaction } from "../reactions";
 import { viewer } from "../session";
 import { nextShorts, sponsoredShort } from "../shorts";
@@ -14,6 +17,13 @@ async function me() {
   const user = await viewer();
   if (!user) throw new Error("Sign in first");
   return user.id;
+}
+
+export async function saveLanguages(codes: string[]) {
+  const userId = await me();
+  const known = codes.filter((c) => LANGUAGES.some(([code]) => code === c));
+  await run("update users set languages = ? where id = ?", [JSON.stringify(known), userId]);
+  refresh();
 }
 
 export async function reactToVideo(videoId: string, value: Reaction) {
@@ -65,7 +75,6 @@ export async function queueVideo(videoId: string) {
       audioLang: video.audioLang,
       chapters: parseChapters(video.description, video.duration),
       start: 0,
-      captionsAlways: Boolean(user?.captionsAlways),
       next: null,
       live: live || undefined,
       dvr: video.dvr,

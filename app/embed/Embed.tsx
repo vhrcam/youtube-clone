@@ -31,7 +31,7 @@ async function Embed({ params, searchParams }: Props) {
   const end = time("end");
   if (page && "video" in page) {
     if (start < page.video.duration - 1) page.video.start = start;
-    page.video.captionsAlways = flag("cc_load_policy") || Boolean(me?.captionsAlways);
+    page.video.captionsAlways = flag("cc_load_policy");
   }
 
   return (

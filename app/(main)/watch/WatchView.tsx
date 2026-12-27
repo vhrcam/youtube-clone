@@ -210,7 +210,6 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               chapters,
               heat,
               start,
-              captionsAlways: Boolean(me?.captionsAlways),
               offline: offline ?? undefined,
               premium: me && video.height === 1080 && !video.isShort && downloadable ? (me.premium ? "on" : "upsell") : undefined,
               jump: Boolean(me?.premium) && !video.isShort && downloadable && video.category !== "Music",

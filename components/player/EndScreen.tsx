@@ -5,6 +5,7 @@ import { useState } from "react";
 import Avatar from "@/components/Avatar";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import { Icon } from "@/components/icons";
+import { stored } from "@/components/player/store";
 import { creditLine } from "@/lib/credits";
 import type { ShownCard, ShownElement } from "@/lib/endscreens";
 import { formatDuration, formatSubscribers, formatViews } from "@/lib/format";
@@ -112,10 +113,11 @@ type Props = { data: EndScreenData; time: number; size: { w: number; h: number }
 
 export default function EndScreen({ data, time, size, show, hidden, channelName }: Props) {
   const [open, setOpen] = useState(false);
+  const [cards] = useState(() => stored("player-cards", true));
   const fw = Math.min(size.w, (size.h * 16) / 9);
   const frame = { w: fw, h: (fw * 9) / 16, x: (size.w - fw) / 2, y: (size.h - (fw * 9) / 16) / 2 };
   const font = Math.max(10, Math.min(16, frame.w * 0.0135));
-  const active = data.cards.filter((c) => c.at <= time);
+  const active = data.cards.filter((c) => cards && c.at <= time);
   const teaser = active.findLast((c) => time < c.at + TEASE);
 
   return (

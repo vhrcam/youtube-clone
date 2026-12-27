@@ -1,25 +1,39 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import SettingControl from "@/components/settings/SettingControl";
-import SettingsShell, { Section } from "@/components/settings/SettingsShell";
+import PreferredLanguages from "@/components/settings/PreferredLanguages";
+import SettingControl, { BrowserSetting } from "@/components/settings/SettingControl";
+import SettingsShell, { Row, Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { viewer } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
+import { preferredLanguages } from "@/lib/translations";
 
 export const metadata: Metadata = { title: "Playback settings" };
 
 async function Playback() {
   const me = await viewer();
   if (!me) return <SignedOutPrompt icon="settings" title="Manage playback" text="Sign in to change how videos play" next="/account_playback" />;
-  const s = await getSettings(me.id);
+  const [settings, languages] = await Promise.all([getSettings(me.id), preferredLanguages()]);
   return (
-    <SettingsShell active="playback" title="Playback and performance" subtitle="Manage your viewing experience">
-      <Section title="Captions" text="Choose how captions show up when a video has them">
-        <SettingControl kind="checkbox" name="captions_always" initial={s.captions_always} label="Always show captions" />
-        <SettingControl kind="checkbox" name="captions_auto" initial={s.captions_auto} label="Include auto-generated captions (when available)" />
+    <SettingsShell active="playback" title="Playback and performance" subtitle="Control your video viewing experience">
+      <Section title="Language" text="Language settings apply to your account">
+        <Row label="Preferred languages">
+          <PreferredLanguages key={languages.join()} saved={languages} />
+        </Row>
       </Section>
-      <Section title="In-line playback" text="Choose whether videos play as you browse">
-        <SettingControl kind="checkbox" name="inline_playback" initial={s.inline_playback} label="Play videos on hover" text="Videos on Home and in search start playing muted while you hover over them" />
+      <Section title="Playback" text="Playback settings apply to this browser only">
+        <div className="space-y-6 pt-[18px]">
+          <Row label="Info cards">
+            <BrowserSetting kind="checkbox" name="player-cards" initial label="Show in-video info cards" />
+          </Row>
+          <Row label="Subtitles and Closed Captions">
+            <BrowserSetting kind="checkbox" name="player-captions-always" initial={false} label="Always show captions" />
+            <BrowserSetting kind="checkbox" name="player-captions-auto" initial={false} label="Include auto-generated captions (when available)" />
+          </Row>
+          <Row label="Browsing">
+            <SettingControl name="inline_playback" initial={settings.inline_playback} label="Video previews" text="Video previews will play when you hover over thumbnails" />
+          </Row>
+        </div>
       </Section>
     </SettingsShell>
   );

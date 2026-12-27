@@ -146,7 +146,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [caption, setCaption] = useState<string | null>(() => {
     const lang = stored<string | null>("player-captions", null);
     if (video.captions.some((c) => c.lang === lang)) return lang;
-    return video.captionsAlways ? ((video.captions.find((c) => !c.auto) ?? video.captions[0])?.lang ?? null) : null;
+    if (!video.captionsAlways && !stored("player-captions-always", false)) return null;
+    const auto = video.captionsAlways || stored("player-captions-auto", false);
+    return (video.captions.find((c) => !c.auto) ?? (auto ? video.captions[0] : null))?.lang ?? null;
   });
   const [cues, setCues] = useState<Cue[]>([]);
   const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(() => ({ ...DEFAULT_STYLE, ...stored<Partial<CaptionStyle>>("player-caption-style", {}) }));
