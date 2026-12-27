@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
+import { openShareLink, SHARE_TARGETS } from "@/components/watch/shareTargets";
 import { loadDraft } from "@/lib/actions/studio";
 import { VideoLink } from "./EditVideo";
 import StudioDialog from "./StudioDialog";
@@ -87,7 +88,20 @@ export default function UploadDialog({ levels, partner }: { levels: { id: string
           <img src={published.thumbnail} alt="" className="aspect-video w-40 shrink-0 rounded-lg bg-black object-contain" />
           <p className="line-clamp-3 text-base font-medium">{published.title}</p>
         </div>
-        <h3 className="mt-6 mb-2 text-base font-medium">Share a link</h3>
+        <h3 className="mt-6 mb-3 text-base font-medium">Share a link</h3>
+        <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto">
+          {SHARE_TARGETS.map((t) => (
+            <button
+              key={t.name}
+              type="button"
+              onClick={() => openShareLink(t.href({ url: `${location.origin}${published.short ? "/shorts/" : "/watch?v="}${published.id}`, title: published.title, description: "", image: location.origin + published.thumbnail }))}
+              className="flex w-[70px] shrink-0 flex-col items-center gap-2 py-1 text-xs"
+            >
+              <span className="size-12 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: t.icon }} />
+              {t.name}
+            </button>
+          ))}
+        </div>
         <div className="rounded-lg bg-chip py-1.5 pr-1 pl-4">
           <VideoLink id={published.id} short={published.short} />
         </div>
