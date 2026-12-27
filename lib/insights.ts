@@ -3,8 +3,8 @@ import type { Unit } from "@/components/studio/TrendChart";
 import { access } from "./access";
 import { retentionCurve, SOURCE_LABELS, WHO } from "./analytics";
 import { placeholders, run } from "./db";
-import { formatDate, formatDuration } from "./format";
-import { bucketLabel, compare, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
+import { formatDate } from "./format";
+import { bucketLabel, compare, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
 import { regionName } from "./regions";
 import { channelRevenue, dailyRevenue, topEarning, videoRevenue } from "./revenue";
 import { isPartner } from "./studio";
@@ -19,14 +19,14 @@ const TYPES: Record<string, string> = { video: "Videos", short: "Shorts", live: 
 const GENDERS: Record<string, string> = { male: "Male", female: "Female", unknown: "User-specified" };
 
 export type Values = Partial<Record<Metric, number | null>>;
-export type ReportRow = { key: string; label: string; detail?: string; thumbnail?: string; short?: boolean; values: Values; before?: Values; series: (number | null)[] };
+export type ReportRow = { key: string; label: string; duration?: number; published?: number; thumbnail?: string; short?: boolean; values: Values; before?: Values; series: (number | null)[] };
 export type Report = {
   metric: Metric;
   text: string;
   beforeText: string | null;
   buckets: string[];
   beforeBuckets: string[];
-  total: { values: Values; before: Values | null; series: (number | null)[]; second: (number | null)[]; beforeSeries: (number | null)[] };
+  total: { values: Values; before: Values | null; series: (number | null)[]; beforeSeries: (number | null)[] };
   rows: ReportRow[];
   available: Record<Metric, boolean>;
 };
@@ -35,7 +35,7 @@ export type SpecialReport = {
   labels: string[];
   series: { key: string; label: string; values: number[] }[];
   columns: string[];
-  rows: { key: string; label: string; detail?: string; thumbnail?: string; short?: boolean; cells: string[] }[];
+  rows: { key: string; label: string; duration?: number; thumbnail?: string; short?: boolean; cells: string[] }[];
 };
 
 type Range = { from: number; to: number };
@@ -236,7 +236,8 @@ async function describe(by: Dimension, keys: string[], grain: Grain): Promise<Ma
         v.id as string,
         {
           label: v.title as string,
-          detail: [v.published_at ? formatDate(Number(v.published_at)) : null, formatDuration(Number(v.duration))].filter(Boolean).join(" • "),
+          duration: Number(v.duration),
+          published: Number(v.published_at ?? 0),
           thumbnail: thumbnailUrl(v.id as string, v.updated_at, "mqdefault"),
           short: Boolean(v.is_short),
         },
@@ -293,18 +294,17 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
   const by = q.by === "date" ? null : q.by;
   const list = buckets(c, q.grain);
   const beforeList = other ? buckets(other, q.grain) : [];
-  const columns = [...new Set([...q.columns, ...(q.sort === "name" ? [] : [q.sort])])];
+  const columns = [...new Set([...q.columns, ...(isMetric(q.sort) ? [q.sort] : [])])];
   const metric = works(q.metric, q.by, c) ? q.metric : "views";
-  const plotted = [metric, ...(q.second ? [q.second] : [])];
   const none: Cells = new Map();
   const [table, totals, totalLine, rowLines, before, beforeTotals, beforeLine] = await Promise.all([
     measure(c, by, by ? null : q.grain, columns),
     measure(c, null, null, columns),
-    measure(c, null, q.grain, plotted),
+    measure(c, null, q.grain, [metric]),
     by && !other ? measure(c, by, q.grain, [metric]) : none,
     other ? measure(other, by, by ? null : q.grain, columns) : none,
     other ? measure(other, null, null, columns) : none,
-    other ? measure(other, null, q.grain, plotted) : none,
+    other ? measure(other, null, q.grain, [metric]) : none,
   ]);
   const ok = (x: Context) => (m: Metric) => works(m, q.by, x);
   const cell = (cells: Cells, key: string, position?: string) => (by ? cells.get(key)?.get("") : cells.get("")?.get(position ?? key));
@@ -320,8 +320,8 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
       series: by && !other ? line(rowLines.get(key), list, metric) : [],
     }));
   const { sort } = q;
-  if (sort !== "name") rows.sort((a, b) => Number(b.values[sort] ?? -1) - Number(a.values[sort] ?? -1) || a.label.localeCompare(b.label));
-  else if (by) rows.sort((a, b) => a.label.localeCompare(b.label));
+  const rank = (r: ReportRow) => Number((isMetric(sort) ? r.values[sort] : sort === "name" ? 0 : r[sort]) ?? -1);
+  if (by || sort !== "name") rows.sort((a, b) => rank(b) - rank(a) || a.label.localeCompare(b.label));
   if (q.up) rows.reverse();
   const whole = (x: Context) => (m: Metric) => works(m, null, x);
   return {
@@ -334,7 +334,6 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
       values: fill(totals.get("")?.get(""), columns, whole(c)),
       before: other && fill(beforeTotals.get("")?.get(""), columns, whole(other)),
       series: line(totalLine.get(""), list, metric),
-      second: line(totalLine.get(""), list, q.second),
       beforeSeries: line(beforeLine.get(""), beforeList, metric),
     },
     rows: rows.slice(0, 500).map((r, i) => (i < 50 ? r : { ...r, series: [] })),
@@ -459,7 +458,6 @@ async function topVideos(c: Context, order: string, extra = "") {
   return rows.map((v) => ({
     key: v.id as string,
     label: v.title as string,
-    detail: v.published_at ? formatDate(Number(v.published_at)) : undefined,
     thumbnail: thumbnailUrl(v.id as string, v.updated_at, "mqdefault"),
     short: Boolean(v.is_short),
     views: Number(v.n),
@@ -469,7 +467,7 @@ async function topVideos(c: Context, order: string, extra = "") {
   }));
 }
 
-const strip = ({ key, label, detail, thumbnail, short }: Awaited<ReturnType<typeof topVideos>>[number], cells: string[]) => ({ key, label, detail, thumbnail, short, cells });
+const strip = ({ key, label, duration, thumbnail, short }: Awaited<ReturnType<typeof topVideos>>[number], cells: string[]) => ({ key, label, duration, thumbnail, short, cells });
 
 async function retention(c: Context): Promise<SpecialReport> {
   const videos = await topVideos(c, "n desc");

@@ -13,13 +13,13 @@ type Props = PageProps<"/studio/analytics/advanced">;
 async function Advanced({ searchParams }: Props) {
   const [me, now, params] = await Promise.all([access("view"), requestTime(), searchParams]);
   if (!me) return <NoAccess />;
-  const { id, name } = me.channel;
+  const { id, name, avatar } = me.channel;
   const { q, videos, groups } = await askedReport(id, params);
   const [report, special, saved, options] = await Promise.all([q.special ? null : getReport(id, q, now), q.special && specialReport(id, q, q.special, now), savedReports(id), filterOptions(id)]);
   return (
     <Report
       q={q}
-      channel={name}
+      channel={{ name, avatar }}
       back={q.entity.startsWith("video:") ? `/studio/video/${q.entity.slice(6)}/analytics` : "/studio/analytics"}
       months={recentMonths(now)}
       videos={videos}
@@ -34,7 +34,7 @@ async function Advanced({ searchParams }: Props) {
 
 export default function AdvancedMode(props: Props) {
   return (
-    <Suspense fallback={<div className="fixed inset-0 z-50 bg-studio-card" />}>
+    <Suspense fallback={<div className="fixed inset-0 z-50 bg-studio-bg" />}>
       <Advanced {...props} />
     </Suspense>
   );

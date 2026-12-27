@@ -20,15 +20,15 @@ export const METRICS = {
   views: { label: "Views", group: "Overview" },
   hours: { label: "Watch time (hours)", group: "Overview" },
   subscribers: { label: "Subscribers", group: "Overview" },
-  revenue: { label: "Estimated revenue", group: "Overview" },
+  average: { label: "Average view duration", group: "Overview" },
+  percentage: { label: "Average percentage viewed", group: "Overview" },
   impressions: { label: "Impressions", group: "Reach" },
   ctr: { label: "Impressions click-through rate", group: "Reach" },
   viewers: { label: "Unique viewers", group: "Reach" },
-  average: { label: "Average view duration", group: "Interactions" },
-  percentage: { label: "Average percentage viewed", group: "Interactions" },
   likes: { label: "Likes", group: "Interactions" },
   dislikes: { label: "Dislikes", group: "Interactions" },
   comments: { label: "Comments added", group: "Interactions" },
+  revenue: { label: "Estimated revenue", group: "Revenue" },
 } as const;
 
 export type Metric = keyof typeof METRICS;
@@ -53,24 +53,25 @@ export type FilterKey = (typeof FILTERS)[number];
 
 export const PERIODS = { "7": "Last 7 days", "28": "Last 28 days", "90": "Last 90 days", "365": "Last 365 days", lifetime: "Lifetime" } as const;
 
+export type Sort = Metric | "name" | "duration" | "published";
+
 export type ReportQuery = {
   entity: string;
   by: Dimension;
   period: string;
   vs: string | null;
   metric: Metric;
-  second: Metric | null;
   columns: Metric[];
   grain: Grain;
   chart: Chart | "none";
-  sort: Metric | "name";
+  sort: Sort;
   up: boolean;
   filters: Partial<Record<FilterKey, string>>;
   special: Special | null;
 };
 
 const COLUMNS: Metric[] = ["views", "hours", "average", "impressions", "ctr"];
-const isMetric = (v: unknown): v is Metric => typeof v === "string" && v in METRICS;
+export const isMetric = (v: unknown): v is Metric => typeof v === "string" && v in METRICS;
 const oneOf = <T extends string>(v: unknown, map: Record<T, unknown>, fallback: T) => (typeof v === "string" && Object.hasOwn(map, v) ? (v as T) : fallback);
 
 export const isPeriod = (p: string) => p in PERIODS || /^20\d\d(-(0[1-9]|1[0-2]))?$/.test(p) || /^20\d\d-\d\d-\d\d\.\.20\d\d-\d\d-\d\d$/.test(p);
@@ -91,11 +92,10 @@ export function parseReport(params: Record<string, string | string[] | undefined
     period: isPeriod(get("period")) ? get("period") : "28",
     vs: vs === "previous" || (isEntity(vs) && vs !== entity) ? vs : null,
     metric: isMetric(get("metric")) ? (get("metric") as Metric) : "views",
-    second: isMetric(get("second")) ? (get("second") as Metric) : null,
     columns: columns.length ? columns : COLUMNS,
     grain: oneOf<Grain>(get("grain"), GRAINS, "day"),
     chart: get("chart") === "none" ? "none" : oneOf<Chart>(get("chart"), CHARTS, "line"),
-    sort: isMetric(sort) || sort === "name" ? sort : defaultSort(by),
+    sort: isMetric(sort) || sort === "name" || (by === "content" && (sort === "duration" || sort === "published")) ? sort : defaultSort(by),
     up: get("up") === "1",
     filters: Object.fromEntries(FILTERS.filter((f) => get(`f.${f}`)).map((f) => [f, get(`f.${f}`).slice(0, 40)])),
     special: get("special") ? oneOf<Special>(get("special"), SPECIALS, "demographics") : null,
@@ -112,7 +112,6 @@ export function reportParams(q: ReportQuery) {
   put("period", q.period, base.period);
   put("vs", q.vs, null);
   put("metric", q.metric, base.metric);
-  put("second", q.second, null);
   put("columns", q.columns.join(","), base.columns.join(","));
   put("grain", q.grain, base.grain);
   put("chart", q.chart, base.chart);

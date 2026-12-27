@@ -1,21 +1,23 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
 import { FILTERS, type FilterKey, DIMENSIONS, type Metric, METRICS, METRIC_KEYS, PERIODS, periodLabel, type ReportQuery } from "@/lib/insightTypes";
-import { input } from "../styles";
+import { input, primary, secondary } from "../styles";
 
 export type Video = { id: string; title: string; thumbnail: string; short: boolean };
 export type Group = { id: string; name: string; videos: string[] };
 export type Options = Record<FilterKey, { value: string; label: string }[]>;
 
 const row = "flex min-h-10 w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-hover disabled:text-muted disabled:hover:bg-transparent";
-export const pill = "flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-studio-border px-3 text-sm hover:bg-hover";
+export const pill = "flex h-9 shrink-0 items-center gap-2 rounded-lg border border-studio-border px-3 text-sm hover:bg-hover";
+export const box = "flex min-h-11 w-full items-center gap-3 rounded-lg border border-studio-border px-3 text-left text-sm hover:bg-hover";
 
-export function Dropdown({ label, name, className = pill, panel = "", children }: { label: React.ReactNode; name?: string; className?: string; panel?: string; children: (close: () => void) => React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+export function Dropdown({ label, name, className = pill, panel = "", state, children }: { label: React.ReactNode; name?: string; className?: string; panel?: string; state?: [boolean, (open: boolean) => void]; children: (close: () => void) => React.ReactNode }) {
+  const own = useState(false);
+  const [open, setOpen] = state ?? own;
+  const close = useCallback(() => setOpen(false), [setOpen]);
   const ref = useDismiss<HTMLDivElement>(open, close);
   return (
     <div ref={ref} className="relative min-w-0">
@@ -29,14 +31,17 @@ export function Dropdown({ label, name, className = pill, panel = "", children }
 
 const Mark = ({ on }: { on: boolean }) => <span className="flex size-6 shrink-0 items-center justify-center">{on && <Icon name="check" size={20} />}</span>;
 
-export function Choice<T extends string>({ value, options, onChange, name, disabled }: { value: T; options: Record<T, string>; onChange: (value: T) => void; name: string; disabled?: (value: T) => boolean }) {
+export function Choice<T extends string>({ value, options, onChange, name, icon, className, panel }: { value: T; options: Record<T, string>; onChange: (value: T) => void; name: string; icon?: IconName; className?: string; panel?: string }) {
   return (
     <Dropdown
       name={name}
+      className={className}
+      panel={panel}
       label={
         <>
-          {options[value]}
-          <Icon name="chevronDown" size={18} />
+          {icon && <Icon name={icon} size={20} />}
+          <span className="flex-1">{options[value]}</span>
+          <Icon name="chevronDown" size={20} />
         </>
       }
     >
@@ -46,7 +51,6 @@ export function Choice<T extends string>({ value, options, onChange, name, disab
             key={key}
             type="button"
             role="menuitem"
-            disabled={disabled?.(key)}
             onClick={() => {
               onChange(key);
               close();
@@ -157,7 +161,7 @@ export function PeriodPicker({ value, text, months, lifetime, plain, onChange }:
     <Dropdown
       name="Date range"
       className={`flex min-h-12 items-center gap-4 px-3 py-1 text-left ${plain ? "w-60" : "w-full rounded-lg border border-studio-border hover:bg-hover"}`}
-      panel="right-0 w-64"
+      panel={plain ? "right-0 w-64" : "left-0 w-64"}
       label={
         <>
           <span className="min-w-0 flex-1">
@@ -218,18 +222,33 @@ export function PeriodPicker({ value, text, months, lifetime, plain, onChange }:
   );
 }
 
-export function FilterBar({ filters, options, onChange }: { filters: ReportQuery["filters"]; options: Options; onChange: (filters: ReportQuery["filters"]) => void }) {
+export function Filters({ filters, options, onChange }: { filters: ReportQuery["filters"]; options: Options; onChange: (filters: ReportQuery["filters"]) => void }) {
   const [key, setKey] = useState<FilterKey | null>(null);
-  const used = FILTERS.filter((f) => filters[f]);
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <>
+      {FILTERS.filter((f) => filters[f]).map((f) => (
+        <div key={f} className="flex min-h-11 items-center gap-2 rounded-lg bg-chip py-1 pr-1 pl-3 text-sm">
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-muted">{DIMENSIONS[f]}</span>
+            <span className="block truncate">{options[f].find((o) => o.value === filters[f])?.label ?? filters[f]}</span>
+          </span>
+          <button
+            type="button"
+            aria-label={`Remove ${DIMENSIONS[f]} filter`}
+            onClick={() => onChange(Object.fromEntries(Object.entries(filters).filter(([k]) => k !== f)))}
+            className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-hover"
+          >
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+      ))}
       <Dropdown
-        name="Filter"
-        className="flex h-9 shrink-0 items-center gap-2 rounded-lg px-2 text-sm hover:bg-hover"
+        name="Add filter"
+        className={box}
         label={
           <>
-            <Icon name="filters" />
-            {!used.length && <span className="text-muted">Filter</span>}
+            <span className="flex-1 text-muted">Add filter</span>
+            <Icon name="chevronDown" size={20} />
           </>
         }
       >
@@ -267,45 +286,89 @@ export function FilterBar({ filters, options, onChange }: { filters: ReportQuery
           )
         }
       </Dropdown>
-      {used.map((f) => (
-        <span key={f} className="flex h-8 items-center gap-1 rounded-lg bg-chip pr-1 pl-3 text-sm">
-          {DIMENSIONS[f]}: {options[f].find((o) => o.value === filters[f])?.label ?? filters[f]}
-          <button
-            type="button"
-            aria-label={`Remove ${DIMENSIONS[f]} filter`}
-            onClick={() => onChange(Object.fromEntries(Object.entries(filters).filter(([k]) => k !== f)))}
-            className="flex size-6 items-center justify-center rounded-full hover:bg-hover"
-          >
-            <Icon name="close" size={16} />
-          </button>
-        </span>
-      ))}
+    </>
+  );
+}
+
+function MetricList({ columns, available, onApply, onClose }: { columns: Metric[]; available: Record<Metric, boolean>; onApply: (columns: Metric[]) => void; onClose: () => void }) {
+  const [picked, setPicked] = useState(columns);
+  const [shut, setShut] = useState<string[]>([]);
+  const [q, setQ] = useState("");
+  const groups = [...new Set(METRIC_KEYS.map((m) => METRICS[m].group))];
+  const found = METRIC_KEYS.filter((m) => METRICS[m].label.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <div className="-my-2 flex max-h-[min(440px,70vh)] flex-col">
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-studio-border pr-2 pl-4">
+        <h3 className="text-sm font-medium">Metrics</h3>
+        <button type="button" aria-label="Close" onClick={onClose} className="flex size-8 items-center justify-center rounded-full hover:bg-hover">
+          <Icon name="close" size={20} />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search metrics" aria-label="Search metrics" className={`${input} h-9 w-full rounded-full! px-4 text-sm focus:border-text`} />
+        {groups.map((group) => {
+          const list = found.filter((m) => METRICS[m].group === group);
+          const open = Boolean(q) || !shut.includes(group);
+          return (
+            list.length > 0 && (
+              <section key={group} className="mt-3">
+                <button type="button" aria-expanded={open} onClick={() => setShut(open ? [...shut, group] : shut.filter((g) => g !== group))} className="flex h-8 w-full items-center justify-between text-sm">
+                  {group}
+                  <Icon name={open ? "chevronUp" : "chevronDown"} size={18} />
+                </button>
+                {open &&
+                  list.map((m) => (
+                    <label key={m} className={`flex min-h-7 cursor-pointer items-center gap-2.5 py-0.5 text-sm ${available[m] ? "" : "text-muted"}`}>
+                      <input type="checkbox" checked={picked.includes(m)} onChange={(e) => setPicked(e.target.checked ? [...picked, m] : picked.filter((c) => c !== m))} className="size-4 shrink-0 accent-text" />
+                      {METRICS[m].label}
+                    </label>
+                  ))}
+              </section>
+            )
+          );
+        })}
+        {!found.length && <p className="py-6 text-center text-sm text-muted">No metrics found</p>}
+      </div>
+      <div className="flex shrink-0 gap-3 border-t border-studio-border p-3">
+        <button type="button" onClick={() => setPicked([])} className={`${secondary} h-8 flex-1`}>
+          Deselect all
+        </button>
+        <button type="button" disabled={!picked.length} onClick={() => onApply(picked)} className={`${primary} h-8 flex-1`}>
+          Apply
+        </button>
+      </div>
     </div>
   );
 }
 
-export function ColumnPicker({ columns, available, onChange }: { columns: Metric[]; available: Record<Metric, boolean>; onChange: (columns: Metric[]) => void }) {
+export function MetricPicker({ columns, available, state, onChange }: { columns: Metric[]; available: Record<Metric, boolean>; state: [boolean, (open: boolean) => void]; onChange: (columns: Metric[]) => void }) {
   return (
-    <Dropdown name="Add metric" className="flex size-9 items-center justify-center rounded-full hover:bg-hover" panel="right-0 w-72" label={<Icon name="add" />}>
-      {() =>
-        (["Overview", "Reach", "Interactions"] as const).map((group) => (
-          <fieldset key={group} className="border-b border-studio-border py-2 last:border-0">
-            <legend className="float-left w-full px-4 py-1 text-xs text-muted">{group}</legend>
-            {METRIC_KEYS.filter((m) => METRICS[m].group === group).map((m) => (
-              <label key={m} className={`clear-both ${row} cursor-pointer ${available[m] ? "" : "text-muted line-through"}`}>
-                <input
-                  type="checkbox"
-                  checked={columns.includes(m)}
-                  disabled={columns.length === 1 && columns[0] === m}
-                  onChange={(e) => onChange(e.target.checked ? [...columns, m] : columns.filter((c) => c !== m))}
-                  className="size-[18px] accent-text"
-                />
-                {METRICS[m].label}
-              </label>
-            ))}
-          </fieldset>
-        ))
+    <Dropdown
+      name="Choose metrics"
+      className={box}
+      panel="left-0 w-[280px]"
+      state={state}
+      label={
+        <>
+          <span className="min-w-0 flex-1 truncate">
+            {METRICS[columns[0]].label}
+            {columns.length > 1 && ` and ${columns.length - 1} more`}
+          </span>
+          <Icon name="chevronDown" size={20} />
+        </>
       }
+    >
+      {(close) => (
+        <MetricList
+          columns={columns}
+          available={available}
+          onClose={close}
+          onApply={(next) => {
+            onChange(next);
+            close();
+          }}
+        />
+      )}
     </Dropdown>
   );
 }
