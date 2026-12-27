@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { reportHref } from "@/lib/insightTypes";
+import { type Compared, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
 import { formatMoney } from "@/lib/supers";
 import { thumbnailUrl } from "@/lib/videos";
-import { Panel } from "./AnalyticsParts";
+import { Headline, Panel } from "./AnalyticsParts";
 import MetricTabs from "./MetricTabs";
 
-type Metric = { total: string; change: number | null; values: number[] };
+type Metric = { total: string; values: number[] } & Partial<Compared>;
 type Source = { label: string; amount: number };
 type Month = { label: string; amount: number; ongoing: boolean };
 type Top = { id: string; title: string; version: unknown; isShort: boolean; views: number; revenue: number; rpm: number };
@@ -16,7 +16,7 @@ function Bars({ rows }: { rows: { label: React.ReactNode; amount: number }[] }) 
     <ul className="px-6 pb-5">
       {rows.map((r, i) => (
         <li key={i} className="border-t border-studio-border py-3 first:border-0">
-          <div className="flex justify-between text-[13px]">
+          <div className="flex justify-between text-sm">
             <span>{r.label}</span>
             <span>{formatMoney(r.amount)}</span>
           </div>
@@ -29,27 +29,26 @@ function Bars({ rows }: { rows: { label: React.ReactNode; amount: number }[] }) 
   );
 }
 
-export default function RevenueReport({ days, labels, revenue, rpm, cpm, months, sources, top }: { days: number; labels: string[]; revenue: Metric; rpm: Metric; cpm: Metric; months: Month[]; sources: Source[]; top: Top[] }) {
+export default function RevenueReport({ now, labels, revenue, rpm, cpm, months, sources, top }: { now: Period; labels: string[]; revenue: Metric; rpm: Metric; cpm: Metric; months: Month[]; sources: Source[]; top: Top[] }) {
   return (
     <>
-      <h2 className="mt-8 text-center text-[28px] leading-9">Your channel earned {revenue.total} in the last {days} days</h2>
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
+      <Headline title={`Your channel earned ${revenue.total} ${periodPhrase(now.period)}`} />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <Panel>
             <MetricTabs
-              days={days}
               labels={labels}
               metrics={[
-                { key: "revenue", label: "Your estimated revenue", unit: "$", ...revenue },
+                { key: "revenue", label: "Estimated revenue", unit: "$", ...revenue },
                 { key: "rpm", label: "RPM", unit: "$", ...rpm },
                 { key: "cpm", label: "CPM", unit: "$", ...cpm },
               ]}
             />
           </Panel>
-          <Panel title="Top-earning content" more={top.length ? reportHref({ period: String(days), metric: "revenue", sort: "revenue", columns: ["views", "revenue"] }) : undefined}>
+          <Panel title="Top-earning content" more={top.length ? reportHref({ period: now.period, metric: "revenue", sort: "revenue", columns: ["views", "revenue"] }) : undefined}>
             <div className="overflow-x-auto px-6 pb-5">
               {top.length ? (
-                <table className="w-full min-w-[520px] text-[13px]">
+                <table className="w-full min-w-[520px] text-sm">
                   <thead>
                     <tr className="text-left text-xs text-muted">
                       <th className="py-2 font-normal">Content</th>
@@ -66,7 +65,7 @@ export default function RevenueReport({ days, labels, revenue, rpm, cpm, months,
                             <span className="w-4 text-muted">{i + 1}</span>
                             <span className="flex h-9 w-16 shrink-0 justify-center">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={thumbnailUrl(r.id, r.version, "mqdefault")} alt="" className={`h-9 rounded-sm object-cover ${r.isShort ? "w-5" : "w-16"}`} />
+                              <img src={thumbnailUrl(r.id, r.version, "mqdefault")} alt="" className={`h-9 rounded object-cover ${r.isShort ? "w-5" : "w-16"}`} />
                             </span>
                             <span className="line-clamp-1">{r.title}</span>
                           </Link>
@@ -79,7 +78,7 @@ export default function RevenueReport({ days, labels, revenue, rpm, cpm, months,
                   </tbody>
                 </table>
               ) : (
-                <p className="py-6 text-center text-[13px] text-muted">No revenue in this period</p>
+                <p className="py-6 text-center text-sm text-muted">No revenue in this period</p>
               )}
             </div>
           </Panel>
@@ -99,7 +98,7 @@ export default function RevenueReport({ days, labels, revenue, rpm, cpm, months,
             />
           </Panel>
           <Panel title="How you make money">
-            <p className="px-6 pb-1 text-xs text-muted">Last {days} days · Estimated</p>
+            <p className="px-6 pb-1 text-xs text-muted">{now.text} · Estimated</p>
             <Bars rows={sources} />
           </Panel>
         </div>

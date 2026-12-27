@@ -122,6 +122,7 @@ function Breakdown({ q, data, names, go }: { q: ReportQuery; data: Data; names: 
       kind={q.chart === "bar" ? "bar" : "line"}
       stack={!compared && !(total && plottable) && !["average", "percentage", "ctr", "viewers"].includes(m)}
       time={m === "average"}
+      whole={!["hours", "average", "percentage", "ctr", "revenue"].includes(m)}
       cap={m === "percentage" ? 100 : undefined}
       format={(v) => formatMetric(m, v)}
       tick={(v) => formatTick(m, v)}
@@ -172,14 +173,14 @@ function Breakdown({ q, data, names, go }: { q: ReportQuery; data: Data; names: 
           <Legend lines={lines} />
           {q.second && data.available[q.second] && (
             <div className="mt-4">
-              <p className="mb-1 text-[13px]">{METRICS[q.second].label}</p>
+              <p className="mb-1 text-sm">{METRICS[q.second].label}</p>
               {chart(q.second, [{ key: "second", label: METRICS[q.second].label, slot: 7, values: data.total.second }])}
             </div>
           )}
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] text-[13px]">
+        <table className="w-full min-w-[820px] text-sm">
           <thead>
             <tr className="border-y border-studio-border text-xs text-muted">
               <th className="sticky left-0 z-10 w-[36%] min-w-[260px] bg-studio-card px-6 py-3 text-left font-normal" aria-sort={q.sort === "name" ? (q.up ? "descending" : "ascending") : "none"}>
@@ -257,7 +258,7 @@ function Preset({ kind, data, open }: { kind: Special; data: SpecialReport; open
       </div>
       {data.rows.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-[13px]">
+          <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-y border-studio-border text-xs text-muted">
                 <th className="px-6 py-3 text-left font-normal">{people ? "Viewer age" : "Content"}</th>
@@ -317,7 +318,7 @@ export default function Report({ q, channel, back, months, videos, groups, optio
       <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-1 border-b border-studio-border bg-studio-card px-3 sm:px-6">
         <Dropdown
           name="Choose content"
-          className="flex h-10 w-full max-w-[520px] items-center gap-3 rounded-full bg-chip px-4 text-[15px] hover:bg-chip-hover"
+          className="flex h-10 w-full max-w-[520px] items-center gap-3 rounded-full bg-chip px-4 text-base hover:bg-chip-hover"
           panel="left-0 w-[min(480px,calc(100vw-24px))]"
           label={
             <>

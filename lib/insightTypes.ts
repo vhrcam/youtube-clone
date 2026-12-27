@@ -147,13 +147,31 @@ export function formatTick(metric: Metric, value: number) {
   return compact(value);
 }
 
+const SHORT = new Intl.NumberFormat("en-US", { notation: "compact", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const shortMetric = (metric: Metric, value: number | null | undefined) =>
+  value != null && Math.abs(value) >= 1000 && metric !== "average" && metric !== "revenue" ? SHORT.format(value) : formatMetric(metric, value);
+
+export type Period = { period: string; from: number; to: number; days: number; text: string };
+export type Range = { low: number; high: number };
+export type Compared = { tone: "up" | "same" | "down"; note: string };
+
+export function compare(metric: Metric, value: number, usual: Range | null | undefined, before: number | null | undefined, days: number): Compared | null {
+  const range = usual ?? (before == null ? null : { low: before, high: before });
+  if (!range) return null;
+  const than = usual ? "usual" : `previous ${days} days`;
+  const gap = value > range.high ? value - range.high : value < range.low ? range.low - value : 0;
+  const amount = shortMetric(metric, gap);
+  if (amount === shortMetric(metric, 0)) return { tone: "same", note: usual ? "About the same as usual" : `Same as ${than}` };
+  return { tone: value > range.high ? "up" : "down", note: `${amount} ${value > range.high ? "more" : "less"} than ${than}` };
+}
+
 const day = (iso: string) => new Date(`${iso}T00:00:00`);
 
 export function bucketLabel(iso: string, grain: Grain, long = false) {
   const d = day(iso);
   if (grain === "year") return String(d.getFullYear());
   if (grain === "month") return d.toLocaleDateString("en-US", { month: long ? "long" : "short", year: "numeric" });
-  const text = d.toLocaleDateString("en-US", long ? { weekday: "short", month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" });
+  const text = d.toLocaleDateString("en-US", { ...(long && { weekday: "short" }), month: "short", day: "numeric", year: "numeric" });
   return grain === "week" && long ? `Week of ${text.replace(/^\w+, /, "")}` : text;
 }
 
@@ -162,4 +180,10 @@ export function periodLabel(period: string) {
   if (/^\d{4}$/.test(period)) return period;
   if (/^\d{4}-\d\d$/.test(period)) return day(`${period}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
   return "Custom";
+}
+
+export function periodPhrase(period: string) {
+  if (period === "lifetime") return "so far";
+  if (period.includes("..")) return "in this period";
+  return period in PERIODS ? `in the last ${period} days` : `in ${periodLabel(period)}`;
 }

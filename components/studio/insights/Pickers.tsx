@@ -145,25 +145,26 @@ export function ContentList({
   );
 }
 
-export function PeriodPicker({ value, text, months, onChange }: { value: string; text: string; months: string[]; onChange: (period: string) => void }) {
+export function PeriodPicker({ value, text, months, lifetime, plain, onChange }: { value: string; text: string; months: string[]; lifetime?: string; plain?: boolean; onChange: (period: string) => void }) {
   const [custom, setCustom] = useState(false);
   const [from, to] = value.includes("..") ? value.split("..") : ["", ""];
   const [range, setRange] = useState({ from, to });
   const today = months[0];
   const year = Number(today.slice(0, 4));
+  const label = (period: string) => (period === "lifetime" && lifetime) || periodLabel(period);
   const groups = [Object.keys(PERIODS).sort((a, b) => Number(a === "lifetime") - Number(b === "lifetime") || Number(a) - Number(b)), [String(year), String(year - 1)], months.map((m) => m.slice(0, 7))];
   return (
     <Dropdown
       name="Date range"
-      className="flex min-h-12 items-center gap-4 rounded-lg border border-studio-border px-3 py-1 text-left hover:bg-hover"
+      className={`flex min-h-12 items-center gap-4 px-3 py-1 text-left ${plain ? "w-60" : "w-full rounded-lg border border-studio-border hover:bg-hover"}`}
       panel="right-0 w-64"
       label={
         <>
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="block text-xs text-muted">{text}</span>
-            <span className="block text-sm">{periodLabel(value)}</span>
+            <span className={`block ${plain ? "text-base leading-5" : "text-sm"}`}>{label(value)}</span>
           </span>
-          <Icon name="chevronDown" size={20} />
+          <Icon name="chevronDown" />
         </>
       }
     >
@@ -201,7 +202,7 @@ export function PeriodPicker({ value, text, months, onChange }: { value: string;
                 {list.map((p) => (
                   <button key={p} type="button" role="menuitem" onClick={() => pick(p)} className={row}>
                     <Mark on={p === value} />
-                    {i === 2 ? new Date(`${p}-01T00:00:00`).toLocaleDateString("en-US", { month: "long" }) : periodLabel(p)}
+                    {i === 2 ? new Date(`${p}-01T00:00:00`).toLocaleDateString("en-US", { month: "long" }) : label(p)}
                   </button>
                 ))}
               </div>

@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export type Line = { key: string; label: string; slot: number; values: (number | null)[]; tip?: string };
+export type Line = { key: string; label: string; slot: number | "main"; values: (number | null)[]; tip?: string };
 
-const HEIGHT = 240;
-const RIGHT = 56;
-const BOTTOM = 26;
+const SIDE = 60;
+const BOTTOM = 30;
 const TOP = 10;
+const UNDER = 31;
 
-export const seriesColor = (slot: number) => (slot ? `var(--viz-${slot})` : "var(--muted)");
+export const seriesColor = (slot: Line["slot"]) => (slot ? `var(--viz-${slot})` : "var(--muted)");
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -22,12 +22,13 @@ function useWidth() {
   return [ref, width] as const;
 }
 
-function niceTop(max: number, time: boolean) {
-  if (!max) return time ? 60 : 4;
-  if (time) return ([4, 20, 40, 60, 120, 240, 480, 600, 1200, 2400, 3600].find((t) => t >= max) ?? Math.ceil(max / 3600) * 3600);
-  const pow = 10 ** Math.floor(Math.log10(max / 4));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s * 4 >= max)!;
-  return step * 4;
+const STEPS = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+
+function niceTop(max: number, time: boolean, whole: boolean) {
+  if (!max) return time ? 60 : 3;
+  if (time) return [3, 15, 30, 45, 60, 90, 180, 360, 540, 900, 1800, 3600].find((t) => t >= max) ?? Math.ceil(max / 10_800) * 10_800;
+  const pow = 10 ** Math.floor(Math.log10(max / 3));
+  return STEPS.map((m) => m * pow).find((s) => s * 3 >= max && (!whole || Number.isInteger(s)))! * 3;
 }
 
 export default function ReportChart({
@@ -37,6 +38,10 @@ export default function ReportChart({
   kind,
   stack = true,
   time = false,
+  whole = false,
+  height = 220,
+  axis = "left",
+  under,
   format,
   tick = format,
   cap,
@@ -49,6 +54,10 @@ export default function ReportChart({
   kind: "line" | "bar";
   stack?: boolean;
   time?: boolean;
+  whole?: boolean;
+  height?: number;
+  axis?: "left" | "right";
+  under?: (x: (index: number) => number) => React.ReactNode;
   format: (value: number) => string;
   tick?: (value: number) => string;
   cap?: number;
@@ -57,16 +66,23 @@ export default function ReportChart({
 }) {
   const [box, width] = useWidth();
   const count = labels.length;
-  const plot = Math.max(0, width - RIGHT);
+  const start = axis === "left" ? SIDE : 0;
+  const plot = Math.max(0, width - SIDE);
+  const base = TOP + height;
+  const floor = under ? base + UNDER : base;
+  const full = floor + BOTTOM;
   const stacked = kind === "bar" && stack;
   const sums = labels.map((_, i) => lines.reduce((sum, l) => sum + (l.values[i] ?? 0), 0));
   const peak = Math.max(0, ...(stacked ? sums : lines.flatMap((l) => l.values.map((v) => v ?? 0))));
-  const top = cap && peak <= cap && peak > cap * 0.6 ? cap : niceTop(peak, time);
+  const capped = cap && peak <= cap && peak > cap * 0.6;
+  const top = capped ? cap : niceTop(peak, time, whole);
+  const grid = capped ? 4 : 3;
   const slot = plot / Math.max(1, count);
-  const x = (i: number) => (kind === "bar" ? (i + 0.5) * slot : count < 2 ? plot / 2 : (i / (count - 1)) * plot);
-  const y = (v: number) => TOP + (1 - Math.min(v, top) / top) * HEIGHT;
+  const x = (i: number) => start + (kind === "bar" ? (i + 0.5) * slot : count < 2 ? plot / 2 : (i / (count - 1)) * plot);
+  const y = (v: number) => TOP + (1 - Math.min(v, top) / top) * height;
   const bar = Math.max(1, Math.min(24, slot * 0.7));
-  const every = Math.max(1, Math.ceil(count / Math.max(2, Math.floor(plot / 110))));
+  const shown = Math.min(count, 7, Math.max(2, Math.floor(plot / 100)));
+  const marked = [...new Set(Array.from({ length: shown }, (_, k) => (shown < 2 ? 0 : Math.round((k * (count - 1)) / (shown - 1)))))];
   const at = hover != null && hover < count ? hover : null;
   const point = (clientX: number, el: Element) => {
     const left = clientX - el.getBoundingClientRect().left;
@@ -74,46 +90,52 @@ export default function ReportChart({
   };
   const listed = at == null ? [] : lines.filter((l) => l.values[at] != null);
   return (
-    <div ref={box} className="relative" style={{ height: HEIGHT + TOP + BOTTOM }}>
+    <div ref={box} className="relative" style={{ height: full }}>
       {width > 0 && (
-        <svg width={width} height={HEIGHT + TOP + BOTTOM} role="img" aria-label={`Chart of ${lines.map((l) => l.label).join(", ") || "no data"}`} className="block">
-          {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+        <svg width={width} height={full} role="img" aria-label={`Chart of ${lines.map((l) => l.label).join(", ") || "no data"}`} className="block">
+          {Array.from({ length: grid + 1 }, (_, i) => i / grid).map((t) => (
             <g key={t}>
-              <line x1={0} x2={plot} y1={Math.round(y(t * top)) + 0.5} y2={Math.round(y(t * top)) + 0.5} className="stroke-studio-border" />
-              <text x={plot + 10} y={y(t * top) + 4} className="fill-muted text-xs">
+              <line x1={start} x2={start + plot} y1={Math.round(y(t * top)) + 0.5} y2={Math.round(y(t * top)) + 0.5} className={t ? "stroke-studio-border" : "stroke-muted"} />
+              <text x={axis === "left" ? start - 14 : plot + 20} y={y(t * top) + 4} textAnchor={axis === "left" ? "end" : "start"} className="fill-muted text-xs">
                 {tick(t * top)}
               </text>
             </g>
           ))}
-          {labels.map((label, i) =>
-            i % every === 0 && (i === 0 || plot - x(i) > 40 || i === count - 1) ? (
-              <text key={i} x={x(i) < 24 ? 0 : x(i)} y={HEIGHT + TOP + 19} textAnchor={x(i) < 24 ? "start" : "middle"} className="fill-muted text-xs">
-                {label}
-              </text>
-            ) : null,
-          )}
-          {at != null && kind === "line" && <line x1={x(at)} x2={x(at)} y1={TOP} y2={TOP + HEIGHT} className="stroke-muted" />}
+          {under && <line x1={start} x2={start + plot} y1={floor + 0.5} y2={floor + 0.5} className="stroke-studio-border" />}
+          {marked.map((i, k) => {
+            const first = k === 0 && kind === "line";
+            const last = k === marked.length - 1 && k > 0 && kind === "line";
+            return (
+              <g key={i}>
+                <line x1={x(i)} x2={x(i)} y1={floor} y2={floor + 5} className="stroke-muted" />
+                <text x={x(i)} y={floor + 21} textAnchor={first ? "start" : last ? "end" : "middle"} className="fill-muted text-xs">
+                  {labels[i]}
+                </text>
+              </g>
+            );
+          })}
+          {at != null && kind === "line" && <line x1={x(at)} x2={x(at)} y1={TOP} y2={base} className="stroke-muted" />}
           {kind === "line"
             ? lines.map((l) => {
                 const d = l.values.map((v, i) => (v == null ? "" : `${i && l.values[i - 1] != null ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join("");
                 return (
                   <g key={l.key} style={{ color: seriesColor(l.slot) }}>
-                    {lines.length === 1 && count > 1 && <path d={`${d}L${x(count - 1)},${y(0)}L${x(0)},${y(0)}Z`} fill="currentColor" opacity={0.1} />}
+                    {lines.length === 1 && count > 1 && <path d={`${d}L${x(count - 1)},${y(0)}L${x(0)},${y(0)}Z`} fill="currentColor" opacity={0.15} />}
                     <path d={d} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
                     {(at != null || count === 1) && l.values[at ?? 0] != null && <circle cx={x(at ?? 0)} cy={y(l.values[at ?? 0]!)} r={5} fill="currentColor" className="stroke-studio-card" strokeWidth={2} />}
                   </g>
                 );
               })
             : labels.map((_, i) => {
-                let base = 0;
+                let level = 0;
                 const each = stacked ? bar : Math.max(1, (bar - (lines.length - 1) * 2) / Math.max(1, lines.length));
                 return (
                   <g key={i} opacity={at == null || at === i ? 1 : 0.55}>
                     {lines.map((l, n) => {
                       const value = l.values[i] ?? 0;
                       if (!value) return null;
-                      const from = stacked ? base : 0;
-                      base += value;
+                      const from = stacked ? level : 0;
+                      level += value;
                       const [y0, y1] = [y(from), y(from + value)];
                       const h = Math.max(1, y0 - y1 - (stacked && from ? 2 : 0));
                       const left = x(i) - bar / 2 + (stacked ? 0 : n * (each + 2));
@@ -129,8 +151,9 @@ export default function ReportChart({
                 );
               })}
           <rect
+            x={start}
             width={plot}
-            height={HEIGHT + TOP}
+            height={base}
             fill="transparent"
             tabIndex={0}
             aria-label="Move with the arrow keys to read each point"
@@ -145,11 +168,12 @@ export default function ReportChart({
           />
         </svg>
       )}
+      {width > 0 && under && <div className="absolute inset-x-0" style={{ top: base + 7 }}>{under(x)}</div>}
       {at != null && listed.length > 0 && (
         <div
           role="status"
           className="pointer-events-none absolute top-2 z-10 w-max max-w-[300px] rounded-md border border-studio-border bg-studio-card px-3 py-2 text-xs shadow-[0_4px_16px_rgba(0,0,0,0.2)]"
-          style={x(at) > plot / 2 ? { right: width - x(at) + 14 } : { left: x(at) + 14 }}
+          style={x(at) > width / 2 ? { right: width - x(at) + 14 } : { left: x(at) + 14 }}
         >
           <p className="text-muted">{tips[at]}</p>
           {listed.map((l) => (

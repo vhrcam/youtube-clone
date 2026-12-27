@@ -3,14 +3,12 @@ import { Suspense } from "react";
 import Report from "@/components/studio/insights/Report";
 import NoAccess from "@/components/studio/NoAccess";
 import { access } from "@/lib/access";
-import { askedReport, filterOptions, getReport, savedReports, specialReport } from "@/lib/insights";
+import { askedReport, filterOptions, getReport, recentMonths, savedReports, specialReport } from "@/lib/insights";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Advanced mode" };
 
 type Props = PageProps<"/studio/analytics/advanced">;
-
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 async function Advanced({ searchParams }: Props) {
   const [me, now, params] = await Promise.all([access("view"), requestTime(), searchParams]);
@@ -18,13 +16,12 @@ async function Advanced({ searchParams }: Props) {
   const { id, name } = me.channel;
   const { q, videos, groups } = await askedReport(id, params);
   const [report, special, saved, options] = await Promise.all([q.special ? null : getReport(id, q, now), q.special && specialReport(id, q, q.special, now), savedReports(id), filterOptions(id)]);
-  const today = new Date(now);
   return (
     <Report
       q={q}
       channel={name}
       back={q.entity.startsWith("video:") ? `/studio/video/${q.entity.slice(6)}/analytics` : "/studio/analytics"}
-      months={[iso(today), ...[1, 2].map((n) => iso(new Date(today.getFullYear(), today.getMonth() - n, 1)))]}
+      months={recentMonths(now)}
       videos={videos}
       groups={groups}
       options={options}

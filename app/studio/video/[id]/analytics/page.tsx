@@ -2,23 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AbPanel } from "@/components/studio/AbTesting";
-import { Funnel, Panel, Realtime, Retention, Shares } from "@/components/studio/AnalyticsParts";
+import { Funnel, Headline, Panel, Realtime, Retention, Shares } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
+import PeriodMenu from "@/components/studio/insights/PeriodMenu";
 import MetricTabs from "@/components/studio/MetricTabs";
 import NoAccess from "@/components/studio/NoAccess";
+import { secondary } from "@/components/studio/styles";
 import { abReport } from "@/lib/abStudio";
 import { access } from "@/lib/access";
-import { audience, daily, daysAgo, reach, realtime, retentionCurve, totals, trafficSources, watchFromSubscribers } from "@/lib/analytics";
+import { audience, funnel, realtime, retentionCurve, watchFromSubscribers } from "@/lib/analytics";
 import { analyticsVideo } from "@/lib/collabs";
-import { formatDuration } from "@/lib/format";
-import { reportHref } from "@/lib/insightTypes";
+import { breakdowns, insightPeriod, recentMonths, trend } from "@/lib/insights";
+import { isPeriod, type Metric, type Period, reportHref } from "@/lib/insightTypes";
 import { studioVideo } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Video insights" };
 
 type Props = PageProps<"/studio/video/[id]/analytics">;
-type Tab = { id: string; now: number; own: boolean; video: Record<string, unknown> };
+type Tab = { id: string; period: Period; now: number; own: boolean; video: Record<string, unknown> };
 
 const TABS = [
   ["overview", "Overview"],
@@ -27,12 +29,11 @@ const TABS = [
   ["audience", "Audience"],
 ] as const;
 
-const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const count = (n: number) => n.toLocaleString("en-US");
 
 function Columns({ children, side }: { children: React.ReactNode; side: React.ReactNode }) {
   return (
-    <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
+    <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-6 xl:grid-cols-[1fr_314px]">
       <div className="min-w-0 space-y-6">{children}</div>
       <div className="space-y-6">{side}</div>
     </div>
@@ -40,73 +41,60 @@ function Columns({ children, side }: { children: React.ReactNode; side: React.Re
 }
 
 const more = (id: string, own: boolean, q: Parameters<typeof reportHref>[0] = {}) => (own ? reportHref({ entity: `video:${id}`, by: "source", ...q }) : undefined);
+const query = ({ id, period: { period } }: Tab) => ({ entity: `video:${id}`, period });
+
+async function Chart({ tab, metrics }: { tab: Tab; metrics: Metric[] }) {
+  const { metrics: list, labels, tips } = await trend(tab.video.channel_id as string, query(tab), metrics, tab.now);
+  return (
+    <Panel more={more(tab.id, tab.own, { period: tab.period.period })}>
+      <MetricTabs metrics={list} labels={labels} tips={tips} />
+    </Panel>
+  );
+}
+
+async function Sources(tab: Tab) {
+  const { source } = await breakdowns(tab.video.channel_id as string, query(tab), tab.now, ["source"]);
+  return <Shares title="How viewers find this video" rows={source} more={more(tab.id, tab.own, { period: tab.period.period })} />;
+}
 
 async function Watched({ id, now, own, video }: Tab) {
-  const [curve, lifetime] = await Promise.all([retentionCurve(id), totals({ videoId: id }, 0, now)]);
-  return <Retention curve={curve} duration={Number(video.duration)} average={lifetime.views ? (lifetime.hours * 3600) / lifetime.views : 0} more={more(id, own, { special: "retention" })} />;
+  const [curve, { values }] = await Promise.all([retentionCurve(id), trend(video.channel_id as string, { entity: `video:${id}`, period: "lifetime" }, ["average"], now)]);
+  return <Retention curve={curve} duration={Number(video.duration)} average={values.average ?? 0} more={more(id, own, { special: "retention" })} />;
 }
 
 async function Overview(tab: Tab) {
   const { id, now, own, video } = tab;
-  const scope = { videoId: id };
-  const [series, current, hours, sources] = await Promise.all([daily(scope, 28, now), totals(scope, daysAgo(now, 28), now), realtime(scope, now), trafficSources(scope, daysAgo(now, 28))]);
+  const views = Number(video.views);
   return (
-    <>
-      <h2 className="mt-8 text-center text-[28px] leading-9">
-        {own ? "Your" : "This"} video has gotten {count(Number(video.views))} view{Number(video.views) === 1 ? "" : "s"} since it was published
-      </h2>
-      <Columns
-        side={
-          <>
-            <Realtime subscribers={null} hours={hours} more={more(id, own, { special: "realtime" })} />
-            <Shares title="How viewers find this video" rows={sources} more={more(id, own)} />
-          </>
-        }
-      >
-        <Panel>
-          <MetricTabs
-            labels={series.labels.map(shortDate)}
-            metrics={[
-              { key: "views", label: "Views", total: count(current.views), change: null, values: series.views },
-              { key: "hours", label: "Watch time (hours)", total: current.hours.toFixed(1), change: null, values: series.hours },
-            ]}
-          />
-        </Panel>
-        <Watched {...tab} />
-      </Columns>
-    </>
-  );
-}
-
-async function Reach({ id, now, own }: Tab) {
-  const scope = { videoId: id };
-  const [series, r, sources, test] = await Promise.all([daily(scope, 28, now), reach(scope, 28, now), trafficSources(scope, daysAgo(now, 28)), own ? abReport(id) : null]);
-  return (
-    <Columns side={<Shares title="How viewers find this video" rows={sources} more={more(id, own)} />}>
-      <Panel>
-        <MetricTabs
-          labels={series.labels.map(shortDate)}
-          metrics={[
-            { key: "impressions", label: "Impressions", total: count(r.total.impressions), change: null, values: r.impressions },
-            { key: "ctr", label: "Impressions click-through rate", total: r.total.impressions ? `${r.total.ctr.toFixed(1)}%` : "–", change: null, values: r.ctr, unit: "%" },
-            { key: "views", label: "Views", total: count(series.views.reduce((a, b) => a + b, 0)), change: null, values: series.views },
-            { key: "viewers", label: "Unique viewers", total: count(r.total.viewers), change: null, values: r.viewers },
-          ]}
-        />
-      </Panel>
-      {test && <AbPanel videoId={id} test={test} />}
-      <Funnel {...r.total} />
+    <Columns
+      side={
+        <>
+          <Realtime hours={await realtime({ videoId: id }, now)} more={more(id, own, { special: "realtime" })} />
+          <Sources {...tab} />
+        </>
+      }
+    >
+      <Headline title={`${own ? "Your" : "This"} video has gotten ${count(views)} view${views === 1 ? "" : "s"} since it was published`} />
+      <Chart tab={tab} metrics={["views", "hours"]} />
+      <Watched {...tab} />
     </Columns>
   );
 }
 
-async function Engagement(tab: Tab) {
-  const { id, now, video } = tab;
-  const series = await daily({ videoId: id }, 28, now);
-  const hours = series.hours.reduce((a, b) => a + b, 0);
-  const views = series.views.reduce((a, b) => a + b, 0);
-  const likes = Number(video.likes);
-  const dislikes = Number(video.dislikes);
+async function Reach(tab: Tab) {
+  const { id, own, period } = tab;
+  const [steps, test] = await Promise.all([funnel(id, period.from, period.to), own ? abReport(id) : null]);
+  return (
+    <Columns side={<Sources {...tab} />}>
+      <Chart tab={tab} metrics={["impressions", "ctr", "views", "viewers"]} />
+      {test && <AbPanel videoId={id} test={test} />}
+      <Funnel {...steps} />
+    </Columns>
+  );
+}
+
+function Engagement(tab: Tab) {
+  const [likes, dislikes] = [Number(tab.video.likes), Number(tab.video.dislikes)];
   return (
     <Columns
       side={
@@ -124,38 +112,22 @@ async function Engagement(tab: Tab) {
         />
       }
     >
-      <Panel>
-        <MetricTabs
-          labels={series.labels.map(shortDate)}
-          metrics={[
-            { key: "hours", label: "Watch time (hours)", total: hours.toFixed(1), change: null, values: series.hours },
-            {
-              key: "average",
-              label: "Average view duration",
-              total: formatDuration(views ? (hours * 3600) / views : 0),
-              change: null,
-              values: series.views.map((n, i) => (n ? (series.hours[i] * 3600) / n : 0)),
-              unit: "time",
-            },
-          ]}
-        />
-      </Panel>
+      <Chart tab={tab} metrics={["hours", "average"]} />
       <Watched {...tab} />
     </Columns>
   );
 }
 
-async function Audience({ id, now }: Tab) {
-  const scope = { videoId: id };
-  const from = daysAgo(now, 28);
-  const [series, r, people, subscribed] = await Promise.all([daily(scope, 28, now), reach(scope, 28, now), audience(scope, from), watchFromSubscribers(scope, from)]);
+async function Audience(tab: Tab) {
+  const scope = { videoId: tab.id };
+  const { from, to } = tab.period;
+  const [people, subscribed] = await Promise.all([audience(scope, from, to), watchFromSubscribers(scope, from, to)]);
   const part = (n: number) => (people.unique ? n / people.unique : 0);
   return (
     <Columns
       side={
         <Shares
           title="Watch time from subscribers"
-          empty="Not enough views to show this report"
           rows={
             subscribed == null
               ? []
@@ -167,18 +139,9 @@ async function Audience({ id, now }: Tab) {
         />
       }
     >
-      <Panel>
-        <MetricTabs
-          labels={series.labels.map(shortDate)}
-          metrics={[
-            { key: "viewers", label: "Unique viewers", total: count(people.unique), change: null, values: r.viewers },
-            { key: "views", label: "Views", total: count(people.views), change: null, values: series.views },
-          ]}
-        />
-      </Panel>
+      <Chart tab={tab} metrics={["viewers", "views"]} />
       <Shares
         title="Returning and new viewers"
-        empty="Not enough views to show this report"
         rows={
           people.unique
             ? [
@@ -195,31 +158,29 @@ async function Audience({ id, now }: Tab) {
 const VIEWS = { overview: Overview, reach: Reach, engagement: Engagement, audience: Audience };
 
 async function VideoAnalytics({ params, searchParams }: Props) {
-  const [{ id }, query, me, now] = await Promise.all([params, searchParams, access("view"), requestTime()]);
+  const [{ id }, asked, me, now] = await Promise.all([params, searchParams, access("view"), requestTime()]);
   if (!me) return <NoAccess />;
   const own = await studioVideo(id, "view");
   const video = own ?? (me && (await analyticsVideo(id, me.channel.id)));
-  if (!video) return <p className="px-8 pt-10 text-[15px]">This video isn&apos;t available.</p>;
-  const tab = TABS.find(([key]) => key === query.tab)?.[0] ?? "overview";
+  if (!video) return <p className="px-8 pt-10 text-base">This video isn&apos;t available.</p>;
+  const tab = TABS.find(([key]) => key === asked.tab)?.[0] ?? "overview";
+  const period = await insightPeriod(video.channel_id as string, { entity: `video:${id}`, period: typeof asked.period === "string" && isPeriod(asked.period) ? asked.period : "lifetime" }, now);
   const View = VIEWS[tab];
   return (
     <div className="px-8 pt-6 pb-10">
-      <p className="text-[13px] text-muted">
-        <Link href={own ? "/studio/content" : "/studio/content?tab=collaborations"} className="hover:underline">
-          {own ? "Channel content" : "Collaborations"}
-        </Link>{" "}
-        › Video insights
-      </p>
-      <div className="mt-1 flex items-center justify-between gap-4">
-        <h1 className="line-clamp-1 text-[32px] leading-10 font-bold">{video.title as string}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[32px] leading-10 font-bold">Video insights</h1>
         {own && (
-          <Link href={more(id, true)!} className="flex h-9 shrink-0 items-center rounded-full border border-studio-border px-4 text-sm font-medium hover:bg-hover">
+          <Link href={more(id, true)!} className={secondary}>
             Advanced mode
           </Link>
         )}
       </div>
-      <AnalyticsTabs base={`/studio/video/${id}/analytics`} tabs={TABS} active={tab} />
-      <View id={id} now={now} own={Boolean(own)} video={video} />
+      {!own && <p className="mt-2 text-sm text-muted">{video.title as string}</p>}
+      <AnalyticsTabs base={`/studio/video/${id}/analytics`} tabs={TABS} active={tab} keep={period.period === "lifetime" ? {} : { period: period.period }}>
+        <PeriodMenu now={period} months={recentMonths(now)} standard="lifetime" lifetime="Since published" />
+      </AnalyticsTabs>
+      <View id={id} period={period} now={now} own={Boolean(own)} video={video} />
     </div>
   );
 }

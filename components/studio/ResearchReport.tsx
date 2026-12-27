@@ -15,10 +15,10 @@ const VOLUME: Record<Trend["volume"], string> = { High: "bg-[#2ba640]", Medium: 
 function Terms({ title, text, rows }: { title: string; text: string; rows: Trend[] }) {
   return (
     <Panel title={title}>
-      <p className="-mt-2 px-6 text-[13px] text-muted">{text}</p>
+      <p className="-mt-2 px-6 text-sm text-muted">{text}</p>
       <div className="px-6 pt-3 pb-5">
         {rows.length ? (
-          <table className="w-full text-[13px]">
+          <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-muted">
                 <th className="py-2 font-normal">Search term</th>
@@ -45,7 +45,7 @@ function Terms({ title, text, rows }: { title: string; text: string; rows: Trend
             </tbody>
           </table>
         ) : (
-          <p className="py-6 text-center text-[13px] text-muted">Not enough search data to show this report</p>
+          <p className="py-6 text-center text-sm text-muted">Not enough search data to show this report</p>
         )}
       </div>
     </Panel>
@@ -90,7 +90,7 @@ export default function ResearchReport({ query, seed, videos, viewers, everyone,
           <input key={name} type="hidden" name={name} value={value} />
         ))}
         <Icon name="search" className="shrink-0 text-muted" />
-        <input name="q" key={q} defaultValue={q} placeholder="Search for video ideas" aria-label="Search for video ideas" className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none" />
+        <input name="q" key={q} defaultValue={q} placeholder="Search for video ideas" aria-label="Search for video ideas" className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none" />
       </form>
       <ResearchFilters query={query} />
       <div className="mt-8 mb-4 flex flex-wrap items-baseline gap-x-4">

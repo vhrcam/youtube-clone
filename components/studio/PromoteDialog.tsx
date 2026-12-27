@@ -47,14 +47,14 @@ function Results({ promotion }: { promotion: Promotion }) {
     ...(promotion.goal === "growth" ? [["Follow-on views", formatCount(promotion.followOn)] as [string, string]] : []),
   ];
   return (
-    <section className="rounded-lg border border-studio-border">
+    <section className="rounded-2xl border border-studio-border">
       {days ? (
         <MetricTabs
-          labels={days.labels.map((ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }))}
+          labels={days.labels.map((ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }))}
           metrics={[
-            { key: "views", label: "Views", total: formatCount(total(days.views)), change: null, values: days.views },
-            { key: "impressions", label: "Impressions", total: formatCount(total(days.impressions)), change: null, values: days.impressions },
-            { key: "cost", label: "Cost", total: formatMoney(promotion.spent), change: null, values: days.cost },
+            { key: "views", label: "Views", total: formatCount(total(days.views)), values: days.views },
+            { key: "impressions", label: "Impressions", total: formatCount(total(days.impressions)), values: days.impressions },
+            { key: "cost", label: "Cost", total: formatMoney(promotion.spent), values: days.cost },
           ]}
         />
       ) : (
@@ -147,7 +147,7 @@ export default function PromoteDialog({
         {step === "goal" ? (
           <div className="overflow-y-auto px-6 py-6">
             <h3 className="text-lg font-bold">What&apos;s your goal?</h3>
-            <p className="mt-1 text-[13px] text-muted">We&apos;ll show your promotion to the people most likely to help you reach it.</p>
+            <p className="mt-1 text-sm text-muted">We&apos;ll show your promotion to the people most likely to help you reach it.</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-3">
               {(Object.keys(GOALS) as Goal[]).map((goal) => (
                 <button
@@ -161,8 +161,8 @@ export default function PromoteDialog({
                   <span className="flex size-11 items-center justify-center rounded-full bg-blue/10 text-blue">
                     <Icon name={GOALS[goal].icon} />
                   </span>
-                  <span className="mt-4 text-[15px] font-medium">{GOALS[goal].label}</span>
-                  <span className="mt-1 text-[13px] text-muted">{GOALS[goal].text}</span>
+                  <span className="mt-4 text-base font-medium">{GOALS[goal].label}</span>
+                  <span className="mt-1 text-sm text-muted">{GOALS[goal].text}</span>
                 </button>
               ))}
             </div>
@@ -177,7 +177,7 @@ export default function PromoteDialog({
                     <h3 className="text-base font-medium">Goal</h3>
                     <button type="button" onClick={() => setStep("goal")} className="mt-3 flex w-full items-center gap-4 rounded border border-studio-border px-3 py-3 text-left hover:bg-hover">
                       <Icon name={GOALS[input.goal].icon} className="text-muted" />
-                      <span className="flex-1 text-[15px]">{GOALS[input.goal].label}</span>
+                      <span className="flex-1 text-base">{GOALS[input.goal].label}</span>
                       <span className="text-sm font-medium text-blue">Change</span>
                     </button>
                   </section>
@@ -187,7 +187,7 @@ export default function PromoteDialog({
                   <div className="mt-3 flex items-center gap-4 rounded border border-studio-border p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={video.thumbnail} alt="" className="h-[54px] w-24 rounded bg-black object-cover" />
-                    <span className="line-clamp-2 min-w-0 flex-1 text-[15px]">{video.title}</span>
+                    <span className="line-clamp-2 min-w-0 flex-1 text-base">{video.title}</span>
                     {!editing && videos.length > 1 && (
                       <button type="button" onClick={() => setPicking(!picking)} className="shrink-0 text-sm font-medium text-blue">
                         {picking ? "Done" : "Change video"}
@@ -211,25 +211,25 @@ export default function PromoteDialog({
                             <img src={v.thumbnail} alt="" className="aspect-video w-full rounded bg-black object-cover" />
                             <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs text-white">{v.isShort ? "Short" : formatDuration(v.duration)}</span>
                           </span>
-                          <span className="mt-1 line-clamp-2 text-[13px]">{v.title}</span>
+                          <span className="mt-1 line-clamp-2 text-sm">{v.title}</span>
                         </button>
                       ))}
                     </div>
                   )}
                   <div className="mt-4 space-y-4">
                     <Box label="Headline (required)" count={input.headline.length} max={HEADLINE_MAX}>
-                      <input value={input.headline} maxLength={HEADLINE_MAX} onChange={(e) => set("headline", e.target.value)} className="mt-1 w-full bg-transparent text-[15px] outline-none" />
+                      <input value={input.headline} maxLength={HEADLINE_MAX} onChange={(e) => set("headline", e.target.value)} className="mt-1 w-full bg-transparent text-base outline-none" />
                     </Box>
                     <Box label="Description" count={input.text.length} max={TEXT_MAX}>
-                      <textarea value={input.text} rows={2} maxLength={TEXT_MAX} onChange={(e) => set("text", e.target.value.replace(/\n/g, " "))} className="mt-1 w-full resize-none bg-transparent text-[15px] outline-none" />
+                      <textarea value={input.text} rows={2} maxLength={TEXT_MAX} onChange={(e) => set("text", e.target.value.replace(/\n/g, " "))} className="mt-1 w-full resize-none bg-transparent text-base outline-none" />
                     </Box>
                     {input.goal === "visits" && (
                       <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
                         <Box label="Website (required)">
-                          <input type="url" value={input.url} placeholder="https://" onChange={(e) => set("url", e.target.value)} className="mt-1 w-full bg-transparent text-[15px] outline-none placeholder:text-muted" />
+                          <input type="url" value={input.url} placeholder="https://" onChange={(e) => set("url", e.target.value)} className="mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted" />
                         </Box>
                         <Box label="Button">
-                          <select value={input.cta} onChange={(e) => set("cta", e.target.value)} className="mt-1 w-full bg-transparent text-[15px] outline-none">
+                          <select value={input.cta} onChange={(e) => set("cta", e.target.value)} className="mt-1 w-full bg-transparent text-base outline-none">
                             {CTAS.map((c) => (
                               <option key={c} className="bg-studio-card">
                                 {c}
@@ -243,7 +243,7 @@ export default function PromoteDialog({
                 </section>
                 <section>
                   <h3 className="text-base font-medium">Audience</h3>
-                  <p className="mt-1 text-[13px] text-muted">Choose who sees your promotion, or leave it open to reach the most people.</p>
+                  <p className="mt-1 text-sm text-muted">Choose who sees your promotion, or leave it open to reach the most people.</p>
                   <div className="mt-3 grid gap-4 sm:grid-cols-2">
                     <MultiPick label="Locations" all="All countries and regions" options={COUNTRIES} value={input.countries} onChange={(v) => set("countries", v)} />
                     <MultiPick label="Interests" all="All interests" options={CATEGORIES.map((c) => ({ value: c, label: c }))} value={input.interests} onChange={(v) => set("interests", v)} />
@@ -253,10 +253,10 @@ export default function PromoteDialog({
                 </section>
                 <section>
                   <h3 className="text-base font-medium">Budget</h3>
-                  <p className="mt-1 text-[13px] text-muted">The most you&apos;ll spend over the whole promotion. Anything left when it ends is refunded.</p>
+                  <p className="mt-1 text-sm text-muted">The most you&apos;ll spend over the whole promotion. Anything left when it ends is refunded.</p>
                   <div className="mt-4 flex items-baseline justify-between">
                     <span className="text-[28px] leading-none">{formatMoney(input.budget)}</span>
-                    <span className="text-[13px] text-muted">about {formatMoney(Math.round(input.budget / days))} a day</span>
+                    <span className="text-sm text-muted">about {formatMoney(Math.round(input.budget / days))} a day</span>
                   </div>
                   <input
                     type="range"
@@ -269,7 +269,7 @@ export default function PromoteDialog({
                   />
                   <div className="mt-4 max-w-[240px]">
                     <Box label="End date">
-                      <input type="date" value={dayInput(input.endsAt)} min={dayInput(now + DAY)} max={dayInput(now + 365 * DAY)} onChange={(e) => e.target.value && set("endsAt", endOfDay(e.target.value))} className="mt-1 w-full bg-transparent text-[15px] outline-none" />
+                      <input type="date" value={dayInput(input.endsAt)} min={dayInput(now + DAY)} max={dayInput(now + 365 * DAY)} onChange={(e) => e.target.value && set("endsAt", endOfDay(e.target.value))} className="mt-1 w-full bg-transparent text-base outline-none" />
                     </Box>
                   </div>
                 </section>
@@ -283,7 +283,7 @@ export default function PromoteDialog({
                   <p className="mt-2 text-[22px]">
                     {formatCount(Math.round(expected * 0.7))} – {formatCount(Math.round(expected * 1.4))} {input.goal === "visits" ? "views and visits" : "views"}
                   </p>
-                  <p className="mt-1 text-[13px] text-muted">
+                  <p className="mt-1 text-sm text-muted">
                     Based on what similar promotions cost over the last 28 days. Runs until {formatDate(input.endsAt)}.
                   </p>
                 </section>
@@ -294,7 +294,7 @@ export default function PromoteDialog({
 
         {step === "setup" && (
           <div className="flex items-center gap-4 border-t border-studio-border px-6 py-3">
-            <p className="min-w-0 flex-1 text-[13px] text-[#cc0000] dark:text-[#ff4e45]">{error}</p>
+            <p className="min-w-0 flex-1 text-sm text-[#cc0000] dark:text-[#ff4e45]">{error}</p>
             <button onClick={onClose} className={secondary}>
               {ended ? "Close" : "Cancel"}
             </button>

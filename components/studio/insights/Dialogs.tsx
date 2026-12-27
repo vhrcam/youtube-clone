@@ -7,7 +7,7 @@ import { deleteGroup, saveGroup, saveReport } from "@/lib/actions/insights";
 import { input, primary, secondary } from "../styles";
 import type { Group, Video } from "./Pickers";
 
-const field = `${input} h-11 w-full px-3 text-[15px]`;
+const field = `${input} h-11 w-full px-3 text-base`;
 
 export function SaveDialog({ suggested, query, onClose }: { suggested: string; query: string; onClose: () => void }) {
   const [name, setName] = useState(suggested);

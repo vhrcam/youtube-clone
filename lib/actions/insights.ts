@@ -14,6 +14,11 @@ async function mine() {
   return me.channel.id;
 }
 
+export async function liveSubscribers() {
+  const { rows } = await run("select subscriber_count n from channels where id = ?", [await mine()]);
+  return Number(rows[0].n);
+}
+
 export async function saveReport(name: string, query: string) {
   const channelId = await mine();
   const title = name.trim().slice(0, 100);

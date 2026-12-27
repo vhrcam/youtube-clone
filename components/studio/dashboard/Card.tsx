@@ -19,11 +19,11 @@ const TRENDS = {
   down: { label: "Lower than usual", color: "bg-muted", d: "M8 12.5 3.8 8.3l.9-.9 2.65 2.65V3.6h1.3v6.45L11.3 7.4l.9.9L8 12.5Z" },
 };
 
-export function TrendMark({ trend }: { trend: Trend }) {
+export function TrendMark({ trend, size = 16 }: { trend: Trend; size?: number }) {
   const { label, color, d } = TRENDS[trend];
   return (
-    <span title={label} role="img" aria-label={label} className={`flex size-4 shrink-0 items-center justify-center rounded-full text-studio-bg ${color}`}>
-      <svg viewBox="0 0 16 16" width={16} height={16} fill="currentColor" aria-hidden>
+    <span title={label} role="img" aria-label={label} className={`flex shrink-0 rounded-full text-studio-bg ${color}`}>
+      <svg viewBox="0 0 16 16" width={size} height={size} fill="currentColor" aria-hidden>
         <path d={d} />
       </svg>
     </span>

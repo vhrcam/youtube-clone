@@ -1,30 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import TrendChart, { type Unit } from "./TrendChart";
+import { Icon } from "@/components/icons";
+import type { Compared } from "@/lib/insightTypes";
+import { TrendMark } from "./dashboard/Card";
+import TrendChart, { type Published, type Unit } from "./TrendChart";
 
-type Metric = { key: string; label: string; total: string; change: number | null; values: (number | null)[]; unit?: Unit };
+type Metric = { key: string; label: string; total: string; values: (number | null)[]; unit?: Unit } & Partial<Compared>;
 
-export default function MetricTabs({ metrics, labels, tips, days = 28 }: { metrics: Metric[]; labels: string[]; tips?: string[]; days?: number }) {
+export default function MetricTabs({ metrics, labels, tips, published }: { metrics: Metric[]; labels: string[]; tips?: string[]; published?: Published }) {
   const [active, setActive] = useState(metrics[0].key);
   const metric = metrics.find((m) => m.key === active) ?? metrics[0];
   return (
     <div>
-      <div className="no-scrollbar grid auto-cols-[minmax(124px,1fr)] grid-flow-col grid-rows-[1fr_auto_auto] overflow-x-auto border-b border-studio-border">
+      <div role="tablist" className="no-scrollbar grid auto-cols-[minmax(150px,1fr)] grid-flow-col overflow-x-auto rounded-t-2xl">
         {metrics.map((m) => (
-          <button key={m.key} onClick={() => setActive(m.key)} className={`row-span-3 grid grid-rows-subgrid border-b-2 px-4 py-4 text-left ${m.key === active ? "border-blue bg-chip" : "border-transparent hover:bg-chip/50"}`}>
-            <span className="text-[13px] text-muted">{m.label}</span>
-            <span className="mt-1 text-[28px] leading-tight">{m.total}</span>
-            {m.change != null && (
-              <span className={`text-xs ${m.change >= 0 ? "text-[#2ba640]" : "text-[#cc0000]"}`}>
-                {m.change >= 0 ? "↑" : "↓"} {Math.abs(Math.round(m.change * 100))}% {m.change >= 0 ? "more" : "less"} than previous {days} days
-              </span>
-            )}
+          <button
+            key={m.key}
+            type="button"
+            role="tab"
+            aria-selected={m === metric}
+            onClick={() => setActive(m.key)}
+            className={`flex min-h-[110px] flex-col items-center border-l border-studio-border px-2 pt-4 pb-5 first:border-0 ${m === metric ? "" : "bg-chip hover:bg-chip-hover"}`}
+          >
+            <span className="flex min-h-[18px] items-center gap-1 text-xs font-medium text-muted">
+              {m.label}
+              {m.key === "revenue" && <Icon name="watchLater" size={18} className="text-text" />}
+            </span>
+            <span className="flex items-center gap-2 text-2xl leading-9 font-bold">
+              {m.total}
+              {m.tone && <TrendMark trend={m.tone} size={20} />}
+            </span>
+            {m.note && <span className="mt-1.5 text-xs text-muted italic">{m.note}</span>}
           </button>
         ))}
       </div>
-      <div className="px-6 pt-6 pb-4">
-        <TrendChart name={metric.label} values={metric.values} labels={labels} tips={tips} unit={metric.unit} />
+      <div className="px-6 pt-10 pb-3">
+        <TrendChart name={metric.label} values={metric.values} labels={labels} tips={tips} unit={metric.unit} published={published} />
       </div>
     </div>
   );

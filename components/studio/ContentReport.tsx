@@ -10,7 +10,7 @@ export default function ContentReport({ title, rows, more }: { title: string; ro
     <Panel title={title} more={rows.length ? more : undefined}>
       {rows.length ? (
         <div className="overflow-x-auto px-6 pb-3">
-          <table className="w-full min-w-[640px] text-[13px]">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="text-xs text-muted">
                 <th className="py-2 text-left font-normal">Content</th>
@@ -44,7 +44,7 @@ export default function ContentReport({ title, rows, more }: { title: string; ro
           </table>
         </div>
       ) : (
-        <p className="px-6 pt-4 pb-10 text-center text-[13px] text-muted">No views in this period</p>
+        <p className="px-6 pt-4 pb-10 text-center text-sm text-muted">No views in this period</p>
       )}
     </Panel>
   );

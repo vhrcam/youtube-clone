@@ -1,7 +1,7 @@
 import "server-only";
-import { audience, daysAgo } from "./analytics";
+import { audience } from "./analytics";
 import { breakdowns, getReport, type ReportRow } from "./insights";
-import { formatMetric, parseReport, reportHref } from "./insightTypes";
+import { formatMetric, parseReport, type Period, reportHref } from "./insightTypes";
 import { outliers } from "./research";
 
 type Bars = { label: string; share: number }[];
@@ -12,12 +12,11 @@ const percent = (n: number) => `${n > 0 && n < 0.01 ? "<1" : Math.round(n * 100)
 const video = (r: ReportRow) => ({ title: r.label, thumbnail: r.thumbnail!, short: Boolean(r.short) });
 const best = <T>(list: T[], score: (item: T) => number) => list.reduce<T | null>((top, item) => (score(item) > (top ? score(top) : 0) ? item : top), null);
 
-export async function highlights(channelId: string, days: number, now: number): Promise<Shelf[]> {
-  const period = String(days);
+export async function highlights(channelId: string, { period, from, to, days }: Period, now: number): Promise<Shelf[]> {
   const [report, parts, people, scores] = await Promise.all([
     getReport(channelId, { ...parseReport({ period }), columns: ["views", "percentage", "impressions", "ctr"], vs: "previous" }, now),
     breakdowns(channelId, { period }, now, ["type", "source", "geography", "device", "age"]),
-    audience({ channelId }, daysAgo(now, days)),
+    audience({ channelId }, from, to),
     outliers(channelId),
   ]);
   const { rows, total } = report;
@@ -43,7 +42,7 @@ export async function highlights(channelId: string, days: number, now: number): 
     viewers.push({
       title: "Coming back",
       text: `${percent(people.returning / people.unique)} of your viewers had watched you before`,
-      href: `/studio/analytics?tab=audience&days=${days}`,
+      href: `/studio/analytics?tab=audience&period=${period}`,
       bars: [{ label: "Returning viewers", share: people.returning / people.unique }, { label: "New viewers", share: people.newViewers / people.unique }],
     });
   if (geography[0]) viewers.push({ title: "Where they are", text: `${geography[0].label} is your top location, with ${percent(geography[0].share)} of your views`, href: reportHref({ by: "geography", period }), bars: top3(geography) });
