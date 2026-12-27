@@ -18,9 +18,9 @@ import { requestTime } from "@/lib/time";
 
 function EmptyHome({ paused }: { paused: boolean }) {
   return (
-    <div className="mx-auto mt-6 max-w-[540px] px-6 text-center">
-      <div className="rounded-xl bg-chip px-6 py-6">
-        <h2 className="text-xl leading-7 font-bold">{paused ? "Your watch history is off" : "Try searching to get started"}</h2>
+    <div className="mx-auto mt-6 max-w-[748px] px-6 text-center">
+      <div className="rounded-xl bg-white px-6 py-4 shadow-[0_8px_23px_rgba(0,0,0,0.2)] dark:bg-[#212121] dark:shadow-none">
+        <h2 className="text-2xl leading-8 font-bold">{paused ? "Your watch history is off" : "Try searching to get started"}</h2>
         <p className="mt-2 text-sm leading-5 text-muted">
           {paused
             ? "You can change this setting at any time to get the latest videos tailored to you."

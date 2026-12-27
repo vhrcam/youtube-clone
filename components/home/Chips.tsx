@@ -39,7 +39,7 @@ export default function Chips({ chips, active, param = "chip" }: { chips: string
           </button>
         </div>
       )}
-      <div ref={row} className="no-scrollbar flex gap-3 overflow-x-auto">
+      <div ref={row} className="no-scrollbar flex gap-2 overflow-x-auto">
         {chips.map((chip) => (
           <button
             key={chip}
