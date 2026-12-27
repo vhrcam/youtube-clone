@@ -1,12 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { AudioLanguage } from "./audio";
 import { CAPTION_OPTIONS, type CaptionStyle } from "./captionStyle";
 import * as I from "./icons";
 import Slider from "./Slider";
 import type { Caption } from "./store";
 
-export type Panel = "main" | "speed" | "quality" | "captions" | "options" | "sleep" | keyof CaptionStyle;
+export type Panel = "main" | "speed" | "quality" | "audio" | "captions" | "options" | "sleep" | keyof CaptionStyle;
 export type Sleep = { end: number; minutes: number } | "end" | null;
 export type Level = { height: number; fps: number; index: number };
 
@@ -20,6 +21,9 @@ type Props = {
   setLevel: (index: number) => void;
   rate: number;
   setRate: (rate: number) => void;
+  languages: AudioLanguage[];
+  language: string;
+  setLanguage: (lang: string) => void;
   captions: Caption[];
   caption: string | null;
   setCaption: (lang: string | null) => void;
@@ -57,6 +61,7 @@ function Quality({ level }: { level: Level }) {
 export default function SettingsMenu(p: Props) {
   const picked = p.levels.find((l) => l.index === p.level);
   const close = () => p.setPanel(null);
+  const back = () => p.setPanel("main");
   const option = CAPTION_OPTIONS.find((o) => o.key === p.panel);
   const sleepLabel = p.sleep === "end" ? "End of video" : p.sleep ? `${p.sleep.minutes} min` : "Off";
 
@@ -77,6 +82,11 @@ export default function SettingsMenu(p: Props) {
           {p.ambient !== null && (
             <Item icon={<I.AmbientIcon />} label="Ambient mode" onClick={() => p.setAmbient(!p.ambient)}>
               <Toggle on={p.ambient} />
+            </Item>
+          )}
+          {p.languages.length > 1 && (
+            <Item icon={<I.AudioTrackIcon />} label="Audio track" onClick={() => p.setPanel("audio")} more>
+              {p.languages.find((l) => l.lang === p.language)?.name}
             </Item>
           )}
           {p.captions.length > 0 && (
@@ -160,6 +170,19 @@ export default function SettingsMenu(p: Props) {
             <Choice checked={p.level === -1} onClick={() => (p.setLevel(-1), close())}>
               Auto
             </Choice>
+          </div>
+        </div>
+      )}
+
+      {p.panel === "audio" && (
+        <div className="w-[251px]">
+          <Header title="Audio track" back={back} />
+          <div className="p-2">
+            {p.languages.map((l) => (
+              <Choice key={l.lang} checked={l.lang === p.language} onClick={() => (p.setLanguage(l.lang), back())}>
+                {l.name}
+              </Choice>
+            ))}
           </div>
         </div>
       )}

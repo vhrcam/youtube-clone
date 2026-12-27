@@ -206,6 +206,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               channel: { name: creditLine(video), handle: channel.handle },
               storyboard: video.storyboard,
               captions: video.captions,
+              audioLang: video.audioLang,
               chapters,
               heat,
               start,

@@ -26,6 +26,7 @@ export type PlayerVideo = {
   heat?: { values: number[]; peak: number | null } | null;
   start: number;
   captionsAlways?: boolean;
+  audioLang?: string | null;
   next?: NextVideo | null;
   live?: boolean;
   dvr?: boolean;

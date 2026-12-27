@@ -42,6 +42,7 @@ export async function getEmbed(id: string, userId: string | null): Promise<Embed
       channel: { name: creditLine(video), handle: video.channel.handle },
       storyboard: video.storyboard,
       captions: video.captions,
+      audioLang: video.audioLang,
       chapters: parseChapters(video.description, video.duration),
       heat,
       start: 0,

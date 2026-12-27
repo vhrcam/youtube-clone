@@ -17,6 +17,7 @@ import { offlineSource, storedFile } from "@/components/watch/downloads";
 import { openProducts, openShare } from "@/components/watch/events";
 import AdLayer, { AdBar } from "./AdLayer";
 import { adStore, closeAds, openAds, watchBreaks } from "./ads";
+import { type AudioLanguage, chooseAudio, openAudio } from "./audio";
 import { parseVtt, type Cue } from "./captions";
 import { captionBase, captionCss, type CaptionStyle, DEFAULT_STYLE, stepOption } from "./captionStyle";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
@@ -135,11 +136,13 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [levels, setLevels] = useState<Level[]>([]);
   const [level, setLevel] = useState(-1);
   const [autoLevel, setAutoLevel] = useState(-1);
+  const [languages, setLanguages] = useState<AudioLanguage[]>([]);
+  const [language, setLanguage] = useState("");
   const [head, setHead] = useState({ at: 0, slack: 9 });
   const [following, setFollowing] = useState(true);
   const [wasLive] = useState(Boolean(video.live));
   const [over, setOver] = useState(false);
-  const [initial] = useState({ start: video.start, duration: video.duration });
+  const [initial] = useState({ start: video.start, duration: video.duration, audioLang: video.audioLang });
   const [caption, setCaption] = useState<string | null>(() => {
     const lang = stored<string | null>("player-captions", null);
     if (video.captions.some((c) => c.lang === lang)) return lang;
@@ -240,9 +243,11 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         if (from < start) player.once(Hls.Events.FRAG_BUFFERED, () => (el.currentTime = start));
         instance = player;
         hls.current = player;
-        instance.on(Hls.Events.MANIFEST_PARSED, (_, data) =>
-          setLevels(data.levels.map((l, index) => ({ height: l.height, fps: Math.round(l.frameRate), index })).sort((a, b) => b.height - a.height)),
-        );
+        instance.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+          setLevels(data.levels.map((l, index) => ({ height: l.height, fps: Math.round(l.frameRate), index })).sort((a, b) => b.height - a.height));
+          setLanguages(openAudio(player, initial.audioLang));
+        });
+        instance.on(Hls.Events.AUDIO_TRACK_SWITCHING, (_, data) => setLanguage(data.lang ?? ""));
         instance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setAutoLevel(data.level));
         finishAtGap(Hls, player, el);
         if (fromLive) {
@@ -1193,6 +1198,9 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           rate={rate}
           setRate={changeRate}
           live={(isLive && !rewind) || premiering || Boolean(ad)}
+          languages={ad ? [] : languages}
+          language={language}
+          setLanguage={(lang) => chooseAudio(hls.current, lang)}
           captions={tracks}
           caption={caption}
           setCaption={chooseCaption}

@@ -62,6 +62,7 @@ export async function queueVideo(videoId: string) {
       channel: { name: creditLine(video), handle: video.channel.handle },
       storyboard: video.storyboard,
       captions: video.captions,
+      audioLang: video.audioLang,
       chapters: parseChapters(video.description, video.duration),
       start: 0,
       captionsAlways: Boolean(user?.captionsAlways),
