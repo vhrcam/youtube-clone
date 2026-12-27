@@ -20,6 +20,7 @@ export type Viewer = {
   theme: "device" | "dark" | "light";
   historyPaused: boolean;
   autoplay: boolean;
+  adult: boolean;
   premium: boolean;
   premiumPlan: PremiumPlan | null;
   channel: ChannelRef | null;
@@ -47,7 +48,7 @@ export const viewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const { rows } = await run(
-    `select u.id, u.email, u.first_name, u.last_name, u.theme, u.history_paused, u.autoplay,
+    `select u.id, u.email, u.first_name, u.last_name, u.theme, u.history_paused, u.autoplay, u.birthday <= date('now', '-18 years') adult,
        case when u.premium_plan is not null and (u.premium_renews = 1 or u.premium_until > strftime('%s', 'now') * 1000) then u.premium_plan end premium_plan,
        ${channelColumns("own")}, ${channelColumns("helped")}, m.role
      from sessions s join users u on u.id = s.user_id left join channels own on own.user_id = u.id
@@ -74,6 +75,7 @@ export const viewer = cache(async (): Promise<Viewer | null> => {
     theme: r.theme as Viewer["theme"],
     historyPaused: Boolean(r.history_paused),
     autoplay: Boolean(r.autoplay),
+    adult: Boolean(r.adult),
     premium: Boolean(r.premium_plan),
     premiumPlan: (r.premium_plan as PremiumPlan | null) ?? null,
     channel: site?.channel ?? null,
