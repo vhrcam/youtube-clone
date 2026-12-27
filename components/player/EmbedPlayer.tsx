@@ -7,6 +7,7 @@ import ShareDialog from "@/components/watch/ShareDialog";
 import { createEmbed, type EmbedResult, type EmbedSetup } from "./embed";
 import { connectHost } from "./embedApi";
 import EmbedTitle from "./EmbedTitle";
+import Interstitial from "./Interstitial";
 import Player from "./Player";
 import { currentMedia } from "./store";
 
@@ -22,21 +23,6 @@ type Props = {
   privacy: boolean;
   api: { origin: string; widget: string } | null;
 };
-
-function Unavailable({ id, reason = "This video is unavailable" }: { id: string; reason?: string }) {
-  return (
-    <div className="fixed inset-0 flex items-center bg-[#0f0f0f] px-[12%] text-white">
-      <div>
-        <Logo className="h-10 w-[186px] text-white" />
-        <h1 className="mt-4 text-2xl leading-8 font-bold">Video unavailable</h1>
-        <p className="mt-4 text-sm leading-5 text-white/70">{reason}</p>
-        <a href={`/watch?v=${encodeURIComponent(id)}`} target="_blank" rel="noopener" className="mt-6 inline-flex h-9 items-center rounded-full bg-white px-4 text-sm font-medium text-[#0f0f0f]">
-          Watch video on YouTube
-        </a>
-      </div>
-    </div>
-  );
-}
 
 export default function EmbedPlayer({ page, setup, controls, keyboard, fullscreen, privacy, api }: Props) {
   const [embed] = useState(() => createEmbed(page, setup));
@@ -64,7 +50,7 @@ export default function EmbedPlayer({ page, setup, controls, keyboard, fullscree
   }, [embed, started, take, hls]);
 
   if (!shown) return <div className="fixed inset-0 bg-black" />;
-  if (!playable) return <Unavailable id={shown.id} reason={"reason" in shown ? shown.reason : undefined} />;
+  if (!playable) return <Interstitial embed screen={"screen" in shown ? shown.screen : "embedGone"} path={`/watch?v=${encodeURIComponent(shown.id)}`} />;
   const { video, channel } = playable;
   const list = ids.length > 1;
 

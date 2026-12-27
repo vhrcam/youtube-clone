@@ -9,17 +9,19 @@ import { getPlaylist, playlistEntries } from "./playlists";
 import { hasReminder } from "./premieres";
 import { requestTime } from "./time";
 import { getVideo, PUBLIC } from "./videos";
-import { mostReplayed } from "./watch";
+import { isPrivate, mostReplayed } from "./watch";
 
 const MAX = 200;
 
 export async function getEmbed(id: string, userId: string | null): Promise<EmbedResult> {
-  if (!/^[\w-]{11}$/.test(id)) return { id, error: 2 };
+  if (!/^[\w-]{11}$/.test(id)) return { id, error: 2, screen: "embedGone" };
   const video = await getVideo(id, userId);
   const live = video?.live === "live";
-  if (!video || video.visibility === "private" || (video.status !== "ready" && !live && !video.replay && !video.waiting)) return { id, error: 100 };
-  if (video.locked) return { id, error: 150 };
-  if (!video.embeddable) return { id, error: 150, reason: "Playback on other websites has been disabled by the video owner." };
+  if (video ? video.visibility === "private" : await isPrivate(id)) return { id, error: 100, screen: "embedPrivate" };
+  if (!video || (video.status !== "ready" && !live && !video.replay && !video.waiting)) return { id, error: 100, screen: "embedGone" };
+  if (video.ageRestricted) return { id, error: 150, screen: "embedAge" };
+  if (video.locked) return { id, error: 150, screen: "embedMembers" };
+  if (!video.embeddable) return { id, error: 150, screen: "embedOff" };
   const now = await requestTime();
   const stream = video.waiting || video.liveAt != null;
   const premiere = stream ? "upcoming" : premiereState(video, now);

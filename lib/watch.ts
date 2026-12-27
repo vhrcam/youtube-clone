@@ -99,6 +99,10 @@ export async function mostReplayed(videoId: string, views: number): Promise<Heat
   };
 }
 
+export async function isPrivate(id: string) {
+  return (await run("select 1 from videos where id = ? and visibility = 'private'", [id])).rows.length > 0;
+}
+
 export async function hasChatReplay(videoId: string) {
   const { rows } = await run("select 1 from live_chat where video_id = ? and kind != 'poll' union all select 1 from live_qna where video_id = ? limit 1", [videoId, videoId]);
   return rows.length > 0;

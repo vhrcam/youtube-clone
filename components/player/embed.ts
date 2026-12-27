@@ -1,8 +1,9 @@
 import { embedList, embedVideo } from "@/lib/actions/embed";
 import type { EmbedChannel } from "./EmbedTitle";
+import type { Screen } from "./Interstitial";
 import { currentMedia, stored, type PlayerVideo } from "./store";
 
-export type EmbedResult = { id: string; video: PlayerVideo; channel: EmbedChannel } | { id: string; error: number; reason?: string };
+export type EmbedResult = { id: string; video: PlayerVideo; channel: EmbedChannel } | { id: string; error: number; screen: Screen };
 export type EmbedSetup = { ids: string[]; index: number; listId: string | null; autoplay: boolean; muted: boolean; loop: boolean; end: number | null };
 export type EmbedControl = ReturnType<typeof createEmbed>;
 
@@ -92,7 +93,7 @@ export function createEmbed(page: EmbedResult | null, setup: EmbedSetup) {
     opening = next;
     rate = 1;
     report(UNSTARTED);
-    const shown = await embedVideo(id).catch((): EmbedResult => ({ id, error: 5 }));
+    const shown = await embedVideo(id).catch((): EmbedResult => ({ id, error: 5, screen: "embedGone" }));
     if (opening !== next) return;
     opening = null;
     const ok = "video" in shown;
