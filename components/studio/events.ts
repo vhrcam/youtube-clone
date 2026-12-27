@@ -1,1 +1,1 @@
-export const openUpload = () => window.dispatchEvent(new CustomEvent("studio:upload"));
+export const openUpload = (draft?: string) => window.dispatchEvent(new CustomEvent("studio:upload", { detail: draft }));

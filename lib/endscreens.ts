@@ -207,6 +207,11 @@ export async function endScreenFor(videoId: string, viewerId: string | null): Pr
   return shown;
 }
 
+export async function videoElements(videoId: string) {
+  const [endScreen, cards, shown] = await Promise.all([getEndScreen(videoId), getCards(videoId), cardsFor(videoId, null)]);
+  return { endScreen, cards, titles: Object.fromEntries(shown.map((c) => [c.target, c.video?.title ?? c.playlist?.title ?? c.channel?.name ?? ""])) };
+}
+
 export async function cardsFor(videoId: string, viewerId: string | null): Promise<ShownCard[]> {
   const cards = await getCards(videoId);
   if (!cards.length) return [];

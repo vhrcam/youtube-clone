@@ -7,7 +7,7 @@ import { primary } from "./styles";
 export default function UploadButton() {
   if (!useCan("edit")) return null;
   return (
-    <button onClick={openUpload} className={primary}>
+    <button onClick={() => openUpload()} className={primary}>
       Upload videos
     </button>
   );

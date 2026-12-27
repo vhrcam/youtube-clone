@@ -405,8 +405,6 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["users", "notify_comment_activity", "integer not null default 1"],
   ["users", "notify_replies", "integer not null default 1"],
   ["users", "notify_mentions", "integer not null default 1"],
-  ["users", "captions_always", "integer not null default 0"],
-  ["users", "captions_auto", "integer not null default 1"],
   ["users", "languages", "text"],
   ["users", "inline_playback", "integer not null default 1"],
   ["users", "private_subscriptions", "integer not null default 0"],
@@ -501,6 +499,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "recorded_on", "text"],
   ["videos", "location", "text"],
   ["videos", "remix", "text not null default 'all'"],
+  ["videos", "draft", "integer not null default 0"],
 ];
 
 async function addMissingColumns() {

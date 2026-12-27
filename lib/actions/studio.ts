@@ -1,11 +1,12 @@
 "use server";
 
 import { execFile } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { detailsChanged, startTest } from "../abStudio";
+import { abReport, detailsChanged, startTest } from "../abStudio";
 import { access, DENIED } from "../access";
+import { videoAds } from "../adBreaks";
 import { discardBroadcast } from "../broadcast";
 import { CATEGORIES } from "../categories";
 import { saveCommunity } from "../community";
@@ -17,7 +18,7 @@ import { run } from "../db";
 import { LANGUAGES } from "../languages";
 import { addToPlaylist, createPlaylist, removeFromPlaylist } from "../playlists";
 import type { Ability } from "../roles";
-import { channelSettings, type ChannelSettings, earnProgress, eligible, publishIfReady, startScheduler, studioVideo, videoPlaylists } from "../studio";
+import { channelSettings, type ChannelSettings, earnProgress, eligible, publishIfReady, startScheduler, studioVideo, videoDetails, videoPlaylists } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
 import { CERTIFICATES, COMMENT_MODES, type CommentMode, type Remix, REMIXES } from "../videoOptions";
 import { indexVideo } from "../videos";
@@ -79,7 +80,28 @@ export async function loadVideoPlaylists(videoId: string) {
   return me ? videoPlaylists(me.ownerId, videoId) : [];
 }
 
-export async function saveDetails(id: string, d: Details) {
+export async function loadDraft(id: string) {
+  const video = await studioVideo(id);
+  if (!video) return null;
+  const [{ uploadDefaults }, playlists, test, thumbs] = await Promise.all([channelSettings(video.channel_id as string), loadVideoPlaylists(id), abReport(id), readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[])]);
+  return {
+    fileName: (video.file_name as string | null) ?? "",
+    details: { ...videoDetails(video), visibility: uploadDefaults.visibility as Details["visibility"], playlists: playlists.filter((p) => p.has).map((p) => p.id) },
+    ads: videoAds(video),
+    customThumb: thumbs.includes("custom.jpg") ? `/api/upload/${id}/thumb/custom?v=${video.updated_at}` : null,
+    test,
+  };
+}
+
+export async function reuseDetails(id: string): Promise<Partial<Details> | null> {
+  const video = await studioVideo(id);
+  if (!video) return null;
+  const details: Partial<Details> = videoDetails(video);
+  for (const key of ["thumb", "visibility", "memberLevel", "scheduledAt"] as const) delete details[key];
+  return details;
+}
+
+export async function saveDetails(id: string, d: Details, draft = false) {
   const video = await studioVideo(id);
   if (!video) return { error: DENIED };
   const title = d.title.trim().slice(0, 100);
@@ -88,17 +110,17 @@ export async function saveDetails(id: string, d: Details) {
   const thumb = ["auto1", "auto2", "auto3", "custom"].includes(d.thumb) ? d.thumb : (video.thumb as string);
   const removed = Boolean(await removedBy(id));
   const now = Date.now();
-  const premiereAt = d.premiere && !removed ? (d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : now + INSTANT_COUNTDOWN) : null;
-  const wanted = removed ? "private" : premiereAt ? "public" : (d.visibility ?? (video.visibility as string));
+  const premiereAt = d.premiere && !removed && !draft ? (d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : now + INSTANT_COUNTDOWN) : null;
+  const wanted = removed || draft ? "private" : premiereAt ? "public" : (d.visibility ?? (video.visibility as string));
   const levels = wanted === "members" && (await membershipsOpen(video.channel_id as string)) ? await channelLevels(video.channel_id as string) : null;
   const visibility = wanted === "members" && !levels ? "private" : wanted;
   const memberLevels = levels && d.memberLevel && levels.some((l) => l.id === d.memberLevel) ? JSON.stringify([d.memberLevel]) : null;
-  const scheduled = !premiereAt && visibility === "private" && d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : null;
+  const scheduled = !draft && !premiereAt && visibility === "private" && d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : null;
   if (premiereAt) await run("update videos set premiere_at = ?, premiere_notified = 0, reminder_sent = 0 where id = ?", [premiereAt, id]);
   else if (d.premiere === false && Number(video.premiere_at ?? 0) > now) await run("update videos set premiere_at = null where id = ?", [id]);
   await run(
     `update videos set title = ?, description = ?, tags = ?, category = ?, made_for_kids = ?, age_restricted = ?, comments = ?,
-       license = ?, thumb = ?, visibility = ?, member_levels = ?, scheduled_at = ?, updated_at = ? where id = ?`,
+       license = ?, thumb = ?, visibility = ?, member_levels = ?, scheduled_at = ?, draft = ?, updated_at = ? where id = ?`,
     [
       title,
       d.description.slice(0, 5000),
@@ -112,7 +134,8 @@ export async function saveDetails(id: string, d: Details) {
       ["public", "unlisted", "private", "members"].includes(visibility) ? visibility : "private",
       memberLevels,
       scheduled,
-      Date.now(),
+      draft ? 1 : 0,
+      now,
       id,
     ],
   );

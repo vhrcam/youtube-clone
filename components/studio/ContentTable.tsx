@@ -29,6 +29,20 @@ function dateFor(v: StudioVideo, now: number): [number, string] {
   return v.publishedAt ? [v.publishedAt, "Published"] : [v.createdAt, "Uploaded"];
 }
 
+function Open({ video, draft, className, children }: { video: StudioVideo; draft: boolean; className: string; children: React.ReactNode }) {
+  if (draft)
+    return (
+      <button type="button" onClick={() => openUpload(video.id)} className={className}>
+        {children}
+      </button>
+    );
+  return (
+    <Link href={video.room ?? `/studio/video/${video.id}/edit`} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 export default function ContentTable({ videos: all, now, live = false, partner = false }: { videos: StudioVideo[]; now: number; live?: boolean; partner?: boolean }) {
   const router = useRouter();
   const canEdit = useCan("edit");
@@ -65,7 +79,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
             Go live
           </Link>
         ) : (
-          <button onClick={openUpload} className={`${primary} mt-6`}>
+          <button onClick={() => openUpload()} className={`${primary} mt-6`}>
             Upload videos
           </button>
         )}
@@ -175,8 +189,8 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                 </td>
                 <td className="py-3">
                   <div className="flex gap-4">
-                    <Link href={v.room ?? `/studio/video/${v.id}/edit`} className="relative h-[68px] w-[120px] shrink-0 overflow-hidden rounded bg-black">
-                      {v.status !== "uploading" && (
+                    <Open video={v} draft={v.draft && canEdit} className="relative h-[68px] w-[120px] shrink-0 overflow-hidden rounded bg-black">
+                      {!processing && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={v.thumbnail} alt="" className={`size-full ${v.isShort ? "object-contain" : "object-cover"}`} />
                       )}
@@ -187,11 +201,11 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                       ) : (
                         v.duration > 0 && <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs text-white">{formatDuration(v.duration)}</span>
                       )}
-                    </Link>
+                    </Open>
                     <div className="min-w-0 flex-1">
-                      <Link href={v.room ?? `/studio/video/${v.id}/edit`} className="line-clamp-1 text-sm hover:underline">
+                      <Open video={v} draft={v.draft && canEdit} className="line-clamp-1 text-left text-sm hover:underline">
                         {v.title}
-                      </Link>
+                      </Open>
                       <div className="text-xs text-muted group-hover:hidden">
                         {processing ? (
                           <p>{v.status === "uploading" ? "Uploading ..." : `Processing ${Math.round(v.progress)}% ...`}</p>
@@ -209,21 +223,32 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                             ["comment", "Comments", `/studio/comments?video=${v.id}`],
                             ["playSmall", "View on YouTube", v.isShort ? `/shorts/${v.id}` : `/watch?v=${v.id}`],
                           ] as [IconName, string, string][]
-                        ).map(([icon, label, href]) => (
+                        ).slice(v.draft ? 3 : 0).map(([icon, label, href]) => (
                           <Link key={label} href={href} aria-label={label} title={label} className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
                             <Icon name={icon} size={20} />
                           </Link>
                         ))}
-                        <VideoOptions video={v} edit onDeleted={() => router.refresh()} />
+                        <VideoOptions video={v} edit={!v.draft} onDeleted={() => router.refresh()} />
                       </div>
                     </div>
                   </div>
                 </td>
                 <td className="pl-2 align-top">
-                  <span className="mt-3 flex items-center gap-2">
-                    <Icon name={vis[0]} size={18} className="text-muted" />
-                    {vis[1]}
-                  </span>
+                  {v.draft ? (
+                    <span className="mt-3 block">
+                      Draft
+                      {canEdit && (
+                        <button type="button" onClick={() => openUpload(v.id)} className="mt-2 flex h-8 items-center rounded-full bg-chip px-3 font-medium whitespace-nowrap hover:bg-chip-hover">
+                          Edit draft
+                        </button>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="mt-3 flex items-center gap-2">
+                      <Icon name={vis[0]} size={18} className="text-muted" />
+                      {vis[1]}
+                    </span>
+                  )}
                 </td>
                 {partner && (
                   <td className="align-top">

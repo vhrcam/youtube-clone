@@ -4,12 +4,14 @@ import path from "node:path";
 import { settleTests, startTest } from "./abStudio";
 import { type AdState, adState } from "./adTypes";
 import { access } from "./access";
+import type { Details } from "./actions/studio";
 import { archive, sweepLiveFolders } from "./broadcast";
 import { communityFor, type Community } from "./community";
 import { takeDownDue } from "./copyright";
 import { run } from "./db";
 import { resumeEpisodes, syncFeeds } from "./podcasts";
 import { INSTANT_COUNTDOWN, remindSoon, startPremieres } from "./premieres";
+import { channelLevels, membershipsOpen } from "./memberships";
 import { notifySubscribers } from "./notifications";
 import { publishPosts } from "./posts";
 import { settlePromotions } from "./promotions";
@@ -17,7 +19,7 @@ import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import type { Ability } from "./roles";
 import { streamSettings } from "./streamTypes";
 import { enqueue, finishVideo, runJob, videoDir } from "./transcode";
-import type { CommentMode } from "./videoOptions";
+import type { CommentMode, Remix } from "./videoOptions";
 import { thumbnailUrl } from "./videos";
 
 export async function publishIfReady(id: string) {
@@ -90,6 +92,7 @@ export type StudioVideo = {
   createdAt: number;
   live: "upcoming" | "live" | "ended" | null;
   room: string | null;
+  draft: boolean;
   copyright: "scheduled" | "removed" | null;
   premiereAt: number | null;
   liveAt: number | null;
@@ -134,6 +137,7 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
       createdAt: Number(r.created_at),
       live: (r.live as StudioVideo["live"]) ?? null,
       room: r.live === "live" || r.live === "upcoming" ? controlRoom(r.id as string, r.stream) : null,
+      draft: Boolean(r.draft),
       copyright: r.copyright === "scheduled" || r.copyright === "removed" ? r.copyright : null,
       premiereAt: r.premiere_at == null ? null : Number(r.premiere_at),
       liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
@@ -194,6 +198,38 @@ export async function studioPlaylists(userId: string): Promise<StudioPlaylist[]>
       format: r.format === "podcast" || r.format === "course" ? r.format : null,
     };
   });
+}
+
+export function videoDetails(v: Record<string, unknown>): Details {
+  return {
+    title: v.title as string,
+    description: v.description as string,
+    tags: JSON.parse(v.tags as string) as string[],
+    category: v.category as string,
+    madeForKids: Boolean(v.made_for_kids),
+    ageRestricted: Boolean(v.age_restricted),
+    comments: v.comments as CommentMode,
+    license: v.license === "cc" ? "cc" : "youtube",
+    thumb: v.thumb as string,
+    visibility: v.visibility as Details["visibility"],
+    memberLevel: v.member_levels ? (JSON.parse(v.member_levels as string) as string[])[0] : null,
+    scheduledAt: v.scheduled_at == null ? null : Number(v.scheduled_at),
+    paidPromotion: Boolean(v.paid_promotion),
+    altered: Boolean(v.altered),
+    embeddable: Boolean(v.embeddable),
+    notifySubscribers: Boolean(v.notify_subscribers),
+    commentsSort: v.comments_sort === "newest" ? "newest" : "top",
+    showLikes: Boolean(v.show_likes),
+    language: v.language as string | null,
+    captionCert: v.caption_cert as string | null,
+    recordedOn: v.recorded_on as string | null,
+    location: (v.location as string | null) ?? "",
+    remix: v.remix as Remix,
+  };
+}
+
+export async function videoLevels(channelId: string) {
+  return (await membershipsOpen(channelId)) ? (await channelLevels(channelId)).map(({ id, name }) => ({ id, name })) : null;
 }
 
 export async function videoPlaylists(ownerId: string, videoId: string) {

@@ -2,7 +2,7 @@
 
 import { placeholders, run } from "../db";
 import type { EndScreenElement, InfoCard } from "../endscreenLayout";
-import { cleanCards, cleanElements, getCards, getEndScreen, saveCardsRow, saveEndScreenRow } from "../endscreens";
+import { cleanCards, cleanElements, getCards, getEndScreen, saveCardsRow, saveEndScreenRow, videoElements } from "../endscreens";
 import { mediaUrl } from "../media";
 import { PLAYLIST_ORDER } from "../playlists";
 import { searchVideos } from "../search";
@@ -37,6 +37,11 @@ export async function saveCards(videoId: string, cards: InfoCard[]) {
 }
 
 const toChannel = (r: Record<string, unknown>): PickChannel => ({ id: r.id as string, name: r.name as string, handle: r.handle as string, avatar: mediaUrl(r.avatar_id as string | null) });
+
+export async function loadElements(videoId: string) {
+  await mine(videoId);
+  return videoElements(videoId);
+}
 
 export async function editorOptions(videoId: string) {
   const video = await mine(videoId);

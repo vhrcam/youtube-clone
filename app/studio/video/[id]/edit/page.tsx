@@ -10,13 +10,11 @@ import VideoProducts from "@/components/studio/VideoProducts";
 import { abReport, cantTest } from "@/lib/abStudio";
 import { access } from "@/lib/access";
 import { adState } from "@/lib/adTypes";
-import { cardsFor, getCards, getEndScreen } from "@/lib/endscreens";
-import { channelLevels, membershipsOpen } from "@/lib/memberships";
+import { videoElements } from "@/lib/endscreens";
 import { noticesFor } from "@/lib/notices";
 import { channelProducts, videoProducts } from "@/lib/shopping";
-import { studioVideo } from "@/lib/studio";
+import { studioVideo, videoDetails, videoLevels } from "@/lib/studio";
 import { videoDir } from "@/lib/media";
-import type { CommentMode, Remix } from "@/lib/videoOptions";
 import { thumbnailUrl } from "@/lib/videos";
 
 export const metadata: Metadata = { title: "Video details" };
@@ -29,9 +27,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
   const partner = v.partner === "partner";
   const stream = `/stream/${id}/master.m3u8${v.edited_at == null ? "" : `?v=${Number(v.edited_at).toString(36)}`}`;
   const files = await readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[]);
-  const [endScreen, cards, shownCards, open] = await Promise.all([getEndScreen(id), getCards(id), cardsFor(id, null), membershipsOpen(v.channel_id as string)]);
-  const levels = open ? (await channelLevels(v.channel_id as string)).map((l) => ({ id: l.id, name: l.name })) : null;
-  const titles = Object.fromEntries(shownCards.map((c) => [c.target, c.video?.title ?? c.playlist?.title ?? c.channel?.name ?? ""]));
+  const [elements, levels] = await Promise.all([videoElements(id), videoLevels(v.channel_id as string)]);
   const thumbs = ["auto1", "auto2", "auto3"].filter((t) => files.includes(`${t}.jpg`)).map((key) => ({ key, url: `/api/upload/${id}/thumb/${key}?v=${v.updated_at}` }));
   return (
     <ReadOnly>
@@ -49,31 +45,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
           status: v.status as string,
           visibility: v.visibility as string,
         }}
-        initial={{
-          title: v.title as string,
-          description: v.description as string,
-          tags: JSON.parse(v.tags as string),
-          category: v.category as string,
-          madeForKids: Boolean(v.made_for_kids),
-          ageRestricted: Boolean(v.age_restricted),
-          comments: v.comments as CommentMode,
-          license: v.license as "youtube",
-          thumb: v.thumb as string,
-          visibility: v.visibility as "public",
-          memberLevel: v.member_levels ? (JSON.parse(v.member_levels as string) as string[])[0] : null,
-          paidPromotion: Boolean(v.paid_promotion),
-          altered: Boolean(v.altered),
-          embeddable: v.embeddable == null ? true : Boolean(v.embeddable),
-          notifySubscribers: v.notify_subscribers == null ? true : Boolean(v.notify_subscribers),
-          commentsSort: v.comments_sort === "newest" ? "newest" : "top",
-          showLikes: v.show_likes == null ? true : Boolean(v.show_likes),
-          scheduledAt: v.scheduled_at == null ? null : Number(v.scheduled_at),
-          language: v.language as string | null,
-          captionCert: v.caption_cert as string | null,
-          recordedOn: v.recorded_on as string | null,
-          location: (v.location as string | null) ?? "",
-          remix: v.remix as Remix,
-        }}
+        initial={videoDetails(v)}
         thumbnails={thumbs}
         customThumb={files.includes("custom.jpg") ? `/api/upload/${id}/thumb/custom?v=${v.updated_at}` : null}
         vertical={Number(v.height) > Number(v.width)}
@@ -95,7 +67,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
         canTest={!cantTest(v)}
         extras={
           v.is_short ? null : (
-            <VideoExtras videoId={id} duration={Number(v.duration)} hls={stream} endScreen={endScreen} cards={cards} titles={titles} />
+            <VideoExtras videoId={id} duration={Number(v.duration)} hls={stream} {...elements} />
           )
         }
         shopping={

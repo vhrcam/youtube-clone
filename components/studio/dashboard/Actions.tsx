@@ -11,7 +11,7 @@ export default function Actions({ handle }: { handle: string }) {
   return (
     <Only>
       <div className="flex gap-2.5">
-        <button aria-label="Upload videos" title="Upload videos" onClick={openUpload} className={circle}>
+        <button aria-label="Upload videos" title="Upload videos" onClick={() => openUpload()} className={circle}>
           <Icon name="upload" />
         </button>
         <Link href="/studio/live" aria-label="Go live" title="Go live" className={circle}>

@@ -109,7 +109,7 @@ function VideoRow({ video, selected, onPick }: { video: PickVideo; selected: boo
   );
 }
 
-export function VideoPicker({ options, value, onPick }: { options: EditorOptions | null; value?: string; onPick: (v: PickVideo) => void }) {
+export function VideoPicker({ options, value, own = false, onPick }: { options: EditorOptions | null; value?: string; own?: boolean; onPick: (v: PickVideo) => void }) {
   const [tab, setTab] = useState<"yours" | "search">("yours");
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PickVideo[]>([]);
@@ -121,13 +121,15 @@ export function VideoPicker({ options, value, onPick }: { options: EditorOptions
   const list = tab === "yours" ? (options?.videos ?? []) : q.trim() ? results : [];
   return (
     <div>
-      <div className="flex gap-6 border-b border-studio-border">
-        {(["yours", "search"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`h-10 border-b-2 text-sm font-medium ${tab === t ? "border-text" : "border-transparent text-muted"}`}>
-            {t === "yours" ? "Your videos" : "Search YouTube"}
-          </button>
-        ))}
-      </div>
+      {!own && (
+        <div className="flex gap-6 border-b border-studio-border">
+          {(["yours", "search"] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)} className={`h-10 border-b-2 text-sm font-medium ${tab === t ? "border-text" : "border-transparent text-muted"}`}>
+              {t === "yours" ? "Your videos" : "Search YouTube"}
+            </button>
+          ))}
+        </div>
+      )}
       {tab === "search" && (
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a video" className={`${input} mt-3 h-10 w-full px-3 text-sm`} />
       )}
