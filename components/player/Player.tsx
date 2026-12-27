@@ -1208,6 +1208,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           setCaptionStyle={(patch) => styleCaptions(patch, 3000)}
           sleep={sleep}
           setSleep={setSleep}
+          left={duration - time}
           stable={stable}
           setStable={(on) => {
             keep("player-stable-volume", on);

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { AudioLanguage } from "./audio";
 import { CAPTION_OPTIONS, type CaptionStyle } from "./captionStyle";
 import * as I from "./icons";
@@ -31,6 +31,7 @@ type Props = {
   setCaptionStyle: (patch: Partial<CaptionStyle> | null) => void;
   sleep: Sleep;
   setSleep: (sleep: Sleep) => void;
+  left: number;
   stable: boolean;
   setStable: (on: boolean) => void;
   boost: boolean;
@@ -63,7 +64,9 @@ export default function SettingsMenu(p: Props) {
   const close = () => p.setPanel(null);
   const back = () => p.setPanel("main");
   const option = CAPTION_OPTIONS.find((o) => o.key === p.panel);
-  const sleepLabel = p.sleep === "end" ? "End of video" : p.sleep ? `${p.sleep.minutes} min` : "Off";
+  const [now, setNow] = useState(Date.now);
+  const videoLeft = Math.ceil(p.left / 60);
+  const sleepLeft = p.sleep === "end" ? videoLeft : p.sleep ? Math.round((p.sleep.end - now) / 60000) : null;
 
   return (
     <div
@@ -72,7 +75,7 @@ export default function SettingsMenu(p: Props) {
       onClick={(e) => e.stopPropagation()}
     >
       {p.panel === "main" && (
-        <div className="w-[328px] p-2">
+        <div className="grid w-max grid-cols-[56px_auto_auto] p-2">
           <Item icon={<I.StableVolumeIcon />} label="Stable Volume" onClick={() => p.setStable(!p.stable)}>
             <Toggle on={p.stable} />
           </Item>
@@ -95,7 +98,7 @@ export default function SettingsMenu(p: Props) {
             </Item>
           )}
           <Item icon={<I.SleepTimerIcon />} label="Sleep timer" onClick={() => p.setPanel("sleep")} more>
-            {sleepLabel}
+            {sleepLeft === null ? "Off" : `${sleepLeft} min left`}
           </Item>
           {!p.live && (
             <Item icon={<I.SpeedIcon />} label="Playback speed" onClick={() => p.setPanel("speed")} more>
@@ -118,7 +121,7 @@ export default function SettingsMenu(p: Props) {
 
       {p.panel === "speed" && (
         <div className="w-[330px]">
-          <Header title="Playback speed" back={() => p.setPanel("main")} />
+          <Header title="Playback speed" back={back} />
           <div className="px-4 pt-6 pb-4">
             <div className="text-center text-base leading-[22px] font-medium">{p.rate.toFixed(2)}x</div>
             <div className="mt-6 flex h-8 items-center gap-4">
@@ -154,7 +157,7 @@ export default function SettingsMenu(p: Props) {
 
       {p.panel === "quality" && (
         <div className="w-[251px]">
-          <Header title="Quality" back={() => p.setPanel("main")} />
+          <Header title="Quality" back={back} />
           <div className="p-2">
             {p.premium && p.levels.some((l) => l.height === 1080) && (
               <Choice checked={p.enhanced} onClick={() => (p.setEnhanced(true), close())}>
@@ -189,17 +192,17 @@ export default function SettingsMenu(p: Props) {
 
       {p.panel === "captions" && (
         <div className="w-[251px]">
-          <Header title="Subtitles/CC" back={() => p.setPanel("main")}>
+          <Header title="Subtitles/CC" back={back}>
             <button className="ml-auto h-10 px-2.5 text-xs underline" onClick={() => p.setPanel("options")}>
               Options
             </button>
           </Header>
           <div className="p-2">
-            <Choice checked={!p.caption} onClick={() => (p.setCaption(null), close())}>
+            <Choice checked={!p.caption} onClick={() => (p.setCaption(null), back())}>
               Off
             </Choice>
             {p.captions.map((c) => (
-              <Choice key={c.lang} checked={p.caption === c.lang} onClick={() => (p.setCaption(c.lang), close())}>
+              <Choice key={c.lang} checked={p.caption === c.lang} onClick={() => (p.setCaption(c.lang), back())}>
                 {c.label}
               </Choice>
             ))}
@@ -208,9 +211,9 @@ export default function SettingsMenu(p: Props) {
       )}
 
       {p.panel === "options" && (
-        <div className="w-[397px] max-w-full">
+        <div className="w-max">
           <Header title="Options" back={() => p.setPanel("captions")} />
-          <div className="p-2">
+          <div className="grid grid-cols-[28px_auto_auto] p-2">
             {CAPTION_OPTIONS.map((o) => (
               <Item key={o.key} label={o.title} onClick={() => p.setPanel(o.key)} more>
                 {o.options.find((x) => x.value === p.captionStyle[o.key])?.text}
@@ -236,22 +239,23 @@ export default function SettingsMenu(p: Props) {
 
       {p.panel === "sleep" && (
         <div className="w-[251px]">
-          <Header title="Sleep timer" back={() => p.setPanel("main")} />
+          <Header title="Sleep timer" back={back} />
           <div className="p-2">
-            <Choice checked={p.sleep === null} onClick={() => (p.setSleep(null), close())}>
+            <Choice checked={p.sleep === null} onClick={() => (p.setSleep(null), back())}>
               Off
             </Choice>
             {SLEEP.map((m) => (
               <Choice
                 key={m}
                 checked={typeof p.sleep === "object" && p.sleep?.minutes === m}
-                onClick={() => (p.setSleep({ end: Date.now() + m * 60000, minutes: m }), close())}
+                onClick={() => (p.setSleep({ end: Date.now() + m * 60000, minutes: m }), setNow(Date.now()), back())}
               >
-                {m}
+                {m} minutes
               </Choice>
             ))}
-            <Choice checked={p.sleep === "end"} onClick={() => (p.setSleep("end"), close())}>
-              End of video
+            <Choice checked={p.sleep === "end"} onClick={() => (p.setSleep("end"), back())}>
+              <div>End of video</div>
+              <div className="text-[12.74px] leading-4 text-[#ccc]">{videoLeft} min</div>
             </Choice>
           </div>
         </div>
@@ -264,12 +268,12 @@ const round = (n: number) => Math.round(n * 20) / 20;
 
 function Item({ icon, label, onClick, more, children }: { icon?: ReactNode; label: string; onClick: () => void; more?: boolean; children?: ReactNode }) {
   return (
-    <div role="menuitem" tabIndex={0} className="flex h-12 cursor-pointer items-center rounded-lg hover:bg-white/10" onClick={onClick}>
-      {icon ? <div className="grid w-14 shrink-0 place-items-center pr-2 [&>svg]:size-6">{icon}</div> : <div className="w-8 shrink-0" />}
-      <div className="flex-1 whitespace-nowrap">{label}</div>
-      <div className="flex items-center pr-2 pl-4 text-white/70">
+    <div role="menuitem" tabIndex={0} className="col-span-3 grid h-12 cursor-pointer grid-cols-subgrid items-center rounded-lg hover:bg-white/10" onClick={onClick}>
+      <div className="grid place-items-center pr-2 [&>svg]:size-6">{icon}</div>
+      <div className="pr-[15px] whitespace-nowrap">{label}</div>
+      <div className="flex items-center justify-end pr-2 pl-[15px] whitespace-nowrap text-white/70">
         {children}
-        {more && <I.ChevronRightIcon className="ml-1 size-6" />}
+        {more && <I.ChevronRightIcon className="size-6" />}
       </div>
     </div>
   );
