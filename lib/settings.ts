@@ -8,8 +8,6 @@ export const SETTINGS = [
   "notify_comment_activity",
   "notify_replies",
   "notify_mentions",
-  "captions_always",
-  "captions_auto",
   "inline_playback",
   "private_subscriptions",
   "private_playlists",
