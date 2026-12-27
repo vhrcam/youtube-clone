@@ -374,6 +374,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
           </div>
           <Description
             views={video.views}
+            likes={video.showLikes ? video.likes : null}
             publishedAt={video.publishedAt}
             now={now}
             text={video.description}
@@ -392,7 +393,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             }
             hype={hype ? { videoId: video.id, state: hype } : null}
             music={video.music}
-            altered={video.altered}
+            made={video.altered ? "ai" : video.audioTracks.some((t) => t.auto) ? "dubbed" : null}
           />
           <ProductShelf products={products} />
         </div>

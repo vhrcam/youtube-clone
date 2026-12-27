@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
+import { MenuPanel, useDismiss } from "@/components/Menu";
 import { usePremiereClock } from "@/components/player/premiere";
 import { sprite } from "@/components/player/ProgressBar";
-import { liveStore, seekTo, type Storyboard } from "@/components/player/store";
+import { liveStore, mediaTime, seekTo, type Storyboard } from "@/components/player/store";
 import TrackArt from "@/components/shorts/TrackArt";
-import type { Chapter } from "@/lib/chapters";
+import { type Chapter, chapterAt } from "@/lib/chapters";
 import { formatAgo, formatAgoShort, formatCount, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
 import type { HypeState } from "@/lib/hype";
-import { HypeIcon } from "./icons";
+import { AboutIcon, CalendarIcon, ChevronDownIcon, ChevronRightIcon, HypeIcon, InfoIcon, LikeIcon, SongIcon, VideosIcon } from "./icons";
+
+export type Made = "ai" | "dubbed" | null;
 
 type Props = {
   views: number;
+  likes: number | null;
   publishedAt: number;
   now: number;
   text: string;
@@ -26,7 +30,7 @@ type Props = {
   premiere?: { videoId: string; at: number | null; duration: number; watching: number; stream?: boolean };
   hype?: { videoId: string; state: HypeState } | null;
   music?: { id: string; title: string; artist: string | null }[];
-  altered?: boolean;
+  made: Made;
 };
 
 function HypePoints({ videoId, initial }: { videoId: string; initial: HypeState }) {
@@ -191,24 +195,92 @@ export function Linkified({ text, times = true }: { text: string; times?: boolea
   return <>{parts}</>;
 }
 
-export function HowItWasMade() {
+const MADE = {
+  ai: { title: "Made with AI", text: "Sounds or visuals were altered or fully generated." },
+  dubbed: { title: "Auto-dubbed", text: "Audio tracks for some languages were automatically generated." },
+};
+
+const learnMore = (
+  <Link href="/unavailable" className="text-blue">
+    Learn more
+  </Link>
+);
+
+export function HowItWasMade({ made }: { made: Made }) {
   return (
-    <>
-      <h2 className="text-xl leading-7 font-bold">How this content was made</h2>
-      <h3 className="mt-3 text-sm leading-5 font-medium">Altered or synthetic content</h3>
-      <p className="text-sm leading-5 text-muted">
-        Sound or visuals were significantly edited or digitally generated.{" "}
-        <Link href="/unavailable" className="text-blue">
-          Learn more
-        </Link>
-      </p>
-    </>
+    made && (
+      <section className="pt-4 pb-5">
+        <h2 className="text-xl leading-7 font-bold">How this was made</h2>
+        <h3 className="mt-3 text-sm leading-5 font-medium">{MADE[made].title}</h3>
+        <p className="text-sm leading-5 text-muted">
+          {MADE[made].text} {learnMore}
+        </p>
+      </section>
+    )
+  );
+}
+
+type DetailProps = { icon: ReactNode; label: string; value: string; sheet?: ReactNode };
+
+function Detail({ icon, label, value, sheet }: DetailProps) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const ref = useDismiss<HTMLDivElement>(open, close);
+  return (
+    <div ref={ref} className="relative flex h-12 items-center px-2">
+      {sheet && <button aria-label={`${label}: ${value}`} aria-haspopup="menu" aria-expanded={open} className="absolute inset-0 rounded-lg" onClick={() => setOpen(!open)} />}
+      <span className="mr-3 text-muted [&>svg]:size-4">{icon}</span>
+      <span className="flex-1 text-muted">{label}</span>
+      <span className="pointer-events-none relative ml-3 flex items-center font-medium">
+        {value}
+        {sheet && <ChevronDownIcon className="ml-1 size-[18px]" />}
+        {open && <MenuPanel className="pointer-events-auto top-full left-0 mt-1.5 font-normal max-[700px]:right-0 max-[700px]:left-auto">{sheet}</MenuPanel>}
+      </span>
+    </div>
+  );
+}
+
+const HEADING = "text-xl leading-7 font-bold";
+const PILL = "flex h-10 items-center rounded-full border border-outline px-[15px] font-medium hover:border-transparent";
+
+function Chapters({ chapters, storyboard }: { chapters: Chapter[]; storyboard: Storyboard | null }) {
+  const [time, setTime] = useState(mediaTime);
+  const active = chapterAt(chapters, time);
+  useEffect(() => {
+    const timer = setInterval(() => setTime(mediaTime()), 250);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <section className="py-4">
+      <div className="flex items-center justify-between">
+        <h2 className={HEADING}>Chapters</h2>
+        <button className={`${PILL} hover:bg-chip-hover`} onClick={() => window.dispatchEvent(new CustomEvent("yt:chapters"))}>
+          View all
+        </button>
+      </div>
+      <div className="no-scrollbar mt-1 flex gap-3 overflow-x-auto">
+        {chapters.map((c, i) => (
+          <button key={c.start} aria-current={i === active || undefined} className="flex h-[165px] w-[156px] shrink-0 flex-col px-[3px] pt-1 text-left" onClick={() => jump(c.start)}>
+            <span
+              className={`h-[85px] shrink-0 rounded-lg bg-black bg-no-repeat ${i === active ? "outline-2 -outline-offset-2 outline-blue" : ""}`}
+              style={storyboard ? sprite(storyboard, c.start + 1, 150).style : undefined}
+            />
+            <span className="relative block px-1 pt-2">
+              {i < chapters.length - 1 && <span className="absolute top-[15px] left-1 h-0.5 w-[168px] bg-blue-hover" />}
+              <span className="relative block w-fit rounded-xs bg-blue-hover px-1 text-xs leading-[18px] text-blue">{formatDuration(c.start)}</span>
+              <span className="mt-2 line-clamp-2 font-medium">{c.title}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
 export default function Description(p: Props) {
   const [open, setOpen] = useState(false);
   const { now: clock, phase } = usePremiereClock(p.premiere?.at, p.premiere?.duration ?? 0, p.now, 60_000);
+  const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const hashtags = p.tags.slice(0, 3).map((t) => `#${t.replace(/\s+/g, "")}`);
 
   return (
@@ -273,86 +345,101 @@ export default function Description(p: Props) {
             <Linkified text={p.text} />
           </div>
 
-          {p.chapters.length > 0 && (
-            <section className="mt-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base leading-[22px] font-bold">Chapters</h2>
-                <button className="h-9 rounded-full px-4 font-medium hover:bg-chip-hover" onClick={() => window.dispatchEvent(new CustomEvent("yt:chapters"))}>
-                  View all
+          <div className="mt-4">
+            {p.chapters.length > 0 && <Chapters chapters={p.chapters} storyboard={p.storyboard} />}
+
+            {p.music && p.music.length > 0 && (
+              <section className="py-4">
+                <h2 className={HEADING}>Music</h2>
+                <div className="no-scrollbar mt-1 flex gap-6 overflow-x-auto">
+                  {p.music.map((song) => (
+                    <Link key={song.id} href={`/source/${song.id}/shorts`} className="flex shrink-0 gap-4">
+                      <TrackArt icon={48} className="size-[164px] rounded-lg" />
+                      <div className="w-[160px] min-w-0">
+                        <h3 className="line-clamp-2 text-sm leading-5">{song.title}</h3>
+                        {song.artist && <p className="mt-0.5 truncate text-xs leading-[18px] text-muted">{song.artist}</p>}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {p.transcript && (
+              <section className="py-4">
+                <h2 className={HEADING}>Transcript</h2>
+                <p className="mt-3 text-muted">Follow along using the transcript.</p>
+                <button className={`${PILL} mt-4 text-blue hover:bg-blue-hover`} onClick={() => window.dispatchEvent(new CustomEvent("yt:transcript"))}>
+                  Show transcript
                 </button>
-              </div>
-              <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
-                {p.chapters.map((c) => (
-                  <button key={c.start} className="flex w-[168px] shrink-0 flex-col rounded-lg text-left hover:bg-chip-hover" onClick={() => jump(c.start)}>
-                    <div
-                      className="aspect-video w-full rounded-lg bg-black bg-no-repeat"
-                      style={p.storyboard ? sprite(p.storyboard, c.start + 1, 168).style : undefined}
-                    />
-                    <div className="px-1 pt-2 pb-1">
-                      <div className="line-clamp-2 font-medium">{c.title}</div>
-                      <div className="mt-1 text-xs leading-[18px] text-blue">{formatDuration(c.start)}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+              </section>
+            )}
 
-          {p.music && p.music.length > 0 && (
-            <section className="mt-6">
-              <h2 className="text-xl leading-7 font-bold">Music</h2>
-              <div className="no-scrollbar mt-1 flex gap-6 overflow-x-auto">
-                {p.music.map((song) => (
-                  <Link key={song.id} href={`/source/${song.id}/shorts`} className="flex shrink-0 gap-4">
-                    <TrackArt icon={48} className="size-[164px] rounded-lg" />
-                    <div className="w-[160px] min-w-0">
-                      <h3 className="line-clamp-2 text-sm leading-5">{song.title}</h3>
-                      {song.artist && <p className="mt-0.5 truncate text-xs leading-[18px] text-muted">{song.artist}</p>}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {p.altered && (
-            <section className="mt-6">
-              <HowItWasMade />
-            </section>
-          )}
-
-          {p.transcript && (
-            <section className="mt-6">
-              <h2 className="text-base leading-[22px] font-bold">Transcript</h2>
-              <p className="mt-1 text-muted">Follow along using the transcript.</p>
-              <button
-                className="mt-3 h-9 rounded-full border border-divider px-4 font-medium text-blue hover:bg-blue-hover hover:border-transparent"
-                onClick={() => window.dispatchEvent(new CustomEvent("yt:transcript"))}
-              >
-                Show transcript
-              </button>
-            </section>
-          )}
-
-          <section className="mt-6">
-            <Link href={`/@${p.channel.handle}`} className="flex items-center gap-3">
-              <Avatar src={p.channel.avatar} name={p.channel.name} size={56} />
-              <div>
-                <div className="text-base leading-[22px] font-bold">{p.channel.name}</div>
-                <div className="text-xs leading-[18px] text-muted">{formatSubscribers(p.channel.subscribers)}</div>
-              </div>
-            </Link>
-            <div className="mt-4 flex gap-2">
-              <Link href={`/@${p.channel.handle}/videos`} className="flex h-9 items-center rounded-full border border-divider px-4 font-medium hover:bg-chip-hover">
-                Videos
+            <section className="pt-4 pb-8">
+              <Link href={`/@${p.channel.handle}`} className="flex h-11 items-center gap-3">
+                <Avatar src={p.channel.avatar} name={p.channel.name} size={36} />
+                <div className="min-w-0">
+                  <h3 className="truncate text-xl leading-[26px] font-bold">{p.channel.name}</h3>
+                  <div className="text-xs leading-[18px] text-muted">{formatSubscribers(p.channel.subscribers)}</div>
+                </div>
               </Link>
-              <Link href={`/@${p.channel.handle}`} className="flex h-9 items-center rounded-full border border-divider px-4 font-medium hover:bg-chip-hover">
-                About
-              </Link>
-            </div>
-          </section>
+              <div className="mt-4 flex gap-2">
+                <Link href={`/@${p.channel.handle}/videos`} className={`${PILL} hover:bg-chip-hover`}>
+                  <VideosIcon className="mr-1.5 size-6" />
+                  Videos
+                </Link>
+                <Link href={`/@${p.channel.handle}`} className={`${PILL} hover:bg-chip-hover`}>
+                  <AboutIcon className="mr-1.5 size-6" />
+                  About
+                </Link>
+              </div>
+            </section>
 
-          <button className="mt-6 block font-medium" onClick={() => setOpen(false)}>
+            <section className="w-[318px] max-w-full">
+              <h2 className={`${HEADING} py-2.5`}>Video details</h2>
+              <Detail icon={<CalendarIcon />} label="Date" value={formatDate(p.premiere?.at ?? p.live?.startedAt ?? p.publishedAt)} />
+              {p.live?.state === "live" ? (
+                <Detail icon={<VideosIcon />} label="Viewers" value={(live?.id === p.live.videoId ? live.viewers : p.live.watching).toLocaleString("en-US")} />
+              ) : (
+                <Detail icon={<VideosIcon />} label="Views" value={p.views.toLocaleString("en-US")} />
+              )}
+              {p.likes != null && <Detail icon={<LikeIcon />} label="Likes" value={p.likes.toLocaleString("en-US")} />}
+              {p.made && (
+                <Detail
+                  icon={<InfoIcon />}
+                  label="How this was made"
+                  value={MADE[p.made].title}
+                  sheet={
+                    <div className="w-[400px] px-4 py-3 max-[700px]:w-[302px]">
+                      <h3 className="py-2.5 font-medium">{MADE[p.made].title}</h3>
+                      <p>
+                        {MADE[p.made].text} {learnMore}
+                      </p>
+                    </div>
+                  }
+                />
+              )}
+              {p.music && p.music.length > 0 && (
+                <Detail
+                  icon={<SongIcon />}
+                  label="Music"
+                  value={`${p.music.length} song${p.music.length === 1 ? "" : "s"}`}
+                  sheet={p.music.map((song) => (
+                    <Link key={song.id} role="menuitem" href={`/source/${song.id}/shorts`} className="flex items-center gap-3 px-4 py-[7px] whitespace-nowrap hover:bg-hover">
+                      <TrackArt icon={16} className="size-6 rounded-xs" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block leading-5">{song.title}</span>
+                        {song.artist && <span className="block text-xs leading-[18px] text-muted">{song.artist}</span>}
+                      </span>
+                      <ChevronRightIcon className="size-6" />
+                    </Link>
+                  ))}
+                />
+              )}
+            </section>
+          </div>
+
+          <button className="mt-5 block font-medium" onClick={() => setOpen(false)}>
             Show less
           </button>
         </>

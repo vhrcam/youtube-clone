@@ -1,58 +1,58 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import Avatar from "@/components/Avatar";
-import { LINE } from "@/components/comments/context";
 import { Icon } from "@/components/icons";
 import { HowItWasMade, Linkified } from "@/components/watch/Description";
-import { formatSubscribers } from "@/lib/format";
+import { formatAgoShort, formatCount } from "@/lib/format";
 import type { Short } from "@/lib/shorts";
 
 function Fact({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-1 flex-col items-center text-center">
-      <span className="text-lg leading-[26px] font-bold">{value}</span>
-      <span className="text-xs leading-[18px] text-muted">{label}</span>
+    <div className="px-1 text-center">
+      <div className="mb-0.5 text-xl leading-7 font-bold">{value}</div>
+      <div className="text-xs leading-[18px] font-medium text-muted">{label}</div>
     </div>
   );
 }
 
+function PublishedFact({ at }: { at: number }) {
+  const [now] = useState(Date.now);
+  if (now - at < 86_400_000) return <Fact value={formatAgoShort(at, now).replace(" ago", "")} label="Ago" />;
+  const date = new Date(at);
+  const day = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const year = String(date.getFullYear());
+  return date.getFullYear() === new Date(now).getFullYear() ? <Fact value={day} label={year} /> : <Fact value={year} label={day} />;
+}
+
 export default function DescriptionPanel({ short, likes, onClose }: { short: Short; likes: number; onClose: () => void }) {
-  const date = new Date(short.publishedAt);
   const channel = short.channel;
   return (
-    <div className="flex h-full flex-col">
-      <div className={`flex h-[57px] shrink-0 items-center border-b pr-2 pl-4 ${LINE}`}>
-        <h2 className="text-xl leading-7 font-bold">Description</h2>
-        <button aria-label="Close" className="ml-auto grid size-10 place-items-center rounded-full hover:bg-hover active:bg-press" onClick={onClose}>
+    <div className="h-full overflow-y-auto p-4">
+      <div className="mx-1 flex">
+        <h2 className="mr-2 min-w-0 flex-1 text-2xl leading-[34px] font-bold break-words [&_a]:font-normal">
+          <Linkified text={short.title} times={false} />
+        </h2>
+        <button aria-label="Close" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-hover active:bg-press" onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        <h3 className="text-lg leading-[26px] font-bold break-words">{short.title}</h3>
-        <div className={`mt-4 flex border-b pb-4 ${LINE}`}>
-          <Fact value={short.showLikes ? likes.toLocaleString("en-US") : "—"} label="Likes" />
-          <Fact value={short.views.toLocaleString("en-US")} label="Views" />
-          <Fact value={date.toLocaleDateString("en-US", { month: "short", day: "numeric" })} label={String(date.getFullYear())} />
-        </div>
-        {short.description && (
-          <p className="mt-4 text-sm leading-5 break-words whitespace-pre-wrap">
-            <Linkified text={short.description} />
-          </p>
-        )}
-        {short.altered && (
-          <section className="mt-6">
-            <HowItWasMade />
-          </section>
-        )}
-        <Link href={`/@${channel.handle}`} className="mt-6 flex items-center gap-3">
-          <Avatar src={channel.avatar} name={channel.name} size={40} />
-          <span className="min-w-0">
-            <span className="block truncate text-base leading-[22px] font-medium">{channel.name}</span>
-            <span className="block text-xs leading-[18px] text-muted">{formatSubscribers(channel.subscribers)}</span>
-          </span>
-        </Link>
+      <Link href={`/@${channel.handle}`} className="flex h-[46px] items-center gap-2 text-sm leading-5 font-medium">
+        <Avatar src={channel.avatar} name={channel.name} size={36} />
+        <span className="truncate">{channel.name}</span>
+      </Link>
+      <div className="flex justify-around py-4">
+        <Fact value={short.showLikes ? formatCount(likes) : "—"} label="Likes" />
+        <Fact value={formatCount(short.views)} label="Views" />
+        <PublishedFact at={short.publishedAt} />
       </div>
+      {short.description && (
+        <p className="mb-4 rounded-xl bg-chip p-3 text-sm leading-5 break-words whitespace-pre-wrap">
+          <Linkified text={short.description} />
+        </p>
+      )}
+      <HowItWasMade made={short.altered ? "ai" : short.autoDubbed ? "dubbed" : null} />
     </div>
   );
 }
