@@ -16,7 +16,7 @@ async function Account() {
   if (!me) return <SignedOutPrompt icon="settings" title="Manage your settings" text="Sign in to change your YouTube settings" next="/account" />;
   return (
     <SettingsShell active="account" title="Account" subtitle="Choose how you appear and what you see on YouTube">
-      <p className="text-sm">
+      <p className="mb-6 text-sm">
         Signed in as <span className="font-medium">{me.email}</span>
       </p>
       <Section title="Your YouTube channel" text="This is your public presence on YouTube. You need a channel to upload your own videos, comment on videos, or create playlists.">
