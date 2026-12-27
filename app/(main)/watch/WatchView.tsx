@@ -28,7 +28,7 @@ import { getChannel } from "@/lib/channels";
 import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
 import { chartList, isChart } from "@/lib/charts";
-import { takesComments } from "@/lib/comments";
+import { commentMode, takesComments } from "@/lib/comments";
 import { creditLine } from "@/lib/credits";
 import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
@@ -136,6 +136,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const stream = video.waiting || video.liveAt != null;
   const premiere = stream ? "upcoming" : premiereState(video, now);
   const premiered = video.premiereAt != null && !premiere;
+  const kids = video.madeForKids;
   const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList, sideAds, quizzes] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
@@ -143,17 +144,17 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     me ? isSaved(me, video.id) : false,
     relatedVideos(video.id, me?.id ?? null),
     nextUp(video.id, me?.id ?? null),
-    !video.locked && ((video.live === "ended" && !recording) || premiered) ? hasChatReplay(video.id) : false,
-    videoProducts(video.id),
+    !kids && !video.locked && ((video.live === "ended" && !recording) || premiered) ? hasChatReplay(video.id) : false,
+    kids ? [] : videoProducts(video.id),
     me && me.channel?.id !== video.channel.id ? hasReminder(me.id, video.id) : null,
     list ? panelList(list, me?.id ?? null) : null,
     list === `RD${video.id}` || video.isShort ? null : mixCard(`RD${video.id}`, me?.id ?? null),
-    endScreenFor(video.id, me?.id ?? null),
-    cardsFor(video.id, me?.id ?? null),
+    kids ? [] : endScreenFor(video.id, me?.id ?? null),
+    kids ? [] : cardsFor(video.id, me?.id ?? null),
     video.isShort || liveNow || over || premiere ? null : mostReplayed(video.id, video.views),
     hypeState(video.id, me?.id ?? null),
     channelSupers(video.channel.id),
-    me?.channel?.id === video.channel.id ? null : joinState(video.channel.id, me?.id),
+    kids || me?.channel?.id === video.channel.id ? null : joinState(video.channel.id, me?.id),
     channelEmoji(video.channel.id),
     video.locked ? [] : feedAds("watch", 1, video.id),
     video.locked || video.isShort || clip || liveNow ? [] : quizzesFor(video.id, me?.id ?? null),
@@ -164,12 +165,13 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const chapters = parseChapters(video.description, video.duration);
   const position = video.progress != null ? video.progress * video.duration : 0;
   const start = clip ? clip.start : parseStart(t) || (position > 5 && position < video.duration - 20 ? position : 0);
-  const clippable = !video.locked && !video.isShort && !video.madeForKids && !liveNow && !over && !premiere && video.duration >= 5;
+  const clippable = !video.locked && !video.isShort && !kids && !liveNow && !over && !premiere && video.duration >= 5;
   const channel = video.channel;
   const own = me?.channel?.id === channel.id;
+  const comments = commentMode(video.commentsMode, kids);
   const downloadable = !liveNow && !over && !premiere && !video.locked;
   const thanks =
-    me && supers.thanks && downloadable && me.channel?.id !== channel.id && takesComments(video.commentsMode)
+    me && supers.thanks && downloadable && me.channel?.id !== channel.id && takesComments(comments)
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
       : null;
   const chatSupers = { chat: supers.chat, stickers: supers.stickers, channel: channel.name };
@@ -216,16 +218,17 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               jump: Boolean(me?.premium) && !video.isShort && downloadable && video.category !== "Music",
               paidPromotion: video.paidPromotion,
               embeddable: video.embeddable,
+              kids,
               adBreaks: offline ? undefined : adBreaks,
               live: liveNow || undefined,
               dvr: video.dvr,
               latency: video.latency,
               watching: video.watching,
               products: products.length,
-              quick: { reaction, likes: video.showLikes ? video.likes : 0, showLikes: video.showLikes, comments: !liveNow && !stream && !over, chat: Boolean(stream || premiere || liveNow || recording || replayChat), signedIn: Boolean(me) },
+              quick: { reaction, likes: video.showLikes ? video.likes : 0, showLikes: video.showLikes, comments: !kids && !liveNow && !stream && !over, chat: !kids && Boolean(stream || premiere || liveNow || recording || replayChat), signedIn: Boolean(me) },
               premiere: stream ? { at: video.liveAt ?? null, reminder, stream } : premiere ? { at: video.premiereAt!, reminder } : undefined,
               quizzes: quizzes.length ? quizzes : undefined,
-              watermark: video.watermark
+              watermark: video.watermark && !kids
                 ? {
                     src: video.watermark.src,
                     from: video.watermark.mode === "entire" ? 0 : video.watermark.mode === "custom" ? video.watermark.start : Math.max(0, video.duration - 15),
@@ -252,7 +255,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         )
       }
       chat={
-        video.locked ? undefined : stream ? (
+        video.locked || kids ? undefined : stream ? (
           <LiveChat key={video.id} videoId={video.id} owner={channel} ended={false} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
         ) : premiere ? (
           <PremiereChat
@@ -345,6 +348,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               <LikeButtons videoId={video.id} likes={video.showLikes ? video.likes : 0} showLikes={video.showLikes} initial={reaction} signedIn={Boolean(me)} />
               <Actions
                 videoId={video.id}
+                kids={kids}
                 saved={saved}
                 signedIn={Boolean(me)}
                 transcript={video.captions.length > 0}
@@ -373,6 +377,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             </div>
           </div>
           <Description
+            kids={kids}
             views={video.views}
             likes={video.showLikes ? video.likes : null}
             publishedAt={video.publishedAt}
@@ -413,7 +418,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             key={video.id}
             videoId={video.id}
             count={video.commentCount}
-            mode={video.commentsMode}
+            mode={comments}
             owner={channel}
             me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
             restricted={restricted}

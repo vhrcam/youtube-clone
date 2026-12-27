@@ -12,6 +12,7 @@ import { type Chapter, chapterAt } from "@/lib/chapters";
 import { formatAgo, formatAgoShort, formatCount, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
 import type { HypeState } from "@/lib/hype";
 import { AboutIcon, CalendarIcon, ChevronDownIcon, ChevronRightIcon, HypeIcon, InfoIcon, LikeIcon, SongIcon, VideosIcon } from "./icons";
+import KidsPromo from "./KidsPromo";
 
 export type Made = "ai" | "dubbed" | null;
 
@@ -278,8 +279,17 @@ function Chapters({ chapters, storyboard }: { chapters: Chapter[]; storyboard: S
   );
 }
 
-export default function Description(p: Props) {
+export default function Description({ kids, ...props }: Props & { kids: boolean }) {
   const [open, setOpen] = useState(false);
+  return (
+    <div className={`mt-3 flex flex-col gap-3 ${open ? "" : "@min-[812px]:flex-row"}`}>
+      <Box {...props} open={open} setOpen={setOpen} />
+      {kids && <KidsPromo below={open} />}
+    </div>
+  );
+}
+
+function Box({ open, setOpen, ...p }: Props & { open: boolean; setOpen: (open: boolean) => void }) {
   const { now: clock, phase } = usePremiereClock(p.premiere?.at, p.premiere?.duration ?? 0, p.now, 60_000);
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const links = p.location
@@ -288,7 +298,7 @@ export default function Description(p: Props) {
 
   return (
     <div
-      className={`mt-3 rounded-xl bg-chip p-3 text-sm leading-5 ${open ? "" : "cursor-pointer hover:bg-chip-hover"}`}
+      className={`min-w-0 rounded-xl bg-chip p-3 text-sm leading-5 ${open ? "" : "cursor-pointer hover:bg-chip-hover @min-[812px]:flex-1"}`}
       onClick={() => !open && setOpen(true)}
     >
       <div className="font-medium">

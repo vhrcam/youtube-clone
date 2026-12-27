@@ -14,9 +14,9 @@ import ThanksDialog, { type ThanksProp } from "./ThanksDialog";
 
 const pill = "flex h-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-medium hover:bg-chip-hover active:bg-press";
 
-type Props = { videoId: string; saved: boolean; signedIn: boolean; transcript: boolean; clip: boolean; channel: string; hype: HypeState | null; download: DownloadProp | null; thanks: ThanksProp | null };
+type Props = { videoId: string; kids: boolean; saved: boolean; signedIn: boolean; transcript: boolean; clip: boolean; channel: string; hype: HypeState | null; download: DownloadProp | null; thanks: ThanksProp | null };
 
-export default function Actions({ videoId, saved: initialSaved, signedIn, transcript, clip, channel, hype: initialHype, download, thanks }: Props) {
+export default function Actions({ videoId, kids, saved: initialSaved, signedIn, transcript, clip, channel, hype: initialHype, download, thanks }: Props) {
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState<HTMLElement | null>(null);
   const [saved, setSaved] = useState(initialSaved);
@@ -84,7 +84,7 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
         <button
           aria-label="Save to playlist"
           className={`${pill} w-10 @min-[1000px]:w-auto @min-[1000px]:pr-4 @min-[1000px]:pl-3`}
-          onClick={(e) => (signedIn ? openSave(videoId) : setCard(card ? null : e.currentTarget))}
+          onClick={(e) => (signedIn ? openSave(videoId, kids) : setCard(card ? null : e.currentTarget))}
         >
           {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
           <span className="ml-1.5 hidden @min-[1000px]:inline">Save</span>
@@ -114,7 +114,7 @@ export default function Actions({ videoId, saved: initialSaved, signedIn, transc
                   icon={saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
                   onClick={() => {
                     close();
-                    openSave(videoId);
+                    openSave(videoId, kids);
                   }}
                 >
                   Save
