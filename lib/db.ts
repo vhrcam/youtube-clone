@@ -406,7 +406,6 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["users", "notify_replies", "integer not null default 1"],
   ["users", "notify_mentions", "integer not null default 1"],
   ["users", "languages", "text"],
-  ["users", "inline_playback", "integer not null default 1"],
   ["users", "private_subscriptions", "integer not null default 0"],
   ["users", "private_playlists", "integer not null default 1"],
   ["notifications", "post_id", "text references posts(id) on delete cascade"],
