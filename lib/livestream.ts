@@ -10,7 +10,7 @@ import { superTier } from "./supers";
 
 export async function liveVideo(id: string) {
   const { rows } = await run(
-    `select v.id, v.live, v.visibility, v.premiere_at, v.duration, v.chat_slow, v.chat_subscribers, v.chat_members, v.chat_reactions, v.chat_pinned, c.user_id, c.id channel_id
+    `select v.id, v.live, v.visibility, v.premiere_at, v.duration, v.chat_slow, v.chat_subscribers, v.chat_members, v.chat_reactions, v.chat_pinned, v.made_for_kids, c.user_id, c.id channel_id
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
@@ -19,7 +19,7 @@ export async function liveVideo(id: string) {
 
 type Video = NonNullable<Awaited<ReturnType<typeof liveVideo>>>;
 
-export const chatOpen = (video: Video, now = Date.now()) => video.live === "live" || video.live === "upcoming" || premiereWindow(video, now) !== null;
+export const chatOpen = (video: Video, now = Date.now()) => !video.made_for_kids && (video.live === "live" || video.live === "upcoming" || premiereWindow(video, now) !== null);
 
 export async function chatBlock(video: Video, userId: string, channelId: string): Promise<string | null> {
   const owner = video.channel_id as string;
