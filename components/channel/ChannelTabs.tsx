@@ -14,8 +14,8 @@ export default function ChannelTabs({ handle, tabs }: { handle: string; tabs: { 
   const [value, setValue] = useState(query);
 
   return (
-    <div className="mt-2 flex items-end border-b border-divider">
-      <nav className="no-scrollbar flex overflow-x-auto">
+    <div className="flex items-end">
+      <nav className="no-scrollbar flex gap-6 overflow-x-auto">
         {tabs.map((t) => {
           const href = `${base}${t.path}`;
           const active = pathname === href || (t.path === "" && pathname === `${base}/featured`);
@@ -23,7 +23,7 @@ export default function ChannelTabs({ handle, tabs }: { handle: string; tabs: { 
             <Link
               key={t.label}
               href={href}
-              className={`flex h-12 shrink-0 items-center border-b-2 px-3 text-base font-medium ${
+              className={`flex h-12 min-w-12 shrink-0 items-center justify-center border-b-2 text-base font-medium ${
                 active ? "border-text text-text" : "border-transparent text-muted hover:border-muted"
               }`}
             >
@@ -37,7 +37,7 @@ export default function ChannelTabs({ handle, tabs }: { handle: string; tabs: { 
           e.preventDefault();
           if (value.trim()) router.push(`${base}/search?query=${encodeURIComponent(value.trim())}`);
         }}
-        className="ml-2 flex h-12 items-center"
+        className="ml-6 flex h-12 items-center"
       >
         <button type="button" aria-label="Search" onClick={() => setSearching(!searching)} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
           <Icon name="search" />

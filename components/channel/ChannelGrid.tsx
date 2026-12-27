@@ -19,7 +19,7 @@ export default async function ChannelGrid({ handle, sortParam, kind }: { handle:
   return (
     <div className="pt-4">
       <Chips chips={SORTS} active={active} param="sort" />
-      <div className={`mt-6 grid gap-x-4 ${shorts ? "grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-y-8" : "grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-y-10"}`}>
+      <div className={`mt-6 grid ${shorts ? "grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-1 gap-y-6" : "grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-x-4 gap-y-10"}`}>
         {videos.map((v) => (shorts ? <ShortsCard key={v.id} video={v} signedIn={signedIn} /> : <VideoCard key={v.id} video={v} now={now} signedIn={signedIn} showChannel={false} />))}
       </div>
     </div>

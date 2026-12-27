@@ -47,34 +47,43 @@ export default function ChannelHeader({
   return (
     <header>
       {channel.banner && (
-        <div className="mt-4 aspect-[6.2/1] overflow-hidden rounded-2xl bg-skeleton">
+        <div className="aspect-[6.2/1] overflow-hidden rounded-2xl bg-skeleton">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={channel.banner} alt="" className="size-full object-cover" />
         </div>
       )}
-      <div className="mt-4 flex items-center gap-4">
+      <div className="flex items-center gap-4 pt-4 pb-2">
         <Avatar src={channel.avatar} name={channel.name} size={160} className="max-sm:size-20! max-sm:self-start" />
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-4xl leading-[50px] font-bold max-sm:text-2xl max-sm:leading-8">
             <span className="truncate">{channel.name}</span>
-            {channel.verified && <Icon name="verified" size={20} className="shrink-0 text-muted" />}
+            {channel.verified && <Icon name="verified" className="shrink-0" />}
           </h1>
-          <p className="mt-1 text-sm leading-5 text-muted">
-            <span className="font-medium text-text">@{channel.handle}</span> • {formatSubscribers(channel.subscriberCount)} • {videoCountLabel(channel.videoCount)}
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm leading-5">
+            <span className="font-medium">@{channel.handle}</span>
+            <span aria-label={formatSubscribers(channel.subscriberCount)} className="flex items-center gap-1">
+              <Icon name="people" size={12} />
+              {formatCount(channel.subscriberCount)}
+            </span>
+            <span aria-label={videoCountLabel(channel.videoCount)} className="flex items-center gap-1">
+              <Icon name="videoFrame" size={12} />
+              {formatCount(channel.videoCount)}
+            </span>
           </p>
           {firstLine ? (
-            <AboutDialog about={about} className="mt-2 flex w-full max-w-[680px] text-left text-sm leading-5 text-muted">
-              <span className="min-w-0 overflow-hidden whitespace-nowrap">{firstLine}</span>
+            <AboutDialog about={about} className="mt-3 flex w-full max-w-[600px] text-left text-sm leading-5 text-muted">
+              <span className="min-w-0 overflow-hidden mask-[linear-gradient(to_left,transparent,#000_80px)] whitespace-nowrap">{firstLine}</span>
               <span className="shrink-0 font-medium text-text">...more</span>
             </AboutDialog>
           ) : (
-            <AboutDialog about={about} className="mt-2 text-sm leading-5 text-muted">
+            <AboutDialog about={about} className="mt-3 text-sm leading-5 text-muted">
               More about this channel <span className="font-medium text-text">...more</span>
             </AboutDialog>
           )}
           {channel.links.length > 0 && (
-            <p className="mt-1 text-sm leading-5">
-              <a href={channel.links[0].url} target="_blank" rel="noreferrer" className="font-medium text-blue">
+            <p className="mt-3 flex flex-wrap text-sm leading-5">
+              <a href={channel.links[0].url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue">
+                <Icon name="link" size={14} />
                 {host(channel.links[0].url)}
               </a>
               {channel.links.length > 1 && (
@@ -84,13 +93,13 @@ export default function ChannelHeader({
               )}
             </p>
           )}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             {own ? (
               <>
-                <Link href="/studio/customization" className="flex h-9 shrink-0 items-center rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover">
+                <Link href="/studio/customization" className="flex h-10 shrink-0 items-center rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover">
                   Customize channel
                 </Link>
-                <Link href="/studio/content" className="flex h-9 shrink-0 items-center rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover">
+                <Link href="/studio/content" className="flex h-10 shrink-0 items-center rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover">
                   Manage videos
                 </Link>
               </>

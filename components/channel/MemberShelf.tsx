@@ -6,7 +6,7 @@ type Member = { id: string; name: string; handle: string; avatar: string | null 
 
 export default function MemberShelf({ channel, members, join, signedIn }: { channel: { id: string; name: string }; members: Member[]; join: { member: boolean } | null; signedIn: boolean }) {
   return (
-    <section className="border-b border-divider py-6">
+    <section className="pt-6 pb-2">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-xl font-bold">Members</h2>
         {join && !join.member && <JoinButton channel={channel} signedIn={signedIn} />}

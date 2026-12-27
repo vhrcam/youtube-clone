@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/components/icons";
 import SignInCard from "@/components/SignInCard";
 import { openJoin } from "./JoinDialog";
 
@@ -11,8 +12,9 @@ export default function JoinButton({ channel, signedIn, member = false, size = "
       <button
         onClick={(e) => (signedIn ? openJoin(channel.id) : setCard(card ? null : e.currentTarget))}
         aria-label={member ? `View perks for ${channel.name}` : `Join ${channel.name}`}
-        className={`${size === "lg" ? "h-10" : "h-9"} rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover`}
+        className={`flex items-center gap-1.5 ${size === "lg" ? "h-10" : "h-9"} rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover`}
       >
+        {size === "lg" && <Icon name="joinStar" />}
         {member ? "View perks" : "Join"}
       </button>
       {card && <SignInCard anchor={card} title="Want to join this channel?" text="Sign in to become a member." onClose={() => setCard(null)} />}

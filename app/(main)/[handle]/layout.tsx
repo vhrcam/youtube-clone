@@ -11,6 +11,8 @@ import { channelTags } from "@/lib/share";
 import { subscription } from "@/lib/subscriptions";
 import { channelFromParam } from "./data";
 
+const COLUMN = "mx-auto w-full max-[791px]:px-4 min-[792px]:w-[min(1284px,round(down,100%-48px,214px))]";
+
 export async function generateMetadata({ params }: LayoutProps<"/[handle]">): Promise<Metadata> {
   const channel = await channelFromParam((await params).handle);
   return channel ? channelTags(channel) : { title: "This page isn't available" };
@@ -39,15 +41,21 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
   ];
   return (
     <>
-      <ChannelHeader channel={channel} own={own} notify={await subscription(me?.id, channel.id)} signedIn={Boolean(me)} join={join} />
-      <ChannelTabs handle={channel.handle} tabs={tabs} />
+      <div className={COLUMN}>
+        <ChannelHeader channel={channel} own={own} notify={await subscription(me?.id, channel.id)} signedIn={Boolean(me)} join={join} />
+      </div>
+      <div className="border-b border-outline">
+        <div className={COLUMN}>
+          <ChannelTabs handle={channel.handle} tabs={tabs} />
+        </div>
+      </div>
     </>
   );
 }
 
 function HeaderSkeleton() {
   return (
-    <div className="mt-4">
+    <div className={COLUMN}>
       <div className="aspect-[6.2/1] rounded-2xl bg-skeleton" />
       <div className="mt-4 flex items-center gap-4">
         <div className="size-40 rounded-full bg-skeleton" />
@@ -62,11 +70,11 @@ function HeaderSkeleton() {
 
 export default function ChannelLayout({ children, params }: LayoutProps<"/[handle]">) {
   return (
-    <div className="mx-auto max-w-[1284px] px-6 pb-10">
+    <div className="pb-10">
       <Suspense fallback={<HeaderSkeleton />}>
         <Header params={params} />
       </Suspense>
-      {children}
+      <div className={COLUMN}>{children}</div>
     </div>
   );
 }

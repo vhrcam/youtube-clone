@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons";
 export default function Shelf({
   title,
   items,
-  itemClass = "w-[251px]",
+  itemClass = "w-[206px]",
   playAll,
   icon,
   href,
@@ -36,11 +36,11 @@ export default function Shelf({
   }, []);
 
   const scroll = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.9, behavior: "smooth" });
-  const arrow = "absolute top-[30%] z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-menu shadow-[0_4px_4px_rgba(0,0,0,0.3),0_0_4px_rgba(0,0,0,0.2)] hover:bg-chip-hover";
+  const arrow = "absolute top-[30%] z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full max-sm:hidden bg-menu shadow-[0_4px_4px_rgba(0,0,0,0.3),0_0_4px_rgba(0,0,0,0.2)] hover:bg-chip-hover";
 
   return (
-    <section className="border-b border-divider py-6 last:border-0">
-      <div className="mb-4 flex items-center gap-2">
+    <section className="pt-5 pb-6">
+      <div className="mb-5 flex items-center gap-2">
         {icon}
         <h2 className="text-xl leading-7 font-bold">{title}</h2>
         {playAll && (
@@ -61,9 +61,9 @@ export default function Shelf({
             <Icon name="chevronLeft" />
           </button>
         )}
-        <div ref={row} className="no-scrollbar flex gap-x-1 overflow-x-auto">
+        <div ref={row} className="no-scrollbar flex gap-2 overflow-x-auto">
           {items.map((item, i) => (
-            <div key={i} className={`shrink-0 pr-3 ${itemClass}`}>
+            <div key={i} className={`shrink-0 ${itemClass}`}>
               {item}
             </div>
           ))}

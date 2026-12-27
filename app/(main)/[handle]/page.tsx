@@ -11,11 +11,12 @@ import Unavailable from "@/components/Unavailable";
 import HoverPreview from "@/components/video/HoverPreview";
 import PlaylistCard from "@/components/video/PlaylistCard";
 import Thumbnail from "@/components/video/Thumbnail";
-import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
+import SmallCard from "@/components/video/SmallCard";
+import { ShortsCard } from "@/components/video/VideoCard";
 import { homeLayout } from "@/lib/channelHome";
 import { joinState, recognitionShelf } from "@/lib/memberships";
 import { channelCollabs, channelVideos as channelUploads, getChannel } from "@/lib/channels";
-import { formatAgo, formatSubscribers, formatViews } from "@/lib/format";
+import { formatAgo, formatAgoShort, formatFullViews, formatSubscribers } from "@/lib/format";
 import { SECTION_LABEL, type HomeSection } from "@/lib/homeSections";
 import { channelPlaylists, getPlaylist, playlistEntries } from "@/lib/playlists";
 import { channelPosts } from "@/lib/posts";
@@ -57,7 +58,7 @@ async function FeaturedChannels({ section, ctx }: { section: HomeSection; ctx: C
 
 async function Section({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
   const { channelId, viewerId, signedIn, now } = ctx;
-  const card = (v: Awaited<ReturnType<typeof channelVideos>>[number]) => <VideoCard key={v.id} video={v} now={now} signedIn={signedIn} showChannel={false} />;
+  const card = (v: Awaited<ReturnType<typeof channelVideos>>[number]) => <SmallCard key={v.id} video={v} now={now} signedIn={signedIn} showChannel={v.channel.id !== channelId} />;
   const short = (v: Awaited<ReturnType<typeof channelVideos>>[number]) => <ShortsCard key={v.id} video={v} signedIn={signedIn} />;
   const shortsIcon = <Icon name="shorts" className="text-[#ff0033]" />;
   switch (section.type) {
@@ -71,11 +72,11 @@ async function Section({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
     }
     case "shorts": {
       const list = await channelVideos(channelId, { viewerId, shorts: true, limit: 12 });
-      return list.length ? <Shelf title="Shorts" icon={shortsIcon} itemClass="w-[203px]" items={list.map(short)} /> : null;
+      return list.length ? <Shelf title="Shorts" icon={shortsIcon} items={list.map(short)} /> : null;
     }
     case "popular_shorts": {
       const list = await channelVideos(channelId, { viewerId, shorts: true, sort: "popular", limit: 12 });
-      return list.length ? <Shelf title="Popular Shorts" icon={shortsIcon} itemClass="w-[203px]" items={list.map(short)} /> : null;
+      return list.length ? <Shelf title="Popular Shorts" icon={shortsIcon} items={list.map(short)} /> : null;
     }
     case "live":
     case "past_live": {
@@ -104,7 +105,7 @@ async function Section({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
       return (
         <>
           {videos.length > 0 && <Shelf title={SECTION_LABEL.collabs} items={videos.map(card)} />}
-          {shorts.length > 0 && <Shelf title={SECTION_LABEL.collabs} icon={shortsIcon} itemClass="w-[203px]" items={shorts.map(short)} />}
+          {shorts.length > 0 && <Shelf title={SECTION_LABEL.collabs} icon={shortsIcon} items={shorts.map(short)} />}
         </>
       );
     }
@@ -124,22 +125,22 @@ async function Spotlight({ id, ctx, hideWatched }: { id: string; ctx: Ctx; hideW
   if (hideWatched && (video.progress ?? 0) >= 0.9) return null;
   const href = `/watch?v=${video.id}`;
   return (
-    <section className="flex gap-6 border-b border-divider py-6">
-      <Link href={href} className="w-[424px] max-w-[45%] shrink-0">
+    <section className="flex gap-6 py-6 max-sm:flex-col">
+      <Link href={href} className="w-[424px] max-w-[45%] shrink-0 max-sm:w-full max-sm:max-w-full">
         <HoverPreview video={video} className="overflow-hidden rounded-xl">
           <Thumbnail src={video.thumbnail} duration={video.duration} progress={video.progress} />
         </HoverPreview>
       </Link>
-      <div className="min-w-0 max-w-[600px]">
+      <div className="min-w-0 max-w-[424px]">
         <Link href={href}>
-          <h2 className="line-clamp-2 text-lg leading-[26px]">{video.title}</h2>
+          <h2 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h2>
         </Link>
-        <p className="mt-2 text-xs leading-[18px] text-muted">
-          {formatViews(video.views)} • {formatAgo(video.publishedAt, ctx.now)}
+        <p className="mt-4 text-xs leading-[18px] text-muted">
+          {formatFullViews(video.views)} • {formatAgoShort(video.publishedAt, ctx.now)}
         </p>
-        {video.description && <p className="mt-3 line-clamp-4 text-xs leading-[18px] whitespace-pre-line text-muted">{video.description}</p>}
+        {video.description && <p className="mt-[18px] line-clamp-6 text-sm leading-5 whitespace-pre-line">{video.description}</p>}
         {video.description && (
-          <Link href={href} className="mt-3 inline-block text-sm font-medium">
+          <Link href={href} className="mt-3 inline-block text-xs leading-[18px] font-medium text-muted uppercase">
             Read more
           </Link>
         )}
