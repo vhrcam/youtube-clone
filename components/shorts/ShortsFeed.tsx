@@ -5,6 +5,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useS
 import { onAdBlocked } from "@/components/ads/AdCenter";
 import Comments from "@/components/comments/Comments";
 import { LINE } from "@/components/comments/context";
+import Interstitial, { type Screen } from "@/components/player/Interstitial";
 import { closeMini } from "@/components/player/store";
 import { loadShorts, loadShortsAd, reactToVideo } from "@/lib/actions/watch";
 import { BRAND } from "@/lib/brand";
@@ -54,24 +55,22 @@ const soundStore = {
   },
 };
 
-function Unavailable({ text }: { text: string }) {
+type Gate = { screen: Screen; path: string };
+
+function BlockedShort(gate: Gate) {
   return (
     <div className="flex h-full">
-      <div className="flex aspect-[9/16] h-full max-w-[calc(100vw-52px)] flex-col items-center justify-center gap-2 rounded-xl bg-black px-8 text-center text-white">
-        <svg viewBox="0 0 24 24" className="size-16 fill-white/70" aria-hidden>
-          <path d="M12 2a10 10 0 110 20 10 10 0 010-20Zm0 2a8 8 0 100 16 8 8 0 000-16Zm0 11a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5ZM12 6a1 1 0 011 1v6a1 1 0 01-2 0V7a1 1 0 011-1Z" />
-        </svg>
-        <div className="text-xl leading-7 font-medium">Video unavailable</div>
-        <div className="text-sm leading-5 text-white/70">{text}</div>
+      <div className="relative aspect-[9/16] h-full max-w-[calc(100vw-52px)] overflow-hidden rounded-xl">
+        <Interstitial {...gate} />
       </div>
       <div className="ml-3 w-12 max-[600px]:hidden" />
     </div>
   );
 }
 
-type Props = { initial: Short[]; more: boolean; unavailable: string | null; me: Me; restricted: boolean };
+type Props = { initial: Short[]; more: boolean; gate: Gate | null; me: Me; restricted: boolean };
 
-export default function ShortsFeed({ initial, more: initialMore, unavailable, me, restricted }: Props) {
+export default function ShortsFeed({ initial, more: initialMore, gate, me, restricted }: Props) {
   const [items, setItems] = useState(initial);
   const [more, setMore] = useState(initialMore);
   const [active, setActive] = useState(0);
@@ -88,7 +87,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   const loading = useRef(false);
   const adAt = useRef(3);
   const pathname = usePathname();
-  const rows: (Short | null)[] = unavailable ? [null, ...items] : items;
+  const rows: (Short | null)[] = gate ? [null, ...items] : items;
   const current = rows[active] ?? null;
   const currentId = current?.id ?? null;
   const open = panel !== null && current !== null;
@@ -182,7 +181,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
   }, [active, more, rows.length, items]);
 
   const addAd = useEffectEvent((ad: Short) => {
-    const at = active + (unavailable ? 1 : 2);
+    const at = active + (gate ? 1 : 2);
     setItems((list) => (at < list.length ? list.toSpliced(at, 0, ad) : list));
   });
 
@@ -218,7 +217,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
           const width = short && overlayWidth(short);
           return (
             <div
-              key={short?.ad?.id ?? short?.id ?? "unavailable"}
+              key={short?.ad?.id ?? short?.id ?? "gate"}
               data-index={i}
               className={`mb-4 flex h-[calc(100dvh-96px)] snap-start justify-center ${width === null ? `min-[840px]:pr-9 max-[840px]:pl-[60px] ${short ? "" : "max-[600px]:pl-0"}` : "min-[840px]:pr-24"}`}
             >
@@ -252,7 +251,7 @@ export default function ShortsFeed({ initial, more: initialMore, unavailable, me
                   }
                 />
               ) : (
-                <Unavailable text={unavailable!} />
+                <BlockedShort {...gate!} />
               )}
               {beside && <div className="ml-12 w-[480px] shrink-0" />}
             </div>

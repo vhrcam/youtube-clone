@@ -1,5 +1,6 @@
 import "server-only";
-import { channelsOf } from "./access";
+import type { Screen } from "@/components/player/Interstitial";
+import { channelsOf, sharedWith } from "./access";
 import { shortsAd } from "./ads";
 import type { Ad } from "./adTypes";
 import { commentMode } from "./comments";
@@ -47,7 +48,9 @@ export type Short = {
   ad?: Ad;
 };
 
-export type ShortsStart = { short: Short } | { unavailable: string } | { watch: string };
+export type ShortsStart = { short: Short } | { screen: Screen } | { watch: string };
+
+export type ShortsViewer = (Actor & { adult: boolean }) | null;
 
 type Row = Record<string, unknown> & { audio_lang: string | null };
 
@@ -120,12 +123,15 @@ function toShort(r: Row): Short {
   };
 }
 
-export async function shortsStart(id: string, viewer: Actor | null): Promise<ShortsStart> {
+export async function shortsStart(id: string, viewer: ShortsViewer): Promise<ShortsStart | null> {
   const [r] = await details([id], viewer);
-  if (!r || r.status !== "ready" || (r.visibility === "private" && !(await channelsOf(viewer?.id)).has(r.channel_id as string))) return { unavailable: "This video isn't available anymore" };
+  if (!r || r.status !== "ready") return null;
+  const team = (await channelsOf(viewer?.id)).has(r.channel_id as string);
+  if (r.visibility === "private" && !team && !(await sharedWith(id, viewer?.id))) return { screen: viewer ? "closed" : "private" };
   if (!r.is_short) return { watch: id };
-  if (r.visibility === "members" && !(await canWatchMembersOnly(id, viewer?.id ?? null))) return { unavailable: "Join this channel to get access to members-only content like this video, and other exclusive perks." };
-  if (r.age_restricted && (await restrictedMode())) return { unavailable: "This video is unavailable with Restricted Mode enabled." };
+  if (r.visibility === "members" && !(await canWatchMembersOnly(id, viewer?.id ?? null))) return { screen: "members" };
+  if (r.age_restricted && (await restrictedMode())) return { screen: "restricted" };
+  if (r.age_restricted && !viewer?.adult && !team) return { screen: viewer ? "young" : "age" };
   return { short: toShort(r) };
 }
 

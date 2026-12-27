@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/shorts/[id]">): P
   const { id } = await params;
   const me = await viewer();
   const [start, video] = await Promise.all([shortsStart(id, me), getVideo(id, me?.id)]);
-  return "short" in start && video ? videoTags(video, true) : { title: { absolute: BRAND } };
+  return start && "short" in start && video ? videoTags(video, true) : { title: { absolute: BRAND } };
 }
 
 export default function ShortPage({ params }: PageProps<"/shorts/[id]">) {

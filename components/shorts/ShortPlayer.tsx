@@ -392,7 +392,7 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
                     {short.collaborators ? (
                       <CollabSubscribe videoId={short.id} channelId={short.channel.id} initial={short.notify} />
                     ) : (
-                      <SubscribeButton key={short.channel.id} channel={{ id: short.channel.id, name: short.channel.name }} initial={short.notify} signedIn={me.signedIn} size="lg" up />
+                      <SubscribeButton key={short.channel.id} channel={{ id: short.channel.id, name: short.channel.name }} initial={short.notify} signedIn={me.signedIn} kids={short.kids} size="lg" up />
                     )}
                   </div>
                 )}
