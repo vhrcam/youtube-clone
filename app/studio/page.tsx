@@ -3,133 +3,192 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import Actions from "@/components/studio/dashboard/Actions";
+import Card, { compact, Counts, Row } from "@/components/studio/dashboard/Card";
+import Ideas from "@/components/studio/dashboard/Ideas";
+import LatestCard from "@/components/studio/dashboard/Latest";
+import Subscribers from "@/components/studio/dashboard/Subscribers";
+import WhatsNew from "@/components/studio/dashboard/WhatsNew";
 import NoAccess from "@/components/studio/NoAccess";
+import { secondary } from "@/components/studio/styles";
 import UploadButton from "@/components/studio/UploadButton";
 import { access } from "@/lib/access";
+import { dashboard, type Trend } from "@/lib/dashboard";
 import { formatAgo } from "@/lib/format";
-import { mediaUrl } from "@/lib/media";
 import { channelRevenue } from "@/lib/revenue";
 import { can } from "@/lib/roles";
-import { channelSummary, isPartner } from "@/lib/studio";
+import { isPartner } from "@/lib/studio";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: { absolute: "Channel dashboard - YouTube Studio" } };
 
-function Card({ title, children, footer }: { title: string; children: React.ReactNode; footer?: React.ReactNode }) {
-  return (
-    <section className="flex flex-col rounded-2xl border border-studio-border">
-      <h2 className="px-6 pt-5 pb-3 text-xl font-medium">{title}</h2>
-      <div className="flex-1 px-6 pb-4">{children}</div>
-      {footer && <div className="px-6 pb-5">{footer}</div>}
-    </section>
-  );
-}
-
-const footerLink = "inline-flex h-9 items-center rounded-sm px-2 -ml-2 text-sm font-medium text-blue uppercase hover:bg-blue-hover";
+const MONTH = 28 * 86_400_000;
+const heading = "text-base leading-[22px] font-medium";
+const column = "flex min-w-0 flex-col gap-6";
 
 async function Dashboard() {
   const [me, now] = await Promise.all([access("view"), requestTime()]);
   if (!me) return <NoAccess />;
-  const [s, partner] = await Promise.all([channelSummary(me.channel.id, now), isPartner(me.channel.id)]);
-  const revenue = partner && can(me.role, "revenue") ? await channelRevenue(me.channel.id, now - 28 * 86_400_000, now) : null;
+  const { id, handle } = me.channel;
+  const [d, partner] = await Promise.all([dashboard(id, handle, me.ownerId, now), isPartner(id)]);
+  const [revenue, earlier] = partner && can(me.role, "revenue") ? await Promise.all([channelRevenue(id, now - MONTH, now), channelRevenue(id, now - 2 * MONTH, now - MONTH)]) : [];
+  const revenueTrend: Trend = !revenue || !earlier || revenue.total === earlier.total ? "same" : revenue.total > earlier.total ? "up" : "down";
+  const { summary, achievement, post } = d;
   return (
-    <div className="px-8 pt-6 pb-10">
+    <div className="px-4 pt-6 pb-10 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[32px] leading-10 font-bold">Channel dashboard</h1>
-        <UploadButton icon />
+        <Actions handle={handle} />
       </div>
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
-        <Card title="Latest video performance" footer={s.latest && <Link href={`/studio/video/${s.latest.id}/analytics`} className={footerLink}>Go to video insights</Link>}>
-          {s.latest ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.latest.thumbnail} alt="" className="aspect-video w-full rounded object-cover" />
-              <p className="mt-3 line-clamp-2 text-[15px]">{s.latest.title}</p>
-              <p className="mt-1 text-xs text-muted">Published {formatAgo(s.latest.publishedAt, now)}</p>
-              <dl className="mt-3 divide-y divide-studio-border text-[13px]">
-                {[
-                  ["Views", s.latest.views],
-                  ["Likes", s.latest.likes],
-                  ["Comments", s.latest.comments],
-                ].map(([label, n]) => (
-                  <div key={label} className="flex justify-between py-2">
-                    <dt>{label}</dt>
-                    <dd>{Number(n).toLocaleString("en-US")}</dd>
-                  </div>
-                ))}
-              </dl>
-            </>
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className={column}>
+          {d.latest ? (
+            <LatestCard video={d.latest} />
           ) : (
-            <div className="flex flex-col items-center py-8 text-center">
-              <p className="text-[13px] text-muted">Want to see metrics on your recent video? Upload and publish a video to get started.</p>
-              <div className="mt-4">
+            <Card title="Latest video performance">
+              <div className="flex flex-col items-center gap-5 px-6 py-10 text-center text-sm text-muted">
+                <p>Want to see metrics on your recent video? Upload and publish a video to get started.</p>
                 <UploadButton />
               </div>
-            </div>
+            </Card>
           )}
-        </Card>
-        <Card title="Channel insights" footer={<Link href="/studio/analytics" className={footerLink}>Go to channel insights</Link>}>
-          <p className="text-[13px] text-muted">Current subscribers</p>
-          <p className="text-[34px] leading-tight">{s.subscribers.toLocaleString("en-US")}</p>
-          <div className="mt-4 border-t border-studio-border pt-4">
-            <p className="text-[15px] font-medium">Summary</p>
-            <p className="text-xs text-muted">Last 28 days</p>
-            <dl className="mt-2 text-[13px]">
-              <div className="flex justify-between py-1.5">
-                <dt>Views</dt>
-                <dd>{s.views28.toLocaleString("en-US")}</dd>
-              </div>
-              <div className="flex justify-between py-1.5">
-                <dt>Watch time (hours)</dt>
-                <dd>{s.watchHours28.toFixed(1)}</dd>
-              </div>
-              {revenue && (
-                <div className="flex justify-between py-1.5">
-                  <dt>Estimated revenue</dt>
-                  <dd>{formatMoney(revenue.total)}</dd>
-                </div>
-              )}
-            </dl>
-          </div>
-          <div className="mt-2 border-t border-studio-border pt-4">
-            <p className="text-[15px] font-medium">Top videos</p>
-            <p className="text-xs text-muted">Last 48 hours · Views</p>
-            {s.top48.length ? (
-              s.top48.map((v) => (
-                <div key={v.id} className="flex justify-between gap-4 py-1.5 text-[13px]">
-                  <Link href={`/studio/video/${v.id}/analytics`} className="truncate hover:underline">
-                    {v.title}
-                  </Link>
-                  <span>{v.views}</span>
-                </div>
-              ))
-            ) : (
-              <p className="py-2 text-[13px] text-muted">No views in the last 48 hours</p>
+          {d.published.length > 0 && (
+            <Card title="Published videos">
+              <ul className="mt-3 space-y-5">
+                {d.published.map((v) => (
+                  <li key={v.id}>
+                    <Link href={`/studio/video/${v.id}/edit`} className="group flex items-start gap-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={v.thumbnail} alt="" className={`h-8 w-14 shrink-0 rounded-sm bg-black ${v.short ? "object-contain" : "object-cover"}`} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm leading-4 group-hover:underline">{v.title}</span>
+                        <Counts counts={v.counts} size={14} className="mt-1 gap-6 text-xs" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/studio/content" className={`${secondary} mt-5`}>
+                See all videos
+              </Link>
+            </Card>
+          )}
+          {post && (
+            <Card title="Latest post">
+              <Link href={`/@${handle}/posts`} className="mt-3 flex items-start gap-3">
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-3 text-sm leading-5">{post.text}</span>
+                  <span className="mt-2 block text-xs text-muted">{formatAgo(post.at, now)}</span>
+                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {post.image && <img src={post.image} alt="" className="size-16 shrink-0 rounded-lg object-cover" />}
+              </Link>
+              <dl className="mt-3">
+                <Row label="Likes" value={compact(post.likes)} />
+                <Row label="Comments" value={compact(post.comments)} />
+              </dl>
+              <Link href="/studio/content?tab=posts" className={`${secondary} mt-4`}>
+                Go to posts
+              </Link>
+            </Card>
+          )}
+        </div>
+        <div className={column}>
+          <Card title="Channel insights">
+            <p className="mt-2 text-sm">Current subscribers</p>
+            <p className="mt-1 text-[32px] leading-10 font-bold">{d.subscribers.toLocaleString("en-US")}</p>
+            {d.gained > 0 && (
+              <p className="mt-1.5 text-xs text-muted">
+                <span className="text-[#107516] dark:text-[#2ba640]">+{d.gained.toLocaleString("en-US")}</span> in last 28 days
+              </p>
             )}
-          </div>
-        </Card>
-        <Card title="Latest comments" footer={<Link href="/studio/comments" className={footerLink}>View more</Link>}>
-          <p className="text-xs text-muted">Channel comments I haven&apos;t responded to</p>
-          {s.comments.length ? (
-            s.comments.map((c) => (
-              <div key={c.id} className="flex gap-3 border-b border-studio-border py-3 last:border-0">
-                <Avatar src={mediaUrl(c.avatar)} name={c.author} size={32} />
-                <div className="min-w-0 flex-1 text-[13px]">
-                  <p className="text-xs text-muted">
-                    {c.author} · {formatAgo(c.at, now)}
-                  </p>
-                  <p className="line-clamp-2">{c.text}</p>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="flex flex-col items-center py-8 text-center text-[13px] text-muted">
-              <Icon name="comment" size={48} />
-              <p className="mt-2">No comments yet</p>
+            <div className="mt-5 border-t border-studio-border pt-3.5">
+              <h3 className={heading}>Summary</h3>
+              <p className="text-xs text-muted">Last 28 days</p>
+              <dl className="mt-1.5">
+                <Row label="Views" value={compact(summary.views)} trend={summary.viewsTrend} />
+                <Row label="Watch time (hours)" value={compact(summary.hours)} trend={summary.hoursTrend} />
+                {revenue && <Row label="Estimated revenue" value={formatMoney(revenue.total)} trend={revenueTrend} />}
+              </dl>
             </div>
+            <div className="mt-5 border-t border-studio-border pt-3.5">
+              <h3 className={heading}>Top content</h3>
+              <p className="text-xs text-muted">Last 48 hours · Views</p>
+              <ul className="mt-2">
+                {d.top.map((v) => (
+                  <li key={v.id} className="flex h-7 items-center justify-between gap-2 text-sm">
+                    <Link href={`/studio/video/${v.id}/analytics`} className="truncate hover:underline">
+                      {v.title}
+                    </Link>
+                    {compact(v.views)}
+                  </li>
+                ))}
+                {!d.top.length && <li className="py-1 text-sm text-muted">No views in the last 48 hours</li>}
+              </ul>
+            </div>
+            <Link href="/studio/analytics" className={`${secondary} mt-4`}>
+              Go to channel insights
+            </Link>
+          </Card>
+          <Card title="Comments">
+            {d.comments.length ? (
+              <>
+                <ul className="mt-1 divide-y divide-studio-border">
+                  {d.comments.map((c) => (
+                    <li key={c.id}>
+                      <Link href={c.href} className="flex items-start gap-3 py-3">
+                        <Avatar src={c.avatar} name={c.handle} size={24} />
+                        <span className="min-w-0 flex-1 text-sm">
+                          <span className="flex items-center gap-1 text-muted">
+                            <span className="truncate font-medium">@{c.handle}</span>
+                            {c.verified && <Icon name="verified" size={14} className="shrink-0" />}
+                            <span className="shrink-0"> • {formatAgo(c.at, now)}</span>
+                          </span>
+                          <span className="mt-1 line-clamp-3 leading-5">{c.text}</span>
+                        </span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={c.thumbnail} alt="" className="h-9 w-16 shrink-0 rounded object-cover" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/studio/comments" className={`${secondary} mt-3`}>
+                  View more
+                </Link>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted">No new comments to respond to</p>
+            )}
+          </Card>
+          <Subscribers list={d.recent} />
+        </div>
+        <div className={`${column} md:max-xl:col-span-2 md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:items-start`}>
+          {d.notices.length > 0 && (
+            <Card title="Important notifications">
+              <ul className="mt-2 divide-y divide-studio-border">
+                {d.notices.map((n) => (
+                  <li key={n.id}>
+                    <Link href="/studio/copyright" className="block py-3 text-sm leading-5 hover:underline">
+                      {n.text}
+                      <span className="mt-1 block text-xs text-muted">{formatAgo(n.at, now)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
-        </Card>
+          {achievement && (
+            <Card title="New achievement">
+              <p className="mt-3 text-[32px] leading-10 font-bold">{compact(achievement.count)}</p>
+              <p className="mt-1 text-sm">
+                Congratulations! Your channel reached {achievement.count.toLocaleString("en-US")} {achievement.unit}.
+              </p>
+            </Card>
+          )}
+          <Ideas channelId={id} ideas={can(me.role, "edit") ? d.ideas : []} />
+          <WhatsNew />
+        </div>
       </div>
     </div>
   );

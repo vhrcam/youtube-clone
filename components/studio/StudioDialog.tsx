@@ -13,7 +13,7 @@ export default function StudioDialog({
   scroll?: boolean;
   onClose: () => void;
   children: React.ReactNode;
-  actions: React.ReactNode;
+  actions?: React.ReactNode;
 }) {
   return (
     <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -25,7 +25,7 @@ export default function StudioDialog({
           </button>
         </div>
         <div className={`px-6 py-5 ${scroll ? "min-h-0 overflow-y-auto" : ""}`}>{children}</div>
-        <div className="flex justify-end gap-2 border-t border-studio-border px-6 py-4">{actions}</div>
+        {actions && <div className="flex justify-end gap-2 border-t border-studio-border px-6 py-4">{actions}</div>}
       </div>
     </div>
   );
