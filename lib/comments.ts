@@ -7,6 +7,7 @@ import { mediaUrl } from "./media";
 import { memberBadges } from "./memberships";
 import { notify } from "./notifications";
 import type { ChannelRef } from "./session";
+import type { CommentMode } from "./videoOptions";
 import { thumbnailUrl } from "./videos";
 
 export type CommentSort = "top" | "newest";
@@ -42,6 +43,24 @@ const bump = (t: Target, delta: number): InStatement => ({
 });
 
 type Row = Record<string, unknown>;
+
+const LINKS = /https?:\/\/|www\./i;
+const ABUSE = /\b(kys|kill yourself|idiots?|morons?)\b/i;
+const HOLDS: Partial<Record<CommentMode, RegExp[]>> = {
+  hold_some: [LINKS, ABUSE],
+  hold_strict: [
+    LINKS,
+    ABUSE,
+    /\b[\w-]+\.(com|net|org|io|co|tv|gg|me|ly)\b/i,
+    /\b(stupid|dumb|ugly|trash|garbage|losers?|hate|sucks|shut up|damn|crap)\b/i,
+    /(\d[ ().-]?){9}/,
+    /(.)\1{4}/,
+    /^(?=[^a-z]*[A-Z]{4})[^a-z]{15,}$/,
+  ],
+  hold_all: [/(?:)/],
+};
+
+export const takesComments = (mode: unknown) => mode !== "off" && mode !== "paused";
 
 const PAGE = 20;
 const REPLY_PAGE = 10;
@@ -173,7 +192,7 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
     [target.id],
   );
   const video = rows[0];
-  if (!video || video.comments === "off") return null;
+  if (!video || !takesComments(video.comments)) return null;
   let repliedTo: unknown = null;
   if (parentId) {
     const parent = await context(parentId);
@@ -188,7 +207,7 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
   }
   const owner = author.id === video.channel_id;
   const screened = await screenComment(video.channel_id as string, author.id, text);
-  const status = owner ? "published" : screened === "hidden" ? "hidden" : screened === "held" || video.comments === "hold_all" || (video.comments === "hold_some" && /https?:\/\/|www\./i.test(text)) ? "held" : "published";
+  const status = owner ? "published" : screened === "hidden" ? "hidden" : screened === "held" || HOLDS[video.comments as CommentMode]?.some((risk) => risk.test(text)) ? "held" : "published";
   const held = status !== "published";
   const id = newId();
   const statements: InStatement[] = [

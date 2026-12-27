@@ -13,6 +13,7 @@ import { restrictedMode } from "./restricted";
 import type { ChannelRef } from "./session";
 import type { Notify } from "./subscriptions";
 import { preferredLanguages, translations } from "./translations";
+import type { CommentMode } from "./videoOptions";
 import { COLLABS, thumbnailUrl, toCollaborators } from "./videos";
 
 export type Short = {
@@ -30,7 +31,7 @@ export type Short = {
   likes: number;
   showLikes: boolean;
   commentCount: number;
-  commentsMode: "on" | "hold_some" | "hold_all" | "off";
+  commentsMode: CommentMode;
   commentsSort: "top" | "newest";
   paidPromotion: boolean;
   altered: boolean;
@@ -95,7 +96,7 @@ function toShort(r: Row): Short {
     likes: r.show_likes ? Number(r.likes) : 0,
     showLikes: Boolean(r.show_likes),
     commentCount: Number(r.comment_count),
-    commentsMode: r.comments as Short["commentsMode"],
+    commentsMode: r.comments as CommentMode,
     commentsSort: r.comments_sort === "newest" ? "newest" : "top",
     paidPromotion: Boolean(r.paid_promotion),
     altered: Boolean(r.altered),

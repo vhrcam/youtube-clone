@@ -14,6 +14,7 @@ import { canModerate } from "@/lib/actions/community";
 import type { CommentItem, CommentSort, Target } from "@/lib/comments";
 import { formatCount } from "@/lib/format";
 import type { ChannelRef } from "@/lib/session";
+import type { CommentMode } from "@/lib/videoOptions";
 import Comment from "./Comment";
 import Composer from "./Composer";
 import { CommentsContext, type CommentsEnv, LINE } from "./context";
@@ -22,7 +23,7 @@ type Props = {
   videoId?: string;
   postId?: string;
   count: number;
-  mode?: "on" | "hold_some" | "hold_all" | "off";
+  mode?: CommentMode;
   owner: ChannelRef;
   me: { signedIn: boolean; name: string | null; channel: ChannelRef | null };
   panel?: { onClose: () => void };
@@ -97,6 +98,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       owner,
       isOwner: channel?.id === owner.id,
       moderator: channel?.id === owner.id || moderator,
+      paused: mode === "paused",
       askSignIn: (at) => setAsking((now) => (now === at ? null : at)),
       ensureChannel: async () => {
         if (channel) return true;
@@ -107,7 +109,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       changeCount: (delta) => setCount((c) => Math.max(0, c + delta)),
       reload: () => setVersion((v) => v + 1),
     }),
-    [target, highlight, now, me.signedIn, me.name, channel, owner, moderator],
+    [target, highlight, now, me.signedIn, me.name, channel, owner, moderator, mode],
   );
 
   useEffect(() => {
@@ -214,16 +216,17 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
     </button>
   ));
 
-  const notice = restricted ? (
-    "Restricted Mode has hidden comments for this video."
-  ) : mode === "off" ? (
+  const stopped = (text: string) => (
     <>
-      Comments are turned off.{" "}
+      {text}{" "}
       <Link href="/unavailable" className="text-blue">
         Learn more
       </Link>
     </>
-  ) : null;
+  );
+  const notice = restricted ? "Restricted Mode has hidden comments for this video." : mode === "off" ? stopped("Comments are turned off.") : null;
+  const composer = (size: 36 | 24) =>
+    mode === "paused" ? <p className="text-sm leading-5">{stopped("Comments are paused.")}</p> : <Composer size={size} placeholder="Add a comment..." submit="Comment" onSubmit={post} />;
 
   const thread = (item: CommentItem, size: 36 | 24) => (
     <div key={`${item.id}:${stamp}`} className="mb-4">
@@ -271,7 +274,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
                 {next && <Spinner />}
               </div>
               <div className={`shrink-0 border-t px-4 py-3 ${LINE}`}>
-                <Composer size={24} placeholder="Add a comment..." submit="Comment" onSubmit={post} />
+                {composer(24)}
               </div>
             </>
           )}
@@ -281,7 +284,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
 
   if (notice)
     return (
-      <div ref={root} className="mt-6 mb-6 text-sm leading-5">
+      <div ref={root} className="mt-10 mb-6 text-center text-sm leading-5">
         {notice}
       </div>
     );
@@ -303,7 +306,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
           </div>
         </div>
         <div className="mt-6 mb-8">
-          <Composer size={36} placeholder="Add a comment..." submit="Comment" onSubmit={post} />
+          {composer(36)}
         </div>
         {items === null ? visible && <Spinner /> : items.map((item) => thread(item, 36))}
         <div ref={sentinel} />

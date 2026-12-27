@@ -28,6 +28,7 @@ import { getChannel } from "@/lib/channels";
 import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
 import { chartList, isChart } from "@/lib/charts";
+import { takesComments } from "@/lib/comments";
 import { creditLine } from "@/lib/credits";
 import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
@@ -168,7 +169,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const own = me?.channel?.id === channel.id;
   const downloadable = !liveNow && !over && !premiere && !video.locked;
   const thanks =
-    me && supers.thanks && downloadable && me.channel?.id !== channel.id && video.commentsMode !== "off"
+    me && supers.thanks && downloadable && me.channel?.id !== channel.id && takesComments(video.commentsMode)
       ? { channel: channel.name, me: { name: me.channel?.name ?? me.name, avatar: me.channel?.avatar ?? null }, hasChannel: Boolean(me.channel) }
       : null;
   const chatSupers = { chat: supers.chat, stickers: supers.stickers, channel: channel.name };
