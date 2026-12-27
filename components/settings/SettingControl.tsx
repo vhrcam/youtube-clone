@@ -4,6 +4,7 @@ import { type ComponentProps, useState, useSyncExternalStore } from "react";
 import { CheckIcon } from "@/components/player/icons";
 import { keep, stored } from "@/components/player/store";
 import { toast } from "@/components/Toast";
+import { setInlinePlayback } from "@/components/video/inlinePlayback";
 import { saveSetting } from "@/lib/actions/settings";
 import type { Setting } from "@/lib/settings";
 
@@ -49,14 +50,16 @@ export default function SettingControl({ name, initial, ...look }: Look & { name
 
 const never = () => () => {};
 
-export function BrowserSetting({ name, initial, ...look }: Look & { name: string; initial: boolean }) {
+export function BrowserSetting({ name, initial, save = (value) => keep(name, value), ...look }: Look & { name: string; initial: boolean; save?: (value: boolean) => void }) {
   const saved = useSyncExternalStore(never, () => stored(name, initial), () => initial);
   const [picked, setPicked] = useState<boolean | null>(null);
   const on = picked ?? saved;
   const change = () => {
     setPicked(!on);
-    keep(name, !on);
+    save(!on);
     toast("Preference saved");
   };
   return <Control {...look} on={on} onChange={change} />;
 }
+
+export const PreviewSetting = (look: Look) => <BrowserSetting {...look} name="player-previews" initial save={setInlinePlayback} />;

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import PreferredLanguages from "@/components/settings/PreferredLanguages";
-import SettingControl, { BrowserSetting } from "@/components/settings/SettingControl";
+import { BrowserSetting, PreviewSetting } from "@/components/settings/SettingControl";
 import SettingsShell, { Row, Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { viewer } from "@/lib/session";
-import { getSettings } from "@/lib/settings";
 import { preferredLanguages } from "@/lib/translations";
 
 export const metadata: Metadata = { title: "Playback settings" };
@@ -13,7 +12,7 @@ export const metadata: Metadata = { title: "Playback settings" };
 async function Playback() {
   const me = await viewer();
   if (!me) return <SignedOutPrompt icon="settings" title="Manage playback" text="Sign in to change how videos play" next="/account_playback" />;
-  const [settings, languages] = await Promise.all([getSettings(me.id), preferredLanguages()]);
+  const languages = await preferredLanguages();
   return (
     <SettingsShell active="playback" title="Playback and performance" subtitle="Control your video viewing experience">
       <Section title="Language" text="Language settings apply to your account">
@@ -31,7 +30,7 @@ async function Playback() {
             <BrowserSetting kind="checkbox" name="player-captions-auto" initial={false} label="Include auto-generated captions (when available)" />
           </Row>
           <Row label="Browsing">
-            <SettingControl name="inline_playback" initial={settings.inline_playback} label="Video previews" text="Video previews will play when you hover over thumbnails" />
+            <PreviewSetting label="Video previews" text="Video previews will play when you hover over thumbnails" />
           </Row>
         </div>
       </Section>
