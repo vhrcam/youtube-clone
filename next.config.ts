@@ -5,7 +5,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   images: { unoptimized: true },
   serverExternalPackages: ["sharp"],
-  experimental: { serverActions: { bodySizeLimit: "12mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "12mb" },
+    // Server Fast Refresh kept old copies of edited lib files until a restart.
+    turbopackServerFastRefresh: false,
+  },
   turbopack: {
     rules: {
       "*.css": {
