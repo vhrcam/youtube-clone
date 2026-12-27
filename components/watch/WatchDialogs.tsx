@@ -5,7 +5,7 @@ import { enqueue } from "@/components/player/queue";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { setWatchLater } from "@/lib/actions/playlists";
-import { announceSaved } from "./events";
+import { announceSaved, kidsOff } from "./events";
 import SaveDialog from "./SaveDialog";
 import ShareDialog from "./ShareDialog";
 
@@ -13,6 +13,7 @@ type Share = { videoId?: string; start?: number; short?: boolean; playlist?: { i
 
 async function watchLater(videoId: string, on: boolean, showSignIn: () => void) {
   const result = await setWatchLater(videoId, on);
+  if (result === "kids") return kidsOff();
   if (!result) return showSignIn();
   announceSaved(videoId, result.saved);
   if (on) toast("Saved to Watch later", { action: { label: "Undo", onClick: () => watchLater(videoId, false, showSignIn) } });

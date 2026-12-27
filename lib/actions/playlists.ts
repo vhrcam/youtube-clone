@@ -39,26 +39,30 @@ async function me() {
   return user;
 }
 
-async function playable(videoId: string, userId: string) {
+async function playable(videoId: string, userId: string, adding = true) {
   const video = await getVideo(videoId, userId);
+  if (adding && video?.madeForKids) return "kids" as const;
   return video?.status === "ready";
 }
 
 export async function loadSaveOptions(videoId: string) {
   const user = await viewer();
-  return user ? saveOptions(user, videoId) : null;
+  if (!user) return null;
+  return (await playable(videoId, user.id)) === "kids" ? ("kids" as const) : saveOptions(user, videoId);
 }
 
 export async function setSaved(videoId: string, playlistId: string, on: boolean) {
   const user = await me();
-  if (!(await playable(videoId, user.id))) return null;
+  if ((await playable(videoId, user.id, on)) !== true) return null;
   const title = on ? await addToPlaylist(user, playlistId, videoId) : await removeFromPlaylist(user, playlistId, videoId);
   return title === null ? null : { title, saved: await isSaved(user, videoId) };
 }
 
 export async function setWatchLater(videoId: string, on: boolean) {
   const user = await viewer();
-  if (!user || !(await playable(videoId, user.id))) return null;
+  if (!user) return null;
+  const ok = await playable(videoId, user.id, on);
+  if (ok !== true) return ok || null;
   const id = await watchLaterId(user.id);
   if (on) await addToPlaylist(user, id, videoId);
   else await removeFromPlaylist(user, id, videoId);
@@ -71,7 +75,7 @@ export async function createPlaylistWith(videoId: string, title: string, visibil
   if (!name || !VISIBILITIES.includes(visibility)) return null;
   if (visibility === "public" && !user.channel) return { needsChannel: true as const };
   const id = await createPlaylist(user.ownerId, name, visibility);
-  if (await playable(videoId, user.id)) await addToPlaylist(user, id, videoId);
+  if ((await playable(videoId, user.id)) === true) await addToPlaylist(user, id, videoId);
   return { id, title: name, saved: await isSaved(user, videoId) };
 }
 

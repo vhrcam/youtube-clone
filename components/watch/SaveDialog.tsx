@@ -8,7 +8,7 @@ import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { createPlaylistWith, loadSaveOptions, setSaved } from "@/lib/actions/playlists";
 import type { SaveOption, Visibility } from "@/lib/playlists";
-import { announceSaved } from "./events";
+import { announceSaved, kidsOff } from "./events";
 import { ChevronDownIcon, SaveFilledIcon, SaveIcon } from "./icons";
 import Modal, { CloseButton } from "./Modal";
 
@@ -23,8 +23,12 @@ export default function SaveDialog({ videoId, onClose }: { videoId: string; onCl
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    loadSaveOptions(videoId).then(setRows);
-  }, [videoId]);
+    loadSaveOptions(videoId).then((options) => {
+      if (options !== "kids") return setRows(options);
+      onClose();
+      kidsOff();
+    });
+  }, [videoId, onClose]);
 
   if (rows === null) return <SignInCard title="Want to watch this again later?" text="Sign in to add this video to a playlist." onClose={onClose} />;
   if (creating) return <NewPlaylist videoId={videoId} onClose={onClose} />;

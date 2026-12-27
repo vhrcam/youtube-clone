@@ -1,6 +1,9 @@
+import { toast } from "@/components/Toast";
+
 const fire = (name: string, detail: object) => window.dispatchEvent(new CustomEvent(name, { detail }));
 
-export const openSave = (videoId: string) => fire("yt:save", { videoId });
+export const kidsOff = () => toast("This action is turned off for content made for kids", { action: { label: "Learn more", onClick: () => window.open("/unavailable") } });
+export const openSave = (videoId: string, kids = false) => (kids ? kidsOff() : fire("yt:save", { videoId }));
 export const openShare = (videoId: string, start?: number) => fire("yt:share", { videoId, start });
 export const shareShort = (videoId: string) => fire("yt:share", { videoId, short: true });
 export const sharePlaylist = (id: string, title: string, thumbnail: string | null, invite?: () => void) => fire("yt:share", { playlist: { id, title, thumbnail, invite } });
