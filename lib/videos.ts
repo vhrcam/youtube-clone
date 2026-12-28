@@ -84,6 +84,12 @@ export type VideoDetail = VideoCard & {
 
 type Row = Record<string, unknown>;
 
+export function videoFiles(r: Row) {
+  const version = r.edited_at == null ? "" : `?v=${Number(r.edited_at).toString(36)}`;
+  const sheets = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
+  return { version, hls: `/stream/${r.id}/master.m3u8${version}`, storyboard: sheets && { ...sheets, url: `/stream/${r.id}/sb/{n}.jpg${version}` } };
+}
+
 export const COLLABS = `(select json_group_array(json_array(k.id, k.handle, k.name, k.avatar_id, k.verified) order by x.accepted_at)
     from video_collaborators x join channels k on k.id = x.channel_id
     where x.video_id = v.id and x.accepted_at is not null and k.hidden_at is null) collabs`;
@@ -173,8 +179,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const texts = languages.rows.filter((l) => l.title);
   const text = texts.find((l) => l.lang === pickLanguage(original, texts.map((t) => t.lang as string), preferred));
   const dubs = original ? languages.rows.filter((l) => l.audio === "published") : [];
-  const sb = r.storyboard ? (JSON.parse(r.storyboard as string) as Omit<Storyboard, "url">) : null;
-  const edit = r.edited_at == null ? "" : `?v=${Number(r.edited_at).toString(36)}`;
+  const { version, hls, storyboard } = videoFiles(r);
   const ads = videoAds(r);
   const stream = streamSettings(r.stream);
   const replay = Boolean(stream) && r.live === "ended" && r.status === "processing" && Number(r.duration) > 0;
@@ -209,7 +214,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     width: Number(r.width),
     height: Number(r.height),
     qualities: JSON.parse(r.qualities as string) as number[],
-    hls: stream && (r.live === "live" || replay) ? `/stream/${id}/live/master.m3u8` : `/stream/${id}/master.m3u8${edit}`,
+    hls: stream && (r.live === "live" || replay) ? `/stream/${id}/live/master.m3u8` : hls,
     dvr: Boolean(stream?.dvr),
     latency: stream?.latency ?? "normal",
     replay,
@@ -219,12 +224,12 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     watermark: r.watermark_id
       ? { src: `/media/${r.watermark_id}`, mode: r.watermark_mode === "custom" || r.watermark_mode === "entire" ? r.watermark_mode : "end", start: Number(r.watermark_start) }
       : null,
-    storyboard: sb && { ...sb, url: `/stream/${id}/sb/{n}.jpg${edit}` },
+    storyboard,
     music: music.rows.map((m) => ({ id: m.id as string, title: m.title as string, artist: (m.artist as string | null) ?? null })),
     captions: captions.rows.map((c) => ({
       lang: c.lang as string,
       label: c.label as string,
-      url: `/stream/${id}/captions/${c.lang}.vtt${edit}`,
+      url: `/stream/${id}/captions/${c.lang}.vtt${version}`,
       auto: Boolean(c.auto),
     })),
     category: r.category as string,

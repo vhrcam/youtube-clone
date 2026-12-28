@@ -6,7 +6,7 @@ import { batch, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { regionName } from "./regions";
-import { thumbnailUrl } from "./videos";
+import { thumbnailUrl, videoFiles } from "./videos";
 import { newView, visitor } from "./visitor";
 
 const DAY = 86_400_000;
@@ -113,7 +113,7 @@ function toAd(r: Record<string, unknown>, slot: AdSlot, token: Token): Ad {
     title: r.headline as string,
     text: r.description as string,
     thumbnail: thumbnailUrl(id, r.updated_at),
-    hls: `/stream/${id}/master.m3u8${r.edited_at == null ? "" : `?v=${Number(r.edited_at).toString(36)}`}`,
+    hls: videoFiles({ ...r, id }).hls,
     duration,
     skipAfter: duration > 15 ? 5 : null,
     viewAfter: Math.min(slot === "shorts" ? 10 : 30, duration),

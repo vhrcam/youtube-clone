@@ -15,7 +15,7 @@ import { noticesFor } from "@/lib/notices";
 import { channelProducts, videoProducts } from "@/lib/shopping";
 import { studioVideo, videoDetails, videoLevels } from "@/lib/studio";
 import { videoDir } from "@/lib/media";
-import { thumbnailUrl } from "@/lib/videos";
+import { thumbnailUrl, videoFiles } from "@/lib/videos";
 
 export const metadata: Metadata = { title: "Video details" };
 
@@ -25,7 +25,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
   const v = await studioVideo(id, "view");
   if (!v) return <p className="px-8 pt-10 text-base">This video isn&apos;t available.</p>;
   const partner = v.partner === "partner";
-  const stream = `/stream/${id}/master.m3u8${v.edited_at == null ? "" : `?v=${Number(v.edited_at).toString(36)}`}`;
+  const { hls } = videoFiles(v);
   const files = await readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[]);
   const [elements, levels] = await Promise.all([videoElements(id), videoLevels(v.channel_id as string)]);
   const thumbs = ["auto1", "auto2", "auto3"].filter((t) => files.includes(`${t}.jpg`)).map((key) => ({ key, url: `/api/upload/${id}/thumb/${key}?v=${v.updated_at}` }));
@@ -51,7 +51,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
         vertical={Number(v.height) > Number(v.width)}
         fileName={(v.file_name as string) ?? ""}
         qualities={JSON.parse(v.qualities as string)}
-        stream={stream}
+        stream={hls}
         notices={noticesFor(
           {
             id,
@@ -67,7 +67,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
         canTest={!cantTest(v)}
         extras={
           v.is_short ? null : (
-            <VideoExtras videoId={id} duration={Number(v.duration)} hls={stream} {...elements} />
+            <VideoExtras videoId={id} duration={Number(v.duration)} hls={hls} {...elements} />
           )
         }
         shopping={
