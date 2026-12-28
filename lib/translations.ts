@@ -32,3 +32,9 @@ export async function translations(videoIds: string[]) {
   }
   return found;
 }
+
+export async function translatedThumb(videoId: string, lang: string | null) {
+  if (!lang) return null;
+  const { rows } = await run("select thumb from video_languages where video_id = ? and lang = ?", [videoId, lang]);
+  return (rows[0]?.thumb ?? null) as string | null;
+}

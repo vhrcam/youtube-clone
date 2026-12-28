@@ -1,11 +1,16 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { rm } from "node:fs/promises";
+import path from "node:path";
 import { DENIED } from "../access";
 import { removeDub } from "../audioTracks";
 import { run } from "../db";
 import { isLanguage, languageName } from "../languages";
+import { videoDir } from "../media";
 import { studioVideo } from "../studio";
+import { writeThumbnail } from "../transcode";
+import { translatedThumb } from "../translations";
 import { indexVideo } from "../videos";
 
 const dropEmpty = (videoId: string, lang: string) => run("delete from video_languages where video_id = ? and lang = ? and title is null and thumb is null and audio is null", [videoId, lang]);
@@ -19,17 +24,34 @@ export async function setVideoLanguage(videoId: string, lang: string) {
   return { ok: true as const };
 }
 
+async function saveThumb(videoId: string, name: string, image: FormDataEntryValue) {
+  if (!(image instanceof File)) {
+    await Promise.all(["", "_mq"].map((size) => rm(path.join(videoDir(videoId), "thumbs", `${name}${size}.jpg`), { force: true })));
+    return null;
+  }
+  if (!/^image\/(jpeg|png|gif|webp)$/.test(image.type)) return "Choose a JPG, PNG or GIF image";
+  if (image.size > 2 * 1024 * 1024) return "Thumbnails can be up to 2 MB";
+  return writeThumbnail(Buffer.from(await image.arrayBuffer()), videoDir(videoId), name, false).then(() => null, () => "We couldn't read that image");
+}
+
+// The form has a "thumb" only when the thumbnail changes: a new file, or an empty text to remove it.
 export async function saveTranslation(videoId: string, lang: string, form: FormData) {
   const video = await studioVideo(videoId);
   if (!video?.language || !isLanguage(lang) || lang === video.language) return { error: DENIED };
   const title = String(form.get("title") ?? "").replace(/\s+/g, " ").trim().slice(0, 100);
   const description = String(form.get("description") ?? "").trim().slice(0, 5000);
   if (!title && description) return { error: "Add a title" };
+  const image = form.get("thumb");
+  const name = `lang-${lang}`;
+  const error = image === null || video.is_short ? null : await saveThumb(videoId, name, image);
+  if (error) return { error };
+  const thumb = image === null ? await translatedThumb(videoId, lang) : image instanceof File && !video.is_short ? name : null;
   await run(
-    `insert into video_languages (video_id, lang, title, description, updated_at) values (?, ?, ?, ?, ?)
-     on conflict (video_id, lang) do update set title = excluded.title, description = excluded.description, updated_at = excluded.updated_at`,
-    [videoId, lang, title || null, title ? description : null, Date.now()],
+    `insert into video_languages (video_id, lang, title, description, thumb, updated_at) values (?, ?, ?, ?, ?, ?)
+     on conflict (video_id, lang) do update set title = excluded.title, description = excluded.description, thumb = excluded.thumb, updated_at = excluded.updated_at`,
+    [videoId, lang, title || null, title ? description : null, thumb, Date.now()],
   );
+  if (image !== null) await run("update videos set updated_at = ? where id = ?", [Date.now(), videoId]);
   await dropEmpty(videoId, lang);
   await indexVideo(videoId);
   refresh();
