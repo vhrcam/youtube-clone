@@ -298,9 +298,9 @@ export default function ChatPanel({
                     <Icon name="info" size={20} className="mr-4 shrink-0" />
                     <p className="py-0.5">
                       Welcome to live chat! Remember to guard your privacy and abide by our community guidelines.{" "}
-                      <Link href="/unavailable" className="font-medium text-blue uppercase">
+                      <a href="https://support.google.com/youtube/answer/2853856?hl=en#safe" target="_blank" rel="noreferrer" className="font-medium text-blue uppercase">
                         Learn more
-                      </Link>
+                      </a>
                     </p>
                   </div>
                 )}

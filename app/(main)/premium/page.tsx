@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Roboto_Condensed } from "next/font/google";
-import Link from "next/link";
 import { cache, Suspense } from "react";
 import { Icon } from "@/components/icons";
 import Logo from "@/components/Logo";
@@ -16,9 +15,9 @@ export const metadata: Metadata = { title: `${BRAND} Premium` };
 
 const head = `${condensed.className} font-bold tracking-tight`;
 const restrictions = (
-  <Link href="/unavailable" className="text-[#065fd4] dark:text-[#3ea6ff]">
+  <a href="https://www.youtube.com/t/terms_paidservice?chromeless=1#premium" target="_blank" rel="noreferrer" className="text-[#065fd4] dark:text-[#3ea6ff]">
     Restrictions apply.
-  </Link>
+  </a>
 );
 
 const svg = (d: string) => (
@@ -126,9 +125,9 @@ export default function Premium() {
             You&apos;ll be reminded 7 days before your trial ends. Recurring billing. Free trial for eligible new members only.
             <br />
             {restrictions} Have questions?{" "}
-            <Link href="/unavailable" className="text-[#065fd4] dark:text-[#3ea6ff]">
+            <a href="https://support.google.com/youtube/?p=CA_ARL_Main" target="_blank" rel="noreferrer" className="text-[#065fd4] dark:text-[#3ea6ff]">
               Contact us
-            </Link>
+            </a>
             .
           </p>
         </div>
@@ -200,9 +199,9 @@ export default function Premium() {
             </ul>
             <p className="px-1 pb-4 text-xs leading-[18px] text-[#606060] dark:text-[#aaa]">
               Premium Lite benefits available on most non-music content, excluding Shorts. Ads may appear when you search or browse.{" "}
-              <Link href="/unavailable" className="text-[#065fd4] dark:text-[#3ea6ff]">
+              <a href="https://support.google.com/youtube/answer/15968883#background_play" target="_blank" rel="noreferrer" className="text-[#065fd4] dark:text-[#3ea6ff]">
                 Learn more.
-              </Link>
+              </a>
             </p>
             <Cta plan="lite" light wide />
           </Plan>

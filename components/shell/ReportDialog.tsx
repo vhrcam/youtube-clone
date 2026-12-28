@@ -38,9 +38,9 @@ function SignInToReport({ close }: { close: () => void }) {
         <h2 className="pr-8 text-xl leading-7 font-semibold">Need to report this?</h2>
         <p className="mt-2 text-sm leading-5">
           Sign in to report content that breaks our rules. You can also{" "}
-          <Link href="/unavailable" onClick={close} className="text-blue">
+          <a href="https://support.google.com/youtube/answer/9996224" target="_blank" rel="noreferrer" onClick={close} className="text-blue">
             report a legal issue
-          </Link>{" "}
+          </a>{" "}
           without signing in.
         </p>
         <div className="mt-6 flex gap-2">
