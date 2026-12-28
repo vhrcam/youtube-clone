@@ -19,6 +19,7 @@ import { seedChannelHomes } from "./seed/channelHome";
 import { seedEndScreens } from "./seed/endscreens";
 import { seedAnalytics } from "./seed/analytics";
 import { seedAutoCaptions } from "./seed/captions";
+import { seedCommunity } from "./seed/community";
 import { seedMemberships } from "./seed/memberships";
 import { seedPodcasts } from "./seed/podcasts";
 import { seedPosts } from "./seed/posts";
@@ -28,7 +29,7 @@ import { seedSearches } from "./seed/searches";
 import { seedViewers } from "./seed/viewers";
 import { seedWatermarks } from "./seed/watermarks";
 import { poster, sticker, tee } from "./seed/merch";
-import { CHANNELS, PASSWORD, PEOPLE, PLAYLISTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
+import { CHANNELS, type Frame, PASSWORD, PEOPLE, PLAYLISTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
 
 const exec = promisify(execFile);
 const SOURCES = path.join(UPLOADS, "seed");
@@ -467,7 +468,8 @@ async function main() {
   }
   console.log(`playlists: ${PLAYLISTS.length}`);
 
-  await seedPosts(async ({ video, at }) => grabFrame((await fetchSource(VIDEOS.find((v) => v.id === video)!.source)).video, at));
+  const grab = async ({ video, at }: Frame) => grabFrame((await fetchSource(VIDEOS.find((v) => v.id === video)!.source)).video, at);
+  await seedPosts(grab);
   await seedAnalytics(seeded);
   await seedViewers();
   await seedHypes();
@@ -477,6 +479,7 @@ async function main() {
   await seedChannelHomes();
   await seedWatermarks();
   await seedMemberships();
+  await seedCommunity(grab);
   await seedSearches();
   await seedPodcasts();
   await seedAutoCaptions();
