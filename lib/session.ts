@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { accountTokens, SESSION_COOKIE, tokenHash } from "./auth";
 import { placeholders, run } from "./db";
 import { mediaUrl } from "./media";
@@ -83,12 +82,6 @@ export const viewer = cache(async (): Promise<Viewer | null> => {
     ownerId: site?.ownerId ?? id,
     studio,
   };
-});
-
-export const currentUser = cache(async (): Promise<Viewer> => {
-  const user = await viewer();
-  if (!user) redirect("/signin");
-  return user;
 });
 
 export type AccountChannel = { id: string; name: string; handle: string; avatar: string | null; subscribers: number; role: Role };
