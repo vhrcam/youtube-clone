@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { setVideoProducts } from "@/lib/actions/shopping";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/shopping";
+import StudioDialog from "./StudioDialog";
 import { primary, secondary } from "./styles";
 
 export default function VideoProducts({ videoId, products, tagged }: { videoId: string; products: Product[]; tagged: string[] }) {
@@ -25,7 +25,7 @@ export default function VideoProducts({ videoId, products, tagged }: { videoId: 
       router.refresh();
     });
   return (
-    <section className="rounded bg-studio-card px-4 py-3">
+    <section className="rounded-lg border border-studio-border px-3 py-3">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-medium">Shopping</h3>
         {products.length > 0 && (
@@ -53,52 +53,41 @@ export default function VideoProducts({ videoId, products, tagged }: { videoId: 
         )
       ) : (
         <p className="mt-1 text-sm text-muted">
-          <Link href="/studio/shopping" className="text-blue">
+          <Link href="/studio/shopping" className="text-blue hover:underline">
             Add products
           </Link>{" "}
           to your store to tag them in this video.
         </p>
       )}
       {open && (
-        <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div role="dialog" aria-label="Tag products" className="flex max-h-full w-[min(560px,100%)] flex-col rounded-2xl bg-studio-card shadow-xl">
-            <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
-              <h2 className="text-xl font-medium">Tag products</h2>
-              <button onClick={() => setOpen(false)} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
-                <Icon name="close" />
+        <StudioDialog
+          title="Tag products"
+          scroll
+          onClose={() => setOpen(false)}
+          actions={
+            <>
+              <span className="mr-auto self-center text-sm text-muted">{picked.length} selected</span>
+              <button type="button" onClick={() => setOpen(false)} className={secondary}>
+                Cancel
               </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto py-2">
-              {products.map((p) => (
-                <label key={p.id} className="flex cursor-pointer items-center gap-4 px-6 py-2 hover:bg-hover">
-                  <input
-                    type="checkbox"
-                    checked={picked.includes(p.id)}
-                    onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))}
-                    className="size-4 accent-text"
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.image ?? ""} alt="" className="size-12 rounded bg-white object-cover" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-base">{p.title}</span>
-                    <span className="block text-sm text-muted">{formatPrice(p.price, p.currency)}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-            <div className="flex items-center justify-between border-t border-studio-border px-6 py-3">
-              <span className="text-sm text-muted">{picked.length} selected</span>
-              <div className="flex gap-2">
-                <button onClick={() => setOpen(false)} className={secondary}>
-                  Cancel
-                </button>
-                <button onClick={save} disabled={pending} className={primary}>
-                  Save
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+              <button type="button" onClick={save} disabled={pending} className={primary}>
+                Save
+              </button>
+            </>
+          }
+        >
+          {products.map((p) => (
+            <label key={p.id} className="-mx-6 flex cursor-pointer items-center gap-4 px-6 py-2 hover:bg-hover">
+              <input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))} className="size-[18px] accent-text" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.image ?? ""} alt="" className="size-12 rounded bg-white object-cover" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm">{p.title}</span>
+                <span className="block text-sm text-muted">{formatPrice(p.price, p.currency)}</span>
+              </span>
+            </label>
+          ))}
+        </StudioDialog>
       )}
     </section>
   );

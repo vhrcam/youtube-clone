@@ -15,7 +15,9 @@ import { formatMoney } from "@/lib/supers";
 import { Box } from "./DetailsForm";
 import MetricTabs from "./MetricTabs";
 import { AdPreview, MultiPick } from "./PromotionParts";
+import Select from "./Select";
 import { primary, secondary } from "./styles";
+import { useEscape } from "./useEscape";
 
 const DAY = 86_400_000;
 const BUDGETS = [10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000].map((d) => d * 100);
@@ -64,7 +66,7 @@ function Results({ promotion }: { promotion: Promotion }) {
         {facts.map(([label, value]) => (
           <div key={label}>
             <dt className="text-xs text-muted">{label}</dt>
-            <dd className="text-[17px]">{value}</dd>
+            <dd className="text-lg font-bold">{value}</dd>
           </div>
         ))}
       </dl>
@@ -111,6 +113,7 @@ export default function PromoteDialog({
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, run] = useTransition();
+  useEscape(onClose);
   const set = <K extends keyof PromotionInput>(key: K, value: PromotionInput[K]) => setInput((i) => ({ ...i, [key]: value }));
   const video = videos.find((v) => v.id === input.videoId) ?? start;
   const ended = editing && from?.status === "ended";
@@ -135,8 +138,8 @@ export default function PromoteDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-label={editing ? "Promotion details" : "New promotion"} className={`flex max-h-full flex-col rounded-2xl bg-studio-card shadow-xl ${step === "goal" ? "w-[min(760px,100%)]" : "h-[840px] w-[min(1080px,100%)]"}`}>
+    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-label={editing ? "Promotion details" : "New promotion"} className={`flex max-h-full flex-col rounded-2xl bg-studio-card ${step === "goal" ? "w-[min(760px,100%)]" : "h-[840px] w-[min(1080px,100%)]"}`}>
         <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
           <h2 className="truncate text-xl font-medium">{editing ? from?.headline : "New promotion"}</h2>
           <button onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
@@ -158,7 +161,7 @@ export default function PromoteDialog({
                   }}
                   className="flex flex-col items-start rounded-2xl border border-studio-border p-5 text-left hover:border-text"
                 >
-                  <span className="flex size-11 items-center justify-center rounded-full bg-blue/10 text-blue">
+                  <span className="flex size-11 items-center justify-center rounded-full bg-chip">
                     <Icon name={GOALS[goal].icon} />
                   </span>
                   <span className="mt-4 text-base font-medium">{GOALS[goal].label}</span>
@@ -175,27 +178,29 @@ export default function PromoteDialog({
                 {!editing && (
                   <section>
                     <h3 className="text-base font-medium">Goal</h3>
-                    <button type="button" onClick={() => setStep("goal")} className="mt-3 flex w-full items-center gap-4 rounded border border-studio-border px-3 py-3 text-left hover:bg-hover">
-                      <Icon name={GOALS[input.goal].icon} className="text-muted" />
+                    <div className="mt-3 flex items-center gap-4 rounded-lg border border-studio-border p-3">
+                      <Icon name={GOALS[input.goal].icon} />
                       <span className="flex-1 text-base">{GOALS[input.goal].label}</span>
-                      <span className="text-sm font-medium text-blue">Change</span>
-                    </button>
+                      <button type="button" onClick={() => setStep("goal")} className={secondary}>
+                        Change
+                      </button>
+                    </div>
                   </section>
                 )}
                 <section>
                   <h3 className="text-base font-medium">Ad</h3>
-                  <div className="mt-3 flex items-center gap-4 rounded border border-studio-border p-3">
+                  <div className="mt-3 flex items-center gap-4 rounded-lg border border-studio-border p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={video.thumbnail} alt="" className="h-[54px] w-24 rounded bg-black object-cover" />
                     <span className="line-clamp-2 min-w-0 flex-1 text-base">{video.title}</span>
                     {!editing && videos.length > 1 && (
-                      <button type="button" onClick={() => setPicking(!picking)} className="shrink-0 text-sm font-medium text-blue">
+                      <button type="button" onClick={() => setPicking(!picking)} className={secondary}>
                         {picking ? "Done" : "Change video"}
                       </button>
                     )}
                   </div>
                   {picking && (
-                    <div className="mt-2 grid max-h-[260px] grid-cols-2 gap-3 overflow-y-auto rounded border border-studio-border p-3 sm:grid-cols-3">
+                    <div className="mt-2 grid max-h-[260px] grid-cols-2 gap-3 overflow-y-auto rounded-lg border border-studio-border p-3 sm:grid-cols-3">
                       {videos.map((v) => (
                         <button
                           key={v.id}
@@ -204,12 +209,12 @@ export default function PromoteDialog({
                             setInput((i) => ({ ...i, videoId: v.id, headline: headlineFor(v), text: textFor(v) }));
                             setPicking(false);
                           }}
-                          className={`rounded text-left ${v.id === input.videoId ? "outline-2 outline-offset-2 outline-blue" : ""}`}
+                          className={`rounded text-left ${v.id === input.videoId ? "outline-2 outline-offset-2 outline-text" : ""}`}
                         >
                           <span className="relative block">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={v.thumbnail} alt="" className="aspect-video w-full rounded bg-black object-cover" />
-                            <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs text-white">{v.isShort ? "Short" : formatDuration(v.duration)}</span>
+                            <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1 text-xs font-medium text-white">{v.isShort ? "Short" : formatDuration(v.duration)}</span>
                           </span>
                           <span className="mt-1 line-clamp-2 text-sm">{v.title}</span>
                         </button>
@@ -228,15 +233,7 @@ export default function PromoteDialog({
                         <Box label="Website (required)">
                           <input type="url" value={input.url} placeholder="https://" onChange={(e) => set("url", e.target.value)} className="mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted" />
                         </Box>
-                        <Box label="Button">
-                          <select value={input.cta} onChange={(e) => set("cta", e.target.value)} className="mt-1 w-full bg-transparent text-base outline-none">
-                            {CTAS.map((c) => (
-                              <option key={c} className="bg-studio-card">
-                                {c}
-                              </option>
-                            ))}
-                          </select>
-                        </Box>
+                        <Select label="Button" value={input.cta} options={CTAS.map((c) => [c, c])} onChange={(cta) => set("cta", cta)} />
                       </div>
                     )}
                   </div>
@@ -255,7 +252,7 @@ export default function PromoteDialog({
                   <h3 className="text-base font-medium">Budget</h3>
                   <p className="mt-1 text-sm text-muted">The most you&apos;ll spend over the whole promotion. Anything left when it ends is refunded.</p>
                   <div className="mt-4 flex items-baseline justify-between">
-                    <span className="text-[28px] leading-none">{formatMoney(input.budget)}</span>
+                    <span className="text-2xl font-bold">{formatMoney(input.budget)}</span>
                     <span className="text-sm text-muted">about {formatMoney(Math.round(input.budget / days))} a day</span>
                   </div>
                   <input
@@ -275,12 +272,12 @@ export default function PromoteDialog({
                 </section>
               </fieldset>
             </div>
-            <aside className="shrink-0 space-y-6 border-t border-studio-border bg-chip px-6 py-6 lg:w-[380px] lg:overflow-y-auto lg:border-t-0 lg:border-l">
+            <aside className="shrink-0 space-y-6 border-t border-studio-border px-6 py-6 lg:w-[380px] lg:overflow-y-auto lg:border-t-0 lg:border-l">
               <AdPreview video={video} channel={channel} goal={input.goal} headline={input.headline} text={input.text} url={input.url} cta={input.cta} />
               {!ended && (
                 <section className="border-t border-studio-border pt-5">
                   <h3 className="text-base font-medium">Estimated results</h3>
-                  <p className="mt-2 text-[22px]">
+                  <p className="mt-2 text-lg font-bold">
                     {formatCount(Math.round(expected * 0.7))} – {formatCount(Math.round(expected * 1.4))} {input.goal === "visits" ? "views and visits" : "views"}
                   </p>
                   <p className="mt-1 text-sm text-muted">

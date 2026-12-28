@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "@/components/Toast";
 import { submitPodcastFeed } from "@/lib/actions/podcasts";
-import { input, primary, secondary } from "./styles";
+import { Box } from "./DetailsForm";
+import StudioDialog from "./StudioDialog";
+import { primary, secondary } from "./styles";
 
 export default function PodcastDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
@@ -22,34 +24,34 @@ export default function PodcastDialog({ onClose }: { onClose: () => void }) {
     router.push("/studio/content?tab=podcasts");
   };
   return (
-    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={() => !busy && onClose()}>
-      <div role="dialog" aria-label="Submit RSS feed" className="w-[560px] max-w-full rounded-2xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-xl font-medium">Submit RSS feed</h2>
-        <p className="mt-2 text-sm text-muted">
-          We&apos;ll create a podcast playlist from your feed and upload your latest episodes as videos with your podcast artwork. New episodes are added automatically when
-          your feed updates.
-        </p>
-        <label className="mt-5 block text-sm text-muted">
-          RSS feed URL
-          <input
-            autoFocus
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && url.trim() && !busy && submit()}
-            placeholder="https://example.com/podcast.rss"
-            className={`${input} mt-1 w-full px-3 py-2 text-base text-text`}
-          />
-        </label>
-        {error && <p className="mt-2 text-sm text-[#cc0000]">{error}</p>}
-        <div className="mt-6 flex justify-end gap-2">
-          <button onClick={onClose} disabled={busy} className={secondary}>
+    <StudioDialog
+      title="Submit RSS feed"
+      onClose={() => !busy && onClose()}
+      actions={
+        <>
+          <button type="button" onClick={onClose} disabled={busy} className={secondary}>
             Cancel
           </button>
-          <button onClick={submit} disabled={busy || !url.trim()} className={primary}>
+          <button type="button" onClick={submit} disabled={busy || !url.trim()} className={primary}>
             {busy ? "Checking feed…" : "Submit"}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p className="mb-5 text-sm text-muted">
+        We&apos;ll create a podcast playlist from your feed and upload your latest episodes as videos with your podcast artwork. New episodes are added automatically when your feed updates.
+      </p>
+      <Box label="RSS feed URL">
+        <input
+          autoFocus
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && url.trim() && !busy && submit()}
+          placeholder="https://example.com/podcast.rss"
+          className="mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted"
+        />
+      </Box>
+      {error && <p className="mt-2 text-sm text-[#cc0000] dark:text-[#ff4e45]">{error}</p>}
+    </StudioDialog>
   );
 }

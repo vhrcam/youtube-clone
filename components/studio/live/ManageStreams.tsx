@@ -9,6 +9,7 @@ import { toast } from "@/components/Toast";
 import { removeStream } from "@/lib/actions/broadcast";
 import type { RoomStream } from "@/lib/streamTypes";
 import { useCan } from "../Access";
+import StudioDialog from "../StudioDialog";
 import { primary, secondary } from "../styles";
 import { VISIBILITY } from "./LiveRoom";
 import StreamDialog, { blankStream } from "./StreamDialog";
@@ -112,7 +113,7 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
                         <span className="relative h-[68px] w-[120px] shrink-0 overflow-hidden rounded bg-black">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={s.thumbnail} alt="" className="size-full object-cover" />
-                          <span className={`absolute right-1 bottom-1 rounded-sm px-1 text-xs font-medium text-white ${s.live === "live" ? "[background:rgba(225,0,45,0.9)]" : "bg-black/80"}`}>{s.live === "live" ? "LIVE" : "UPCOMING"}</span>
+                          <span className={`absolute right-1 bottom-1 rounded px-1 text-xs font-medium text-white ${s.live === "live" ? "[background:rgba(225,0,45,0.9)]" : "bg-black/80"}`}>{s.live === "live" ? "LIVE" : "UPCOMING"}</span>
                         </span>
                         <span className="min-w-0">
                           <span className="line-clamp-2 hover:underline">{s.title}</span>
@@ -123,7 +124,7 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
                     <td className="hidden xl:table-cell">{s.settings.source === "webcam" ? "Webcam" : "Streaming software"}</td>
                     <td className="hidden md:table-cell">
                       <span className="flex items-center gap-2">
-                        <Icon name={icon} size={18} className={s.visibility === "public" ? "text-[#2ba640]" : "text-muted"} />
+                        <Icon name={icon} size={20} />
                         {visibility}
                       </span>
                     </td>
@@ -179,22 +180,25 @@ export default function ManageStreams({ streams, recent, members }: { streams: R
         />
       )}
       {deleting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-          <div role="dialog" aria-label="Delete stream" className="w-[440px] max-w-full rounded-2xl bg-studio-card p-6 shadow-2xl">
-            <h2 className="text-xl font-medium">Delete this stream?</h2>
-            <p className="mt-3 text-base text-muted">
-              &quot;{deleting.title}&quot; and its page will be gone for good{deleting.at ? ", along with any reminders viewers set" : ""}.
-            </p>
-            <div className="mt-6 flex justify-end gap-2">
-              <button onClick={() => setDeleting(null)} className={secondary}>
+        <StudioDialog
+          title="Delete this stream?"
+          width={460}
+          onClose={() => setDeleting(null)}
+          actions={
+            <>
+              <button type="button" onClick={() => setDeleting(null)} className={secondary}>
                 Cancel
               </button>
-              <button onClick={remove} className={`${secondary} text-[#cc0000] dark:text-[#ff4e45]`}>
+              <button type="button" onClick={remove} className={primary}>
                 Delete
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+          <p className="text-sm">
+            &quot;{deleting.title}&quot; and its page will be gone for good{deleting.at ? ", along with any reminders viewers set" : ""}.
+          </p>
+        </StudioDialog>
       )}
     </div>
   );

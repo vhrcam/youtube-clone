@@ -18,20 +18,20 @@ export function MultiPick({ label, all, options, value, onChange }: { label: str
   const ref = useDismiss<HTMLDivElement>(open, close);
   const names = options.filter((o) => value.includes(o.value)).map((o) => o.label);
   const shown = q ? options.filter((o) => o.label.toLowerCase().includes(q.toLowerCase())) : options;
-  const row = "flex w-full cursor-pointer items-center gap-3 px-4 py-2 text-[15px] hover:bg-hover";
+  const row = "flex w-full cursor-pointer items-center gap-3 px-4 py-2 text-sm hover:bg-hover";
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`block w-full rounded-lg border px-3 py-2 text-left ${open ? "border-text ring-1 ring-text" : "border-studio-border"}`}>
         <span className="block text-xs text-muted">{label}</span>
-        <span className="mt-1 flex items-center gap-2 text-[15px]">
+        <span className="flex items-center gap-2 text-base">
           <span className="min-w-0 flex-1 truncate">{names.length ? names.join(", ") : all}</span>
-          <Icon name="chevronDown" size={20} className="shrink-0 text-muted" />
+          <Icon name="chevronDown" className="shrink-0" />
         </span>
       </button>
       {open && (
-        <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-[280px] overflow-y-auto rounded border border-studio-border bg-studio-card py-1 shadow-xl">
+        <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-[280px] overflow-y-auto rounded-lg bg-menu py-2 shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
           {options.length > 12 && (
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full border-b border-studio-border bg-transparent px-4 py-2 text-[15px] outline-none placeholder:text-muted" />
+            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full border-b border-studio-border bg-transparent px-4 pt-1 pb-3 text-sm outline-none placeholder:text-muted" />
           )}
           {!q && (
             <label className={row}>
@@ -80,7 +80,7 @@ export function AdPreview({ video, channel, goal, headline, text, url, cta }: Pr
         ) : (
           <div className="flex rounded-full bg-chip p-0.5 text-xs font-medium">
             {VIEWS.map(([key, label]) => (
-              <button key={key} type="button" onClick={() => setView(key)} className={`h-7 rounded-full px-3 ${view === key ? "bg-studio-card shadow-sm" : "text-muted"}`}>
+              <button key={key} type="button" onClick={() => setView(key)} className={`h-7 rounded-full px-3 ${view === key ? "bg-chip-active text-chip-active-text" : "text-muted"}`}>
                 {label}
               </button>
             ))}

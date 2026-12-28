@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Icon } from "@/components/icons";
 import { streamStats } from "@/lib/actions/broadcast";
 import { formatDuration } from "@/lib/format";
 import type { LiveStats } from "@/lib/streamTypes";
+import StudioDialog from "../StudioDialog";
 import { primary, secondary } from "../styles";
 import TrendChart from "../TrendChart";
 
@@ -38,12 +38,12 @@ const facts = (s: LiveStats): [string, string][] => [
 ];
 
 export default function LiveAnalytics({ stats, watching }: { stats: LiveStats | null; watching: number }) {
-  if (!stats) return <div className="h-[260px] rounded bg-skeleton" />;
+  if (!stats) return <div className="h-[260px] rounded-lg bg-skeleton" />;
   return (
     <div className="space-y-8">
       <section>
         <h3 className="text-sm text-muted">Concurrent viewers</h3>
-        <p className="mt-1 mb-4 text-[32px] leading-10">{count(watching)}</p>
+        <p className="mt-1 mb-4 text-[32px] leading-10 font-bold">{count(watching)}</p>
         {stats.points.length > 1 ? (
           <div className="max-w-[760px]">
             <TrendChart name="Concurrent viewers" values={stats.points.map((p) => p.viewers)} labels={stats.points.map((p) => clock(p.at))} />
@@ -56,7 +56,7 @@ export default function LiveAnalytics({ stats, watching }: { stats: LiveStats | 
         {facts(stats).map(([label, value]) => (
           <div key={label}>
             <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 text-xl">{value}</dd>
+            <dd className="mt-1 text-2xl font-bold">{value}</dd>
           </div>
         ))}
       </dl>
@@ -67,36 +67,31 @@ export default function LiveAnalytics({ stats, watching }: { stats: LiveStats | 
 export function StreamFinished({ id, title, onClose }: { id: string; title: string; onClose: () => void }) {
   const stats = useLiveStats(id, true);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-      <div role="dialog" aria-label="Stream finished" className="w-[560px] max-w-full rounded-2xl bg-studio-card shadow-2xl">
-        <div className="flex items-center justify-between py-3 pr-3 pl-6">
-          <h2 className="text-xl font-medium">Stream finished</h2>
-          <button onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
-            <Icon name="close" />
-          </button>
-        </div>
-        <div className="px-6 pb-2">
-          <p className="truncate text-base">{title}</p>
-          <p className="mt-1 text-sm text-muted">{stats ? `Your stream was live for ${formatDuration(stats.seconds)}` : " "}</p>
-          <dl className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3">
-            {(stats ? facts(stats) : []).map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-sm text-muted">{label}</dt>
-                <dd className="mt-1 text-2xl">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-6 text-sm text-muted">Your replay is being processed. Viewers can already watch it from the same link.</p>
-        </div>
-        <div className="flex justify-end gap-2 px-6 py-4">
-          <button onClick={onClose} className={secondary}>
+    <StudioDialog
+      title="Stream finished"
+      onClose={onClose}
+      actions={
+        <>
+          <button type="button" onClick={onClose} className={secondary}>
             Dismiss
           </button>
           <Link href={`/studio/video/${id}/edit`} className={primary}>
             Edit in Studio
           </Link>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p className="truncate text-base font-medium">{title}</p>
+      <p className="mt-1 text-sm text-muted">{stats ? `Your stream was live for ${formatDuration(stats.seconds)}` : " "}</p>
+      <dl className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3">
+        {(stats ? facts(stats) : []).map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="mt-1 text-2xl font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-6 text-sm text-muted">Your replay is being processed. Viewers can already watch it from the same link.</p>
+    </StudioDialog>
   );
 }

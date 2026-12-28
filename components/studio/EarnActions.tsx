@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { applyToPartnerProgram, setEarnNotify } from "@/lib/actions/studio";
+import { Check } from "./DetailsForm";
+import StudioDialog from "./StudioDialog";
 import { primary, secondary } from "./styles";
 
 export function NotifyButton({ on }: { on: boolean }) {
@@ -53,36 +55,29 @@ export function ApplyButton() {
         Apply now
       </button>
       {open && (
-        <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div role="dialog" aria-label="Review base terms" className="flex w-[min(600px,100%)] flex-col rounded-2xl bg-studio-card shadow-xl">
-            <div className="flex items-center justify-between border-b border-studio-border py-3 pr-3 pl-6">
-              <h2 className="text-xl font-medium">Review base terms</h2>
-              <button onClick={() => setOpen(false)} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
-                <Icon name="close" />
-              </button>
-            </div>
-            <div className="px-6 py-4">
-              <p className="text-base">YouTube Partner Program base terms</p>
-              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted">
-                {TERMS.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-              <label className="mt-5 flex cursor-pointer items-start gap-3 text-base">
-                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-4 accent-text" />
-                I agree to the YouTube Partner Program base terms
-              </label>
-            </div>
-            <div className="flex justify-end gap-2 border-t border-studio-border px-6 py-3">
-              <button onClick={() => setOpen(false)} className={secondary}>
+        <StudioDialog
+          title="Review base terms"
+          width={600}
+          onClose={() => setOpen(false)}
+          actions={
+            <>
+              <button type="button" onClick={() => setOpen(false)} className={secondary}>
                 Cancel
               </button>
-              <button onClick={accept} disabled={!agreed || pending} className={primary}>
+              <button type="button" onClick={accept} disabled={!agreed || pending} className={primary}>
                 Accept
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+          <p className="text-base font-medium">YouTube Partner Program base terms</p>
+          <ul className="mt-3 mb-5 list-disc space-y-2 pl-5 text-sm text-muted">
+            {TERMS.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <Check checked={agreed} onChange={setAgreed} label="I agree to the YouTube Partner Program base terms" />
+        </StudioDialog>
       )}
     </>
   );

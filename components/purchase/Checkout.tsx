@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useEscape } from "@/components/studio/useEscape";
 import { GOOGLE } from "@/lib/brand";
 import { formatMoney } from "@/lib/supers";
 
@@ -59,24 +60,15 @@ export default function CheckoutHost({ email }: { email: string | null }) {
     return () => clearTimeout(timer);
   }, [stage, request]);
 
-  useEffect(() => {
-    if (!request || stage !== "review") return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      request.resolve(false);
-      setRequest(null);
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [request, stage]);
+  const cancel = () => {
+    if (stage !== "review") return;
+    request?.resolve(false);
+    setRequest(null);
+  };
+  useEscape(cancel, request != null && stage === "review");
 
   if (!request) return null;
   const { item } = request;
-  const cancel = () => {
-    if (stage !== "review") return;
-    request.resolve(false);
-    setRequest(null);
-  };
   const per = item.recurring === "year" ? "/year" : item.recurring === "month" ? "/month" : "";
   const button = item.button ?? (item.recurring ? "Subscribe" : "Buy");
 
