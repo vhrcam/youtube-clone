@@ -9,6 +9,7 @@ import { formatDuration } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import Logo from "@/components/Logo";
 import { BRAND } from "@/lib/brand";
+import { parseCues, type Cue } from "@/lib/cues";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveViewer, usePremiere } from "@/components/live/useLiveViewer";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
@@ -18,7 +19,6 @@ import { openProducts, openShare } from "@/components/watch/events";
 import AdLayer, { AdBar } from "./AdLayer";
 import { adStore, closeAds, openAds, watchBreaks } from "./ads";
 import { type AudioLanguage, chooseAudio, firstCaption, openAudio } from "./audio";
-import { parseVtt, type Cue } from "./captions";
 import { captionBase, captionCss, type CaptionStyle, DEFAULT_STYLE, stepOption } from "./captionStyle";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
 import { finishAtGap, skipGaps } from "./hls";
@@ -354,7 +354,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     let live = true;
     (video.offline ? storedFile(video.offline, video.id, `captions/${track.lang}`).catch(() => null) : Promise.resolve(null))
       .then((blob) => blob?.text() ?? fetch(track.url).then((r) => r.text()))
-      .then((text) => live && setCues(parseVtt(text)));
+      .then((text) => live && setCues(parseCues(text)));
     return () => {
       live = false;
     };

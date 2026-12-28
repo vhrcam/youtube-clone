@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import { parseVtt, type Cue } from "@/components/player/captions";
 import { seekTo } from "@/components/player/store";
 import type { Chapter } from "@/lib/chapters";
+import { parseCues, type Cue } from "@/lib/cues";
 import { formatDuration } from "@/lib/format";
 
 export type Track = { lang: string; label: string; url: string; auto: boolean };
@@ -35,7 +35,7 @@ export default function Transcript({ track, chapters, time, tabbed }: { track: T
     let live = true;
     fetch(track.url)
       .then((r) => r.text())
-      .then((text) => live && setCues(parseVtt(text)))
+      .then((text) => live && setCues(parseCues(text)))
       .catch(() => live && setCues([]));
     return () => {
       live = false;
