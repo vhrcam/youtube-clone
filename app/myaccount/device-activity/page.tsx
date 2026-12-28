@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Cards, inline, Row, Section, Title } from "@/components/google/cards";
 import SignOutDevice from "@/components/google/SignOutDevice";
 import { formatDate } from "@/lib/format";
@@ -6,7 +7,7 @@ import { accountOwner, devices } from "@/lib/google";
 
 export const metadata: Metadata = { title: "Your devices" };
 
-export default async function Devices() {
+async function DeviceList() {
   const me = await accountOwner("/myaccount/device-activity");
   const list = await devices(me.id);
   const names = [...new Set(list.map((d) => d.name))];
@@ -41,5 +42,13 @@ export default async function Devices() {
         })}
       </div>
     </>
+  );
+}
+
+export default function Devices() {
+  return (
+    <Suspense>
+      <DeviceList />
+    </Suspense>
   );
 }

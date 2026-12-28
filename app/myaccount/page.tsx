@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Chip, inline, soft } from "@/components/google/cards";
 import { Symbol } from "@/components/google/icons";
@@ -8,7 +9,7 @@ import { accountOwner } from "@/lib/google";
 
 export const metadata: Metadata = { title: { absolute: "Google Account" } };
 
-export default async function AccountHome() {
+async function Home() {
   const me = await accountOwner("/myaccount");
   return (
     <>
@@ -39,5 +40,13 @@ export default async function AccountHome() {
         </a>
       </p>
     </>
+  );
+}
+
+export default function AccountHome() {
+  return (
+    <Suspense>
+      <Home />
+    </Suspense>
   );
 }

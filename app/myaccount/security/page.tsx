@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Cards, Chip, Row, Section, Title } from "@/components/google/cards";
 import { formatDate } from "@/lib/format";
 import { accountInfo, accountOwner, type Device, devices } from "@/lib/google";
@@ -17,7 +18,7 @@ function groups(list: Device[]) {
   });
 }
 
-export default async function Security() {
+async function SignIn() {
   const [me, now] = await Promise.all([accountOwner("/myaccount/security"), requestTime()]);
   const [info, list] = await Promise.all([accountInfo(me.id), devices(me.id)]);
   const events = [
@@ -71,5 +72,13 @@ export default async function Security() {
         </Section>
       </div>
     </>
+  );
+}
+
+export default function Security() {
+  return (
+    <Suspense>
+      <SignIn />
+    </Suspense>
   );
 }

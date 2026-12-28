@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Cards, Row, Section, Title } from "@/components/google/cards";
 import { accountOwner } from "@/lib/google";
 import { userMemberships } from "@/lib/memberships";
@@ -9,7 +10,7 @@ import { formatMoney } from "@/lib/supers";
 
 export const metadata: Metadata = { title: "Wallet & subscriptions" };
 
-export default async function Wallet() {
+async function Subscriptions() {
   const me = await accountOwner("/myaccount/payments-and-subscriptions");
   const [premium, memberships, purchases] = await Promise.all([premiumState(me.id), userMemberships(me.id), userPurchases(me.id)]);
   const subscriptions = [...(premium?.active ? [`YouTube ${PREMIUM_PLANS[premium.plan].name}`] : []), ...memberships.map((m) => m.channel.name)];
@@ -38,5 +39,13 @@ export default async function Wallet() {
         </Section>
       </div>
     </>
+  );
+}
+
+export default function Wallet() {
+  return (
+    <Suspense>
+      <Subscriptions />
+    </Suspense>
   );
 }

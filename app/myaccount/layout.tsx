@@ -24,15 +24,17 @@ async function Account() {
 export default function AccountLayout({ children }: LayoutProps<"/myaccount">) {
   return (
     <div className={sans.className}>
-      <Shell
-        account={
-          <Suspense fallback={<div className="size-12" />}>
-            <Account />
-          </Suspense>
-        }
-      >
-        <Suspense>{children}</Suspense>
-      </Shell>
+      <Suspense>
+        <Shell
+          account={
+            <Suspense fallback={<div className="size-12" />}>
+              <Account />
+            </Suspense>
+          }
+        >
+          {children}
+        </Shell>
+      </Suspense>
       <Toaster />
     </div>
   );

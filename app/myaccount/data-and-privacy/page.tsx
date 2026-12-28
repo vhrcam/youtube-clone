@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import AdsSwitch from "@/components/google/AdsSwitch";
 import { Cards, Chip, inline, Row, Section, soft, State, Title } from "@/components/google/cards";
 import { accountInfo, accountOwner } from "@/lib/google";
 
 export const metadata: Metadata = { title: "Data & privacy" };
 
-export default async function DataAndPrivacy() {
+async function Privacy() {
   const me = await accountOwner("/myaccount/data-and-privacy");
   const info = await accountInfo(me.id);
   return (
@@ -57,5 +58,13 @@ export default async function DataAndPrivacy() {
         </Section>
       </div>
     </>
+  );
+}
+
+export default function DataAndPrivacy() {
+  return (
+    <Suspense>
+      <Privacy />
+    </Suspense>
   );
 }

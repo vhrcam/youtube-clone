@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { inline, Title } from "@/components/google/cards";
 import { BirthdayForm, ContactForm, GenderForm, NameForm, PasswordForm } from "@/components/google/Forms";
 import { accountInfo, accountOwner } from "@/lib/google";
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/myaccount/[settin
   return { title: SETTINGS.get((await params).setting)?.title };
 }
 
-export default async function EditSetting({ params }: PageProps<"/myaccount/[setting]">) {
+async function Edit({ params }: PageProps<"/myaccount/[setting]">) {
   const { setting: key } = await params;
   const setting = SETTINGS.get(key);
   if (!setting) notFound();
@@ -50,5 +50,13 @@ export default async function EditSetting({ params }: PageProps<"/myaccount/[set
       </Title>
       {setting.form(info)}
     </>
+  );
+}
+
+export default function EditSetting(props: PageProps<"/myaccount/[setting]">) {
+  return (
+    <Suspense>
+      <Edit {...props} />
+    </Suspense>
   );
 }

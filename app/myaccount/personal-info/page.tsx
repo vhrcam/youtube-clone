@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Cards, inline, Row, Section, Title } from "@/components/google/cards";
 import { formatDate } from "@/lib/format";
@@ -7,7 +8,7 @@ import { formatPhone } from "@/lib/phone";
 
 export const metadata: Metadata = { title: "Personal info" };
 
-export default async function PersonalInfo() {
+async function Info() {
   const me = await accountOwner("/myaccount/personal-info");
   const info = await accountInfo(me.id);
   return (
@@ -59,5 +60,13 @@ export default async function PersonalInfo() {
         </Section>
       </div>
     </>
+  );
+}
+
+export default function PersonalInfo() {
+  return (
+    <Suspense>
+      <Info />
+    </Suspense>
   );
 }
