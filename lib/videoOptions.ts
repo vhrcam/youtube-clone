@@ -8,6 +8,25 @@ export const MODERATION: [CommentMode, string, string][] = [
   ["hold_all", "Hold all", "Hold all comments for review"],
 ];
 
+export const COMMENTERS = { anyone: "Anyone", subscribers: "Subscribers and members", members: "Members only" };
+export type Commenters = keyof typeof COMMENTERS;
+
+const HOUR = 3_600_000;
+export const WAITS: [number, string][] = [
+  [0, "Any duration"],
+  [HOUR, "1 hour"],
+  [24 * HOUR, "1 day"],
+  [7 * 24 * HOUR, "1 week"],
+];
+export const isWait = (ms: unknown): ms is number => WAITS.some(([value]) => value === ms);
+
+export const POST_HOLDS = {
+  none: ["None", "Don't hold any viewer posts."],
+  basic: ["Basic", "Hold potentially inappropriate posts."],
+  all: ["Hold all", "Hold all viewer posts."],
+};
+export type PostHold = keyof typeof POST_HOLDS;
+
 export const REMIXES = {
   all: "Allow video and audio remixing",
   audio: "Allow only audio remixing",

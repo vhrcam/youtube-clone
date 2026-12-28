@@ -20,7 +20,7 @@ import { addToPlaylist, createPlaylist, removeFromPlaylist } from "../playlists"
 import type { Ability } from "../roles";
 import { channelSettings, type ChannelSettings, earnProgress, eligible, publishIfReady, startScheduler, studioVideo, videoDetails, videoPlaylists } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
-import { CERTIFICATES, COMMENT_MODES, type CommentMode, type Remix, REMIXES } from "../videoOptions";
+import { CERTIFICATES, COMMENT_MODES, type CommentMode, isWait, POST_HOLDS, type Remix, REMIXES } from "../videoOptions";
 import { indexVideo } from "../videos";
 
 const exec = promisify(execFile);
@@ -260,9 +260,11 @@ export async function saveSettings(s: ChannelSettings) {
   await saveCommunity(me.channel.id, {
     blockedWords: Array.isArray(c?.blockedWords) ? c.blockedWords.map(String) : [],
     blockLinks: Boolean(c?.blockLinks),
+    managers: Array.isArray(c?.managers) ? c.managers : [],
     moderators: Array.isArray(c?.moderators) ? c.moderators : [],
     approved: Array.isArray(c?.approved) ? c.approved : [],
     hidden: Array.isArray(c?.hidden) ? c.hidden : [],
+    posts: { on: Boolean(c?.posts?.on), hold: c?.posts?.hold in POST_HOLDS ? c.posts.hold : "basic", wait: isWait(c?.posts?.wait) ? c.posts.wait : 86_400_000 },
   });
   return { ok: true as const };
 }

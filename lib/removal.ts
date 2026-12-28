@@ -1,7 +1,7 @@
 import "server-only";
 import { rm } from "node:fs/promises";
 import path from "node:path";
-import { syncOwnComments } from "./community";
+import { COMMUNITY, syncOwnComments } from "./community";
 import { batch, placeholders, run } from "./db";
 import { UPLOADS, videoDir } from "./media";
 
@@ -35,16 +35,17 @@ export async function restoreChannel(channelId: string) {
 }
 
 export async function deleteChannel(channelId: string, userId: string) {
-  const media = `select avatar_id from channels where id = ? union select banner_id from channels where id = ? union select watermark_id from channels where id = ?
-    union select thumbnail_id from videos where channel_id = ? union select image_id from posts where channel_id = ?
-    union select value from posts, json_each(posts.images) where channel_id = ? union select value from posts, json_each(posts.poll, '$.images') where channel_id = ? union select image_id from products where channel_id = ?`;
+  const posts = "?1 in (channel_id, community_id)";
+  const media = `select avatar_id from channels where id = ?1 union select banner_id from channels where id = ?1 union select watermark_id from channels where id = ?1
+    union select thumbnail_id from videos where channel_id = ?1 union select image_id from posts where ${posts}
+    union select value from posts, json_each(posts.images) where ${posts} union select value from posts, json_each(posts.poll, '$.images') where ${posts} union select image_id from products where channel_id = ?1`;
   const [videos, mediaIds, { rows: doomed }] = await Promise.all([
     column("select id from videos where channel_id = ?", [channelId]),
-    column(media, Array(8).fill(channelId)),
+    column(media, [channelId]),
     run(
       `select c.id, c.parent_id, c.video_id, c.post_id, c.status from comments c
        left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
-       where coalesce(v.channel_id, p.channel_id) != ? and (c.channel_id = ? or c.parent_id in (select id from comments where channel_id = ?))`,
+       where ${COMMUNITY} != ? and (c.channel_id = ? or c.parent_id in (select id from comments where channel_id = ?))`,
       [channelId, channelId, channelId],
     ),
   ]);
