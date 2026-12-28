@@ -5,6 +5,7 @@ import CreateChannelHost from "@/components/channel/CreateChannel";
 import CheckoutHost from "@/components/purchase/Checkout";
 import FeedbackPanel from "@/components/shell/FeedbackPanel";
 import HelpPanel from "@/components/shell/HelpPanel";
+import ReportDialog from "@/components/shell/ReportDialog";
 import AccessProvider from "@/components/studio/Access";
 import SettingsDialog from "@/components/studio/SettingsDialog";
 import StudioHeader from "@/components/studio/StudioHeader";
@@ -54,6 +55,7 @@ async function Studio({ children }: { children: React.ReactNode }) {
         <Upload />
       </Suspense>
       <SettingsDialog />
+      <ReportDialog signedIn />
     </AccessProvider>
   );
 }

@@ -1,89 +1,66 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Icon } from "@/components/icons";
-import CommentRow from "@/components/studio/CommentRow";
+import CommentFilterBar from "@/components/studio/comments/CommentFilterBar";
+import CommentsInbox from "@/components/studio/comments/CommentsInbox";
+import Mentions from "@/components/studio/comments/Mentions";
+import ViewerPosts from "@/components/studio/comments/ViewerPosts";
 import NoAccess from "@/components/studio/NoAccess";
-import { secondary } from "@/components/studio/styles";
+import { tab as tabStyle, tabs } from "@/components/studio/styles";
 import { access } from "@/lib/access";
-import { channelComments } from "@/lib/comments";
-import { formatAgo } from "@/lib/format";
+import { readFilters } from "@/lib/commentFilters";
+import { viewerPosts } from "@/lib/posts";
+import { channelMentions, studioComments, videoTitle } from "@/lib/studioComments";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel community" };
 
-async function Comments({ searchParams }: { searchParams: PageProps<"/studio/comments">["searchParams"] }) {
+const TABS = [
+  ["comments", "Comments"],
+  ["posts", "Viewer posts"],
+  ["mentions", "Mentions"],
+] as const;
+
+async function Community({ searchParams }: { searchParams: PageProps<"/studio/comments">["searchParams"] }) {
   const [me, params, now] = await Promise.all([access("view"), searchParams, requestTime()]);
   if (!me) return <NoAccess />;
-  const status = params.status === "held" ? "held" : "published";
-  const videoId = typeof params.video === "string" ? params.video : null;
-  const cursor = typeof params.cursor === "string" ? params.cursor : null;
-  const { items, next } = await channelComments(me.channel.id, { status, videoId, cursor });
-  const base = `/studio/comments?${videoId ? `video=${videoId}&` : ""}`;
+  const { channel } = me;
+  const tab = TABS.find(([key]) => key === params.tab)?.[0] ?? "comments";
+  const filters = readFilters(params);
+
+  let content;
+  if (tab === "posts") {
+    content = <ViewerPosts key={filters.status} status={filters.status} first={await viewerPosts(channel.id, filters.status, me.id)} now={now} />;
+  } else if (tab === "mentions") {
+    content = <Mentions first={await channelMentions(channel)} now={now} />;
+  } else {
+    const [first, video] = await Promise.all([studioComments({ id: me.id, channelId: channel.id }, filters), filters.video ? videoTitle(filters.video, channel.id) : null]);
+    content = (
+      <CommentFilterBar filters={filters} video={video}>
+        <CommentsInbox key={JSON.stringify(filters)} filters={filters} first={first} now={now} me={{ name: channel.name, avatar: channel.avatar }} />
+      </CommentFilterBar>
+    );
+  }
+
   return (
     <div className="px-8 pt-6 pb-10">
-      <h1 className="text-[32px] leading-10 font-bold">Channel community</h1>
-      <div className="no-scrollbar mt-4 flex overflow-x-auto border-b border-studio-border">
-        <span className="flex h-12 items-center border-b-[3px] border-[#cc0000] px-6 text-base font-medium">Comments</span>
-        <span className="flex h-12 shrink-0 items-center px-6 text-base text-muted/60">Mentions</span>
-        <span className="flex h-12 shrink-0 items-center px-6 text-base text-muted/60">Posts</span>
-      </div>
-      <div className="flex items-center gap-2 border-b border-studio-border py-3">
-        {(
-          [
-            ["published", "Published"],
-            ["held", "Held for review"],
-          ] as const
-        ).map(([key, label]) => (
-          <Link key={key} href={`${base}status=${key}`} className={`flex h-8 items-center rounded-full px-3 text-sm ${status === key ? "bg-chip-active text-chip-active-text" : "bg-chip hover:bg-chip-hover"}`}>
+      <h1 className="text-[32px] leading-10 font-bold">Community</h1>
+      <div className={`${tabs} mt-4`}>
+        {TABS.map(([key, label]) => (
+          <Link key={key} href={`/studio/comments${key === "comments" ? "" : `?tab=${key}`}`} aria-current={key === tab ? "page" : undefined} className={tabStyle(key === tab)}>
             {label}
           </Link>
         ))}
-        {videoId && (
-          <Link href={`/studio/comments?status=${status}`} className="ml-2 flex h-8 items-center gap-1 rounded-full border border-studio-border px-3 text-sm hover:bg-hover">
-            One video
-            <Icon name="close" size={16} />
-          </Link>
-        )}
       </div>
-      <div className="rounded-b bg-studio-card">
-        {items.length ? (
-          items.map((c) => (
-            <CommentRow
-              key={c.id}
-              own={c.author.id === me.channel.id}
-              c={{
-                id: c.id,
-                text: c.text,
-                ago: formatAgo(c.createdAt, now),
-                author: { name: c.author.name, handle: c.author.handle, avatar: c.author.avatar },
-                hearted: c.hearted,
-                held: c.held,
-                isReply: Boolean(c.parentId),
-                video: c.video,
-              }}
-            />
-          ))
-        ) : (
-          <div className="flex flex-col items-center py-20 text-center text-sm text-muted">
-            <Icon name="comment" size={64} />
-            <p className="mt-3">{status === "held" ? "No comments are being held for review" : "No comments here yet"}</p>
-          </div>
-        )}
-      </div>
-      {next && (
-        <Link href={`${base}status=${status}&cursor=${next}`} className={`${secondary} mt-4`}>
-          Load more
-        </Link>
-      )}
+      {content}
     </div>
   );
 }
 
-export default function StudioComments({ searchParams }: PageProps<"/studio/comments">) {
+export default function StudioCommunity({ searchParams }: PageProps<"/studio/comments">) {
   return (
     <Suspense>
-      <Comments searchParams={searchParams} />
+      <Community searchParams={searchParams} />
     </Suspense>
   );
 }
