@@ -507,6 +507,15 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "location", "text"],
   ["videos", "remix", "text not null default 'all'"],
   ["videos", "draft", "integer not null default 0"],
+  ["videos", "comments_who", "text not null default 'anyone'"],
+  ["videos", "comments_wait", "integer not null default 0"],
+  ["posts", "community_id", "text references channels(id) on delete cascade"],
+  ["posts", "status", "text not null default 'published'"],
+  ["users", "allow_mentions", "integer not null default 1"],
+  ["sessions", "verified_at", "integer"],
+  ["channels", "community_on", "integer not null default 0"],
+  ["channels", "community_hold", "text not null default 'basic'"],
+  ["channels", "community_wait", "integer not null default 86400000"],
 ];
 
 async function addMissingColumns() {
@@ -557,7 +566,13 @@ function setup() {
     await db.batch(TABLES, "write");
     await commentsOnPosts();
     await addMissingColumns();
-    await db.batch(["create index if not exists video_views_list on video_views (list_id) where list_id is not null"], "write");
+    await db.batch(
+      [
+        "create index if not exists video_views_list on video_views (list_id) where list_id is not null",
+        "create index if not exists posts_community on posts (community_id, status, created_at) where community_id is not null",
+      ],
+      "write",
+    );
   })();
   return ready;
 }
