@@ -195,6 +195,8 @@ async function applyEdit(id: string, edit: Edit) {
     const master = (await readFile(path.join(dir, "hls", version, "master.m3u8"), "utf8")).replace(/^(?!#)(\S+)$/gm, `${version}/$1`);
     await writeFile(path.join(dir, "hls", "master.next"), master);
     await rename(path.join(dir, "hls", "master.next"), path.join(dir, "hls", "master.m3u8"));
+    const own = (await readdir(path.join(dir, "thumbs")).catch(() => [])).filter((f) => !f.startsWith("auto"));
+    for (const file of own) await rename(path.join(dir, "thumbs", file), path.join(stage, "thumbs", file));
     for (const folder of ["sb", "thumbs"]) {
       await rm(path.join(dir, folder), { recursive: true, force: true });
       await rename(path.join(stage, folder), path.join(dir, folder));
