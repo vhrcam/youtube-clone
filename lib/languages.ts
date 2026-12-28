@@ -37,6 +37,8 @@ const NAMES = {
 
 export const LANGUAGES = Object.entries(NAMES);
 
+export const isLanguage = (code: string) => Object.hasOwn(NAMES, code);
+
 export const languageName = (code: string) => (NAMES as Record<string, string>)[code] ?? code;
 
 const base = (code: string) => code.split("-")[0];
@@ -49,3 +51,17 @@ export function pickLanguage(original: string | null, offered: string[], preferr
   }
   return null;
 }
+
+export type VideoLanguage = {
+  lang: string;
+  name: string;
+  title: string | null;
+  description: string | null;
+  thumbnail: string | null;
+  audio: "published" | "unpublished" | null;
+  autoDub: boolean;
+  subtitles: "published" | "draft" | "automatic" | null;
+  modified: number;
+};
+
+export const newLanguage = (lang: string): VideoLanguage => ({ lang, name: languageName(lang), title: null, description: null, thumbnail: null, audio: null, autoDub: false, subtitles: null, modified: 0 });
