@@ -20,7 +20,7 @@ import { restrictedFilter } from "./restricted";
 import { CARD_COLUMNS, progressColumn, PUBLIC, thumbnailUrl, toCard, type VideoCard } from "./videos";
 
 export type ShownPlaylist = { id: string; title: string; count: number; thumbnail: string | null; firstVideo: string };
-export type ShownChannel = { id: string; handle: string; name: string; avatar: string | null; subscribers: number };
+export type ShownChannel = { id: string; handle: string; name: string; description: string; avatar: string | null; subscribers: number };
 export type ShownElement = EndScreenElement & { width: number; height: number; video?: VideoCard; playlist?: ShownPlaylist; channel?: ShownChannel };
 export type ShownCard = InfoCard & { video?: VideoCard; playlist?: ShownPlaylist; channel?: ShownChannel };
 
@@ -173,9 +173,12 @@ async function playlistsById(ids: string[]) {
 
 async function channelsById(ids: string[]) {
   if (!ids.length) return new Map<string, ShownChannel>();
-  const { rows } = await run(`select id, handle, name, avatar_id, subscriber_count from channels where id in (${placeholders(ids.length)})`, ids);
+  const { rows } = await run(`select id, handle, name, description, avatar_id, subscriber_count from channels where id in (${placeholders(ids.length)})`, ids);
   return new Map(
-    rows.map((r) => [r.id as string, { id: r.id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null), subscribers: Number(r.subscriber_count) }]),
+    rows.map((r) => [
+      r.id as string,
+      { id: r.id as string, handle: r.handle as string, name: r.name as string, description: r.description as string, avatar: mediaUrl(r.avatar_id as string | null), subscribers: Number(r.subscriber_count) },
+    ]),
   );
 }
 
