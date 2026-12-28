@@ -139,6 +139,48 @@ button {
   cursor: pointer;
 }
 
+@layer components {
+  input.accent-text:is([type="checkbox"], [type="radio"]) {
+    display: inline-grid;
+    place-content: center;
+    appearance: none;
+    border: 2px solid var(--muted);
+    border-radius: 2px;
+  }
+
+  input.accent-text[type="radio"] {
+    border-radius: 50%;
+  }
+
+  input.accent-text:is([type="checkbox"], [type="radio"]):checked {
+    border-color: var(--text);
+  }
+
+  input.accent-text[type="checkbox"]:checked {
+    background: var(--text);
+  }
+
+  input.accent-text[type="checkbox"]:checked::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    background: var(--bg);
+    clip-path: polygon(12% 46%, 2% 56%, 36% 90%, 98% 22%, 88% 12%, 36% 69%);
+  }
+
+  input.accent-text[type="radio"]:checked::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text);
+  }
+
+  input.accent-text:disabled {
+    opacity: 0.5;
+  }
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }
