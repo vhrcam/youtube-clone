@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 
 export default function ChannelTabs({ handle, tabs }: { handle: string; tabs: { label: string; path: string }[] }) {
@@ -12,10 +12,16 @@ export default function ChannelTabs({ handle, tabs }: { handle: string; tabs: { 
   const query = useSearchParams().get("query") ?? "";
   const [searching, setSearching] = useState(pathname === `${base}/search`);
   const [value, setValue] = useState(query);
+  const nav = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const link = nav.current?.querySelector<HTMLElement>("[aria-current]");
+    if (link) nav.current!.scrollLeft = link.offsetLeft - (nav.current!.clientWidth - link.clientWidth) / 2;
+  }, [pathname]);
 
   return (
     <div className="flex items-end">
-      <nav className="no-scrollbar flex gap-6 overflow-x-auto">
+      <nav ref={nav} className="no-scrollbar relative flex gap-6 overflow-x-auto">
         {tabs.map((t) => {
           const href = `${base}${t.path}`;
           const active = pathname === href || (t.path === "" && pathname === `${base}/featured`);
@@ -23,6 +29,7 @@ export default function ChannelTabs({ handle, tabs }: { handle: string; tabs: { 
             <Link
               key={t.label}
               href={href}
+              aria-current={active ? "page" : undefined}
               className={`flex h-12 min-w-12 shrink-0 items-center justify-center border-b-2 text-base font-medium ${
                 active ? "border-text text-text" : "border-transparent text-muted hover:border-muted"
               }`}
