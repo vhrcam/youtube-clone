@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { PlayMark } from "@/components/Logo";
@@ -29,7 +30,7 @@ function Empty({ icon, title, text }: { icon: IconName; title: string; text: str
 }
 
 async function Purchases() {
-  const me = await viewer();
+  const [me] = await Promise.all([viewer(), connection()]);
   if (!me) return <SignedOutPrompt icon="purchases" title="See your purchases and memberships" text="Sign in to see the memberships and content you've bought" next="/paid_memberships" />;
   const [premium, channels] = await Promise.all([premiumState(me.id), userMemberships(me.id)]);
   const memberships: (MembershipView & { channelId?: string })[] = [];
