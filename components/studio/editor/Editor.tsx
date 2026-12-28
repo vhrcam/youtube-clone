@@ -198,7 +198,7 @@ export default function Editor({
                 <button type="button" aria-label="Zoom out" disabled={!zoom} onClick={() => setZoom(zoom - 1)} className={round}>
                   <ZoomOutIcon />
                 </button>
-                <span className="relative flex w-[152px] items-center">
+                <span className="relative flex w-[152px] items-center max-[760px]:hidden">
                   <span className="absolute inset-x-1.5 h-px bg-muted" />
                   <span className="absolute inset-x-1.5 flex justify-between">
                     {ZOOMS.map((z) => (

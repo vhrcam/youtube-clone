@@ -33,11 +33,11 @@ export function UndoRedo({ steps }: { steps?: Steps }) {
     <>
       <button type="button" disabled={!steps?.undo} onClick={() => steps?.step(-1)} className={secondary}>
         <UndoIcon size={22} />
-        Undo
+        <span className="max-[760px]:sr-only">Undo</span>
       </button>
       <button type="button" disabled={!steps?.redo} onClick={() => steps?.step(1)} className={secondary}>
         <RedoIcon size={22} />
-        Redo
+        <span className="max-[760px]:sr-only">Redo</span>
       </button>
     </>
   );
