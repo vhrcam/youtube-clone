@@ -146,7 +146,7 @@ function AdCard({ ad, onPause, onInfo }: { ad: Ad; onPause: () => void; onInfo: 
         <AdLink ad={ad} onFollow={onPause} className="flex min-w-0 flex-1 items-start">
           <Avatar src={ad.channel.avatar} name={ad.channel.name} size={40} />
           <span className="ml-3 min-w-0">
-            <span className="line-clamp-2 text-base leading-[22px]">{ad.title}</span>
+            <span translate="no" className="line-clamp-2 text-base leading-[22px]">{ad.title}</span>
             <span className="block truncate text-xs leading-[18px]">
               <span className="font-medium">Sponsored</span> · {ad.site}
             </span>
@@ -382,7 +382,7 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
                     <Link href={`/@${short.channel.handle}`} className="shrink-0" aria-label={short.channel.name}>
                       <Avatar src={short.channel.avatar} name={short.channel.name} size={32} />
                     </Link>
-                    <Link href={`/@${short.channel.handle}`} className="ml-2 truncate text-sm leading-5">
+                    <Link translate="no" href={`/@${short.channel.handle}`} className="ml-2 truncate text-sm leading-5">
                       @{short.channel.handle}
                     </Link>
                   </>
@@ -397,7 +397,7 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
                   </div>
                 )}
               </div>
-              <p className="mt-2 truncate text-sm leading-5" title={short.title}>
+              <p translate="no" className="mt-2 truncate text-sm leading-5" title={short.title}>
                 <Title text={short.title} />
               </p>
             </>

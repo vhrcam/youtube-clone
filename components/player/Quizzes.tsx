@@ -50,7 +50,7 @@ export default function Quizzes({ quizzes, time, size }: { quizzes: ShownQuiz[];
         </button>
       </div>
       <div className="min-h-0 overflow-y-auto px-4 pt-1 pb-4">
-        <p className="text-base leading-[22px] font-medium break-words">{quiz.question}</p>
+        <p translate="no" className="text-base leading-[22px] font-medium break-words">{quiz.question}</p>
         <div className="mt-3 space-y-2">
           {quiz.answers.map((text, i) => {
             const share = total ? Math.round((result!.votes[i] / total) * 100) : 0;
@@ -70,7 +70,7 @@ export default function Quizzes({ quizzes, time, size }: { quizzes: ShownQuiz[];
                     <Icon name={mark === GREEN ? "check" : "close"} size={20} />
                   </span>
                 )}
-                <span className="relative min-w-0 flex-1 break-words">{text}</span>
+                <span translate="no" className="relative min-w-0 flex-1 break-words">{text}</span>
                 {result && <span className="relative shrink-0 pl-3">{share}%</span>}
               </button>
             );
@@ -84,7 +84,7 @@ export default function Quizzes({ quizzes, time, size }: { quizzes: ShownQuiz[];
         {result?.explanation && (
           <div className="mt-3 rounded-lg bg-white/10 p-3 text-sm leading-5">
             <p className="font-medium">Explanation</p>
-            <p className="mt-1 break-words whitespace-pre-line text-white/80">{result.explanation}</p>
+            <p translate="no" className="mt-1 break-words whitespace-pre-line text-white/80">{result.explanation}</p>
           </div>
         )}
       </div>

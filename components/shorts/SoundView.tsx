@@ -20,7 +20,7 @@ export default function SoundView({ sound, panel = false }: { sound: ShortsSound
           <TrackArt icon={panel ? 32 : 48} className={`aspect-square ${art}`} />
         )}
         <div className="min-w-0">
-          <Heading className={`line-clamp-2 text-2xl leading-8 font-bold break-words ${panel ? "" : "min-[600px]:text-4xl min-[600px]:leading-[50px]"}`}>
+          <Heading translate="no" className={`line-clamp-2 text-2xl leading-8 font-bold break-words ${panel ? "" : "min-[600px]:text-4xl min-[600px]:leading-[50px]"}`}>
             {source ? <Link href={`/shorts/${sound.id}`}>{sound.title}</Link> : sound.title}
           </Heading>
           <p className="flex h-8 items-center text-sm leading-5 font-medium text-muted">

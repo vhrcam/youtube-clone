@@ -47,7 +47,7 @@ function Text({ text, amount, author, member }: { text: string; amount: number |
 
   return (
     <>
-      <div ref={ref} className={`mt-1 text-sm leading-5 break-words whitespace-pre-wrap ${open ? "" : "line-clamp-4"}`}>
+      <div ref={ref} translate="no" className={`mt-1 text-sm leading-5 break-words whitespace-pre-wrap ${open ? "" : "line-clamp-4"}`}>
         {amount != null && <SuperThanksChip amount={amount} className="mr-[5px]" />}
         <EmojiText text={text} author={author} member={member} render={(part) => <Linkified text={part} />} />
       </div>
@@ -211,11 +211,11 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
           {item.pinned && (
             <div className="mb-0.5 flex items-center gap-1 text-xs leading-[18px] text-muted">
               <PinIcon className="size-4" />
-              Pinned by @{env.owner.handle}
+              Pinned by <span translate="no">@{env.owner.handle}</span>
             </div>
           )}
           <div className="flex min-w-0 items-center gap-1 text-xs leading-[18px]">
-            <Link href={`/@${author.handle}`} className={`truncate font-medium ${byOwner ? "rounded-full bg-chip-hover px-1.5" : ""}`}>
+            <Link translate="no" href={`/@${author.handle}`} className={`truncate font-medium ${byOwner ? "rounded-full bg-chip-hover px-1.5" : ""}`}>
               @{author.handle}
             </Link>
             {author.verified && <VerifiedIcon className="size-3 shrink-0 text-muted" />}

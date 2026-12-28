@@ -24,7 +24,7 @@ function Row({ item, index, current, onPlay, onRemove }: { item: QueueItem; inde
         </span>
       </div>
       <div className="ml-2 min-w-0 flex-1">
-        <div className="line-clamp-2 text-sm leading-5 font-medium">{item.title}</div>
+        <div translate="no" className="line-clamp-2 text-sm leading-5 font-medium">{item.title}</div>
         <div className="truncate text-xs leading-[18px] text-muted">{item.channel}</div>
       </div>
       <div ref={ref} className="relative shrink-0" onClick={(e) => e.stopPropagation()}>

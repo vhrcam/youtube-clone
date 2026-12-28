@@ -36,7 +36,7 @@ async function You() {
       <div className="flex items-center gap-4 pt-6">
         <Avatar src={me.channel?.avatar ?? null} name={me.channel?.name ?? me.name} size={120} />
         <div className="min-w-0">
-          <h1 className="truncate text-4xl leading-[50px] font-bold">{me.channel?.name ?? me.name}</h1>
+          <h1 translate="no" className="truncate text-4xl leading-[50px] font-bold">{me.channel?.name ?? me.name}</h1>
           <div className="mt-1 text-sm leading-5 text-muted">
             {me.channel ? (
               <>

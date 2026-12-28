@@ -299,7 +299,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
       info={
         <div className="@container">
-          <h1 className="mt-3 text-xl leading-7 font-bold break-words">{video.title}</h1>
+          <h1 translate="no" className="mt-3 text-xl leading-7 font-bold break-words">{video.title}</h1>
           {video.membersOnly && <MembersOnly className="mt-1" />}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <div className="flex min-w-0 items-center @max-[480px]:w-full @max-[480px]:flex-wrap @max-[480px]:gap-y-3">
@@ -313,7 +313,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                     </Link>
                     <div className="mr-6 ml-3 min-w-0">
                       <Link href={`/@${channel.handle}`} className="flex items-center gap-1 text-base leading-[22px] font-medium">
-                        <span className="truncate">{channel.name}</span>
+                        <span translate="no" className="truncate">{channel.name}</span>
                         {channel.verified && <VerifiedIcon className="size-3.5 shrink-0 text-muted" />}
                       </Link>
                       <div className="truncate text-xs leading-[18px] text-muted">{formatSubscribers(subscribers)}</div>

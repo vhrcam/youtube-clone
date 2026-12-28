@@ -69,7 +69,9 @@ export default function SaveDialog({ videoId, onClose }: { videoId: string; onCl
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm leading-5">{row.title}</span>
+                  <span translate={row.watchLater ? undefined : "no"} className="block truncate text-sm leading-5">
+                    {row.title}
+                  </span>
                   <span className="block text-xs leading-[18px] text-muted">{LABELS[row.visibility][0]}</span>
                 </span>
                 {row.saved ? <SaveFilledIcon className="size-6 shrink-0" /> : <SaveIcon className="size-6 shrink-0" />}

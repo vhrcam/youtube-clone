@@ -255,7 +255,7 @@ export default function PlaylistEntries({
               </Link>
               <div className="min-w-0 flex-1 pt-0.5">
                 <Link href={href} draggable={false} title={video.title}>
-                  <h3 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
+                  <h3 translate="no" className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
                 </Link>
                 <div className="mt-0.5 text-xs leading-[18px] text-muted">
                   <CollabNames video={video} />

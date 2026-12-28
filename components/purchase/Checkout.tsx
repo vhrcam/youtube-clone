@@ -102,7 +102,7 @@ export default function CheckoutHost({ email }: { email: string | null }) {
             <div className="px-6 pt-5 pb-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-base font-medium">{item.title}</p>
+                  <p translate="no" className="text-base font-medium">{item.title}</p>
                   {item.detail && <p className="mt-0.5 text-sm text-[#5f6368] dark:text-[#bdc1c6]">{item.detail}</p>}
                 </div>
                 <p className="shrink-0 text-base font-medium">{item.trial ? formatMoney(0) : `${formatMoney(item.price)}${per}`}</p>

@@ -39,7 +39,7 @@ function Row({ video, onRemove }: { video: HistoryItem; onRemove: () => void }) 
       </Link>
       <div className="min-w-0 flex-1 pr-[88px]">
         <Link href={href} title={video.title}>
-          <h3 className="line-clamp-2 text-lg leading-[26px]">{video.title}</h3>
+          <h3 translate="no" className="line-clamp-2 text-lg leading-[26px]">{video.title}</h3>
         </Link>
         <div className="flex min-w-0 items-center gap-2 text-xs leading-[18px] text-muted">
           <CollabNames video={video} className="min-w-0" />
@@ -49,7 +49,7 @@ function Row({ video, onRemove }: { video: HistoryItem; onRemove: () => void }) 
           </span>
         </div>
         {video.membersOnly && <MembersOnly className="mt-1" />}
-        {video.description && <p className="mt-2 line-clamp-2 text-xs leading-[18px] whitespace-pre-line text-muted">{video.description}</p>}
+        {video.description && <p translate="no" className="mt-2 line-clamp-2 text-xs leading-[18px] whitespace-pre-line text-muted">{video.description}</p>}
       </div>
       <div className="absolute -top-2 right-0 flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 has-[[data-open]]:opacity-100">
         <button aria-label="Remove from watch history" onClick={onRemove} className="grid size-10 place-items-center rounded-full hover:bg-hover active:bg-press">

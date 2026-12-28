@@ -34,7 +34,7 @@ export default function HistorySide({ paused, query, account }: { paused: boolea
   const close = () => setDialog(null);
   const search = (q: string) => router.push(q ? `/feed/history?query=${encodeURIComponent(q)}` : "/feed/history");
   const who = (
-    <p className="text-text">
+    <p translate="no" className="text-text">
       {account.name} ({account.email})
     </p>
   );

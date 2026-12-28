@@ -82,6 +82,7 @@ export default function PlaylistPanel({ list, videoId, index, signedIn }: Props)
     if (box && row) box.scrollTop = row.offsetTop - box.offsetTop;
   }, [index, collapsed]);
 
+  const translate = list.mix || list.id === "WL" || list.id === "LL" ? undefined : "no";
   const share = () => (list.mix ? openShare(videoId) : sharePlaylist(list.id, list.title, list.thumbnail));
   const headerMenu = (close: () => void) => (
     <MenuItem
@@ -103,12 +104,14 @@ export default function PlaylistPanel({ list, videoId, index, signedIn }: Props)
         <div className="min-w-0 flex-1">
           {next !== null ? (
             <p className="truncate text-sm leading-5">
-              <span className="font-medium">Next:</span> {list.items[next].title}
+              <span className="font-medium">Next:</span> <span translate="no">{list.items[next].title}</span>
             </p>
           ) : (
-            <p className="truncate text-sm leading-5 font-medium">{list.title}</p>
+            <p translate={translate} className="truncate text-sm leading-5 font-medium">
+              {list.title}
+            </p>
           )}
-          <p className="mt-1 truncate text-xs leading-[18px] text-muted">{next !== null ? list.title : subtitle}</p>
+          <p className="mt-1 truncate text-xs leading-[18px] text-muted">{next !== null ? <span translate={translate}>{list.title}</span> : subtitle}</p>
         </div>
         <More>{headerMenu}</More>
         <button aria-label="Expand" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-chip-hover" onClick={() => setCollapsed(false)}>
@@ -121,7 +124,7 @@ export default function PlaylistPanel({ list, videoId, index, signedIn }: Props)
     <section className="mb-4 overflow-hidden rounded-xl border border-black/20 dark:border-white/20">
       <div className="relative pt-3 pr-1.5 pl-4">
         <div className="pr-[84px]">
-          <h2 className="truncate text-xl leading-7 font-bold" title={list.title}>
+          <h2 translate={translate} className="truncate text-xl leading-7 font-bold" title={list.title}>
             {titleLink ? <Link href={titleLink}>{list.title}</Link> : list.title}
           </h2>
           <p className="mt-1 truncate text-xs leading-[18px] text-muted">{subtitle}</p>
@@ -171,7 +174,7 @@ export default function PlaylistPanel({ list, videoId, index, signedIn }: Props)
                   </span>
                 </span>
                 <span className="ml-2 min-w-0 flex-1 self-start">
-                  <span className="line-clamp-2 text-sm leading-5 font-medium">{item.title}</span>
+                  <span translate="no" className="line-clamp-2 text-sm leading-5 font-medium">{item.title}</span>
                   <span className="mt-1 block truncate text-xs leading-[18px] text-muted">{item.channel}</span>
                 </span>
               </Link>

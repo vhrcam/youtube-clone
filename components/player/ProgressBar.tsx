@@ -173,7 +173,7 @@ export default function ProgressBar({ ref, time, duration, chapters, storyboard,
           )}
           <div className="flex h-[31px] max-w-[320px] items-center gap-2 rounded-2xl bg-black/60 px-4 text-[13px] leading-[15px] font-medium whitespace-nowrap">
             <span>{live ? behind(hover.time - d) : formatDuration(hover.time)}</span>
-            {current?.title && <span className="truncate">{current.title}</span>}
+            {current?.title && <span translate="no" className="truncate">{current.title}</span>}
           </div>
         </div>
       )}

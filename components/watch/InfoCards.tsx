@@ -22,7 +22,7 @@ function Card({ card: { video, playlist, channel, message }, owner }: { card: Sh
         )}
       </span>
       <span className="min-w-0">
-        <span className="line-clamp-2 font-medium">{channel?.name ?? media!.title}</span>
+        <span translate="no" className="line-clamp-2 font-medium">{channel?.name ?? media!.title}</span>
         <span className="block truncate text-xs leading-[18px] text-muted">{channel ? message || formatSubscribers(channel.subscribers) : `by ${video ? creditLine(video) : owner}`}</span>
       </span>
     </Link>

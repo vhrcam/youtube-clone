@@ -35,7 +35,7 @@ export default function ChapterList({ videoId, chapters, duration, storyboard, t
               {frame && <span className="w-full bg-no-repeat" style={{ ...frame.style, height: frame.height }} />}
             </span>
             <span className="ml-4 min-w-0 flex-1">
-              <span className="line-clamp-2 text-sm leading-5 font-medium">{c.title}</span>
+              <span translate="no" className="line-clamp-2 text-sm leading-5 font-medium">{c.title}</span>
               <span className="mt-2 inline-block rounded-xs bg-[#def1ff] px-1 py-0.5 text-xs leading-[18px] font-medium text-[#065fd4] dark:bg-[#263850] dark:text-[#3ea6ff]">{formatDuration(c.start)}</span>
             </span>
             {i === active && (

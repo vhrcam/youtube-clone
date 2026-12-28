@@ -29,16 +29,16 @@ function Row({ item, onDelete, onDetails }: { item: ActivityItem; onDelete: () =
         <p className={`text-xs ${muted}`}>YouTube</p>
         <p className="mt-1 text-base leading-6 break-words">
           {item.verb}{" "}
-          <Link href={item.href} className={link}>
+          <Link translate="no" href={item.href} className={link}>
             {item.title}
           </Link>
         </p>
         {item.sub && (
-          <Link href={item.sub.href} className={`block w-fit hover:underline ${muted}`}>
+          <Link translate="no" href={item.sub.href} className={`block w-fit hover:underline ${muted}`}>
             {item.sub.text}
           </Link>
         )}
-        {item.text && <p className="mt-1 line-clamp-6 break-words whitespace-pre-line">{item.text}</p>}
+        {item.text && <p translate="no" className="mt-1 line-clamp-6 break-words whitespace-pre-line">{item.text}</p>}
         {item.note && <p className={`mt-1 ${muted}`}>{item.note}</p>}
         <p className={`mt-1 text-xs ${muted}`}>
           {item.time} •{" "}
@@ -70,11 +70,11 @@ function Details({ item, saved, onClose }: { item: ActivityItem; saved: boolean;
       </div>
       <p className="mt-4 text-base break-words">
         {item.verb}{" "}
-        <Link href={item.href} className={link}>
+        <Link translate="no" href={item.href} className={link}>
           {item.title}
         </Link>
       </p>
-      {item.text && <p className="mt-2 text-sm break-words whitespace-pre-line">{item.text}</p>}
+      {item.text && <p translate="no" className="mt-2 text-sm break-words whitespace-pre-line">{item.text}</p>}
       {item.note && <p className={`mt-2 text-sm ${muted}`}>{item.note}</p>}
       <p className={`mt-2 text-sm ${muted}`}>{item.when}</p>
       {saved && (

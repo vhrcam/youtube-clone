@@ -233,14 +233,14 @@ export default function ClipPanel({ video, clip, hasChannel, now }: Props) {
   if (mode === "view" && clip)
     return (
       <Frame title="Clip" onClose={() => setMode(null)}>
-        <h3 className="text-base leading-[22px] font-bold break-words">{clip.title}</h3>
+        <h3 translate="no" className="text-base leading-[22px] font-bold break-words">{clip.title}</h3>
         <div className="mt-1 text-xs leading-[18px] text-muted">
           <Stats views={clip.views} ago={formatAgoShort(clip.createdAt, now)} />
         </div>
         <Link href={`/@${clip.author.handle}`} className="mt-3 flex items-center gap-2 text-sm leading-5">
           <Avatar src={clip.author.avatar} name={clip.author.name} size={24} />
           <span className="text-muted">Clipped by</span>
-          <span className="font-medium">{clip.author.name}</span>
+          <span translate="no" className="font-medium">{clip.author.name}</span>
         </Link>
         <div className="mt-6">
           <Strip duration={video.duration} storyboard={video.storyboard} sel={clip} />

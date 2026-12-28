@@ -779,7 +779,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           className="pointer-events-none absolute inset-x-[2%] flex justify-center text-center leading-[normal] transition-[bottom] duration-200"
           style={{ bottom: size.h * 0.02 + (show ? 70 : 0) }}
         >
-          <div style={captions.window}>
+          <div translate="no" style={captions.window}>
             {captionLines.map((text, i) => (
               <div key={i}>
                 <span className="inline-block px-[0.25em] align-top whitespace-pre-wrap" style={captions.text}>
@@ -915,7 +915,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       )}
 
       {fullscreen && show && !embed && !ad && !covered && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/50 to-transparent px-6 pt-4 pb-10 text-lg leading-[23px]">
+        <div translate="no" className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/50 to-transparent px-6 pt-4 pb-10 text-lg leading-[23px]">
           {video.title}
         </div>
       )}
@@ -1070,7 +1070,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
                   className="ml-2 flex h-10 min-w-0 items-center rounded-[28px] bg-black/30 pr-3 pl-4 text-[13px]"
                   onClick={() => window.dispatchEvent(new CustomEvent("yt:chapters"))}
                 >
-                  <span className="truncate">{video.chapters[chapter].title}</span>
+                  <span translate="no" className="truncate">{video.chapters[chapter].title}</span>
                   <I.ChevronRightIcon className="size-5 shrink-0" />
                 </button>
               )}

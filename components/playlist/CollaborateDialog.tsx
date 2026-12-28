@@ -132,13 +132,13 @@ export default function CollaborateDialog({
               <ul className="mt-1">
                 <li className="flex items-center gap-3 py-2">
                   <Avatar src={owner.avatar} name={owner.name} size={36} />
-                  <span className="min-w-0 flex-1 truncate text-sm">{owner.name}</span>
+                  <span translate="no" className="min-w-0 flex-1 truncate text-sm">{owner.name}</span>
                   <span className="text-xs text-muted">Owner</span>
                 </li>
                 {people.map((person) => (
                   <li key={person.userId} className="flex items-center gap-3 py-2">
                     <Avatar src={person.avatar} name={person.name} size={36} />
-                    <span className="min-w-0 flex-1 truncate text-sm">{person.name}</span>
+                    <span translate="no" className="min-w-0 flex-1 truncate text-sm">{person.name}</span>
                     {own && (
                       <button aria-label={`Remove collaborator ${person.name}`} title="Remove collaborator" onClick={() => remove(person)} className="grid size-9 place-items-center rounded-full hover:bg-hover active:bg-press">
                         <Icon name="personRemove" />

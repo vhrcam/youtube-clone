@@ -34,7 +34,7 @@ export default function UpNext({ next, onCancel, onPlay }: { next: NextVideo; on
               <span className="absolute right-1 bottom-1 rounded-xs bg-black/80 px-1 text-xs leading-4 font-medium tracking-[0.5px]">{formatDuration(next.duration)}</span>
             </button>
             <div>
-              <p className="mt-3 line-clamp-2 text-lg leading-6 @max-[640px]:mt-0 @max-[640px]:text-sm @max-[640px]:leading-[18px] @max-[640px]:font-medium">{next.title}</p>
+              <p translate="no" className="mt-3 line-clamp-2 text-lg leading-6 @max-[640px]:mt-0 @max-[640px]:text-sm @max-[640px]:leading-[18px] @max-[640px]:font-medium">{next.title}</p>
               <p className="mt-1 truncate text-sm leading-[21px] text-[#aaa]">{next.channel}</p>
             </div>
           </div>

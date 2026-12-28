@@ -159,10 +159,10 @@ export default function PlaylistHeader({
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="line-clamp-3 text-2xl leading-8 font-bold break-words min-[600px]:text-4xl min-[600px]:leading-[50px] min-[1096px]:text-[28px] min-[1096px]:leading-[38px]">{title}</h1>
+            <h1 translate={playlist.id === "WL" || playlist.id === "LL" ? undefined : "no"} className="line-clamp-3 text-2xl leading-8 font-bold break-words min-[600px]:text-4xl min-[600px]:leading-[50px] min-[1096px]:text-[28px] min-[1096px]:leading-[38px]">{title}</h1>
             <div className="text-xs leading-[18px] min-[600px]:max-[1096px]:flex min-[600px]:max-[1096px]:flex-wrap min-[600px]:max-[1096px]:items-center">
               {chart ? (
-                playlist.owner.name && <p className="flex h-[34px] items-center font-medium">{playlist.owner.name}</p>
+                playlist.owner.name && <p translate="no" className="flex h-[34px] items-center font-medium">{playlist.owner.name}</p>
               ) : (
                 <div className="flex h-[34px] items-center gap-2">
                   {collaborative ? (
@@ -179,10 +179,12 @@ export default function PlaylistHeader({
                   <span className="font-medium">
                     {playlist.owner.handle ? (
                       <Link href={`/@${playlist.owner.handle}`} className="hover:underline">
-                        by {playlist.owner.name}
+                        by <span translate="no">{playlist.owner.name}</span>
                       </Link>
                     ) : (
-                      <>by {playlist.owner.name}</>
+                      <>
+                        by <span translate="no">{playlist.owner.name}</span>
+                      </>
                     )}
                     {collaborative && ` and ${people.length === 1 ? "1 collaborator" : `${people.length} collaborators`}`}
                   </span>

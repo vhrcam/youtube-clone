@@ -31,7 +31,7 @@ export default function DescriptionPanel({ short, likes, onClose }: { short: Sho
   return (
     <div className="h-full overflow-y-auto p-4">
       <div className="mx-1 flex">
-        <h2 className="mr-2 min-w-0 flex-1 text-2xl leading-[34px] font-bold break-words [&_a]:font-normal">
+        <h2 translate="no" className="mr-2 min-w-0 flex-1 text-2xl leading-[34px] font-bold break-words [&_a]:font-normal">
           <Linkified text={short.title} times={false} />
         </h2>
         <button aria-label="Close" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-hover active:bg-press" onClick={onClose}>
@@ -40,7 +40,7 @@ export default function DescriptionPanel({ short, likes, onClose }: { short: Sho
       </div>
       <Link href={`/@${channel.handle}`} className="flex h-[46px] items-center gap-2 text-sm leading-5 font-medium">
         <Avatar src={channel.avatar} name={channel.name} size={36} />
-        <span className="truncate">{channel.name}</span>
+        <span translate="no" className="truncate">{channel.name}</span>
       </Link>
       <div className="flex justify-around py-4">
         <Fact value={short.showLikes ? formatCount(likes) : "—"} label="Likes" />
@@ -48,7 +48,7 @@ export default function DescriptionPanel({ short, likes, onClose }: { short: Sho
         <PublishedFact at={short.publishedAt} />
       </div>
       {short.description && (
-        <p className="mb-4 rounded-xl bg-chip p-3 text-sm leading-5 break-words whitespace-pre-wrap">
+        <p translate="no" className="mb-4 rounded-xl bg-chip p-3 text-sm leading-5 break-words whitespace-pre-wrap">
           <Linkified text={short.description} event="video_description" />
         </p>
       )}

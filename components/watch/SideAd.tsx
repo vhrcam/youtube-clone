@@ -29,7 +29,7 @@ function Companion({ ad }: { ad: Ad }) {
         <span className="flex h-20 items-center p-4">
           <Avatar src={ad.channel.avatar} name={ad.channel.name} size={48} />
           <span className="mx-3 min-w-0 flex-1">
-            <span className="block truncate text-base leading-[22px]">{ad.title}</span>
+            <span translate="no" className="block truncate text-base leading-[22px]">{ad.title}</span>
             <span className="mt-1 block truncate text-xs leading-[18px] text-muted">
               <span className="font-medium text-text">Sponsored</span> · {ad.site}
             </span>
@@ -54,10 +54,10 @@ function InFeed({ ad }: { ad: Ad }) {
         </AdLink>
         <div className="relative min-w-0 flex-1 pr-6">
           <AdLink ad={ad} watch>
-            <h3 className="line-clamp-2 text-sm leading-5 font-medium">{ad.title}</h3>
+            <h3 translate="no" className="line-clamp-2 text-sm leading-5 font-medium">{ad.title}</h3>
           </AdLink>
           <p className="mt-1 line-clamp-2 text-xs leading-[18px] text-muted">
-            <span className="font-medium text-text">Sponsored</span> · {ad.channel.name}
+            <span className="font-medium text-text">Sponsored</span> · <span translate="no">{ad.channel.name}</span>
           </p>
           <Info ad={ad} className="-top-2 -right-3 hover:bg-hover" />
         </div>

@@ -52,7 +52,7 @@ export default function PlayerHost() {
           <div ref={setFrame} className="relative aspect-video bg-black" />
           <div className="flex items-center pr-2">
             <Link href={`/watch?v=${video.id}`} className="block min-w-0 flex-1 px-4 pt-3 pb-[22px]">
-              <h1 className="truncate text-sm leading-5 font-medium">{video.title}</h1>
+              <h1 translate="no" className="truncate text-sm leading-5 font-medium">{video.title}</h1>
               <p className="mt-1 truncate text-xs leading-[18px] text-muted">
                 {queue.length ? (
                   <>

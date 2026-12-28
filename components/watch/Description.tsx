@@ -146,6 +146,7 @@ function Snippet({ text }: { text: string }) {
     <div className="relative">
       <div
         ref={box}
+        translate="no"
         className={`max-h-[60px] min-h-5 overflow-hidden break-words whitespace-pre-wrap ${at?.cut ? "[mask:linear-gradient(#000_0_0)_top/100%_calc(100%-20px)_no-repeat,linear-gradient(to_left,transparent_48px,#000_72px)_bottom/100%_20px_no-repeat]" : ""}`}
       >
         <Linkified text={text} event="video_description" />
@@ -277,7 +278,7 @@ function Chapters({ chapters, storyboard }: { chapters: Chapter[]; storyboard: S
             <span className="relative block px-1 pt-2">
               {i < chapters.length - 1 && <span className="absolute top-[15px] left-1 h-0.5 w-[168px] bg-blue-hover" />}
               <span className="relative block w-fit rounded-xs bg-blue-hover px-1 text-xs leading-[18px] text-blue">{formatDuration(c.start)}</span>
-              <span className="mt-2 line-clamp-2 font-medium">{c.title}</span>
+              <span translate="no" className="mt-2 line-clamp-2 font-medium">{c.title}</span>
             </span>
           </button>
         ))}
@@ -371,7 +372,7 @@ function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen:
 
       {open ? (
         <>
-          <div className="break-words whitespace-pre-wrap">
+          <div translate="no" className="break-words whitespace-pre-wrap">
             <Linkified text={p.text} event="video_description" />
           </div>
 
@@ -386,8 +387,8 @@ function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen:
                     <Link key={song.id} href={`/source/${song.id}/shorts`} className="flex shrink-0 gap-4">
                       <TrackArt icon={48} className="size-[164px] rounded-lg" />
                       <div className="w-[160px] min-w-0">
-                        <h3 className="line-clamp-2 text-sm leading-5">{song.title}</h3>
-                        {song.artist && <p className="mt-0.5 truncate text-xs leading-[18px] text-muted">{song.artist}</p>}
+                        <h3 translate="no" className="line-clamp-2 text-sm leading-5">{song.title}</h3>
+                        {song.artist && <p translate="no" className="mt-0.5 truncate text-xs leading-[18px] text-muted">{song.artist}</p>}
                       </div>
                     </Link>
                   ))}
@@ -409,7 +410,7 @@ function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen:
               <Link href={`/@${p.channel.handle}`} className="flex h-11 items-center gap-3">
                 <Avatar src={p.channel.avatar} name={p.channel.name} size={36} />
                 <div className="min-w-0">
-                  <h3 className="truncate text-xl leading-[26px] font-bold">{p.channel.name}</h3>
+                  <h3 translate="no" className="truncate text-xl leading-[26px] font-bold">{p.channel.name}</h3>
                   <div className="text-xs leading-[18px] text-muted">{formatSubscribers(p.channel.subscribers)}</div>
                 </div>
               </Link>
@@ -466,8 +467,8 @@ function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen:
                     <Link key={song.id} role="menuitem" href={`/source/${song.id}/shorts`} className="flex items-center gap-3 px-4 py-[7px] whitespace-nowrap hover:bg-hover">
                       <TrackArt icon={16} className="size-6 rounded-xs" />
                       <span className="min-w-0 flex-1">
-                        <span className="block leading-5">{song.title}</span>
-                        {song.artist && <span className="block text-xs leading-[18px] text-muted">{song.artist}</span>}
+                        <span translate="no" className="block leading-5">{song.title}</span>
+                        {song.artist && <span translate="no" className="block text-xs leading-[18px] text-muted">{song.artist}</span>}
                       </span>
                       <ChevronRightIcon className="size-6" />
                     </Link>

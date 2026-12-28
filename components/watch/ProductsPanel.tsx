@@ -35,9 +35,9 @@ export default function ProductsPanel({ videoId, products }: { videoId: string; 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.image ?? ""} alt="" className="size-20 shrink-0 rounded-lg bg-white object-cover" />
             <div className="min-w-0 flex-1">
-              <div className="line-clamp-2 text-sm leading-5">{p.title}</div>
+              <div translate="no" className="line-clamp-2 text-sm leading-5">{p.title}</div>
               <div className="mt-1 text-sm font-medium">{formatPrice(p.price, p.currency)}</div>
-              <div className="truncate text-xs leading-[18px] text-muted">{p.store.name}</div>
+              <div translate="no" className="truncate text-xs leading-[18px] text-muted">{p.store.name}</div>
             </div>
           </button>
         ))}

@@ -35,7 +35,7 @@ function Element({ e, frame, visible, data }: { e: ShownElement; frame: Frame; v
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {thumbnail && <img src={thumbnail} alt="" className="absolute inset-0 size-full object-cover" />}
         <span className="absolute inset-x-0 top-0 h-1/3 bg-linear-to-b from-black to-transparent opacity-80" />
-        <span className={`absolute line-clamp-2 text-white [text-shadow:0_1px_0_rgba(0,0,0,0.4)] ${heading} ${big ? "inset-x-5 top-[18px]" : "inset-x-3 top-2.5"}`}>{title}</span>
+        <span translate="no" className={`absolute line-clamp-2 text-white [text-shadow:0_1px_0_rgba(0,0,0,0.4)] ${heading} ${big ? "inset-x-5 top-[18px]" : "inset-x-3 top-2.5"}`}>{title}</span>
         {e.video ? (
           <span className="absolute right-1.5 bottom-1.5 rounded-xs bg-black/80 px-1.5 py-1">{e.video.live === "live" ? "LIVE" : formatDuration(e.video.duration)}</span>
         ) : (
@@ -64,7 +64,7 @@ function Element({ e, frame, visible, data }: { e: ShownElement; frame: Frame; v
         }}
       >
         <div className="min-w-0 flex-1">
-          <Link href={`/@${channel.handle}`} className={`block truncate text-[#167ac6] ${heading}`}>
+          <Link translate="no" href={`/@${channel.handle}`} className={`block truncate text-[#167ac6] ${heading}`}>
             {channel.name}
           </Link>
           {e.kind === "subscribe" && !data.own && <SubscribeButton channel={{ id: channel.id, name: channel.name }} initial={data.notify} signedIn={data.signedIn} />}

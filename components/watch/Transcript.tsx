@@ -78,7 +78,7 @@ export default function Transcript({ track, chapters, time, tabbed }: { track: T
         ) : (
           shown.map((row) =>
             row.kind === "chapter" ? (
-              <h3 key={row.key} className="-mx-2 mb-2 p-2 text-xl leading-7 font-semibold">
+              <h3 translate="no" key={row.key} className="-mx-2 mb-2 p-2 text-xl leading-7 font-semibold">
                 {row.title}
               </h3>
             ) : (
@@ -98,7 +98,7 @@ export default function Transcript({ track, chapters, time, tabbed }: { track: T
                 >
                   {formatDuration(row.cue.start)}
                 </span>
-                {row.cue.text}
+                <span translate="no">{row.cue.text}</span>
               </button>
             ),
           )

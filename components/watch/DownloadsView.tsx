@@ -133,7 +133,7 @@ function DownloadCard({ rec, now, online }: { rec: Download; now: number; online
       <div className="mt-3 flex">
         <CollabAvatars video={rec} size={36} className="mr-3" />
         <div className="min-w-0 flex-1 pr-6">
-          <Link href={href} onClick={playOffline} title={rec.title}>
+          <Link href={href} onClick={playOffline} title={rec.title} translate="no">
             <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{rec.title}</h3>
           </Link>
           <div className="mt-1 text-sm leading-5 text-muted">

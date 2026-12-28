@@ -34,7 +34,7 @@ export function DownloadConfirm({ rec, onClose }: { rec: Download; onClose: () =
         toast(stop ? "Download canceled" : "Removed from downloads");
       }}
     >
-      <p>&ldquo;{rec.title}&rdquo; will be removed from your downloads.</p>
+      <p><span translate="no">&ldquo;{rec.title}&rdquo;</span> will be removed from your downloads.</p>
     </Confirm>
   );
 }

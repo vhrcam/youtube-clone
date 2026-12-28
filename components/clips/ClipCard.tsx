@@ -44,7 +44,7 @@ export default function ClipCard({ clip, now }: { clip: Clip; now: number }) {
         </Link>
         <div className="min-w-0 flex-1 pr-6">
           <Link href={href} title={clip.title}>
-            <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{clip.title}</h3>
+            <h3 translate="no" className="line-clamp-2 text-base leading-[22px] font-medium">{clip.title}</h3>
           </Link>
           <div className="mt-1 text-sm leading-5 text-muted">
             <ChannelName channel={clip.video.channel} />

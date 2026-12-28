@@ -126,7 +126,7 @@ export default function AdLayer({ ad, index, count, time, next, show, mini, smal
         >
           <Avatar src={ad.channel.avatar} name={ad.channel.name} size={small ? 24 : 36} />
           <span className={`flex min-w-0 flex-col ${small ? "pr-1 pl-1.5" : "max-w-48 pr-5 pl-2"}`}>
-            <span className={`line-clamp-2 font-medium ${small ? "text-xs leading-4" : "text-sm leading-5"}`}>{ad.title}</span>
+            <span translate="no" className={`line-clamp-2 font-medium ${small ? "text-xs leading-4" : "text-sm leading-5"}`}>{ad.title}</span>
             <span className={`truncate text-[#606060] ${small ? "text-[10px] leading-[14px]" : "text-xs leading-4"}`}>{ad.site}</span>
           </span>
           {!small && <span className="ml-auto h-9 max-w-[140px] shrink-0 truncate rounded-full bg-[#065fd4] px-4 text-sm leading-9 font-medium text-white">{ad.cta}</span>}

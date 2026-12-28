@@ -35,7 +35,7 @@ export function EmojiPicker({ onPick, className = "" }: { onPick: (code: string)
         <div className="mb-2">
           <div className="flex items-center gap-2 px-1 pb-1 text-xs leading-[18px] font-medium text-muted">
             <Avatar src={set.channel.avatar} name={set.channel.name} size={16} />
-            <span className="truncate">{set.channel.name}</span>
+            <span translate="no" className="truncate">{set.channel.name}</span>
           </div>
           <div className="relative">
             <div className={`grid grid-cols-8 gap-1 ${set.member ? "" : "pointer-events-none opacity-40"}`}>

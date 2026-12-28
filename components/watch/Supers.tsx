@@ -29,7 +29,7 @@ export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNod
   const name = (
     <>
       {stamp}
-      <span className="truncate">@{m.author.handle}</span>
+      <span translate="no" className="truncate">@{m.author.handle}</span>
       <MemberBadge badge={m.badge} />
     </>
   );
@@ -39,12 +39,12 @@ export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNod
         <div className="flex items-center gap-4 bg-[#0a8043] px-4 py-2">
           <Avatar src={m.author.avatar} name={m.author.name} size={40} />
           <div className="min-w-0">
-            <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70">{name}</div>
+            <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70" translate="no">{name}</div>
             <div className="text-sm leading-5 font-bold">{milestoneLabel(m.milestone.months)}</div>
           </div>
         </div>
         {m.text && (
-          <div className="bg-[#0f9d58] px-4 py-2 text-sm leading-5 break-words">
+          <div translate="no" className="bg-[#0f9d58] px-4 py-2 text-sm leading-5 break-words">
             <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} />
           </div>
         )}
@@ -56,8 +56,8 @@ export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNod
       <div className="flex items-center gap-4 rounded bg-[#0f9d58] px-4 py-2 text-white">
         <Avatar src={m.author.avatar} name={m.author.name} size={40} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70">{name}</div>
-          <div className="text-sm leading-5 font-bold break-words">{m.text}</div>
+          <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70" translate="no">{name}</div>
+          <div translate="no" className="text-sm leading-5 font-bold break-words">{m.text}</div>
         </div>
         <GiftIcon className="size-12 shrink-0" />
       </div>
@@ -68,8 +68,8 @@ export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNod
       <div className="flex items-center gap-4 rounded bg-[#0f9d58] px-4 py-2 text-white">
         <Avatar src={m.author.avatar} name={m.author.name} size={40} />
         <div className="min-w-0">
-          <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70">{name}</div>
-          <div className="text-sm leading-5 break-words">
+          <div className="flex items-center gap-1 text-[13px] leading-4 font-medium text-white/70" translate="no">{name}</div>
+          <div translate="no" className="text-sm leading-5 break-words">
             <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} />
           </div>
         </div>
@@ -108,7 +108,7 @@ export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNod
         </div>
       </div>
       {m.text && (
-        <div className="px-4 py-2 text-sm leading-5 break-words" style={{ background: tier.body }}>
+        <div translate="no" className="px-4 py-2 text-sm leading-5 break-words" style={{ background: tier.body }}>
           <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} />
         </div>
       )}
@@ -243,7 +243,7 @@ export function SuperPanel({
             <div className="flex items-center gap-4 px-4 py-2 transition-colors" style={{ background: tier.header }}>
               <Avatar src={me.avatar} name={me.name} size={40} />
               <div className="min-w-0">
-                <div className="truncate text-[13px] leading-4 font-medium" style={{ color: tier.name }}>
+                <div translate="no" className="truncate text-[13px] leading-4 font-medium" style={{ color: tier.name }}>
                   @{me.handle}
                 </div>
                 <div className="text-sm leading-5 font-bold tabular-nums">{formatMoney(amount)}</div>
@@ -330,7 +330,7 @@ export function MilestonePanel({ months, me, onClose, onSend }: { months: number
           <div className="flex items-center gap-4 bg-[#0a8043] px-4 py-2">
             <Avatar src={me.avatar} name={me.name} size={40} />
             <div className="min-w-0">
-              <div className="truncate text-[13px] leading-4 font-medium text-white/70">@{me.handle}</div>
+              <div translate="no" className="truncate text-[13px] leading-4 font-medium text-white/70">@{me.handle}</div>
               <div className="text-sm leading-5 font-bold">{milestoneLabel(months)}</div>
             </div>
           </div>

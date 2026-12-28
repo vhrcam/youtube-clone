@@ -16,10 +16,10 @@ export default function EmbedTitle({ id, title, channel, onShare }: { id: string
           <Avatar src={channel.avatar} name={channel.name} size={36} />
         </a>
         <div className="ml-3 min-w-0">
-          <a href={`/watch?v=${id}`} target="_blank" rel="noopener" className="block truncate pt-[5px] text-xl leading-7 font-bold">
+          <a href={`/watch?v=${id}`} target="_blank" rel="noopener" translate="no" className="block truncate pt-[5px] text-xl leading-7 font-bold">
             {title}
           </a>
-          <a href={`/@${channel.handle}`} target="_blank" rel="noopener" className="block truncate text-xs leading-[13px]">
+          <a translate="no" href={`/@${channel.handle}`} target="_blank" rel="noopener" className="block truncate text-xs leading-[13px]">
             {channel.name}
           </a>
         </div>

@@ -118,7 +118,7 @@ function Tile({ video, now }: { video: VideoCard; now: number }) {
           !soon && <span className="absolute right-2 bottom-2 rounded-xs bg-black p-0.5 text-[13.2px] leading-none font-medium opacity-75">{formatDuration(video.duration)}</span>
         )}
       </span>
-      <span className="mt-2 line-clamp-2 text-[16.5px] leading-[19.8px] font-medium">{video.title}</span>
+      <span translate="no" className="mt-2 line-clamp-2 text-[16.5px] leading-[19.8px] font-medium">{video.title}</span>
       <span className="mt-1 text-[14.3px] leading-[18.6px] text-white/70">{creditLine(video)}</span>
       <span className="text-[14.3px] leading-[18.6px] text-white/70">
         {soon ?? (live ? `${formatCount(video.watching ?? 0)} watching` : `${formatCount(video.views)} • ${formatAgoShort(video.publishedAt, now)}`)}
