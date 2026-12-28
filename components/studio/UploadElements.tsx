@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { type IconName, Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { loadEditor } from "@/lib/actions/editor";
-import { uploadCaptions } from "@/lib/actions/studio";
+import { saveCues } from "@/lib/actions/subtitles";
+import { parseCues } from "@/lib/cues";
 import type { EditorData } from "@/lib/editorData";
 import { MIN_DURATION } from "@/lib/endscreenLayout";
 import EditorDialog from "./editor/EditorDialog";
@@ -45,18 +46,16 @@ export default function UploadElements({ videoId, language, video }: { videoId: 
             {subtitles ? "Replace" : "Add"}
             <input
               type="file"
-              accept=".srt,.vtt"
+              accept=".srt,.vtt,.sbv"
               hidden
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
                 if (!file) return;
-                const form = new FormData();
-                form.set("file", file);
-                form.set("lang", language.code);
-                form.set("label", language.name);
-                const result = await uploadCaptions(videoId, form);
-                if ("error" in result) toast(result.error ?? "Couldn't add subtitles");
+                const cues = parseCues(await file.text());
+                if (!cues.length) return toast("We couldn't read that caption file");
+                const result = await saveCues(videoId, language.code, cues, false).catch(() => null);
+                if (!result?.ok) toast(result?.error ?? "Couldn't add subtitles");
                 else setSubtitles(`${language.name} (${file.name})`);
               }}
             />

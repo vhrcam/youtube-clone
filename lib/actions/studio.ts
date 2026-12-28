@@ -1,9 +1,7 @@
 "use server";
 
-import { execFile } from "node:child_process";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
 import { abReport, detailsChanged, startTest } from "../abStudio";
 import { access, DENIED } from "../access";
 import { videoAds } from "../adBreaks";
@@ -22,8 +20,6 @@ import { channelSettings, type ChannelSettings, earnProgress, eligible, publishI
 import { videoDir, writeThumbnail } from "../transcode";
 import { CERTIFICATES, CHAT_HOLDS, COMMENT_MODES, COMMENTERS, type Commenters, type CommentMode, isWait, POST_HOLDS, type Remix, REMIXES } from "../videoOptions";
 import { indexVideo } from "../videos";
-
-const exec = promisify(execFile);
 
 function tagList(tags: string[]) {
   const list: string[] = [];
@@ -183,31 +179,6 @@ export async function uploadThumbnail(id: string, form: FormData) {
   return { ok: true as const };
 }
 
-export async function uploadCaptions(id: string, form: FormData) {
-  if (!(await studioVideo(id, "subtitles"))) return { error: DENIED };
-  const file = form.get("file");
-  const lang = String(form.get("lang") ?? "en").toLowerCase().replace(/[^a-z-]/g, "").slice(0, 10) || "en";
-  const label = String(form.get("label") ?? "English").slice(0, 40) || "English";
-  if (!(file instanceof File) || !/\.(srt|vtt)$/i.test(file.name)) return { error: "Choose an .srt or .vtt file" };
-  const dir = path.join(videoDir(id), "captions");
-  await mkdir(dir, { recursive: true });
-  const source = path.join(dir, `${lang}.source${path.extname(file.name).toLowerCase()}`);
-  await writeFile(source, Buffer.from(await file.arrayBuffer()));
-  try {
-    await exec("ffmpeg", ["-v", "error", "-y", "-i", source, path.join(dir, `${lang}.vtt`)]);
-  } catch {
-    return { error: "We couldn't read that caption file" };
-  } finally {
-    await rm(source, { force: true });
-  }
-  await run(
-    `insert into captions (id, video_id, lang, label, path, auto, created_at) values (?, ?, ?, ?, ?, 0, ?)
-     on conflict (id) do update set label = excluded.label, created_at = excluded.created_at`,
-    [`${id}-${lang}`, id, lang, label, `videos/${id}/captions/${lang}.vtt`, Date.now()],
-  );
-  return { ok: true as const };
-}
-
 export async function deleteVideo(id: string) {
   const video = await mine(id);
   const draft = video.published_at == null && video.scheduled_at == null && !video.live;
@@ -217,13 +188,6 @@ export async function deleteVideo(id: string) {
   await run("delete from videos where id = ?", [id]);
   await rm(videoDir(id), { recursive: true, force: true });
   if (video.stream) publish(`live:${id}`, "deleted", {});
-  return { ok: true as const };
-}
-
-export async function deleteCaptions(id: string, lang: string) {
-  await mine(id, "subtitles");
-  const { rows } = await run("delete from captions where video_id = ? and lang = ? returning path", [id, lang]);
-  for (const r of rows) await rm(path.join(videoDir(id), "captions", path.basename(r.path as string)), { force: true });
   return { ok: true as const };
 }
 
