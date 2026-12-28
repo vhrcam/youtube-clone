@@ -1,7 +1,9 @@
 import "server-only";
 import { channelsOf } from "./access";
+import { isModerator, notHidden } from "./community";
 import { placeholders, run } from "./db";
 import { mediaUrl } from "./media";
+import { handlesIn } from "./mentions";
 import { notify } from "./notifications";
 import { getPlaylist } from "./playlists";
 import type { ChannelRef } from "./session";
@@ -29,12 +31,17 @@ export type Post = {
   channel: ChannelRef;
   membersOnly: boolean;
   locked: boolean;
+  community: { id: string; handle: string; name: string } | null;
+  status: "published" | "held" | "hidden" | "removed";
 };
 
 type Row = Record<string, unknown>;
 
-const COLUMNS = `p.*, c.handle, c.name channel_name, c.avatar_id channel_avatar, c.verified, c.hidden_at`;
-const PUBLISHED = "p.scheduled_at is null";
+const PAGE = 20;
+
+const COLUMNS = `p.*, c.handle, c.name channel_name, c.avatar_id channel_avatar, c.verified, c.hidden_at,
+  (select json_object('id', k.id, 'handle', k.handle, 'name', k.name) from channels k where k.id = p.community_id) community`;
+const PUBLISHED = "p.community_id is null and p.scheduled_at is null";
 
 async function playlistOf(id: string, viewerId: string | null): Promise<Post["playlist"]> {
   const list = await getPlaylist(id, viewerId);
@@ -100,14 +107,16 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
       channel: { id: r.channel_id as string, handle: r.handle as string, name: r.channel_name as string, avatar: mediaUrl(r.channel_avatar as string | null), verified: Boolean(r.verified) },
       membersOnly,
       locked,
+      community: r.community ? (JSON.parse(r.community as string) as Post["community"]) : null,
+      status: r.status as Post["status"],
     };
   });
 }
 
 const VIEWS = {
   published: `${PUBLISHED} order by p.created_at desc`,
-  scheduled: "p.scheduled_at is not null order by p.scheduled_at",
-  all: "1 order by coalesce(p.scheduled_at, p.created_at) desc",
+  scheduled: "p.community_id is null and p.scheduled_at is not null order by p.scheduled_at",
+  all: "p.community_id is null order by coalesce(p.scheduled_at, p.created_at) desc",
 };
 
 export async function channelPosts(
@@ -123,8 +132,46 @@ export async function channelPosts(
 export async function getPost(id: string, viewerId: string | null) {
   const { rows } = await run(`select ${COLUMNS} from posts p join channels c on c.id = p.channel_id where p.id = ?`, [id]);
   const r = rows[0];
-  if (!r || ((r.hidden_at || r.scheduled_at) && !(await channelsOf(viewerId)).has(r.channel_id as string))) return null;
+  if (!r) return null;
+  if (r.hidden_at || r.scheduled_at || r.status !== "published") {
+    const own = await channelsOf(viewerId);
+    const moderates = r.community_id ? await Promise.all([...own].map((c) => isModerator(r.community_id as string, c))) : [];
+    if (!own.has(r.channel_id as string) && !moderates.includes(true)) return null;
+  }
   return (await hydrate(rows, viewerId))[0];
+}
+
+export type CommunitySort = "top" | "newest" | "creator";
+
+export async function communityPosts(channelId: string, me: { id: string | null; channelId: string | null }, { sort = "top", cursor = null, limit = 10 }: { sort?: CommunitySort; cursor?: string | null; limit?: number } = {}) {
+  const start = Math.max(0, Number(cursor) || 0);
+  const order = sort === "top" ? "(p.likes + p.comment_count * 2 + 1.0) / ((unixepoch('subsec') * 1000 - p.created_at) / 86400000.0 + 2) desc" : "p.created_at desc";
+  const { rows } = await run(
+    `select ${COLUMNS} from posts p join channels c on c.id = p.channel_id
+     where c.hidden_at is null and ((p.channel_id = ?1 and ${PUBLISHED})
+       or (?2 != 'creator' and p.community_id = ?1 and (p.status = 'published' or (p.status in ('held', 'hidden') and p.channel_id = ?3))))
+     order by ${order} limit ?4 offset ?5`,
+    [channelId, sort, me.channelId, limit + 1, start],
+  );
+  return { items: await hydrate(rows.slice(0, limit), me.id), next: rows.length > limit ? String(start + limit) : null };
+}
+
+export async function communityFaces(channelId: string): Promise<{ name: string; avatar: string | null }[]> {
+  const { rows } = await run(
+    `select c.name, c.avatar_id from posts p join channels c on c.id = p.channel_id
+     where p.community_id = ? and p.status = 'published' and c.hidden_at is null group by c.id order by max(p.created_at) desc limit 5`,
+    [channelId],
+  );
+  return rows.map((r) => ({ name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) }));
+}
+
+export async function viewerPosts(channelId: string, status: "published" | "held", viewerId: string, cursor: string | null = null) {
+  const start = Math.max(0, Number(cursor) || 0);
+  const { rows } = await run(
+    `select ${COLUMNS} from posts p join channels c on c.id = p.channel_id where p.community_id = ? and p.status = ? and ${notHidden("p.community_id", "p.channel_id")} order by p.created_at desc limit ? offset ?`,
+    [channelId, status, PAGE + 1, start],
+  );
+  return { items: await hydrate(rows.slice(0, PAGE), viewerId), next: rows.length > PAGE ? String(start + PAGE) : null };
 }
 
 export async function subscriptionPosts(userId: string, limit = 6) {
@@ -159,7 +206,7 @@ export async function announcePost(postId: string) {
   const post = rows[0];
   if (!post) return;
   const channelId = post.channel_id as string;
-  const handles = [...new Set([...(post.text as string).matchAll(/(?<![\w/])@([\w.-]{3,30})/g)].map((m) => m[1].toLowerCase()))].slice(0, 10);
+  const handles = handlesIn(post.text as string);
   const [members, subscribers, mentioned] = await Promise.all([
     post.members_only ? run("select user_id from memberships where channel_id = ? and (cancelled_at is null or renews_at > ?)", [channelId, Date.now()]) : null,
     post.members_only ? null : run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [channelId]),

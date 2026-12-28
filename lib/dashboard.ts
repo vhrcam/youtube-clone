@@ -91,7 +91,7 @@ async function ideas(channelId: string, handle: string, now: number): Promise<Id
   const { rows } = await run(
     `select c.banner_id, c.trailer_id, c.description,
        (select count(*) from purchases where channel_id = c.id and kind like 'super_%' and created_at >= ?2) supers,
-       (select count(*) from posts where channel_id = c.id and scheduled_at is null and created_at >= ?2) posts,
+       (select count(*) from posts where channel_id = c.id and community_id is null and scheduled_at is null and created_at >= ?2) posts,
        (select count(*) from videos v where v.channel_id = c.id and v.status = 'ready' and v.is_short = 0 and v.duration >= 25 and v.published_at is not null
           and not exists (select 1 from end_screens e where e.video_id = v.id)) bare,
        (select count(*) from videos v where v.channel_id = c.id and v.status = 'ready') videos
@@ -157,7 +157,7 @@ export async function dashboard(channelId: string, handle: string, ownerId: stri
       [channelId],
     ),
     recentSubscribers(channelId, month),
-    run("select id, text, images, image_id, poll, likes, comment_count, created_at from posts where channel_id = ? and scheduled_at is null order by created_at desc limit 1", [channelId]),
+    run("select id, text, images, image_id, poll, likes, comment_count, created_at from posts where channel_id = ? and community_id is null and scheduled_at is null order by created_at desc limit 1", [channelId]),
     run(
       `select n.id, n.type, n.created_at, v.title, a.name from notifications n join videos v on v.id = n.video_id left join channels a on a.id = n.actor_channel_id
        where n.user_id = ? and n.type in ('copyright_notice', 'copyright_removed') and n.created_at >= ? order by n.created_at desc limit 3`,

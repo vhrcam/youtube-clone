@@ -1,6 +1,7 @@
 "use server";
 
 import { access } from "../access";
+import { isModerator, postBlock, screenPost, setPerson } from "../community";
 import { batch, placeholders, run } from "../db";
 import { newId } from "../ids";
 import { deleteMedia } from "../media";
@@ -27,6 +28,13 @@ export type PostInput = {
   videoId?: string;
   membersOnly?: boolean;
   scheduledAt?: number | null;
+  communityId?: string;
+};
+
+const NOT_ALLOWED = {
+  off: "This community isn't taking posts right now",
+  subscribe: "Subscribe to post in this community",
+  wait: "You can post here after you've been subscribed for a while",
 };
 
 const LONGEST = 5000;
@@ -51,11 +59,14 @@ function toPoll({ options: raw, answer, explanation }: NonNullable<PostInput["po
 
 const badTime = (at: number) => (!(at > Date.now()) ? "Choose a time in the future" : at > Date.now() + 2 * YEAR ? "Choose a time in the next 2 years" : null);
 
-export async function createPost(input: PostInput): Promise<{ error: string } | { id: string }> {
+export async function createPost(input: PostInput): Promise<{ error: string } | { id: string; held: boolean }> {
   const user = await me();
   if (!user.channel) return { error: "Create a channel to post" };
+  const communityId = input.communityId && input.communityId !== user.channel.id ? String(input.communityId) : null;
+  const block = communityId && (await postBlock(communityId, { userId: user.id, channelId: user.channel.id }));
+  if (block) return { error: NOT_ALLOWED[block] };
   const text = String(input.text).trim().slice(0, LONGEST);
-  const scheduledAt = input.scheduledAt == null ? null : Number(input.scheduledAt);
+  const scheduledAt = communityId || input.scheduledAt == null ? null : Number(input.scheduledAt);
   const late = scheduledAt == null ? null : badTime(scheduledAt);
   if (late) return { error: late };
   const poll = input.poll ? toPoll(input.poll) : null;
@@ -68,7 +79,7 @@ export async function createPost(input: PostInput): Promise<{ error: string } | 
     if (rows.length < new Set(media).size) return { error: "Something went wrong with an image. Try again." };
   }
   const attached = Boolean(poll || images.length);
-  const videoId = !attached && input.videoId ? String(input.videoId) : null;
+  const videoId = !attached && !communityId && input.videoId ? String(input.videoId) : null;
   if (videoId) {
     const { rows } = await run("select 1 from videos where id = ? and visibility != 'private' and status = 'ready'", [videoId]);
     if (!rows.length) return { error: "We couldn't find that video" };
@@ -76,9 +87,11 @@ export async function createPost(input: PostInput): Promise<{ error: string } | 
   const link = !attached && !videoId ? text.match(/[?&]list=([\w-]+)/)?.[1] : null;
   const list = link ? await getPlaylist(link, user.ownerId) : null;
   if (!text && !images.length && !videoId) return { error: "Write something to post" };
-  const membersOnly = Boolean(input.membersOnly) && (await membershipsOpen(user.channel.id));
+  const membersOnly = !communityId && Boolean(input.membersOnly) && (await membershipsOpen(user.channel.id));
+  const words = [text, ...(poll?.options ?? [])].join("\n");
+  const status = communityId ? await screenPost(communityId, user.channel.id, words) : "published";
   const id = newId();
-  await run("insert into posts (id, channel_id, text, image_id, images, video_id, playlist_id, poll, created_at, scheduled_at, members_only) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+  await run("insert into posts (id, channel_id, text, image_id, images, video_id, playlist_id, poll, created_at, scheduled_at, members_only, community_id, status) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
     id,
     user.channel.id,
     text,
@@ -90,9 +103,26 @@ export async function createPost(input: PostInput): Promise<{ error: string } | 
     Date.now(),
     scheduledAt,
     membersOnly ? 1 : 0,
+    communityId,
+    status,
   ]);
-  if (scheduledAt == null) await announcePost(id);
-  return { id };
+  if (scheduledAt == null && !communityId) await announcePost(id);
+  return { id, held: status === "held" };
+}
+
+const STATUS = { approve: "published", hold: "held", remove: "removed" };
+
+export async function moderatePosts(ids: string[], action: keyof typeof STATUS | "hide") {
+  const [user, team] = await Promise.all([me(), access("edit")]);
+  const mine = [user.channel?.id, team?.channel.id];
+  const wanted = ids.slice(0, 100);
+  const { rows } = await run(`select id, community_id, channel_id from posts where community_id is not null and id in (${placeholders(wanted.length)})`, wanted);
+  for (const p of rows) {
+    const community = p.community_id as string;
+    if (!(await Promise.all(mine.map((channel) => isModerator(community, channel)))).includes(true)) continue;
+    if (action === "hide") await setPerson(community, p.channel_id as string, "hidden", true);
+    else await run("update posts set status = ? where id = ?", [STATUS[action], p.id]);
+  }
 }
 
 async function ownPost(id: string) {
