@@ -7,6 +7,7 @@ type Fiber = { alternate: Fiber | null; return: Fiber | null; flags: number };
 const ATTRIBUTES = ["aria-label", "placeholder", "title", "alt"];
 const KEPT = "[translate=no], script, style, textarea, [contenteditable=true]";
 const UNMOUNTED = 4098;
+const ENGLISH = /^\/(studio|signin|signup|myaccount|myactivity)(\/|$)/;
 
 function watch(translate: (text: string) => string | null) {
   const root = document.documentElement;
@@ -39,7 +40,7 @@ function watch(translate: (text: string) => string | null) {
 
   const scan = (top: Node, tries = 0) => {
     const el = top instanceof Element ? top : top.parentElement;
-    if (!top.isConnected || !el || el.closest(KEPT)) return;
+    if (!top.isConnected || !el || el.closest(KEPT) || ENGLISH.test(location.pathname)) return;
     const visit = (node: Node) => {
       if (node instanceof Element ? node.matches(KEPT) : !node.nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
       if (mounted(node)) return NodeFilter.FILTER_ACCEPT;
@@ -66,7 +67,7 @@ function watch(translate: (text: string) => string | null) {
     for (const { type, target, attributeName, addedNodes } of changes) {
       if (type === "childList") addedNodes.forEach((node) => scan(node));
       else if (type === "characterData") scan(target);
-      else if (mounted(target) && !(target as Element).closest(KEPT)) swapAttribute(target as Element, attributeName!);
+      else if (!ENGLISH.test(location.pathname) && mounted(target) && !(target as Element).closest(KEPT)) swapAttribute(target as Element, attributeName!);
     }
     finish();
   });
