@@ -4,6 +4,8 @@ import { creditLine } from "@/lib/credits";
 import type { ShownCard } from "@/lib/endscreens";
 import { formatDuration, formatSubscribers } from "@/lib/format";
 
+const small = "block truncate text-xs leading-[18px] text-muted";
+
 function Card({ card: { video, playlist, channel, message }, owner }: { card: ShownCard; owner: string }) {
   const media = video ?? playlist;
   return (
@@ -22,8 +24,9 @@ function Card({ card: { video, playlist, channel, message }, owner }: { card: Sh
         )}
       </span>
       <span className="min-w-0">
-        <span translate="no" className="line-clamp-2 font-medium">{channel?.name ?? media!.title}</span>
-        <span className="block truncate text-xs leading-[18px] text-muted">{channel ? message || formatSubscribers(channel.subscribers) : `by ${video ? creditLine(video) : owner}`}</span>
+        <span translate="no" className={`font-medium ${media && message ? "line-clamp-1" : "line-clamp-2"}`}>{channel?.name ?? media!.title}</span>
+        {media && <span className={small}>by {video ? creditLine(video) : owner}</span>}
+        {(channel || message) && <span className={small}>{message || formatSubscribers(channel!.subscribers)}</span>}
       </span>
     </Link>
   );
