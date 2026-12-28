@@ -8,22 +8,26 @@ import type { VideoLanguage } from "@/lib/languages";
 import type { LanguageVideo } from "@/lib/videoLanguages";
 import { useCan } from "../Access";
 import { Box } from "../DetailsForm";
+import { SpeakerIcon } from "../editor/icons";
 import Hint from "../Hint";
 import PreviewPlayer from "../PreviewPlayer";
+import Select from "../Select";
 import { primary, secondary } from "../styles";
 import { useEscape } from "../useEscape";
 import Options, { type Option } from "./Options";
+import { audioStatus, subtitleStatus } from "./status";
 
 const area = "mt-1 block w-full resize-none bg-transparent text-base leading-6 outline-none";
 
-function Row({ icon, label, status, options, onAdd }: { icon: ReactNode; label: string; status: string | null; options: Option[]; onAdd: () => void }) {
+function Row({ icon, label, note, status, options, onAdd }: { icon: ReactNode; label: string; note?: string; status: string | null; options: Option[]; onAdd: () => void }) {
   return (
     <div className="flex h-[54px] items-center gap-4 border-b border-studio-border px-4">
       {icon}
       <span className="flex-1 text-base font-medium">{label}</span>
       {status ? (
         <>
-          <span className="w-[166px] text-sm text-muted">{status}</span>
+          {note && <span className="w-[93px] text-sm text-muted">{note}</span>}
+          <span className="w-[135px] text-sm text-muted">{status}</span>
           <Options name={`${label} options`} options={options} />
         </>
       ) : (
@@ -35,13 +39,19 @@ function Row({ icon, label, status, options, onAdd }: { icon: ReactNode; label: 
   );
 }
 
-export default function LanguageDialog({ video, language, subtitles, onAddSubtitles, onClose }: { video: LanguageVideo; language: VideoLanguage; subtitles: Option[]; onAddSubtitles: () => void; onClose: () => void }) {
+type Part = { options: Option[]; onAdd: () => void };
+
+export default function LanguageDialog({ video, language, audio, subtitles, onClose }: { video: LanguageVideo; language: VideoLanguage; audio: Part; subtitles: Part; onClose: () => void }) {
   const canEdit = useCan("edit");
+  const canCaption = useCan("subtitles");
+  const [picked, setPicked] = useState<string | null>(null);
   const [title, setTitle] = useState(language.title ?? "");
   const [description, setDescription] = useState(language.description ?? "");
   const [saving, setSaving] = useState(false);
   const changed = title !== (language.title ?? "") || description !== (language.description ?? "");
   const missing = !title.trim() && Boolean(description.trim() || language.title);
+  const dubs = video.translations.filter((l) => l.audio);
+  const heard = dubs.find((l) => l.lang === picked) ?? (language.audio && picked !== video.language ? language : null);
   useEscape(onClose);
 
   const save = async () => {
@@ -103,12 +113,14 @@ export default function LanguageDialog({ video, language, subtitles, onAddSubtit
                 <div className="h-9" />
               </>
             )}
-            <Row icon={<Icon name="subtitles" />} label="Manual subtitles" status={language.subtitles === "draft" ? "Draft" : language.subtitles && "Published"} options={subtitles} onAdd={onAddSubtitles} />
+            {canEdit && <Row icon={<SpeakerIcon />} label={language.audio ? "Audio" : "Dub"} note={language.autoDub ? "Auto-dubbed" : undefined} status={audioStatus(language)} {...audio} />}
+            {canCaption && <Row icon={<Icon name="subtitles" />} label="Manual subtitles" status={subtitleStatus(language)} {...subtitles} />}
           </div>
           <div className="shrink-0 md:w-[348px]">
             <div className="overflow-hidden rounded-xl">
-              <PreviewPlayer src={`/stream/${video.id}/master.m3u8`} poster={video.thumbnail} duration={video.duration} />
+              <PreviewPlayer src={heard ? `/api/studio/dub?v=${video.id}&lang=${heard.lang}` : `/stream/${video.id}/master.m3u8`} poster={video.thumbnail} duration={video.duration} />
             </div>
+            {video.own && dubs.length > 0 && <Select label="Preview" value={heard?.lang ?? video.own.lang} options={[video.own, ...dubs].map((l) => [l.lang, l.name] as const)} onChange={setPicked} className="mt-3.5" />}
           </div>
         </div>
       </div>

@@ -47,7 +47,7 @@ export async function languageVideos(channelId: string, videoId: string | null =
         autoDub: Boolean(r.audio_auto),
       });
     }
-    for (const r of draftsOf.get(id) ?? []) at(r.lang as string, r.updated_at).subtitles = "draft";
+    for (const r of draftsOf.get(id) ?? []) at(r.lang as string, r.updated_at).draft = true;
     for (const r of captionsOf.get(id) ?? []) {
       const entry = at((r.lang as string).replace(/^a\./, ""), r.created_at);
       if (!r.auto) entry.subtitles = "published";

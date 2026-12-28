@@ -6,6 +6,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { run } from "./db";
 import type { Range } from "./editTypes";
+import { formatDuration } from "./format";
 import { languageName } from "./languages";
 import { videoDir } from "./media";
 import { FFMPEG, firstFrame } from "./transcode";
@@ -15,6 +16,7 @@ import { FFMPEG, firstFrame } from "./transcode";
 type Manifest = { source: string; video: string; dubs: Record<string, string> };
 
 const FFPROBE = process.env.FFPROBE_PATH ?? "ffprobe";
+const AUDIO_FILES = "mp3,wav,w64,flac,ogg,mov,aac,aiff,asf,matroska,caf,ac3";
 const exec = promisify(execFile);
 const hash = (...parts: (string | Buffer)[]) => parts.reduce((h, p) => h.update(p), createHash("sha1")).digest("hex").slice(0, 12);
 const exists = (file: string) => stat(file).then(() => true, () => false);
@@ -103,7 +105,7 @@ async function cut(id: string, keep: Range[]) {
   await Promise.all(cuts.map(([file, part]) => rename(part, file)));
 }
 
-function queue(videoId: string, work: () => Promise<void>): Promise<void> {
+function queue<T>(videoId: string, work: () => Promise<T>): Promise<T> {
   const job = (busy.get(videoId) ?? Promise.resolve()).then(work);
   const settled = job.catch(() => {}).then(() => {
     if (busy.get(videoId) === settled) busy.delete(videoId);
@@ -117,27 +119,70 @@ export const packageTracks = (videoId: string) => queue(videoId, () => build(vid
 // The ranges count from the video's first frame, like the dub files themselves.
 export const cutDubs = (videoId: string, keep: Range[]) => queue(videoId, () => cut(videoId, keep).then(() => build(videoId)));
 
-export async function dubbedMaster(id: string) {
+// Makes the file exactly as long as the video and publishes it. Gives back what's wrong with a file that can't be used.
+export const addDub = (videoId: string, lang: string, file: string) =>
+  queue(videoId, async () => {
+    const { rows } = await run("select duration, edit_status from videos where id = ?", [videoId]);
+    if (rows[0].edit_status === "processing") return "Wait until the changes to your video are saved";
+    const show = "stream=codec_type:stream_disposition=attached_pic:format=duration";
+    const { stdout } = await exec(FFPROBE, ["-v", "error", "-format_whitelist", AUDIO_FILES, "-show_entries", show, "-of", "json", file]).catch(() => ({ stdout: "{}" }));
+    const info = JSON.parse(stdout) as { streams?: { codec_type: string; disposition?: { attached_pic: number } }[]; format?: { duration?: string } };
+    if (!info.streams?.some((s) => s.codec_type === "audio")) return "We couldn't read that audio file";
+    if (info.streams.some((s) => s.codec_type === "video" && !s.disposition?.attached_pic)) return "Choose a file with audio only";
+    const [length, duration] = [Number(info.format?.duration), Number(rows[0].duration)];
+    if (Math.abs(length - duration) > Math.max(3, duration / 10)) return `Your audio is ${formatDuration(length)} long and your video is ${formatDuration(duration)}. They should be about the same length`;
+
+    const track = path.join(videoDir(videoId), "dubs", `${lang}.m4a`);
+    await mkdir(path.dirname(track), { recursive: true });
+    const sound = ["-map", "0:a:0", "-af", "apad", "-t", String(duration), "-ac", "2", "-ar", "48000", "-c:a", "aac", "-b:a", "192k"];
+    await exec(FFMPEG, ["-nostdin", "-v", "error", "-y", "-format_whitelist", AUDIO_FILES, "-i", file, ...sound, "-f", "mp4", `${track}.part`]);
+    await rename(`${track}.part`, track);
+    await build(videoId);
+    await run(
+      `insert into video_languages (video_id, lang, audio, updated_at) values (?, ?, 'published', ?)
+       on conflict (video_id, lang) do update set audio = 'published', audio_auto = 0, updated_at = excluded.updated_at`,
+      [videoId, lang, Date.now()],
+    );
+    return null;
+  });
+
+export const removeDub = (videoId: string, lang: string) =>
+  queue(videoId, async () => {
+    await run("update video_languages set audio = null, audio_auto = 0, updated_at = ? where video_id = ? and lang = ?", [Date.now(), videoId, lang]);
+    await rm(path.join(videoDir(videoId), "dubs", `${lang}.m4a`), { force: true });
+    await build(videoId);
+  });
+
+type Track = { name: string; lang: string; folder: string };
+
+async function playlist(id: string, folder: string, pick: (manifest: Manifest) => Track[]) {
   const dir = videoDir(id);
   const manifest = await readManifest(dir);
-  if (!manifest) return null;
-  const { rows } = await run("select l.lang, v.language from video_languages l join videos v on v.id = l.video_id where l.video_id = ? and l.audio = 'published' order by l.lang", [id]);
-  const dubs = rows.map((r) => r.lang as string).filter((lang) => manifest.dubs[lang]);
-  const original = rows[0]?.language as string | null | undefined;
-  if (!dubs.length || !original) return null;
+  const tracks = manifest ? pick(manifest) : [];
+  if (!manifest || !tracks.length) return null;
   const master = await readMaster(dir);
   if (hash(master) !== manifest.source) return null;
-  const track = (name: string, lang: string, folder: string, first: boolean) =>
-    `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${name}",LANGUAGE="${lang}",DEFAULT=${first ? "YES" : "NO"},AUTOSELECT=YES,URI="tracks/${folder}/index.m3u8"`;
   return [
     "#EXTM3U",
     "#EXT-X-VERSION:7",
-    track(`${languageName(original)} original`, original, `${manifest.video}/audio`, true),
-    ...dubs.map((lang) => track(languageName(lang), lang, manifest.dubs[lang], false)),
+    ...tracks.map((t, i) => `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${t.name}",LANGUAGE="${t.lang}",DEFAULT=${i ? "NO" : "YES"},AUTOSELECT=YES,URI="${folder}/${t.folder}/index.m3u8"`),
     ...streams(master).flatMap((s) => {
       const info = s.info.includes("mp4a") ? s.info : s.info.replace(/CODECS="([^"]+)"/, 'CODECS="$1,mp4a.40.2"');
-      return [`#EXT-X-STREAM-INF:${info},AUDIO="audio"`, `tracks/${manifest.video}/${s.name}/index.m3u8`];
+      return [`#EXT-X-STREAM-INF:${info},AUDIO="audio"`, `${folder}/${manifest.video}/${s.name}/index.m3u8`];
     }),
     "",
   ].join("\n");
 }
+
+export async function dubbedMaster(id: string) {
+  const { rows } = await run("select l.lang, v.language from video_languages l join videos v on v.id = l.video_id where l.video_id = ? and l.audio = 'published' order by l.lang", [id]);
+  const original = rows[0]?.language as string | null | undefined;
+  if (!original) return null;
+  return playlist(id, "tracks", ({ video, dubs }) => {
+    const ready = rows.map((r) => r.lang as string).filter((lang) => dubs[lang]);
+    return ready.length ? [{ name: `${languageName(original)} original`, lang: original, folder: `${video}/audio` }, ...ready.map((lang) => ({ name: languageName(lang), lang, folder: dubs[lang] }))] : [];
+  });
+}
+
+export const dubPreview = (id: string, lang: string) =>
+  playlist(id, `/stream/${id}/tracks`, ({ dubs }) => (dubs[lang] ? [{ name: languageName(lang), lang, folder: dubs[lang] }] : []));

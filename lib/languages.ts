@@ -60,8 +60,9 @@ export type VideoLanguage = {
   thumbnail: string | null;
   audio: "published" | "unpublished" | null;
   autoDub: boolean;
-  subtitles: "published" | "draft" | "automatic" | null;
+  subtitles: "published" | "automatic" | null;
+  draft: boolean;
   modified: number;
 };
 
-export const newLanguage = (lang: string): VideoLanguage => ({ lang, name: languageName(lang), title: null, description: null, thumbnail: null, audio: null, autoDub: false, subtitles: null, modified: 0 });
+export const newLanguage = (lang: string): VideoLanguage => ({ lang, name: languageName(lang), title: null, description: null, thumbnail: null, audio: null, autoDub: false, subtitles: null, draft: false, modified: 0 });

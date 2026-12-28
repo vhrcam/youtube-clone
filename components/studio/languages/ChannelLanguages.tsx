@@ -8,6 +8,7 @@ import type { VideoLanguage } from "@/lib/languages";
 import type { LanguageVideo } from "@/lib/videoLanguages";
 import usePages from "../Pager";
 import { tab as tabStyle, tabs } from "../styles";
+import { audioStatus, subtitleStatus } from "./status";
 
 const TABS = [
   ["all", "All"],
@@ -16,12 +17,11 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-const STATUS = { published: "Published", unpublished: "Unpublished", draft: "Draft", automatic: "Automatic" };
 const EMPTY = { all: "No videos match your filter", drafts: "No videos with drafts", published: "No videos with published subtitles or translations" };
 
 const inTab = ({ own, translations }: LanguageVideo, tab: Tab) =>
   tab === "drafts"
-    ? [own, ...translations].some((l) => l?.subtitles === "draft" || l?.audio === "unpublished")
+    ? [own, ...translations].some((l) => l?.draft || l?.audio === "unpublished")
     : tab === "published"
       ? own?.subtitles === "published" || translations.some((l) => l.title || l.audio === "published" || l.subtitles === "published")
       : true;
@@ -29,8 +29,8 @@ const inTab = ({ own, translations }: LanguageVideo, tab: Tab) =>
 function Statuses({ language, own = false }: { language: VideoLanguage; own?: boolean }) {
   return (
     <>
-      <td>{own ? "Default track" : language.audio ? STATUS[language.audio] : "–"}</td>
-      <td>{language.subtitles ? STATUS[language.subtitles] : "–"}</td>
+      <td>{own ? "Default track" : (audioStatus(language) ?? "–")}</td>
+      <td>{subtitleStatus(language) ?? "–"}</td>
       <td className="pr-8">{language.title ? "Published" : "–"}</td>
     </>
   );

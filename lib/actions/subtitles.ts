@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DENIED } from "../access";
 import { type Cue, parseCues, writeCues } from "../cues";
@@ -67,7 +67,9 @@ export async function publishSubtitles(videoId: string, lang: string, on: boolea
   const found = await find(videoId, lang);
   if (!found) return { error: DENIED };
   const [from, to] = on ? [found.draft, found.published] : [found.published, found.draft];
-  await rename(from, to);
+  // A draft that is already there is newer than the published text.
+  if (!on && (await stat(to).catch(() => null))) await rm(from);
+  else await rename(from, to);
   await batch([on ? noDraft(videoId, lang) : noTrack(videoId, lang), saved(videoId, lang, to, !on)]);
   refresh();
   return { ok: true as const };

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
-import { saveTranslation, setVideoLanguage } from "@/lib/actions/languages";
+import { deleteDub, publishDub, saveTranslation, setVideoLanguage } from "@/lib/actions/languages";
 import { deleteSubtitles, publishSubtitles } from "@/lib/actions/subtitles";
 import { LANGUAGES, newLanguage, type VideoLanguage } from "@/lib/languages";
 import type { LanguageVideo } from "@/lib/videoLanguages";
@@ -13,11 +13,13 @@ import StudioDialog from "../StudioDialog";
 import { primary, secondary } from "../styles";
 import AddLanguage from "./AddLanguage";
 import AddSubtitles from "./AddSubtitles";
+import AudioDialog from "./AudioDialog";
 import LanguageDialog from "./LanguageDialog";
 import Options, { type Option } from "./Options";
+import { audioStatus, subtitleStatus } from "./status";
 import SubtitleEditor, { type SubtitleFile } from "./SubtitleEditor";
 
-type Task = { kind: "add" | "upload" | "edit" | "video language"; lang: string; file?: SubtitleFile | null } | { kind: "delete"; title: string; text: string; run: () => Promise<{ error?: string }> };
+type Task = { kind: "add" | "upload" | "edit" | "audio" | "video language"; lang: string; file?: SubtitleFile | null } | { kind: "delete"; title: string; text: string; run: () => Promise<{ error?: string }> };
 
 const iconButton = "flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-hover";
 const head = "font-medium";
@@ -91,6 +93,7 @@ function PickVideoLanguage({ video, onClose }: { video: LanguageVideo; onClose: 
 
 export default function VideoLanguages({ video }: { video: LanguageVideo }) {
   const canEdit = useCan("edit");
+  const canDub = canEdit && video.ready;
   const canCaption = useCan("subtitles") && video.ready;
   const [added, setAdded] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -100,12 +103,21 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
   const opened = rows.find((l) => l.lang === open);
   const close = () => setTask(null);
 
-  const subtitleOptions = ({ lang, name, subtitles }: VideoLanguage): Option[] => [
+  const audioOptions = ({ lang, name, audio }: VideoLanguage): Option[] => [
+    audio === "published"
+      ? ["Unpublish", "unlisted", () => report(publishDub(video.id, lang, false), `${name} audio unpublished`)]
+      : ["Publish", "public", () => report(publishDub(video.id, lang, true), `${name} audio published`)],
+    ["Delete", "trash", () => setTask({ kind: "delete", title: `Delete ${name} audio?`, text: "Once deleted, the audio won't be available and you can't republish it.", run: () => deleteDub(video.id, lang) })],
+  ];
+  const subtitleOptions = ({ lang, name, subtitles, draft }: VideoLanguage): Option[] => [
     ["Edit", "edit", () => setTask({ kind: "edit", lang })],
-    subtitles === "draft"
-      ? ["Publish", "public", () => report(publishSubtitles(video.id, lang, true), `${name} subtitles published`)]
-      : ["Unpublish", "unlisted", () => report(publishSubtitles(video.id, lang, false), `${name} subtitles unpublished`)],
-    ...(subtitles === "published" ? [["Download", "download", () => Object.assign(document.createElement("a"), { href: `/stream/${video.id}/captions/${lang}.vtt`, download: `${video.title} (${name}).vtt` }).click()] satisfies Option] : []),
+    ...(draft ? [["Publish", "public", () => report(publishSubtitles(video.id, lang, true), `${name} subtitles published`)] satisfies Option] : []),
+    ...(subtitles === "published"
+      ? ([
+          ["Unpublish", "unlisted", () => report(publishSubtitles(video.id, lang, false), `${name} subtitles unpublished`)],
+          ["Download", "download", () => Object.assign(document.createElement("a"), { href: `/stream/${video.id}/captions/${lang}.vtt`, download: `${video.title} (${name}).vtt` }).click()],
+        ] satisfies Option[])
+      : []),
     ["Delete", "trash", () => setTask({ kind: "delete", title: `Delete ${name} subtitles?`, text: "The subtitles are removed from your video. This can't be undone.", run: () => deleteSubtitles(video.id, lang) })],
   ];
   const deleteText = ({ lang, name }: VideoLanguage) =>
@@ -141,6 +153,7 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
             <thead>
               <tr className="h-12 border-y border-studio-border text-xs text-muted">
                 <th className={`${head} w-[40%] pl-3`}>Language</th>
+                <th className={`${head} w-[24%]`}>Audio</th>
                 <th className={`${head} w-[24%]`}>Subtitles</th>
                 <th className={head}>Title &amp; description</th>
               </tr>
@@ -153,9 +166,10 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
                       {l.name}
                     </button>
                   </td>
+                  <Cell label={`${l.name} audio`} status={audioStatus(l)} onAdd={canDub ? () => setTask({ kind: "audio", lang: l.lang }) : undefined} options={canDub ? audioOptions(l) : []} />
                   <Cell
                     label={`${l.name} subtitles`}
-                    status={l.subtitles === "draft" ? "Draft" : l.subtitles && "Published"}
+                    status={subtitleStatus(l)}
                     onAdd={canCaption ? () => setTask({ kind: "add", lang: l.lang }) : undefined}
                     onEdit={canCaption ? () => setTask({ kind: "edit", lang: l.lang }) : undefined}
                     options={canCaption ? subtitleOptions(l).slice(1) : []}
@@ -186,12 +200,20 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
         </div>
       )}
       {opened && (
-        <LanguageDialog key={opened.lang} video={video} language={opened} subtitles={subtitleOptions(opened)} onAddSubtitles={() => setTask({ kind: "add", lang: opened.lang })} onClose={() => setOpen(null)} />
+        <LanguageDialog
+          key={opened.lang}
+          video={video}
+          language={opened}
+          audio={{ options: audioOptions(opened), onAdd: () => setTask({ kind: "audio", lang: opened.lang }) }}
+          subtitles={{ options: subtitleOptions(opened), onAdd: () => setTask({ kind: "add", lang: opened.lang }) }}
+          onClose={() => setOpen(null)}
+        />
       )}
       {task?.kind === "video language" && <PickVideoLanguage video={video} onClose={close} />}
       {(task?.kind === "add" || task?.kind === "upload") && (
         <AddSubtitles name={newLanguage(task.lang).name} upload={task.kind === "upload"} onOpen={(file) => setTask({ kind: "edit", lang: task.lang, file })} onClose={close} />
       )}
+      {task?.kind === "audio" && <AudioDialog videoId={video.id} lang={task.lang} name={newLanguage(task.lang).name} onClose={close} />}
       {task?.kind === "edit" && <SubtitleEditor videoId={video.id} lang={task.lang} file={task.file} onClose={close} />}
       {task?.kind === "delete" && (
         <StudioDialog
