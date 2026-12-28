@@ -30,17 +30,17 @@ export function PostVideo({ video, now, signedIn }: { video: NonNullable<Post["v
         <Picture src={video.thumbnail} label={formatDuration(video.duration)} />
       </Link>
       <div className="min-w-0 flex-1">
-        <Link href={href} className={TITLE}>
+        <Link translate="no" href={href} className={TITLE}>
           {video.title}
         </Link>
         <p className={LINE} suppressHydrationWarning>
           <Link href={`/@${video.channel.handle}`} className="mr-2 flex min-w-0 items-center gap-1 hover:text-text">
-            <span className="truncate">{video.channel.name}</span>
+            <span translate="no" className="truncate">{video.channel.name}</span>
             {video.channel.verified && <Icon name="verified" size={14} className="shrink-0" />}
           </Link>
           <span className="shrink-0">{`${video.views ? formatCount(video.views) : "No views"} • ${publishedAgo(video, now)}`}</span>
         </p>
-        <Link href={href} tabIndex={-1} aria-hidden className="mt-2 line-clamp-2 text-xs leading-[18px] text-muted">
+        <Link translate="no" href={href} tabIndex={-1} aria-hidden className="mt-2 line-clamp-2 text-xs leading-[18px] text-muted">
           {video.description}
         </Link>
       </div>
@@ -54,7 +54,7 @@ export function PostPlaylist({ playlist }: { playlist: NonNullable<Post["playlis
     <Link href={`/playlist?list=${playlist.id}`} className="flex gap-2 p-2">
       <Picture list src={playlist.thumbnail} label={`${playlist.count} ${playlist.count === 1 ? "video" : "videos"}`} />
       <span className="min-w-0 flex-1">
-        <span className={TITLE}>{playlist.title}</span>
+        <span translate="no" className={TITLE}>{playlist.title}</span>
         <span className={LINE}>{playlist.channel} • Playlist</span>
       </span>
     </Link>
@@ -66,7 +66,7 @@ export function PickedVideo({ video, onRemove }: { video: PickerVideo; onRemove:
     <div className="flex gap-2 rounded-xl border border-outline p-2">
       <Picture src={video.thumbnail} label={formatDuration(video.duration)} />
       <div className="min-w-0 flex-1">
-        <p className={TITLE}>{video.title}</p>
+        <p translate="no" className={TITLE}>{video.title}</p>
         <p className={LINE}>
           {video.channel} • {formatViews(video.views)}
         </p>

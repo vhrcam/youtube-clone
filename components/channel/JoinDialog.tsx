@@ -80,7 +80,7 @@ export default function JoinDialogHost() {
         {joined ? (
           <div className="flex flex-col items-center px-6 pt-10 pb-6 text-center">
             <Avatar src={offer.channel.avatar} name={offer.channel.name} size={72} />
-            <h2 className="mt-5 text-2xl leading-8 font-semibold">Welcome to {offer.channel.name}!</h2>
+            <h2 className="mt-5 text-2xl leading-8 font-semibold">Welcome to <span translate="no">{offer.channel.name}</span>!</h2>
             <p className="mt-2 text-sm text-muted">You&apos;re now a member at {joined}. Your perks are ready to use.</p>
             <div className="w-full max-w-[420px] text-left">
               <Perks items={[...offer.basePerks, ...(offer.levels.find((l) => l.name === joined)?.perks ?? [])]} />
@@ -116,7 +116,7 @@ export default function JoinDialogHost() {
                         <Avatar src={offer.channel.avatar} name={offer.channel.name} size={40} />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-base font-medium">{level.name}</p>
+                        <p translate="no" className="text-base font-medium">{level.name}</p>
                         <p className="text-sm text-muted">{formatMoney(level.price)}/month</p>
                       </div>
                       {offer.own ? null : current ? (

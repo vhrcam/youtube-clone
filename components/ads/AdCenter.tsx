@@ -85,8 +85,8 @@ export default function AdCenter() {
           <div className="flex items-center gap-3 rounded-xl bg-chip p-3">
             <Avatar src={ad.channel.avatar} name={ad.channel.name} size={40} />
             <div className="min-w-0">
-              <p className="truncate font-medium">{ad.title}</p>
-              <p className="truncate text-muted">Sponsored · {ad.channel.name}</p>
+              <p translate="no" className="truncate font-medium">{ad.title}</p>
+              <p className="truncate text-muted">Sponsored · <span translate="no">{ad.channel.name}</span></p>
             </div>
           </div>
           <div className="mt-2 flex">
@@ -101,11 +101,11 @@ export default function AdCenter() {
               }}
             />
           </div>
-          {info?.preference === "block" && <p className="mt-1 text-center text-xs text-muted">You won&apos;t see ads from {ad.channel.name} anymore</p>}
+          {info?.preference === "block" && <p className="mt-1 text-center text-xs text-muted">You won&apos;t see ads from <span translate="no">{ad.channel.name}</span> anymore</p>}
           <h3 className="mt-4 text-base leading-[22px] font-bold">About this advertiser</h3>
           <dl className="mt-2 grid grid-cols-[96px_1fr] gap-y-1">
             <dt className="text-muted">Advertiser</dt>
-            <dd>{ad.channel.name}</dd>
+            <dd translate="no">{ad.channel.name}</dd>
             <dt className="text-muted">Location</dt>
             <dd>{info?.country ?? "–"}</dd>
           </dl>

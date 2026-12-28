@@ -24,7 +24,7 @@ async function Account() {
           <div className="flex items-start gap-6">
             <span className="w-40 shrink-0 text-sm">Your channel</span>
             <div className="space-y-2">
-              <Link href={`/@${me.channel.handle}`} className="flex items-center gap-3 text-sm">
+              <Link translate="no" href={`/@${me.channel.handle}`} className="flex items-center gap-3 text-sm">
                 <Avatar src={me.channel.avatar} name={me.channel.name} size={32} />
                 {me.channel.name}
               </Link>

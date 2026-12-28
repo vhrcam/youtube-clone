@@ -27,10 +27,10 @@ export default function PlaylistCard({ playlist, showOwner = false, unit = "vide
         </div>
       </Link>
       <Link href={href} title={playlist.title}>
-        <h3 className="mt-3 line-clamp-2 text-base leading-[22px] font-medium">{playlist.title}</h3>
+        <h3 translate={playlist.kind === "custom" ? "no" : undefined} className="mt-3 line-clamp-2 text-base leading-[22px] font-medium">{playlist.title}</h3>
       </Link>
       {showOwner && playlist.owner.handle && (
-        <Link href={`/@${playlist.owner.handle}`} className="block text-sm leading-5 text-muted hover:text-text">
+        <Link translate="no" href={`/@${playlist.owner.handle}`} className="block text-sm leading-5 text-muted hover:text-text">
           {playlist.owner.name}
         </Link>
       )}

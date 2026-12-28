@@ -147,11 +147,11 @@ export default function SubscribeButton({
         <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-scrim" onClick={stopAsking}>
           <div role="dialog" aria-label="Confirm channel subscription" className="w-[400px] max-w-[calc(100vw-32px)] rounded-xl bg-menu p-6" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-xl leading-7 font-bold">Confirm channel subscription</h2>
-            <p className="mt-2 text-sm leading-5 text-muted">Are you sure you want to subscribe to {channel.name}?</p>
+            <p className="mt-2 text-sm leading-5 text-muted">Are you sure you want to subscribe to <span translate="no">{channel.name}</span>?</p>
             <div className="mt-5 flex items-center gap-4">
               <Avatar src={ask.avatar} name={channel.name} size={56} />
               <div className="min-w-0">
-                <p className="truncate text-base font-medium">{channel.name}</p>
+                <p translate="no" className="truncate text-base font-medium">{channel.name}</p>
                 <p className="truncate text-sm text-muted">{ask.detail}</p>
               </div>
             </div>
@@ -176,7 +176,7 @@ export default function SubscribeButton({
       {confirm && (
         <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-scrim" onClick={() => setConfirm(false)}>
           <div role="dialog" className="w-[400px] max-w-[calc(100vw-32px)] rounded-xl bg-menu p-6" onClick={(e) => e.stopPropagation()}>
-            <p className="text-sm leading-5">Unsubscribe from {channel.name}?</p>
+            <p className="text-sm leading-5">Unsubscribe from <span translate="no">{channel.name}</span>?</p>
             <div className="mt-6 flex justify-end gap-2">
               <button onClick={() => setConfirm(false)} className="h-9 rounded-full px-4 text-sm font-medium hover:bg-hover">
                 Cancel

@@ -41,7 +41,7 @@ export default function VideoListItem({
         </Link>
         <div className="relative min-w-0 flex-1 pr-8">
           <Link href={href} title={video.title}>
-            <h3 className="line-clamp-2 text-lg leading-[26px] font-normal">{video.title}</h3>
+            <h3 translate="no" className="line-clamp-2 text-lg leading-[26px] font-normal">{video.title}</h3>
           </Link>
           <p className="text-xs leading-[18px] text-muted">{rowMeta(video, now)}</p>
           {(showChannel || video.collaborators) && (

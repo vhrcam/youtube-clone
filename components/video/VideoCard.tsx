@@ -27,7 +27,7 @@ export default function VideoCard({ video, now, signedIn, showChannel = true }: 
           {showChannel && <CollabAvatars video={video} className="mr-3" />}
           <div className="min-w-0 flex-1 pr-6">
             <Link href={href} title={video.title}>
-              <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{video.title}</h3>
+              <h3 translate="no" className="line-clamp-2 text-base leading-[22px] font-medium">{video.title}</h3>
             </Link>
             <div className="mt-1 text-sm leading-5 text-muted">
               {(showChannel || video.collaborators) && <CollabNames video={video} />}
@@ -52,7 +52,7 @@ export function ShortsCard({ video, signedIn, now }: { video: Card; signedIn: bo
         </Link>
         <div className="mt-2 flex">
           <Link href={`/shorts/${video.id}`} className="min-w-0 flex-1" title={video.title}>
-            <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{video.title}</h3>
+            <h3 translate="no" className="line-clamp-2 text-base leading-[22px] font-medium">{video.title}</h3>
             <p className="mt-1 text-sm leading-5 text-muted">
               {formatViews(video.views)}
               {now != null && ` · ${formatAgoShort(video.publishedAt, now)}`}

@@ -76,8 +76,8 @@ export default function Questions({ videoId, qna }: { videoId: string; qna: Live
           />
           <Avatar src={q.author.avatar} name={q.author.name} size={24} className="shrink-0" />
           <div className={`ml-4 min-w-0 py-1 break-words ${q.answered && q.id !== selected ? "text-muted" : ""}`}>
-            <span className="mr-2 font-medium text-muted">@{q.author.handle}</span>
-            {q.text}
+            <span translate="no" className="mr-2 font-medium text-muted">@{q.author.handle}</span>
+            <span translate="no">{q.text}</span>
             {q.id === selected ? <span className="mt-1 block text-xs font-medium text-blue">Answering now</span> : q.answered && <span className="mt-1 block text-xs">Answered</span>}
           </div>
         </div>

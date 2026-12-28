@@ -43,8 +43,8 @@ export function MentionList({ people, active, onPick }: { people: Person[]; acti
           onClick={() => onPick(p)}
         >
           <Avatar src={p.avatar} name={p.name} size={24} />
-          <span className="truncate font-medium">@{p.handle}</span>
-          <span className="truncate text-muted">{p.name}</span>
+          <span translate="no" className="truncate font-medium">@{p.handle}</span>
+          <span translate="no" className="truncate text-muted">{p.name}</span>
         </button>
       ))}
     </div>

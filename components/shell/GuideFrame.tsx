@@ -142,7 +142,7 @@ function Channels({ subs }: { subs: Sub[] }) {
       {(all ? subs : subs.slice(0, 7)).map((s) => (
         <Link key={s.id} href={`/@${s.handle}`} className={`${ROW} ${isActive(`/@${s.handle}`) ? ACTIVE : ""}`}>
           <Avatar src={s.avatar} name={s.name} size={24} />
-          <span className="min-w-0 flex-1 truncate">{s.name}</span>
+          <span translate="no" className="min-w-0 flex-1 truncate">{s.name}</span>
           {s.fresh && <span className="size-1 shrink-0 rounded-full bg-[#3ea6ff]" aria-label="New content" />}
         </Link>
       ))}

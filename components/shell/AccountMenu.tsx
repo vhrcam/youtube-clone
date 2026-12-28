@@ -127,8 +127,8 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
               <div className="flex gap-4 px-4 pt-2 pb-2">
                 <Avatar src={me.avatar} name={me.name} size={40} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-base leading-[22px]">{me.name}</p>
-                  {me.handle && <p className="truncate text-base leading-[22px]">@{me.handle}</p>}
+                  <p translate="no" className="truncate text-base leading-[22px]">{me.name}</p>
+                  {me.handle && <p translate="no" className="truncate text-base leading-[22px]">@{me.handle}</p>}
                   {me.handle ? (
                     <Link href={`/@${me.handle}`} onClick={close} className="mt-2 block text-sm leading-5 text-blue">
                       View your channel

@@ -51,7 +51,7 @@ export default function PostPoll({ postId, initial, closed, onSignIn }: { postId
                   <span className="relative flex min-w-0 flex-1 items-center px-[18px]">
                     {fill}
                     {icon}
-                    <span className="relative min-w-0 break-words">{o.text}</span>
+                    <span translate="no" className="relative min-w-0 break-words">{o.text}</span>
                     {percent}
                   </span>
                 </span>
@@ -68,7 +68,7 @@ export default function PostPoll({ postId, initial, closed, onSignIn }: { postId
                   >
                     {fill}
                     {icon}
-                    <span className="relative min-w-0 break-words">{o.text}</span>
+                    <span translate="no" className="relative min-w-0 break-words">{o.text}</span>
                     {percent}
                   </span>
                 </>
@@ -80,7 +80,7 @@ export default function PostPoll({ postId, initial, closed, onSignIn }: { postId
       {quiz?.explanation && (
         <div className="mt-3 rounded-lg bg-chip p-3 text-sm leading-5">
           <p className="font-medium">Explanation</p>
-          <p className="mt-1 whitespace-pre-line text-muted">{quiz.explanation}</p>
+          <p translate="no" className="mt-1 whitespace-pre-line text-muted">{quiz.explanation}</p>
         </div>
       )}
     </div>

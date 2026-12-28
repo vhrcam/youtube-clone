@@ -87,7 +87,7 @@ function Channels({ videoId, onClose }: { videoId: string; onClose: () => void }
                     <ChannelLabel name={c.name} verified={c.verified} />
                   </span>
                   <span className="block truncate text-xs leading-[18px] text-muted">
-                    @{c.handle} • {formatSubscribers(c.subscribers)}
+                    <span translate="no">@{c.handle}</span> • {formatSubscribers(c.subscribers)}
                   </span>
                 </span>
               </Link>

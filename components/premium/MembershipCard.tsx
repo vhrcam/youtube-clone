@@ -39,11 +39,11 @@ export default function MembershipCard({ m, setRenewal }: { m: MembershipView; s
         <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full">{m.art}</div>
         <div className="min-w-0 flex-1">
           {m.href ? (
-            <Link href={m.href} className="text-base font-medium hover:underline">
+            <Link translate="no" href={m.href} className="text-base font-medium hover:underline">
               {m.name}
             </Link>
           ) : (
-            <p className="text-base font-medium">{m.name}</p>
+            <p translate="no" className="text-base font-medium">{m.name}</p>
           )}
           <p className="text-sm text-muted">{m.label}</p>
           <p className="mt-1 text-sm">

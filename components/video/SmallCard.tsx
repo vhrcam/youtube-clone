@@ -19,7 +19,7 @@ export default function SmallCard({ video, now, signedIn, showChannel = true, hr
       </Link>
       <div className="relative mt-2 pr-7">
         <Link href={href} title={video.title}>
-          <h3 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
+          <h3 translate="no" className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
         </Link>
         <div className="mt-0.5 text-xs leading-[18px] text-muted">
           {(showChannel || video.collaborators) && <CollabNames video={video} />}

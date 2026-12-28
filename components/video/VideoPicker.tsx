@@ -133,7 +133,7 @@ export default function VideoPicker({ title, searchHint, single = false, has = [
                       </span>
                     )}
                   </span>
-                  <span className="mt-2 line-clamp-2 text-sm leading-5 font-medium">{v.title}</span>
+                  <span translate="no" className="mt-2 line-clamp-2 text-sm leading-5 font-medium">{v.title}</span>
                   <span className="mt-0.5 block truncate text-xs leading-[18px] text-muted">{added ? "Already in this playlist" : `${v.channel} • ${formatViews(v.views)}`}</span>
                 </button>
               );

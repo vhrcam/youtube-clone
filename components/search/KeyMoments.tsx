@@ -50,7 +50,7 @@ export default function KeyMoments({ videoId, moments }: { videoId: string; mome
                 <span className="absolute inset-x-0 top-1/2 h-px bg-muted/40" />
                 <span className="relative rounded bg-chip-hover px-1 text-xs leading-[18px] tabular-nums">{formatDuration(m.start)}</span>
               </div>
-              <p className="line-clamp-2 text-sm leading-5">{m.title}</p>
+              <p translate="no" className="line-clamp-2 text-sm leading-5">{m.title}</p>
             </Link>
           ))}
         </div>

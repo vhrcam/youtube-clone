@@ -35,13 +35,13 @@ export default function ProductDialog() {
           <img src={product.image} alt="" className="aspect-square w-full shrink-0 bg-white object-cover sm:w-[420px]" />
         )}
         <div className="flex flex-1 flex-col p-6">
-          <h2 className="pr-8 text-xl leading-7 font-medium">{product.title}</h2>
+          <h2 translate="no" className="pr-8 text-xl leading-7 font-medium">{product.title}</h2>
           <p className="mt-2 text-xl font-medium">{formatPrice(product.price, product.currency)}</p>
           <Link href={store} onClick={() => setProduct(null)} className="mt-4 flex items-center gap-3 self-start rounded-full py-1 pr-3 hover:bg-hover">
             <Avatar src={product.store.avatar} name={product.store.name} size={32} />
-            <span className="text-sm font-medium">{product.store.name}</span>
+            <span translate="no" className="text-sm font-medium">{product.store.name}</span>
           </Link>
-          {product.description && <p className="mt-4 text-sm leading-5 whitespace-pre-line text-muted">{product.description}</p>}
+          {product.description && <p translate="no" className="mt-4 text-sm leading-5 whitespace-pre-line text-muted">{product.description}</p>}
           <div className="mt-auto flex flex-wrap gap-2 pt-6">
             {product.url ? (
               <a href={leave(product.url, "product_shelf")} target="_blank" rel="nofollow" className="flex h-9 items-center gap-2 rounded-full bg-text px-4 text-sm font-medium text-bg">

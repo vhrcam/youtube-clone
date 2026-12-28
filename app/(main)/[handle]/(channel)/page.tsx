@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import EmptyChannel from "@/components/channel/EmptyChannel";
 import MemberShelf from "@/components/channel/MemberShelf";
@@ -35,7 +35,9 @@ const channelVideos: typeof channelUploads = (id, options) => channelUploads(id,
 
 type Ctx = { channelId: string; handle: string; viewerId: string | null; signedIn: boolean; now: number; own: boolean };
 
-async function Channels({ title, ids, ctx }: { title: string; ids: string[]; ctx: Ctx }) {
+const named = (title?: string | null) => title && <span translate="no">{title}</span>;
+
+async function Channels({ title, ids, ctx }: { title: ReactNode; ids: string[]; ctx: Ctx }) {
   const channels = (await Promise.all(ids.map(getChannel))).filter((c) => c != null).filter((c) => !c.hidden);
   if (!channels.length) return null;
   const notify = await Promise.all(channels.map((c) => (ctx.viewerId ? subscription(ctx.viewerId, c.id) : null)));
@@ -48,7 +50,7 @@ async function Channels({ title, ids, ctx }: { title: string; ids: string[]; ctx
           <Link href={`/@${c.handle}`} aria-label={c.name}>
             <Avatar src={c.avatar} name={c.name} size={103} />
           </Link>
-          <Link href={`/@${c.handle}`} className="mt-3 line-clamp-2 text-sm font-medium">
+          <Link translate="no" href={`/@${c.handle}`} className="mt-3 line-clamp-2 text-sm font-medium">
             {c.name}
           </Link>
           <p className="mt-0.5 text-xs text-muted">{formatSubscribers(c.subscriberCount)}</p>
@@ -111,7 +113,7 @@ async function Section({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
     case "multiple": {
       const all = await channelPlaylists(channelId, viewerId);
       const list = (section.playlistIds ?? []).flatMap((id) => all.find((p) => p.id === id) ?? []);
-      return list.length ? <Shelf title={section.title || "Playlists"} items={list.map((p) => <PlaylistCard key={p.id} playlist={p} />)} /> : null;
+      return list.length ? <Shelf title={named(section.title) || "Playlists"} items={list.map((p) => <PlaylistCard key={p.id} playlist={p} />)} /> : null;
     }
     case "members": {
       const list = (await membershipsOpen(channelId)) ? await membersOnlyVideos(channelId, viewerId) : [];
@@ -123,7 +125,7 @@ async function Section({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
     }
     case "products": {
       const list = await channelProducts(channelId);
-      return list.length ? <Shelf title={list[0].store.name} href={`/@${handle}/store`} itemClass="w-[180px]" items={list.slice(0, 12).map((p) => <ProductCard key={p.id} product={p} />)} /> : null;
+      return list.length ? <Shelf title={named(list[0].store.name)} href={`/@${handle}/store`} itemClass="w-[180px]" items={list.slice(0, 12).map((p) => <ProductCard key={p.id} product={p} />)} /> : null;
     }
     case "collabs": {
       const list = await channelCollabs(channelId, viewerId);
@@ -143,7 +145,7 @@ async function Section({ section, ctx }: { section: HomeSection; ctx: Ctx }) {
     case "subscriptions":
       return <Channels title={SECTION_LABEL.subscriptions} ids={await publicSubscriptions(channelId)} ctx={ctx} />;
     case "channels":
-      return <Channels title={section.title || SECTION_LABEL.channels} ids={section.channelIds ?? []} ctx={ctx} />;
+      return <Channels title={named(section.title) || SECTION_LABEL.channels} ids={section.channelIds ?? []} ctx={ctx} />;
   }
 }
 
@@ -161,12 +163,12 @@ async function Spotlight({ id, ctx, hideWatched }: { id: string; ctx: Ctx; hideW
       </Link>
       <div className="min-w-0 max-w-[424px]">
         <Link href={href}>
-          <h2 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h2>
+          <h2 translate="no" className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h2>
         </Link>
         <p className="mt-4 text-xs leading-[18px] text-muted">
           {formatFullViews(video.views)} • {formatAgoShort(video.publishedAt, ctx.now)}
         </p>
-        {video.description && <p className="mt-[18px] line-clamp-6 text-sm leading-5 whitespace-pre-line">{video.description}</p>}
+        {video.description && <p translate="no" className="mt-[18px] line-clamp-6 text-sm leading-5 whitespace-pre-line">{video.description}</p>}
         {video.description && (
           <Link href={href} className="mt-3 inline-block text-xs leading-[18px] font-medium text-muted uppercase">
             Read more

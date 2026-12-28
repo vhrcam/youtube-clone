@@ -17,7 +17,7 @@ export default function HypeCard({ video, rank, signedIn, list }: { video: Video
       <div className="mt-2 flex">
         <div className="min-w-0 flex-1 pr-6">
           <Link href={href} title={video.title}>
-            <h3 className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
+            <h3 translate="no" className="line-clamp-2 text-sm leading-5 font-medium">{video.title}</h3>
           </Link>
           <div className="mt-1 text-xs leading-[18px] text-muted">
             <ChannelName channel={video.channel} />

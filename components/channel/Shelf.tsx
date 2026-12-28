@@ -12,7 +12,7 @@ export default function Shelf({
   icon,
   href,
 }: {
-  title: string;
+  title: React.ReactNode;
   items: React.ReactNode[];
   itemClass?: string;
   playAll?: string;

@@ -17,14 +17,15 @@ export const EmojiContext = createContext<EmojiSet | null>(null);
 export function EmojiText({ text, author, member, render }: { text: string; author: string; member: boolean; render?: (part: string) => ReactNode }) {
   const set = useContext(EmojiContext);
   const allowed = set && set.list.length > 0 && (member || author === set.channelId);
-  if (!allowed) return render ? render(text) : text;
+  if (!allowed) return <span translate="no">{render ? render(text) : text}</span>;
   const byName = new Map(set.list.map((e) => [e.name, e]));
-  return text.split(/(:_[\w-]+:)/).map((part, i) => {
+  const parts = text.split(/(:_[\w-]+:)/).map((part, i) => {
     const e = i % 2 ? byName.get(part.slice(2, -1)) : undefined;
     // eslint-disable-next-line @next/next/no-img-element
     if (e) return <img key={i} src={e.url} alt={part} title={part} className="inline-block size-6 align-middle" />;
     return part && <span key={i}>{render ? render(part) : part}</span>;
   });
+  return <span translate="no">{parts}</span>;
 }
 
 export function EmojiPicker({ onPick, className = "" }: { onPick: (code: string) => void; className?: string }) {

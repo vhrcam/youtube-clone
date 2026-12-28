@@ -164,7 +164,7 @@ export default function PostComposer({
       <div className="flex items-center gap-4">
         <Avatar src={channel.avatar} name={channel.name} size={40} />
         <div>
-          <p className="text-sm font-medium">{channel.name}</p>
+          <p translate="no" className="text-sm font-medium">{channel.name}</p>
           {!communityId && (
             <label className="flex items-center gap-1 text-xs text-muted">
               Visibility:

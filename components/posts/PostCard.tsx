@@ -160,12 +160,12 @@ export default function PostCard({ post, now, me, standalone = false, inCommunit
       </Link>
       <p className="col-start-2 self-center text-xs leading-5 sm:self-start">
         {inCommunity && !community ? (
-          <Link href={home} className="mr-2 inline-flex h-5 items-center gap-1 rounded-full bg-text px-1.5 align-top font-medium text-bg">
+          <Link translate="no" href={home} className="mr-2 inline-flex h-5 items-center gap-1 rounded-full bg-text px-1.5 align-top font-medium text-bg">
             {channel.name}
             {channel.verified && <Icon name="verified" size={12} />}
           </Link>
         ) : (
-          <Link href={home} className="mr-2 font-medium">
+          <Link translate="no" href={home} className="mr-2 font-medium">
             {channel.name}
           </Link>
         )}
@@ -205,7 +205,7 @@ export default function PostCard({ post, now, me, standalone = false, inCommunit
         ) : (
           post.text && (
             <div className="mt-0.5 text-base leading-[22px]">
-              <p className={`break-words whitespace-pre-wrap ${expanded ? "" : "line-clamp-4"}`}>
+              <p translate="no" className={`break-words whitespace-pre-wrap ${expanded ? "" : "line-clamp-4"}`}>
                 <Linkified text={post.text} times={false} />
               </p>
               {long && !standalone && (

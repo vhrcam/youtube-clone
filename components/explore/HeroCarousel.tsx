@@ -58,7 +58,7 @@ export function TopicHero({ items }: { items: HeroItem[] }) {
       <div className="relative flex h-full max-w-[720px] flex-col justify-end px-6 pb-12">
         <Link href={`/watch?v=${item.id}`} className="block">
           <p className="text-lg leading-[26px] font-medium">{item.meta}</p>
-          <h2 className="mt-6 line-clamp-2 text-[44px] leading-[60px] font-bold">{item.title}</h2>
+          <h2 translate="no" className="mt-6 line-clamp-2 text-[44px] leading-[60px] font-bold">{item.title}</h2>
         </Link>
         <div className="mt-12">
           <Strip items={items} index={index} onPick={setIndex} size="h-10 w-[72px]" />
@@ -78,15 +78,15 @@ export function PanelHero({ items }: { items: HeroItem[] }) {
       <img key={item.id} src={item.image} alt="" className="absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/40 to-transparent" />
       <div className="relative flex h-full max-w-[60%] flex-col justify-center px-16">
-        <Link href={`/watch?v=${item.id}`} className="line-clamp-2 text-4xl leading-[48px] font-bold">
+        <Link translate="no" href={`/watch?v=${item.id}`} className="line-clamp-2 text-4xl leading-[48px] font-bold">
           {item.title}
         </Link>
         {item.text ? (
-          <p className="mt-4 line-clamp-3 text-base leading-[22px] whitespace-pre-line text-white/90">{item.text}</p>
+          <p translate="no" className="mt-4 line-clamp-3 text-base leading-[22px] whitespace-pre-line text-white/90">{item.text}</p>
         ) : (
           <Link href={`/@${item.channel.handle}`} className="mt-4 flex items-center gap-2 text-base font-medium">
             <Avatar src={item.channel.avatar} name={item.channel.name} size={24} />
-            <span className="truncate">{item.channel.name}</span>
+            <span translate="no" className="truncate">{item.channel.name}</span>
             {item.channel.verified && <Icon name="verified" size={14} className="shrink-0 text-white/70" />}
             {item.live && (
               <span className="flex items-center gap-0.5 rounded-sm px-1 text-xs leading-[18px] font-medium [background:rgba(225,0,45,0.9)]">

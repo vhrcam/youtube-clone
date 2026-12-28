@@ -14,13 +14,13 @@ export default function ChannelResult({ channel, notify, signedIn, own }: { chan
       </Link>
       <Link href={`/@${channel.handle}`} className="min-w-0 flex-1">
         <h3 className="flex items-center gap-1 text-lg leading-[26px]">
-          <span className="truncate">{channel.name}</span>
+          <span translate="no" className="truncate">{channel.name}</span>
           {channel.verified && <Icon name="verified" size={14} className="shrink-0 text-muted" />}
         </h3>
         <p className="text-xs leading-[18px] text-muted">
-          @{channel.handle} • {formatSubscribers(channel.subscriberCount)}
+          <span translate="no">@{channel.handle}</span> • {formatSubscribers(channel.subscriberCount)}
         </p>
-        {channel.description && <p className="mt-1 line-clamp-2 text-xs leading-[18px] text-muted">{channel.description}</p>}
+        {channel.description && <p translate="no" className="mt-1 line-clamp-2 text-xs leading-[18px] text-muted">{channel.description}</p>}
       </Link>
       {!own && <SubscribeButton channel={{ id: channel.id, name: channel.name }} initial={notify} signedIn={signedIn} />}
     </div>

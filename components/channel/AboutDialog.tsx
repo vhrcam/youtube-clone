@@ -82,7 +82,7 @@ export default function AboutDialog({ about, children, className = "" }: { about
               </button>
             </div>
             <div className="px-6 pb-6">
-              {about.description && <p className="text-sm leading-5 whitespace-pre-wrap">{about.description}</p>}
+              {about.description && <p translate="no" className="text-sm leading-5 whitespace-pre-wrap">{about.description}</p>}
               {about.links.length > 0 && (
                 <>
                   <h3 className="mt-6 mb-2 text-xl leading-7 font-bold">Links</h3>
@@ -106,7 +106,7 @@ export default function AboutDialog({ about, children, className = "" }: { about
                 </Row>
               )}
               <Row icon="globe">
-                <span className="text-blue">www.youtube.com/@{about.handle}</span>
+                <span translate="no" className="text-blue">www.youtube.com/@{about.handle}</span>
               </Row>
               <Row icon="account">{about.subscribers}</Row>
               <Row icon="yourVideos">{about.videos}</Row>

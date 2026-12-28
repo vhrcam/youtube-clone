@@ -29,7 +29,7 @@ export default function CompactVideo({
         </Link>
         <div className="min-w-0 flex-1">
           <Link href={link} title={video.title}>
-            <h3 className="line-clamp-2 text-sm leading-5 font-medium min-[1280px]:line-clamp-3">{video.title}</h3>
+            <h3 translate="no" className="line-clamp-2 text-sm leading-5 font-medium min-[1280px]:line-clamp-3">{video.title}</h3>
           </Link>
           <div className="mt-0.5 space-y-0.5 text-xs leading-[18px] text-muted max-[1000px]:mt-1 max-[1000px]:pr-10">
             <CollabNames video={video} />

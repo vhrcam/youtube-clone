@@ -16,7 +16,7 @@ export default function MemberShelf({ channel, members, join, signedIn }: { chan
           <li key={m.id} className="w-[72px] shrink-0">
             <Link href={`/@${m.handle}`} className="flex flex-col items-center gap-2 text-center" title={m.name}>
               <Avatar src={m.avatar} name={m.name} size={56} />
-              <span className="w-full truncate text-xs text-muted">{m.name}</span>
+              <span translate="no" className="w-full truncate text-xs text-muted">{m.name}</span>
             </Link>
           </li>
         ))}

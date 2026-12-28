@@ -55,7 +55,7 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
   );
   const sponsor = (
     <p className="truncate">
-      <span className="font-medium text-text">Sponsored</span> · {ad.channel.name}
+      <span className="font-medium text-text">Sponsored</span> · <span translate="no">{ad.channel.name}</span>
     </p>
   );
 
@@ -77,13 +77,13 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
         </Link>
         <div className="relative min-w-0 flex-1 pr-10">
           <Link href={watch} onClick={open}>
-            <h3 className="line-clamp-2 text-lg leading-[26px]">{ad.title}</h3>
+            <h3 translate="no" className="line-clamp-2 text-lg leading-[26px]">{ad.title}</h3>
           </Link>
           <div className="mt-1 flex items-center gap-2 text-xs leading-[18px] text-muted">
             <Avatar src={ad.channel.avatar} name={ad.channel.name} size={24} />
             {sponsor}
           </div>
-          <p className="mt-2 line-clamp-2 text-xs leading-[18px] text-muted">{ad.text}</p>
+          <p translate="no" className="mt-2 line-clamp-2 text-xs leading-[18px] text-muted">{ad.text}</p>
           <Buttons ad={ad} onHit={hit} onWatch={open} className="mt-3 max-w-[320px]" />
           <div className="absolute -top-2 right-0">{info}</div>
         </div>
@@ -104,10 +104,10 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
         </Link>
         <div className="min-w-0 flex-1">
           <Link href={watch} onClick={open}>
-            <h3 className="line-clamp-2 text-base leading-[22px] font-medium">{ad.title}</h3>
+            <h3 translate="no" className="line-clamp-2 text-base leading-[22px] font-medium">{ad.title}</h3>
           </Link>
           <div className="mt-1 text-sm leading-5 text-muted">
-            <p className="line-clamp-1">{ad.text}</p>
+            <p translate="no" className="line-clamp-1">{ad.text}</p>
             {sponsor}
           </div>
         </div>

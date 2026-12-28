@@ -12,13 +12,13 @@ export default function PostTile({ post, ago }: { post: Post; ago: string }) {
       <div className="flex items-center gap-2 text-[13px]">
         <Link href={`/@${post.channel.handle}`} className="flex min-w-0 items-center gap-2">
           <Avatar src={post.channel.avatar} name={post.channel.name} size={24} />
-          <span className="truncate font-medium">{post.channel.name}</span>
+          <span translate="no" className="truncate font-medium">{post.channel.name}</span>
         </Link>
         <span className="shrink-0 text-xs text-muted">{ago}</span>
       </div>
       <Link href={href} className="mt-2 flex min-h-0 flex-1 gap-3">
         <p className="line-clamp-6 min-w-0 flex-1 text-sm leading-5 whitespace-pre-wrap">
-          {post.text}
+          <span translate="no">{post.text}</span>
           {post.poll && <span className="mt-1 block text-xs text-muted">{post.poll.quiz ? `Quiz • ${formatCount(post.poll.total)} answered` : `Poll • ${formatCount(post.poll.total)} votes`}</span>}
         </p>
         {thumb && (

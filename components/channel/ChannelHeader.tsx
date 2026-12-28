@@ -59,11 +59,11 @@ export default function ChannelHeader({
         <Avatar src={channel.avatar} name={channel.name} size={160} className="max-sm:size-20! max-sm:self-start" />
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-4xl leading-[50px] font-bold max-sm:text-2xl max-sm:leading-8">
-            <span className="truncate">{channel.name}</span>
+            <span translate="no" className="truncate">{channel.name}</span>
             {channel.verified && <Icon name="verified" className="shrink-0" />}
           </h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm leading-5">
-            <span className="font-medium">@{channel.handle}</span>
+            <span translate="no" className="font-medium">@{channel.handle}</span>
             {channel.pronouns && (own || notify || channel.pronouns.who === "everyone") && <span>{channel.pronouns.list.join("/")}</span>}
             <span aria-label={formatSubscribers(channel.subscriberCount)} className="flex items-center gap-1">
               <Icon name="people" size={12} />

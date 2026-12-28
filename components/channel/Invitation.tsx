@@ -54,8 +54,8 @@ export default function Invitation({ invite }: { invite: Invite }) {
           <div className="flex aspect-video items-center justify-center rounded-xl bg-chip px-6 text-center text-sm text-muted">This video is still uploading. Come back soon to watch it and accept.</div>
         )}
       </div>
-      <h2 className="mt-4 text-lg leading-[26px] font-medium">{video.title}</h2>
-      {video.description && <p className="mt-1 line-clamp-3 text-sm leading-5 whitespace-pre-line text-muted">{video.description}</p>}
+      <h2 translate="no" className="mt-4 text-lg leading-[26px] font-medium">{video.title}</h2>
+      {video.description && <p translate="no" className="mt-1 line-clamp-3 text-sm leading-5 whitespace-pre-line text-muted">{video.description}</p>}
       <ul className="mt-5 space-y-3 text-sm">
         {facts.map(([icon, text]) => (
           <li key={icon} className="flex items-center gap-4">

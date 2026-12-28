@@ -31,8 +31,8 @@ export default function ChannelInvitation({ invite: { id, role, channel } }: { i
   return (
     <div className="mx-auto flex max-w-[480px] flex-col items-center px-6 pt-16 text-center">
       <Avatar src={channel.avatar} name={channel.name} size={96} />
-      <h1 className="mt-6 text-2xl leading-8">{channel.name} invited you to help manage their channel</h1>
-      <p className="mt-1 text-sm text-muted">@{channel.handle}</p>
+      <h1 className="mt-6 text-2xl leading-8"><span translate="no">{channel.name}</span> invited you to help manage their channel</h1>
+      <p translate="no" className="mt-1 text-sm text-muted">@{channel.handle}</p>
       <div className="mt-6 w-full rounded-xl bg-chip px-5 py-4 text-left">
         <p className="text-sm font-medium">{ROLES[role].label}</p>
         <p className="mt-1 text-sm text-muted">{ROLES[role].text}.</p>

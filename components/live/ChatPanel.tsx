@@ -88,10 +88,10 @@ function Row({ m, owner, stamps, handle, actions, onReview }: { m: ChatMessage; 
         {actions}
         <Icon name="poll" size={20} className="mr-4 shrink-0" />
         <div className="min-w-0 py-0.5 break-words">
-          <p className="font-medium text-text">{m.poll.question}</p>
+          <p translate="no" className="font-medium text-text">{m.poll.question}</p>
           {m.poll.options.map((o, i) => (
             <p key={i} className="mt-1">
-              {o.text} ({o.percent}%)
+              <span translate="no">{o.text}</span> ({o.percent}%)
             </p>
           ))}
           <p className="mt-3">
@@ -115,7 +115,7 @@ function Row({ m, owner, stamps, handle, actions, onReview }: { m: ChatMessage; 
       <Avatar src={m.author.avatar} name={m.author.name} size={24} className="shrink-0" />
       <div className="ml-4 min-w-0 py-1 break-words">
         {time && <span className="mr-2 text-[11px] text-muted">{time}</span>}
-        <span className={`font-medium ${owner ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : m.moderator ? "text-[#5e84f1]" : m.badge || m.giftedBy ? "text-[#2ba640]" : "text-muted"}`}>@{m.author.handle}</span>
+        <span translate="no" className={`font-medium ${owner ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : m.moderator ? "text-[#5e84f1]" : m.badge || m.giftedBy ? "text-[#2ba640]" : "text-muted"}`}>@{m.author.handle}</span>
         {m.moderator && !owner && <Icon name="wrench" size={16} className="ml-1 inline align-top text-[#5e84f1]" />}
         {badge}
         <span className={`ml-2 ${m.giftedBy ? "text-muted italic" : ""}`}>
@@ -288,7 +288,7 @@ export default function ChatPanel({
               people.map((p) => (
                 <Link key={p.id} href={`/@${p.handle}`} className="flex items-center px-6 py-2 text-[13px] leading-4 hover:bg-hover">
                   <Avatar src={p.avatar} name={p.name} size={24} />
-                  <span className={`ml-4 font-medium ${p.id === ownerId ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : "text-muted"}`}>@{p.handle}</span>
+                  <span translate="no" className={`ml-4 font-medium ${p.id === ownerId ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : "text-muted"}`}>@{p.handle}</span>
                 </Link>
               ))
             ) : (

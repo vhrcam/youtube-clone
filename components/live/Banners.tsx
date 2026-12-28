@@ -68,7 +68,7 @@ function Said({ author, text, open }: { author: LiveChatMessage["author"]; text:
     <div className="mt-1 flex items-start text-[13px] leading-4">
       <Avatar src={author.avatar} name={author.name} size={24} className="shrink-0" />
       <p className={`ml-3 min-w-0 py-1 break-words ${open ? "" : "truncate"}`}>
-        <span className="mr-2 font-medium text-muted">@{author.handle}</span>
+        <span translate="no" className="mr-2 font-medium text-muted">@{author.handle}</span>
         {text}
       </p>
     </div>
@@ -97,7 +97,7 @@ export function PollBanner({ poll, owner, onVote, onEnd }: { poll: LivePoll; own
   const pct = (i: number) => (poll.total ? Math.round((poll.counts[i] / poll.total) * 100) : 0);
   return (
     <Banner icon={<Icon name="poll" size={20} />} label="Poll" open={open} onToggle={() => setOpen(!open)}>
-      <p className={`text-sm leading-5 font-medium break-words ${open ? "mt-1" : "truncate"}`}>{poll.question}</p>
+      <p translate="no" className={`text-sm leading-5 font-medium break-words ${open ? "mt-1" : "truncate"}`}>{poll.question}</p>
       {open && (
         <>
           <div className="mt-3 space-y-2">
@@ -173,7 +173,7 @@ export function QnaBanner({
       {question ? (
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1">
-            <Said author={question.author} text={<span className="text-sm leading-5 font-medium">{question.text}</span>} open={open} />
+            <Said author={question.author} text={<span translate="no" className="text-sm leading-5 font-medium">{question.text}</span>} open={open} />
           </div>
           {owner && (
             <button className={`mt-1 ${link}`} onClick={() => onAction?.({ op: "close" })}>

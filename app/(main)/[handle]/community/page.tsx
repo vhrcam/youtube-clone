@@ -46,7 +46,7 @@ async function Community({ params, searchParams }: PageProps<"/[handle]/communit
           <Avatar src={channel.avatar} name={channel.name} size={120} className="rounded-xl! max-sm:size-20! max-sm:text-[44px]!" />
         </Link>
         <div className="min-w-0">
-          <h1 className="text-4xl leading-[46px] font-bold max-sm:text-2xl max-sm:leading-8">{channel.name}’s Community</h1>
+          <h1 className="text-4xl leading-[46px] font-bold max-sm:text-2xl max-sm:leading-8"><span translate="no">{channel.name}</span>’s Community</h1>
           <div className="mt-2 flex h-6 items-center text-sm text-muted">
             {faces.map((f, i) => (
               <Avatar key={i} src={f.avatar} name={f.name} size={26} className="-mr-2.5 border border-bg" />
