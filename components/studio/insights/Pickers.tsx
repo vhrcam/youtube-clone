@@ -31,7 +31,7 @@ export function Dropdown({ label, name, className = pill, panel = "", state, chi
 
 const Mark = ({ on }: { on: boolean }) => <span className="flex size-6 shrink-0 items-center justify-center">{on && <Icon name="check" size={20} />}</span>;
 
-export function Choice<T extends string>({ value, options, onChange, name, icon, className, panel }: { value: T; options: Record<T, string>; onChange: (value: T) => void; name: string; icon?: IconName; className?: string; panel?: string }) {
+export function Choice<T extends string>({ value, options, onChange, name, label, icon, className, panel }: { value: T; options: Record<T, string>; onChange: (value: T) => void; name: string; label?: string; icon?: IconName; className?: string; panel?: string }) {
   return (
     <Dropdown
       name={name}
@@ -40,7 +40,7 @@ export function Choice<T extends string>({ value, options, onChange, name, icon,
       label={
         <>
           {icon && <Icon name={icon} size={20} />}
-          <span className="flex-1">{options[value]}</span>
+          <span className="flex-1">{label ?? options[value]}</span>
           <Icon name="chevronDown" size={20} />
         </>
       }
@@ -112,7 +112,7 @@ export function ContentList({
           found.slice(0, 100).map((v) => (
             <button key={v.id} type="button" onClick={() => onPick(`video:${v.id}`)} className={`${row} ${current === `video:${v.id}` ? "bg-hover" : ""}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={v.thumbnail} alt="" className={`h-9 shrink-0 rounded-sm object-cover ${v.short ? "w-5" : "w-16"}`} />
+              <img src={v.thumbnail} alt="" className={`h-9 shrink-0 rounded object-cover ${v.short ? "w-5" : "w-16"}`} />
               <span className="line-clamp-2 min-w-0">{v.title}</span>
             </button>
           ))

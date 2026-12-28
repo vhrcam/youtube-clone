@@ -64,7 +64,7 @@ export default function StreamRoom({ keys, port, health: initial, ready: initial
             </div>
           )}
           {ready && (
-            <button onClick={() => setMuted(!muted)} className="absolute right-3 bottom-3 rounded-sm bg-black/60 px-2 py-1 text-xs font-medium text-white hover:bg-black/80">
+            <button onClick={() => setMuted(!muted)} className="absolute right-3 bottom-3 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white hover:bg-black/80">
               {muted ? "Unmute" : "Mute"}
             </button>
           )}

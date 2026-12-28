@@ -7,14 +7,15 @@ import { toast } from "@/components/Toast";
 import { addEmoji, deleteEmoji, deleteLevel, resetBadge, saveLevel, setMembershipsOn, setMilestones, setRecognition, uploadBadge } from "@/lib/actions/earn";
 import { formatDate } from "@/lib/format";
 import { formatMoney, LEVEL_PRICES } from "@/lib/supers";
-import { input, primary, secondary } from "./styles";
+import { Box } from "./DetailsForm";
+import Select from "./Select";
+import StudioDialog from "./StudioDialog";
+import { card, input, primary, secondary } from "./styles";
 import Switch from "./Switch";
 
 type Level = { id: string; name: string; price: number; perks: string[]; members: number };
 type Badge = { months: number; label: string; url: string; custom: boolean };
 type Member = { name: string; handle: string | null; avatar: string | null; level: string; label: string; since: number; renewsAt: number; renews: boolean };
-
-const card = "rounded-2xl border border-studio-border";
 
 const done = (res: { error?: string } | { ok: true }, ok?: string) => {
   if ("error" in res && res.error) toast(res.error);
@@ -26,35 +27,18 @@ function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () =>
   const [price, setPrice] = useState(level.price ?? 499);
   const [perks, setPerks] = useState((level.perks ?? []).join("\n"));
   const [busy, setBusy] = useState(false);
-  const field = `${input} mt-1 w-full px-3 py-2 text-base`;
+  const field = "mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted";
   return (
-    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={onClose}>
-      <div role="dialog" aria-label={level.id ? "Edit level" : "Add level"} className="w-[520px] max-w-full rounded-2xl bg-studio-card p-6" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-xl font-medium">{level.id ? "Edit level" : "Add level"}</h2>
-        <label className="mt-5 block text-sm text-muted">
-          Level name
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} className={field} />
-        </label>
-        <label className="mt-4 block text-sm text-muted">
-          Price per month
-          <select value={price} onChange={(e) => setPrice(Number(e.target.value))} className={field}>
-            {LEVEL_PRICES.map((p) => (
-              <option key={p} value={p} className="bg-studio-card">
-                {formatMoney(p)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="mt-4 block text-sm text-muted">
-          Perks (one per line, up to 5)
-          <textarea value={perks} onChange={(e) => setPerks(e.target.value)} rows={4} className={`${field} resize-none`} placeholder="Members-only posts" />
-        </label>
-        <p className="mt-2 text-xs text-muted">Loyalty badges and custom emoji are included in every level.</p>
-        <div className="mt-6 flex justify-end gap-2">
-          <button onClick={onClose} className={secondary}>
+    <StudioDialog
+      title={level.id ? "Edit level" : "Add level"}
+      onClose={onClose}
+      actions={
+        <>
+          <button type="button" onClick={onClose} className={secondary}>
             Cancel
           </button>
           <button
+            type="button"
             disabled={busy || !name.trim()}
             onClick={async () => {
               setBusy(true);
@@ -67,9 +51,20 @@ function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () =>
           >
             Save
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Box label="Level name" count={name.length} max={30}>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Add a name" className={field} />
+        </Box>
+        <Select label="Price per month" value={price} options={LEVEL_PRICES.map((p) => [p, formatMoney(p)])} onChange={setPrice} />
+        <Box label="Perks (one per line, up to 5)">
+          <textarea value={perks} onChange={(e) => setPerks(e.target.value)} rows={4} placeholder="Members-only posts" className={`${field} resize-none`} />
+        </Box>
       </div>
-    </div>
+      <p className="mt-2 text-xs text-muted">Loyalty badges and custom emoji are included in every level.</p>
+    </StudioDialog>
   );
 }
 
@@ -123,15 +118,15 @@ export default function MembershipsTab({
     <div className="mt-6 flex max-w-[1040px] flex-col gap-6">
       <section className={`${card} flex flex-wrap items-center gap-6 px-6 py-5`}>
         <div className="min-w-[240px] flex-1">
-          <h2 className="text-xl font-medium">Channel memberships</h2>
+          <h2 className="text-lg font-bold">Channel memberships</h2>
           <p className="mt-1 text-sm text-muted">{on ? "Viewers can join your channel from your channel page and watch pages." : "Turn memberships on so viewers see a Join button."}</p>
         </div>
         <div className="text-center">
-          <p className="text-xl font-medium">{members.length}</p>
+          <p className="text-2xl font-bold">{members.length}</p>
           <p className="text-sm text-muted">Active members</p>
         </div>
         <div className="text-center">
-          <p className="text-xl font-medium">{formatMoney(monthly)}</p>
+          <p className="text-2xl font-bold">{formatMoney(monthly)}</p>
           <p className="text-sm text-muted">Est. monthly revenue</p>
         </div>
         <Switch on={on} label="Channel memberships" onChange={async () => done(await setMembershipsOn(!on), on ? "Memberships turned off" : "Memberships turned on")} />
@@ -140,7 +135,7 @@ export default function MembershipsTab({
       <section className={`${card} px-6 py-5`}>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-medium">Levels and perks</h2>
+            <h2 className="text-lg font-bold">Levels and perks</h2>
             <p className="mt-1 text-sm text-muted">Members get the perks of their level and every level below it.</p>
           </div>
           <button onClick={() => setEditing({})} disabled={levels.length >= 6} className={secondary}>
@@ -174,7 +169,7 @@ export default function MembershipsTab({
       </section>
 
       <section className={`${card} px-6 py-5`}>
-        <h2 className="text-xl font-medium">Loyalty badges</h2>
+        <h2 className="text-lg font-bold">Loyalty badges</h2>
         <p className="mt-1 text-sm text-muted">Badges show next to members&apos; names in comments and live chat. Upload your own or use the default badge for each length.</p>
         <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
           {badges.map((b) => (
@@ -196,7 +191,7 @@ export default function MembershipsTab({
       </section>
 
       <section className={`${card} px-6 py-5`}>
-        <h2 className="text-xl font-medium">Custom emoji</h2>
+        <h2 className="text-lg font-bold">Custom emoji</h2>
         <p className="mt-1 text-sm text-muted">Members can use these in comments and live chat by typing :_name:.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <input
@@ -236,7 +231,7 @@ export default function MembershipsTab({
 
       <section className={`${card} flex items-center gap-6 px-6 py-5`}>
         <div className="flex-1">
-          <h2 className="text-xl font-medium">Member recognition shelf</h2>
+          <h2 className="text-lg font-bold">Member recognition shelf</h2>
           <p className="mt-1 text-sm text-muted">Show a rotating set of your members&apos; pictures on your channel&apos;s Home tab once you have 8 or more members.</p>
         </div>
         <Switch on={recognition} label="Member recognition shelf" onChange={async () => done(await setRecognition(!recognition), recognition ? "Recognition shelf turned off" : "Recognition shelf turned on")} />
@@ -244,14 +239,14 @@ export default function MembershipsTab({
 
       <section className={`${card} flex items-center gap-6 px-6 py-5`}>
         <div className="flex-1">
-          <h2 className="text-xl font-medium">Member Milestone Chats</h2>
+          <h2 className="text-lg font-bold">Member Milestone Chats</h2>
           <p className="mt-1 text-sm text-muted">From their second month, members can send one highlighted chat a month during your live streams and Premieres to celebrate how long they&apos;ve been a member.</p>
         </div>
         <Switch on={milestones} label="Member Milestone Chats" onChange={async () => done(await setMilestones(!milestones), milestones ? "Milestone Chats turned off" : "Milestone Chats turned on")} />
       </section>
 
       <section className={`${card} px-6 py-5`}>
-        <h2 className="text-xl font-medium">Your members</h2>
+        <h2 className="text-lg font-bold">Your members</h2>
         {members.length ? (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">

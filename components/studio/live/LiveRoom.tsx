@@ -10,7 +10,7 @@ import LiveChat from "@/components/watch/LiveChat";
 import { formatDuration } from "@/lib/format";
 import type { RoomStream, StreamVisibility } from "@/lib/streamTypes";
 import { useCan } from "../Access";
-import { secondary } from "../styles";
+import { card, secondary, tab as tabStyle } from "../styles";
 import ChatTools from "./ChatTools";
 import LiveAnalytics, { StreamFinished, useLiveStats } from "./LiveAnalytics";
 import StreamDialog from "./StreamDialog";
@@ -94,15 +94,15 @@ export default function LiveRoom({
       </div>
       <div className="mt-6 flex flex-col gap-6 xl:flex-row">
         <div className="min-w-0 flex-1 space-y-6">
-          <section className="overflow-hidden rounded-2xl border border-studio-border">
+          <section className={`${card} overflow-hidden`}>
             <div className="flex flex-col md:flex-row">
               <div className="w-full shrink-0 md:w-[420px]">
                 <div className="relative aspect-video bg-black">
                   {preview}
                   {phase === "live" && startedAt && (
                     <div className="absolute top-3 left-3 flex items-center gap-2 text-xs font-medium text-white">
-                      <span className="rounded-sm bg-[#cc0000] px-1.5 py-0.5">LIVE</span>
-                      <span className="rounded-sm bg-black/60 px-1.5 py-0.5 tabular-nums">{formatDuration(Math.max(0, (now - startedAt) / 1000))}</span>
+                      <span className="rounded bg-[#cc0000] px-1.5 py-0.5">LIVE</span>
+                      <span className="rounded bg-black/60 px-1.5 py-0.5 tabular-nums">{formatDuration(Math.max(0, (now - startedAt) / 1000))}</span>
                     </div>
                   )}
                 </div>
@@ -122,7 +122,7 @@ export default function LiveRoom({
                 <dl className="mt-4 grid grid-cols-2 gap-4">
                   <Fact label="Category">{stream.category}</Fact>
                   <Fact label="Visibility">
-                    <Icon name={icon} size={18} className={stream.visibility === "public" ? "text-[#2ba640]" : "text-muted"} />
+                    <Icon name={icon} size={20} />
                     {visibility}
                   </Fact>
                   <Fact label={phase === "upcoming" ? "Viewers waiting" : "Concurrent viewers"}>{watching.toLocaleString("en-US")}</Fact>
@@ -140,15 +140,15 @@ export default function LiveRoom({
               </div>
             </div>
           </section>
-          <section className="rounded-2xl border border-studio-border">
-            <div role="tablist" className="flex overflow-x-auto border-b border-studio-border px-6">
+          <section className={card}>
+            <div role="tablist" className="no-scrollbar flex gap-10 overflow-x-auto border-b border-studio-border px-6">
               {all.map((t) => (
                 <button
                   key={t.label}
                   role="tab"
                   aria-selected={tab === t.label}
                   onClick={() => setTab(t.label)}
-                  className={`mr-8 h-12 shrink-0 border-b-2 text-base font-medium ${tab === t.label ? "border-text" : "border-transparent text-muted hover:text-text"}`}
+                  className={tabStyle(tab === t.label)}
                 >
                   {t.label}
                 </button>

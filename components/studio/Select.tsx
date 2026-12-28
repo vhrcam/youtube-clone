@@ -4,13 +4,14 @@ import { useId, useRef } from "react";
 import { Icon } from "@/components/icons";
 import { input } from "./styles";
 
-export default function Select<T extends string>({
+export default function Select<T extends string | number>({
   label,
   name = label,
   value,
   options,
   onChange,
   empty = "Select",
+  disabled,
   className = "",
 }: {
   label?: string;
@@ -19,6 +20,7 @@ export default function Select<T extends string>({
   options: readonly (readonly [value: T, text: string])[];
   onChange: (value: T) => void;
   empty?: string;
+  disabled?: boolean;
   className?: string;
 }) {
   const id = `select${useId().replace(/\W/g, "")}`;
@@ -36,7 +38,7 @@ export default function Select<T extends string>({
   };
   return (
     <div className={`min-w-0 ${className}`}>
-      <button type="button" popoverTarget={id} aria-label={name} aria-haspopup="listbox" style={{ anchorName: `--${id}` }} className={`${input} flex w-full items-center gap-3 py-2 pr-2 pl-3 text-left focus-visible:border-text`}>
+      <button type="button" disabled={disabled} popoverTarget={id} aria-label={name} aria-haspopup="listbox" style={{ anchorName: `--${id}` }} className={`${input} flex w-full items-center gap-3 py-2 pr-2 pl-3 text-left focus-visible:border-text disabled:opacity-50`}>
         <span className="min-w-0 flex-1">
           {label && <span className="block text-xs text-muted">{label}</span>}
           <span className={`block truncate text-base ${text ? "" : "text-muted"}`}>{text ?? empty}</span>

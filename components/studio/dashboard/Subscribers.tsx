@@ -7,8 +7,9 @@ import { Icon } from "@/components/icons";
 import { loadSubscribers } from "@/lib/actions/dashboard";
 import type { Subscriber } from "@/lib/dashboard";
 import { formatDate, formatSubscribers } from "@/lib/format";
+import Select from "../Select";
 import StudioDialog from "../StudioDialog";
-import { input, secondary } from "../styles";
+import { secondary } from "../styles";
 import Card from "./Card";
 
 const PERIODS: [number, string][] = [
@@ -38,13 +39,7 @@ function Everyone({ onClose }: { onClose: () => void }) {
   );
   return (
     <StudioDialog title="Recent subscribers" width={720} scroll onClose={onClose}>
-      <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Timeframe" className={`${input} h-10 px-3 text-sm`}>
-        {PERIODS.map(([value, label]) => (
-          <option key={value} value={value} className="bg-studio-card">
-            {label}
-          </option>
-        ))}
-      </select>
+      <Select name="Timeframe" value={days} options={PERIODS} onChange={setDays} className="w-[220px]" />
       <table className="mt-4 w-full text-left text-sm">
         <thead className="text-xs text-muted">
           <tr className="border-b border-studio-border">

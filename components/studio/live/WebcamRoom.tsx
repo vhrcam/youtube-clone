@@ -4,16 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { endStreamNow } from "@/lib/actions/broadcast";
 import type { Health } from "@/lib/streamTypes";
+import Select from "../Select";
 import { danger } from "../styles";
-import { Field, LatencyPick, Toggle } from "./EncoderSettings";
+import { LatencyPick, Toggle } from "./EncoderSettings";
 import EndButton from "./EndButton";
 import LiveRoom, { type RoomProps } from "./LiveRoom";
 import { sendCamera } from "./sendCamera";
 import StreamHealth, { HealthChip } from "./StreamHealth";
 import { useCamera } from "./useCamera";
 import { useRoom } from "./useRoom";
-
-const select = "h-9 w-full bg-transparent text-base outline-none";
 
 function MicLevel({ stream }: { stream: MediaStream | null }) {
   const bar = useRef<HTMLDivElement>(null);
@@ -112,7 +111,7 @@ export default function WebcamRoom({ health: initial, now: start, ...props }: Ro
             </div>
           )}
           {media && media.getAudioTracks().length > 0 && !elsewhere && (
-            <button onClick={() => setMuted(!muted)} className={`absolute right-3 bottom-3 rounded-sm px-2 py-1 text-xs font-medium text-white ${muted ? "bg-[#cc0000]" : "bg-black/60 hover:bg-black/80"}`}>
+            <button onClick={() => setMuted(!muted)} className={`absolute right-3 bottom-3 rounded-full px-3 py-1.5 text-xs font-medium text-white ${muted ? "bg-[#cc0000]" : "bg-black/60 hover:bg-black/80"}`}>
               {muted ? "Unmute microphone" : "Mute microphone"}
             </button>
           )}
@@ -142,25 +141,9 @@ export default function WebcamRoom({ health: initial, now: start, ...props }: Ro
             <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
               <section className="space-y-3">
                 <h3 className="text-base font-medium">Camera and microphone</h3>
-                <Field label="Camera">
-                  <select aria-label="Camera" value={camera.using("camera")} onChange={(e) => camera.pick("camera", e.target.value)} className={select}>
-                    {camera.cameras.map((d) => (
-                      <option key={d.deviceId} value={d.deviceId} className="bg-studio-card">
-                        {d.label || "Camera"}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                <Select label="Camera" value={camera.using("camera") ?? ""} options={camera.cameras.map((d) => [d.deviceId, d.label || "Camera"])} onChange={(id) => camera.pick("camera", id)} empty="No camera" />
                 <div>
-                  <Field label="Microphone">
-                    <select aria-label="Microphone" value={camera.using("mic")} onChange={(e) => camera.pick("mic", e.target.value)} className={select}>
-                      {camera.mics.map((d) => (
-                        <option key={d.deviceId} value={d.deviceId} className="bg-studio-card">
-                          {d.label || "Microphone"}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
+                  <Select label="Microphone" value={camera.using("mic") ?? ""} options={camera.mics.map((d) => [d.deviceId, d.label || "Microphone"])} onChange={(id) => camera.pick("mic", id)} empty="No microphone" />
                   <MicLevel stream={media} />
                 </div>
               </section>

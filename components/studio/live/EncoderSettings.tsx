@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { newStreamKey, replaceStreamKey } from "@/lib/actions/broadcast";
 import { LATENCIES, type Latency, type StreamKey, type StreamSettings } from "@/lib/streamTypes";
 import { useCan } from "../Access";
 import { Radio } from "../DetailsForm";
+import Select from "../Select";
+import StudioDialog from "../StudioDialog";
 import { input, primary, secondary } from "../styles";
 
 const copy = (text: string, what: string) => {
@@ -14,11 +15,11 @@ const copy = (text: string, what: string) => {
   toast(`${what} copied to clipboard`);
 };
 
-export function Field({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
+function Field({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
     <div className={`${input} px-3 pt-2 pb-1`}>
       <p className="text-xs text-muted">{label}</p>
-      <div className="flex items-center">{children}</div>
+      <div className="flex items-center gap-1">{children}</div>
       {help && <p className="pb-1 text-xs text-muted">{help}</p>}
     </div>
   );
@@ -81,33 +82,23 @@ function StreamKeys({ keys: initial, selected, started, onSelect }: { keys: Stre
 
   return (
     <>
-      <Field label="Select stream key">
-        <select
-          value={naming ? "new" : current.id}
-          disabled={started}
-          onChange={(e) => {
-            setNaming(e.target.value === "new");
-            if (e.target.value !== "new") onSelect(e.target.value);
-          }}
-          className="h-9 w-full bg-transparent text-base outline-none disabled:opacity-50"
-        >
-          {keys.map((k) => (
-            <option key={k.id} value={k.id} className="bg-studio-card">
-              {k.name} (RTMP, Variable)
-            </option>
-          ))}
-          <option value="new" className="bg-studio-card">
-            Create new stream key
-          </option>
-        </select>
-      </Field>
+      <Select
+        label="Select stream key"
+        value={naming ? "new" : current.id}
+        disabled={started}
+        options={[...keys.map((k) => [k.id, `${k.name} (RTMP, Variable)`] as const), ["new", "Create new stream key"]]}
+        onChange={(id) => {
+          setNaming(id === "new");
+          if (id !== "new") onSelect(id);
+        }}
+      />
       {naming && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void add();
           }}
-          className="space-y-2 rounded border border-studio-border p-3"
+          className="space-y-2 rounded-lg border border-studio-border p-3"
         >
           <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Name your stream key" className={`${input} h-9 w-full px-2 text-base`} />
           <div className="flex justify-end gap-2">
@@ -135,23 +126,23 @@ function StreamKeys({ keys: initial, selected, started, onSelect }: { keys: Stre
         </button>
       </Field>
       {asking && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-          <div role="dialog" aria-label="Reset stream key" className="w-[440px] max-w-full rounded-2xl bg-studio-card p-6 shadow-2xl">
-            <h2 className="flex items-center gap-2 text-xl font-medium">
-              <Icon name="lock" />
-              Reset stream key?
-            </h2>
-            <p className="mt-3 text-base text-muted">Your current key will stop working and any encoder using it will be disconnected. You&apos;ll need to paste the new key into your encoder.</p>
-            <div className="mt-6 flex justify-end gap-2">
-              <button onClick={() => setAsking(false)} className={secondary}>
+        <StudioDialog
+          title="Reset stream key?"
+          width={460}
+          onClose={() => setAsking(false)}
+          actions={
+            <>
+              <button type="button" onClick={() => setAsking(false)} className={secondary}>
                 Cancel
               </button>
-              <button onClick={reset} className={secondary}>
+              <button type="button" onClick={reset} className={primary}>
                 Reset
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+          <p className="text-sm">Your current key will stop working and any encoder using it will be disconnected. You&apos;ll need to paste the new key into your encoder.</p>
+        </StudioDialog>
       )}
     </>
   );
@@ -182,7 +173,7 @@ export default function EncoderSettings({
     <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
       <section className="space-y-3">
         <h3 className="text-base font-medium">Stream key</h3>
-        {port === null && <p className="rounded bg-[#cc0000]/10 px-3 py-2 text-sm text-[#cc0000] dark:text-[#ff4e45]">Encoders can&apos;t connect right now because another program is using the streaming port.</p>}
+        {port === null && <p className="rounded-lg bg-[#cc0000]/10 px-3 py-2 text-sm text-[#cc0000] dark:text-[#ff4e45]">Encoders can&apos;t connect right now because another program is using the streaming port.</p>}
         {canEdit ? (
           <StreamKeys keys={keys} selected={settings.key} started={started} onSelect={(key) => onChange({ key })} />
         ) : (

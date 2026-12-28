@@ -2,7 +2,7 @@
 
 import { Icon } from "@/components/icons";
 import { type AdState, MID_ROLL_SECONDS, RATINGS, type VideoAds } from "@/lib/adTypes";
-import { Box } from "./DetailsForm";
+import Select from "./Select";
 
 const STATES: Record<AdState, [label: string, color: string]> = {
   on: ["On", "text-[#2ba640]"],
@@ -22,16 +22,15 @@ export function AdsStatus({ state }: { state: AdState }) {
 
 export function AdsPick({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   return (
-    <Box label="Monetization">
-      <select value={on ? "on" : "off"} onChange={(e) => onChange(e.target.value === "on")} className="mt-1 w-full bg-transparent text-base outline-none">
-        <option value="on" className="bg-studio-card">
-          On
-        </option>
-        <option value="off" className="bg-studio-card">
-          Off
-        </option>
-      </select>
-    </Box>
+    <Select
+      label="Monetization"
+      value={on ? "on" : "off"}
+      options={[
+        ["on", "On"],
+        ["off", "Off"],
+      ]}
+      onChange={(v) => onChange(v === "on")}
+    />
   );
 }
 
@@ -60,7 +59,7 @@ export function RatingForm({ value, onChange }: { value: string[] | null; onChan
   return (
     <fieldset>
       <legend className="text-base">Do your video, title, thumbnail or description contain any of the following?</legend>
-      <div className="mt-3 divide-y divide-studio-border rounded border border-studio-border">
+      <div className="mt-3 divide-y divide-studio-border rounded-lg border border-studio-border">
         {RATINGS.map(([key, label, help]) => (
           <label key={key} className={row}>
             <input type="checkbox" checked={Boolean(value?.includes(key))} onChange={(e) => onChange(e.target.checked ? [...(value ?? []), key] : (value ?? []).filter((v) => v !== key))} className={box} />
@@ -87,7 +86,7 @@ export function RatingResult({ rating, ageRestricted }: { rating: string[] | nul
         ? (["check", "text-[#2ba640]", "Suitable for most advertisers", "Your video can show ads from any advertiser."] as const)
         : (["info", "text-muted", "Not rated yet", "Tell us what's in your video so advertisers know where their ads appear."] as const);
   return (
-    <div className="flex items-start gap-3 rounded bg-chip px-4 py-3">
+    <div className="flex items-start gap-3 rounded-lg bg-chip px-4 py-3">
       <Icon name={icon} className={`shrink-0 ${color}`} />
       <div>
         <p className="text-base">{title}</p>

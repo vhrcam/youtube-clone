@@ -3,6 +3,7 @@ export const primary = `${pill} bg-cta text-cta-text hover:opacity-90`;
 export const secondary = `${pill} bg-chip hover:bg-chip-hover`;
 export const danger = `${pill} bg-[#cc0000] text-white hover:opacity-90`;
 
+export const chip = (on: boolean) => `flex h-8 shrink-0 items-center gap-1 rounded-lg px-3 text-sm font-medium ${on ? "bg-chip-active text-chip-active-text" : "bg-chip hover:bg-chip-hover"}`;
 export const card = "rounded-2xl border border-studio-border";
 export const input = "rounded-lg border border-studio-border bg-transparent outline-none focus-within:border-text focus-within:ring-1 focus-within:ring-text";
 

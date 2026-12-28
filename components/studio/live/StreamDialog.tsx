@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
@@ -8,8 +8,10 @@ import { createStream, editStream } from "@/lib/actions/broadcast";
 import { uploadThumbnail } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
 import type { ChatWho, RoomStream, StreamForm, StreamSettings, StreamVisibility } from "@/lib/streamTypes";
-import { Box, Radio } from "../DetailsForm";
-import { primary, secondary } from "../styles";
+import { Box, Check, Radio } from "../DetailsForm";
+import Select from "../Select";
+import { primary, secondary, tab } from "../styles";
+import { useEscape } from "../useEscape";
 
 const STEPS = ["Details", "Customization", "Visibility"] as const;
 
@@ -120,11 +122,7 @@ export default function StreamDialog({
   const set = <K extends keyof StreamForm>(key: K, value: StreamForm[K]) => setForm({ ...form, [key]: value });
   const shown = picked?.url ?? thumbnail;
 
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
+  useEscape(onClose);
 
   const save = async () => {
     setBusy(true);
@@ -145,8 +143,8 @@ export default function StreamDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
-      <div role="dialog" aria-label={name} className="flex h-[720px] max-h-full w-[760px] max-w-full flex-col rounded-2xl bg-studio-card shadow-2xl">
+    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4">
+      <div role="dialog" aria-label={name} className="flex h-[720px] max-h-full w-[760px] max-w-full flex-col rounded-2xl bg-studio-card">
         <div className="flex items-center gap-2 border-b border-studio-border py-3 pr-3 pl-6">
           <h2 className="mr-auto text-xl font-medium">{name}</h2>
           {!editing && recent.length > 0 && (
@@ -162,7 +160,7 @@ export default function StreamDialog({
             <Icon name="close" />
           </button>
         </div>
-        <div className="flex border-b border-studio-border px-6 text-base" role="tablist">
+        <div className="flex gap-10 border-b border-studio-border px-6" role="tablist">
           {STEPS.map((label, i) => (
             <button
               key={label}
@@ -170,7 +168,7 @@ export default function StreamDialog({
               aria-selected={step === label}
               disabled={i > 0 && !form.title.trim()}
               onClick={() => setStep(label)}
-              className={`mr-8 h-12 border-b-2 font-medium disabled:opacity-40 ${step === label ? "border-text" : "border-transparent text-muted hover:text-text"}`}
+              className={`${tab(step === label)} disabled:opacity-40`}
             >
               {label}
             </button>
@@ -197,13 +195,13 @@ export default function StreamDialog({
                 <h3 className="text-base font-medium">Thumbnail</h3>
                 <p className="mt-1 text-sm text-muted">Select or upload a picture that represents your stream. A good thumbnail stands out and draws viewers&apos; attention.</p>
                 <div className="mt-3 flex gap-2">
-                  <button type="button" onClick={() => file.current?.click()} className="flex h-[84px] w-[150px] flex-col items-center justify-center gap-1 rounded border border-dashed border-studio-border text-[11px] text-muted hover:bg-hover">
+                  <button type="button" onClick={() => file.current?.click()} className="flex h-[84px] w-[150px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-studio-border text-[11px] text-muted hover:bg-hover">
                     <Icon name="cloudUpload" size={20} />
                     Upload thumbnail
                   </button>
                   {shown && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={shown} alt="" className="h-[84px] w-[150px] rounded object-cover" />
+                    <img src={shown} alt="" className="h-[84px] w-[150px] rounded-lg object-cover" />
                   )}
                   <input
                     ref={file}
@@ -218,15 +216,7 @@ export default function StreamDialog({
                   />
                 </div>
               </section>
-              <Box label="Category">
-                <select value={form.category} onChange={(e) => set("category", e.target.value)} className="mt-1 w-full bg-transparent text-base outline-none">
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c} className="bg-studio-card">
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </Box>
+              <Select label="Category" value={form.category} options={CATEGORIES.map((c) => [c, c])} onChange={(category) => set("category", category)} />
             </>
           )}
           {step === "Customization" && (
@@ -241,25 +231,11 @@ export default function StreamDialog({
               <section>
                 <h3 className="text-base font-medium">Slow mode</h3>
                 <p className="mt-1 mb-3 text-sm text-muted">Limit how often each viewer can send a message</p>
-                <Box label="Time between messages">
-                  <select value={form.slow} onChange={(e) => set("slow", Number(e.target.value))} className="mt-1 w-full bg-transparent text-base outline-none">
-                    {SLOW.map(([n, label]) => (
-                      <option key={n} value={n} className="bg-studio-card">
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </Box>
+                <Select label="Time between messages" value={form.slow} options={SLOW} onChange={(slow) => set("slow", slow)} />
               </section>
               <section>
-                <h3 className="mb-2 text-base font-medium">Reactions</h3>
-                <label className="flex cursor-pointer items-start gap-3 text-base">
-                  <input type="checkbox" checked={form.reactions} onChange={(e) => set("reactions", e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-text" />
-                  <span>
-                    Live reactions
-                    <span className="block text-sm text-muted">Viewers can react to moments in your stream. Reactions are anonymous</span>
-                  </span>
-                </label>
+                <h3 className="text-base font-medium">Reactions</h3>
+                <Check checked={form.reactions} onChange={(on) => set("reactions", on)} label="Live reactions" help="Viewers can react to moments in your stream. Reactions are anonymous" />
               </section>
             </>
           )}
@@ -284,7 +260,7 @@ export default function StreamDialog({
           )}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-studio-border px-6 py-3">
-          {error && <p className="mr-auto text-sm text-[#cc0000]">{error}</p>}
+          {error && <p className="mr-auto text-sm text-[#cc0000] dark:text-[#ff4e45]">{error}</p>}
           {!editing && at > 0 && (
             <button onClick={() => setStep(STEPS[at - 1])} className={secondary}>
               Back

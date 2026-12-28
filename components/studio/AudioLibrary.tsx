@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import { useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { setStarred } from "@/lib/actions/audio";
 import type { AudioTrack } from "@/lib/audio";
 import { formatDuration } from "@/lib/format";
-import { secondary, tab as tabStyle, tabs } from "./styles";
+import { Choice } from "./insights/Pickers";
+import usePages from "./Pager";
+import { chip, secondary, tab as tabStyle, tabs } from "./styles";
 
 type Tab = "music" | "sfx" | "starred";
 type Filters = { genre: string; mood: string; category: string; license: string; length: string };
@@ -35,26 +36,13 @@ const STAR_FILLED = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8
 
 const added = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
-function Chip({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
-  return (
-    <label className={`relative flex h-8 shrink-0 items-center gap-1 rounded-full border pr-2 pl-3 text-sm ${value ? "border-blue bg-blue/10 text-blue" : "border-studio-border"}`}>
-      {value ? options.find((o) => o[0] === value)?.[1] : label}
-      <Icon name="chevronDown" size={18} />
-      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="absolute inset-0 cursor-pointer opacity-0">
-        <option value="">{`Any ${label.toLowerCase()}`}</option>
-        {options.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
+function Filter({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  const all = Object.fromEntries([["", `Any ${label.toLowerCase()}`], ...options]);
+  return <Choice name={label} label={value ? all[value] : label} className={chip(Boolean(value))} panel="right-0 w-56" value={value} options={all} onChange={onChange} />;
 }
 
 function License({ track }: { track: AudioTrack }) {
-  const [open, setOpen] = useState(false);
-  const ref = useDismiss<HTMLDivElement>(open, () => setOpen(false));
+  const id = `license-${track.id}`;
   if (!track.attribution) {
     return (
       <span title="You're free to use this in any of your videos" className="text-muted">
@@ -63,30 +51,30 @@ function License({ track }: { track: AudioTrack }) {
     );
   }
   return (
-    <div ref={ref} className="relative">
-      <button onClick={() => setOpen(!open)} aria-label="License details" title="Attribution required" className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-hover">
+    <>
+      <button type="button" popoverTarget={id} aria-label="License details" title="Attribution required" style={{ anchorName: `--${id}` }} className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-hover">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
           <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
           <text x="12" y="15.5" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor" fontFamily="Roboto, Arial, sans-serif">cc</text>
         </svg>
       </button>
-      {open && (
-        <div className="absolute top-9 right-0 z-30 w-[360px] rounded-2xl border border-studio-border p-4 text-left shadow-xl">
-          <p className="text-sm">You&apos;re free to use this song in any of your videos, but you must include the following in your video description:</p>
-          <p className="mt-3 rounded bg-black/5 p-3 text-xs break-words whitespace-pre-wrap dark:bg-white/10">{track.attribution}</p>
-          <button
-            onClick={async () => {
-              await navigator.clipboard.writeText(track.attribution!);
-              toast("Copied to clipboard");
-              setOpen(false);
-            }}
-            className={`${secondary} mt-3`}
-          >
-            Copy to clipboard
-          </button>
-        </div>
-      )}
-    </div>
+      <div id={id} popover="auto" style={{ positionAnchor: `--${id}`, positionArea: "bottom span-left", positionTryFallbacks: "flip-block" }} className="m-0 my-1 w-[360px] rounded-xl bg-menu p-4 text-text shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
+        <p className="text-sm">You&apos;re free to use this song in any of your videos, but you must include the following in your video description:</p>
+        <p className="mt-3 rounded-lg bg-chip p-3 text-xs break-words whitespace-pre-wrap">{track.attribution}</p>
+        <button
+          type="button"
+          popoverTarget={id}
+          popoverTargetAction="hide"
+          onClick={async () => {
+            await navigator.clipboard.writeText(track.attribution!);
+            toast("Copied to clipboard");
+          }}
+          className={`${secondary} mt-3`}
+        >
+          Copy to clipboard
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -142,6 +130,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
     toast(next ? "Added to Starred" : "Removed from Starred");
   };
 
+  const pages = usePages(shown);
   const music = tab !== "sfx";
   const filtered = query || Object.values(filters).some(Boolean);
 
@@ -167,14 +156,14 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
           </button>
         ))}
       </div>
-      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-b border-studio-border py-2">
-        <Icon name="filterList" className="shrink-0 text-muted" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search or filter library" className="h-8 min-w-[200px] flex-1 bg-transparent text-base outline-none placeholder:text-muted" />
+      <div className="-mx-8 flex min-h-14 flex-wrap items-center gap-2 border-b border-studio-border px-8 py-2">
+        <Icon name="filterList" className="shrink-0" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search or filter library" className="h-8 min-w-[200px] flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
         {tab === "music" && (
           <>
-            <Chip label="Genre" value={filters.genre} options={values("genre")} onChange={(genre) => setFilters({ ...filters, genre })} />
-            <Chip label="Mood" value={filters.mood} options={values("mood")} onChange={(mood) => setFilters({ ...filters, mood })} />
-            <Chip
+            <Filter label="Genre" value={filters.genre} options={values("genre")} onChange={(genre) => setFilters({ ...filters, genre })} />
+            <Filter label="Mood" value={filters.mood} options={values("mood")} onChange={(mood) => setFilters({ ...filters, mood })} />
+            <Filter
               label="License type"
               value={filters.license}
               options={[
@@ -185,73 +174,76 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
             />
           </>
         )}
-        {tab === "sfx" && <Chip label="Category" value={filters.category} options={values("category")} onChange={(category) => setFilters({ ...filters, category })} />}
-        <Chip label="Duration" value={filters.length} options={LENGTHS.map(([v, l]) => [v, l])} onChange={(length) => setFilters({ ...filters, length })} />
+        {tab === "sfx" && <Filter label="Category" value={filters.category} options={values("category")} onChange={(category) => setFilters({ ...filters, category })} />}
+        <Filter label="Duration" value={filters.length} options={LENGTHS.map(([v, l]) => [v, l])} onChange={(length) => setFilters({ ...filters, length })} />
         {filtered && (
           <button
             onClick={() => {
               setQuery("");
               setFilters(NONE);
             }}
-            className={secondary}
+            className="h-8 rounded-lg px-3 text-sm font-medium hover:bg-hover"
           >
             Clear
           </button>
         )}
       </div>
       {shown.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="h-12 border-b border-studio-border text-xs text-muted">
-                <th className="w-14" />
-                <th className="font-medium">Track title</th>
-                <th className="w-44 font-medium">{music ? "Genre" : "Category"}</th>
-                {music && <th className="w-32 font-medium">Mood</th>}
-                {music && <th className="w-36 font-medium">Artist name</th>}
-                <th className="w-24 font-medium">Duration</th>
-                {music && <th className="w-28 font-medium">License type</th>}
-                <th className="w-28 font-medium">Added</th>
-                <th className="w-28" />
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((t) => {
-                const current = playing?.id === t.id;
-                return (
-                  <tr key={t.id} className={`group h-14 border-b border-studio-border hover:bg-chip/50 ${current ? "bg-chip" : ""}`}>
-                    <td className="pl-3">
-                      <button onClick={() => toggle(t)} aria-label={current && !paused ? "Pause" : "Play"} className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
-                        <Svg d={current && !paused ? PAUSE : PLAY} />
-                      </button>
-                    </td>
-                    <td className={current ? "font-medium" : ""}>{t.title}</td>
-                    <td>{t.kind === "music" ? t.genre : t.category}</td>
-                    {music && <td>{t.mood ?? "–"}</td>}
-                    {music && <td>{t.artist ?? "–"}</td>}
-                    <td>{formatDuration(t.duration)}</td>
-                    {music && (
-                      <td>
-                        <License track={t} />
-                      </td>
-                    )}
-                    <td>{added(t.addedAt)}</td>
-                    <td className="pr-3">
-                      <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => star(t)} aria-label={t.starred ? "Unstar" : "Star"} title={t.starred ? "Unstar" : "Star"} className={`flex size-9 items-center justify-center rounded-full hover:bg-hover ${t.starred ? "text-blue" : "text-muted opacity-0 group-hover:opacity-100"}`}>
-                          <Svg d={t.starred ? STAR_FILLED : STAR} size={20} />
+        <>
+          <div className="-mx-8 overflow-x-auto">
+            <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="h-12 border-b border-studio-border text-xs text-muted">
+                  <th className="w-20" />
+                  <th className="font-medium">Track title</th>
+                  <th className="w-44 font-medium">{music ? "Genre" : "Category"}</th>
+                  {music && <th className="w-32 font-medium">Mood</th>}
+                  {music && <th className="w-36 font-medium">Artist name</th>}
+                  <th className="w-24 font-medium">Duration</th>
+                  {music && <th className="w-28 font-medium">License type</th>}
+                  <th className="w-28 font-medium">Added</th>
+                  <th className="w-48" />
+                </tr>
+              </thead>
+              <tbody>
+                {pages.shown.map((t) => {
+                  const current = playing?.id === t.id;
+                  return (
+                    <tr key={t.id} className={`group h-14 border-b border-studio-border hover:bg-chip/50 ${current ? "bg-chip" : ""}`}>
+                      <td className="pl-6">
+                        <button onClick={() => toggle(t)} aria-label={current && !paused ? "Pause" : "Play"} className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
+                          <Svg d={current && !paused ? PAUSE : PLAY} />
                         </button>
-                        <a href={`${t.url}?download=1`} download aria-label="Download" title="Download" className={`${secondary} opacity-0 group-hover:opacity-100`}>
-                          Download
-                        </a>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </td>
+                      <td className={current ? "font-medium" : ""}>{t.title}</td>
+                      <td>{t.kind === "music" ? t.genre : t.category}</td>
+                      {music && <td>{t.mood ?? "–"}</td>}
+                      {music && <td>{t.artist ?? "–"}</td>}
+                      <td>{formatDuration(t.duration)}</td>
+                      {music && (
+                        <td>
+                          <License track={t} />
+                        </td>
+                      )}
+                      <td>{added(t.addedAt)}</td>
+                      <td className="pr-8">
+                        <div className="flex items-center justify-end gap-1">
+                          <button onClick={() => star(t)} aria-label={t.starred ? "Unstar" : "Star"} title={t.starred ? "Unstar" : "Star"} className={`flex size-9 items-center justify-center rounded-full hover:bg-hover ${t.starred ? "" : "text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100"}`}>
+                            <Svg d={t.starred ? STAR_FILLED : STAR} size={20} />
+                          </button>
+                          <a href={`${t.url}?download=1`} download aria-label="Download" title="Download" className={`${secondary} opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}>
+                            Download
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {pages.pager}
+        </>
       ) : (
         <div className="flex flex-col items-center py-24 text-center">
           <Icon name="audioLibrary" size={96} className="text-muted" />
@@ -292,7 +284,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
             className="h-1 min-w-0 flex-1 accent-text"
           />
           <span className="shrink-0 text-xs text-muted tabular-nums">{formatDuration(playing.duration)}</span>
-          <button onClick={() => star(playing)} aria-label={playing.starred ? "Unstar" : "Star"} className={`flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover ${playing.starred ? "text-blue" : "text-muted"}`}>
+          <button onClick={() => star(playing)} aria-label={playing.starred ? "Unstar" : "Star"} className={`flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover ${playing.starred ? "" : "text-muted"}`}>
             <Svg d={playing.starred ? STAR_FILLED : STAR} size={20} />
           </button>
           <a href={`${playing.url}?download=1`} download aria-label="Download" title="Download" className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover">
