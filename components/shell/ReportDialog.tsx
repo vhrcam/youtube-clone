@@ -8,7 +8,7 @@ import { submitReport } from "@/lib/actions/report";
 
 type Target = { videoId?: string; channelId?: string; commentId?: string; postId?: string };
 
-export const openReport = (target: Target) => window.dispatchEvent(new CustomEvent<Target>("yt:report", { detail: target }));
+export const openReport = (...targets: Target[]) => window.dispatchEvent(new CustomEvent<Target[]>("yt:report", { detail: targets }));
 
 const VIDEO_REASONS = [
   "Sexual content",
@@ -57,14 +57,14 @@ function SignInToReport({ close }: { close: () => void }) {
 }
 
 export default function ReportDialog({ signedIn }: { signedIn: boolean }) {
-  const [target, setTarget] = useState<Target | null>(null);
+  const [targets, setTargets] = useState<Target[]>([]);
   const [reason, setReason] = useState<string | null>(null);
   const [step, setStep] = useState<"reason" | "details" | "signin">("reason");
   const [details, setDetails] = useState("");
 
   useEffect(() => {
     const open = (e: Event) => {
-      setTarget((e as CustomEvent<Target>).detail);
+      setTargets((e as CustomEvent<Target[]>).detail);
       setReason(null);
       setDetails("");
       setStep(signedIn ? "reason" : "signin");
@@ -73,16 +73,18 @@ export default function ReportDialog({ signedIn }: { signedIn: boolean }) {
     return () => window.removeEventListener("yt:report", open);
   }, [signedIn]);
 
+  const [target] = targets;
   if (!target) return null;
   const reasons = target.videoId ? VIDEO_REASONS : OTHER_REASONS;
-  const title = target.videoId ? "Report video" : target.commentId ? "Report comment" : target.postId ? "Report post" : "Report user";
-  const close = () => setTarget(null);
+  const kind = target.videoId ? "video" : target.commentId ? "comment" : target.postId ? "post" : "user";
+  const title = `Report ${targets.length > 1 ? `${targets.length} ${kind}s` : kind}`;
+  const close = () => setTargets([]);
   if (step === "signin") return <SignInToReport close={close} />;
 
   const send = async () => {
     if (!reason) return;
-    const result = await submitReport(target, reason, details);
-    if ("error" in result) return setStep("signin");
+    const results = await Promise.all(targets.map((t) => submitReport(t, reason, details)));
+    if (results.some((r) => "error" in r)) return setStep("signin");
     close();
     toast("Thanks for reporting");
   };
