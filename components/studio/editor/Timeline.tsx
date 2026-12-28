@@ -11,7 +11,7 @@ export const PAD = 24;
 const STEPS = [1 / 3, 1, 3, 5, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
 const TICK = 180;
 const FILM = 36;
-const ROW = 28;
+export const ROW = 28;
 
 function Track({ height, className = "", children }: { height: number; className?: string; children: ReactNode }) {
   const { video, from, scale, seek } = useEditor();
@@ -103,13 +103,17 @@ export function Flag({ label, at, max, selected, bad = false, onPick, onChange }
   );
 }
 
+export type Part = "all" | "start" | "end";
+
 export function Bar({
   name,
   range: [a, b],
   row = 0,
   selected,
   limits: [min, max],
+  reach: [first, last] = [min, max],
   least,
+  tools,
   onPick,
   onChange,
   children,
@@ -119,10 +123,12 @@ export function Bar({
   row?: number;
   selected: boolean;
   limits: Range;
+  reach?: Range;
   least: number;
+  tools?: ReactNode;
   onPick: () => void;
-  onChange: (range: Range, tag: string) => void;
-  children: ReactNode;
+  onChange: (range: Range, tag: string, part: Part) => void;
+  children?: ReactNode;
 }) {
   const { from, scale } = useEditor();
   const edge = "absolute inset-y-0 w-2 cursor-ew-resize";
@@ -134,13 +140,14 @@ export function Bar({
         min={min}
         max={max - (b - a)}
         onPick={onPick}
-        onChange={(t, tag) => onChange([t, t + b - a], tag)}
+        onChange={(t, tag) => onChange([t, t + b - a], tag, "all")}
         className={`flex size-full cursor-grab items-center overflow-hidden rounded-sm px-2 text-[13px] whitespace-nowrap text-cta-text ${selected ? "bg-cta" : "bg-muted"}`}
       >
         {children}
       </Handle>
-      <Handle label={`${name} start`} value={a} min={min} max={b - least} onPick={onPick} onChange={(t, tag) => onChange([t, b], tag)} className={`${edge} left-0`} />
-      <Handle label={`${name} end`} value={b} min={a + least} max={max} onPick={onPick} onChange={(t, tag) => onChange([a, t], tag)} className={`${edge} right-0`} />
+      {tools && (b - a) * scale > 120 && <span className="absolute inset-y-0 right-2 flex items-center text-cta-text">{tools}</span>}
+      <Handle label={`${name} start`} value={a} min={first} max={b - least} onPick={onPick} onChange={(t, tag) => onChange([t, b], tag, "start")} className={`${edge} left-0`} />
+      <Handle label={`${name} end`} value={b} min={a + least} max={last} onPick={onPick} onChange={(t, tag) => onChange([a, t], tag, "end")} className={`${edge} right-0`} />
     </div>
   );
 }

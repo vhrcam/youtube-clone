@@ -1,7 +1,13 @@
 "use server";
 
+import { audioLibrary } from "../audio";
 import { run } from "../db";
 import { viewer } from "../session";
+
+export async function loadTracks() {
+  const me = await viewer();
+  return me ? audioLibrary(me.id) : [];
+}
 
 export async function setStarred(trackId: string, starred: boolean) {
   const me = await viewer();

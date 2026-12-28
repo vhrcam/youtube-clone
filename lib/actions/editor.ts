@@ -26,7 +26,7 @@ const cleanBlurs = (blurs: Blur[], duration: number) =>
     const [w, h] = [between(b.box[2], 0, 1 - x), between(b.box[3], 0, 1 - y)];
     const [start, end] = [between(b.start, 0, duration), between(b.end, 0, duration)];
     if (w < 0.02 || h < 0.02 || end - start < 0.1) return [];
-    return [{ shape: b.shape === "oval" ? "oval" : "box", track: Boolean(b.track), box: [x, y, w, h], at: between(b.at, start, end), start, end }];
+    return [{ shape: b.shape === "oval" ? "oval" : "box", track: Boolean(b.track), box: [x, y, w, h], at: between(b.at, 0, duration), start, end }];
   });
 
 async function cleanSongs(songs: Song[], duration: number) {

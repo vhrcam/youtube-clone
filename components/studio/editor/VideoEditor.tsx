@@ -120,6 +120,7 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
     <Editor
       video={video}
       title={tool ? TOOLS[tool].title : "Video editor"}
+      sound={tool !== "audio"}
       menu={<More videoId={video.id} />}
       panel={
         !tool && (
@@ -137,6 +138,8 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
             )}
             <div className="px-6">
               {row("trim")}
+              {row("blur")}
+              {row("audio")}
               {!video.short && (
                 <>
                   {row("end", endScreen.length > 0, duration < MIN_DURATION && "Your video must be at least 25 seconds long")}

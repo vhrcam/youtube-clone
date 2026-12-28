@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { importEndScreen, saveEndScreen } from "@/lib/actions/endscreens";
 import type { EditorData } from "@/lib/editorData";
+import type { Range } from "@/lib/editTypes";
 import {
   AREA,
   ELEMENT_LABEL,
@@ -28,11 +29,11 @@ import { secondary } from "../styles";
 import ClockInput from "./ClockInput";
 import { Actions, Panel, pull, Slot, useEditor, useTime } from "./context";
 import { overlay } from "./Editor";
-import { GridIcon } from "./icons";
+import { GridIcon, RadioDot } from "./icons";
 import PickDialog, { type PickKind } from "./PickDialog";
 import Popup, { type Choice } from "./Popup";
 import TextBox from "./TextBox";
-import { Band, Bar, Lane } from "./Timeline";
+import { Band, Bar, Lane, type Part } from "./Timeline";
 import { UndoRedo, useHistory } from "./useHistory";
 
 type New = Pick<EndScreenElement, "kind" | "pick" | "target">;
@@ -118,8 +119,8 @@ function Placed({ el, name, target, selected, onPick, onMove, onSize }: { el: En
 function Option({ checked, disabled = false, title, text, onPick, children }: { checked: boolean; disabled?: boolean; title: string; text?: string; onPick: () => void; children?: React.ReactNode }) {
   return (
     <div className={`flex items-center gap-4 py-3 pr-5 pl-[30px] ${disabled ? "opacity-50" : ""}`}>
-      <button type="button" role="radio" aria-checked={checked} aria-label={title} disabled={disabled} onClick={onPick} className="grid size-[21px] shrink-0 place-items-center rounded-full border-2 border-text">
-        {checked && <span className="size-2.5 rounded-full bg-text" />}
+      <button type="button" role="radio" aria-checked={checked} aria-label={title} disabled={disabled} onClick={onPick}>
+        <RadioDot on={checked} />
       </button>
       <span className="min-w-0 flex-1 truncate font-medium">
         {title}
@@ -216,10 +217,9 @@ export default function EndScreens({ data, onClose, onSaved }: { data: EditorDat
     const width = clamp(wanted, min, Math.min(max, across, down / ratio));
     update(el.id, { width, left: right ? box.left : box.left + box.width - width, top: bottom ? box.top : box.top + box.height - width * ratio }, tag);
   };
-  const time = (el: EndScreenElement, [start, end]: [number, number], tag: string | null = null) => {
-    const last = el.end ?? duration;
+  const time = (el: EndScreenElement, [start, end]: Range, tag: string | null, part: Part) => {
     update(el.id, { start, end: end > duration - 0.05 ? undefined : end }, tag);
-    seek(start === el.start && end !== last ? end - 0.05 : start);
+    seek(part === "end" ? end - 0.05 : start);
   };
   const save = async () => {
     setSaving(true);
@@ -278,8 +278,8 @@ export default function EndScreens({ data, onClose, onSaved }: { data: EditorDat
               >
                 <Icon name="trash" />
               </button>
-              <ClockInput label="Start time" value={current.start} min={Math.max(first, (current.end ?? duration) - END_MAX)} max={(current.end ?? duration) - END_MIN} onChange={(t) => time(current, [t, current.end ?? duration])} />–
-              <ClockInput label="End time" value={current.end ?? duration} min={current.start + END_MIN} max={duration} onChange={(t) => time(current, [current.start, t])} />
+              <ClockInput label="Start time" value={current.start} min={Math.max(first, (current.end ?? duration) - END_MAX)} max={(current.end ?? duration) - END_MIN} onChange={(t) => time(current, [t, current.end ?? duration], null, "start")} />–
+              <ClockInput label="End time" value={current.end ?? duration} min={current.start + END_MIN} max={duration} onChange={(t) => time(current, [current.start, t], null, "end")} />
             </div>
             {current.kind === "video" &&
               (["recent", "best"] as const).map((pick) => (
@@ -378,7 +378,7 @@ export default function EndScreens({ data, onClose, onSaved }: { data: EditorDat
               limits={[first, duration]}
               least={END_MIN}
               onPick={() => setOpen(el.id)}
-              onChange={(range, tag) => time(el, range, tag)}
+              onChange={(range, tag, part) => time(el, range, tag, part)}
             >
               {nameOf(el)}
             </Bar>

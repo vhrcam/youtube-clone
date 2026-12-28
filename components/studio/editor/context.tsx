@@ -16,6 +16,7 @@ type Shared = {
   from: number;
   scale: number;
   seek: (t: number) => void;
+  setVolume: (level: number) => void;
   slots: Slots;
   place: (name: SlotName, el: HTMLElement | null) => void;
 };

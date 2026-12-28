@@ -94,6 +94,9 @@ export default function Editor({
   const seek = (t: number) => {
     if (player.current) player.current.currentTime = Math.min(duration, Math.max(0, t));
   };
+  const setVolume = useCallback((level: number) => {
+    if (player.current) player.current.volume = level;
+  }, []);
   const skip = (by: number) => seek((player.current?.currentTime ?? 0) + by);
   const toggle = () => {
     const el = player.current;
@@ -114,7 +117,7 @@ export default function Editor({
   }, []);
 
   const frame = (
-    <EditorContext value={{ video, player, playing, from, scale, seek, slots, place }}>
+    <EditorContext value={{ video, player, playing, from, scale, seek, setVolume, slots, place }}>
       <TimeProvider player={player}>
         <div
           {...(dialog && { role: "dialog", "aria-modal": true, "aria-label": title })}
