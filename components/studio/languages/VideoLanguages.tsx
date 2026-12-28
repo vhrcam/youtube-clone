@@ -120,8 +120,11 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
       : []),
     ["Delete", "trash", () => setTask({ kind: "delete", title: `Delete ${name} subtitles?`, text: "The subtitles are removed from your video. This can't be undone.", run: () => deleteSubtitles(video.id, lang) })],
   ];
-  const deleteText = ({ lang, name }: VideoLanguage) =>
-    setTask({ kind: "delete", title: `Delete the ${name} title and description?`, text: `Viewers who speak ${name} will see the original title and description.`, run: () => saveTranslation(video.id, lang, new FormData()) });
+  const deleteText = ({ lang, name }: VideoLanguage) => {
+    const form = new FormData();
+    form.set("thumb", "");
+    setTask({ kind: "delete", title: `Delete the ${name} title and description?`, text: `Viewers who speak ${name} will see the original title, description and thumbnail.`, run: () => saveTranslation(video.id, lang, form) });
+  };
 
   return (
     <div className="px-8 pt-6 pb-10">
@@ -176,7 +179,7 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
                   />
                   <Cell
                     label={`${l.name} title and description`}
-                    status={l.title && "Published"}
+                    status={(l.title || l.thumbnail) && "Published"}
                     onAdd={canEdit ? () => setOpen(l.lang) : undefined}
                     onEdit={canEdit ? () => setOpen(l.lang) : undefined}
                     options={canEdit ? [["Delete", "trash", () => deleteText(l)]] : []}
