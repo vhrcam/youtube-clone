@@ -1,55 +1,65 @@
 "use server";
 
-import { access } from "../access";
-import { run } from "../db";
+import { placeholders, run } from "../db";
 import { editorData } from "../editorData";
-import { editState, keepRanges, startEdit, type AudioMix, type Blur, type Range } from "../editor";
+import { editState, keepRanges, startEdit, type Edit } from "../editor";
+import { MAX_BLURS, MAX_SONGS, MIN_LENGTH, type Blur, type Change, type Song } from "../editTypes";
 import { studioVideo } from "../studio";
+
+const VIEW_LIMIT = 100_000;
+const LENGTH_LIMIT = 6 * 3600;
+
+const between = (n: unknown, min: number, max: number) => Math.min(max, Math.max(min, Number(n) || 0));
 
 export async function loadEditor(videoId: string) {
   const video = await studioVideo(videoId, "view");
   return video && editorData(video);
 }
 
-async function ownVideo(videoId: string) {
-  const me = await access("edit");
-  if (!me) return null;
-  const { rows } = await run("select duration, status from videos where id = ? and channel_id = ?", [videoId, me.channel.id]);
-  return rows[0] ? { duration: Number(rows[0].duration), ready: rows[0].status === "ready" } : null;
-}
-
-export async function saveVideoEdit(videoId: string, trim: Range, cuts: Range[], audio: AudioMix | null = null, blurs: Blur[] = []) {
-  const video = await ownVideo(videoId);
-  if (!video) return { error: "This video isn't available" };
-  if (!video.ready) return { error: "Wait for your video to finish processing" };
-  const keep = keepRanges(video.duration, trim, cuts);
-  if (keep.reduce((s, [a, b]) => s + b - a, 0) < 1) return { error: "Your video needs to be at least 1 second long" };
-  const whole = keep.length === 1 && keep[0][0] < 0.05 && keep[0][1] > video.duration - 0.05;
-  if (audio) {
-    const { rows } = await run("select 1 from audio_tracks where id = ?", [audio.track]);
-    if (!rows.length) return { error: "That track isn't in the Audio Library" };
-    audio = { track: audio.track, start: Math.min(Math.max(0, audio.start), video.duration - 0.5), mix: Math.min(1, Math.max(0, audio.mix)) };
-  }
-  const clamp = (n: number) => Math.min(1, Math.max(0, Number(n) || 0));
-  const boxes = blurs.slice(0, 10).flatMap(({ box, start, end }): Blur[] => {
-    const [x, y] = [clamp(box[0]), clamp(box[1])];
-    const [w, h] = [Math.min(clamp(box[2]), 1 - x), Math.min(clamp(box[3]), 1 - y)];
-    const [a, b] = [Math.max(0, Number(start) || 0), Math.min(video.duration, Number(end) || 0)];
-    return w >= 0.02 && h >= 0.02 && b - a >= 0.1 ? [{ box: [x, y, w, h], start: a, end: b }] : [];
-  });
-  if (whole && !audio && !boxes.length) return { error: "There are no changes to save" };
-  if (!(await startEdit(videoId, { keep: whole ? null : keep, audio, blurs: boxes }))) return { error: "Your last changes are still processing" };
-  return { state: await editState(videoId) };
-}
-
-export async function revertVideoEdit(videoId: string) {
-  const video = await ownVideo(videoId);
-  if (!video) return { error: "This video isn't available" };
-  if (!(await editState(videoId)).edited) return { error: "This video hasn't been edited" };
-  if (!(await startEdit(videoId, null))) return { error: "Your last changes are still processing" };
-  return { state: await editState(videoId) };
-}
-
 export async function videoEditState(videoId: string) {
-  return (await ownVideo(videoId)) ? editState(videoId) : null;
+  return (await studioVideo(videoId, "view")) ? editState(videoId) : null;
+}
+
+const cleanBlurs = (blurs: Blur[], duration: number) =>
+  blurs.slice(0, MAX_BLURS).flatMap((b): Blur[] => {
+    const [x, y] = [between(b.box[0], 0, 1), between(b.box[1], 0, 1)];
+    const [w, h] = [between(b.box[2], 0, 1 - x), between(b.box[3], 0, 1 - y)];
+    const [start, end] = [between(b.start, 0, duration), between(b.end, 0, duration)];
+    if (w < 0.02 || h < 0.02 || end - start < 0.1) return [];
+    return [{ shape: b.shape === "oval" ? "oval" : "box", track: Boolean(b.track), box: [x, y, w, h], at: between(b.at, start, end), start, end }];
+  });
+
+async function cleanSongs(songs: Song[], duration: number) {
+  const some = songs.slice(0, MAX_SONGS);
+  if (!some.length) return [];
+  const { rows } = await run(`select id, duration from audio_tracks where id in (${placeholders(some.length)})`, some.map((s) => s.track));
+  const lengths = new Map(rows.map((r) => [r.id, Number(r.duration)]));
+  return some.flatMap((s): Song[] => {
+    const full = lengths.get(s.track);
+    if (!full) return [];
+    const [start, from] = [between(s.start, 0, duration), between(s.from, 0, full)];
+    const length = between(s.length, 0, Math.min(full - from, duration - start));
+    return length < 0.1 ? [] : [{ track: s.track, start, from, length, mix: between(s.mix, 0, 1) }];
+  });
+}
+
+export async function saveVideoEdit(videoId: string, change: Change) {
+  const video = await studioVideo(videoId, "edit");
+  if (!video) return { error: "This video isn't available" };
+  if (video.status !== "ready") return { error: "Wait for your video to finish processing" };
+  const duration = Number(video.duration);
+  if (duration > LENGTH_LIMIT) return { error: "Videos longer than 6 hours can't be edited" };
+  if (Number(video.views) > VIEW_LIMIT && video.partner !== "partner") return { error: "Videos with more than 100,000 views can't be edited" };
+
+  let edit: Edit;
+  if ("trim" in change) {
+    const keep = keepRanges(duration, change.trim, change.cuts);
+    const left = keep.reduce((sum, [a, b]) => sum + b - a, 0);
+    if (left < MIN_LENGTH) return { error: "Your video needs to be at least 1 second long" };
+    edit = { keep: left > duration - 0.05 ? [] : keep };
+  } else if ("blurs" in change) edit = { blurs: cleanBlurs(change.blurs, duration) };
+  else edit = { songs: await cleanSongs(change.songs, duration) };
+  if (!Object.values(edit)[0].length) return { error: "There are no changes to save" };
+  if (!(await startEdit(videoId, edit))) return { error: "Your last changes are still processing" };
+  return { state: await editState(videoId) };
 }

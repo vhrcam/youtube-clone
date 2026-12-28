@@ -118,14 +118,16 @@ function Ruler() {
   const end = x(video.duration);
   const step = STEPS.find((s) => s * scale >= TICK) ?? STEPS[STEPS.length - 1];
   const first = Math.ceil(from / step);
-  const ticks = scale > 0 ? Array.from({ length: Math.max(0, Math.ceil(video.duration / step) - first) }, (_, i) => (first + i) * step) : [];
+  const all = scale > 0 ? Array.from({ length: Math.max(0, Math.ceil(video.duration / step) - first) }, (_, i) => (first + i) * step) : [];
+  const room = video.duration < 3600 ? 94 : 130;
+  const ticks = all.filter((t) => t === from || end - x(t) >= room);
   return (
     <div className="flex w-max min-w-full">
       <div className="sticky left-0 z-20 shrink-0 bg-(--surface)" style={{ width: HEAD }} />
       <Track height={43} className="text-xs leading-3 text-muted tabular-nums">
         {ticks.map((t) => (
           <span key={t} className="absolute top-1.5 bottom-0 border-l border-studio-border pl-[5px]" style={{ left: x(t) }}>
-            <span className={end - x(t) < 64 && t > from ? "hidden" : end - x(t) < 130 && t > from ? "opacity-50" : ""}>{clock(t)}</span>
+            <span className={end - x(t) < room + 36 && t > from ? "opacity-50" : ""}>{clock(t)}</span>
           </span>
         ))}
         <span className="absolute top-1.5 right-0 bottom-0 border-r border-studio-border pr-[5px]">{clock(video.duration)}</span>

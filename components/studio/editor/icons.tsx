@@ -17,6 +17,9 @@ export const ScissorsIcon = draw(<path d="M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 21
 export const BlurIcon = draw(<g stroke="none" fill="currentColor">{DOTS.map(([x, y, r]) => r > 0 && <circle key={`${x}${y}`} cx={x} cy={y} r={r} />)}</g>);
 export const NoteIcon = draw(<path d="M8.5 21.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM12 18V3l7.5 4.2v5L12 8.4" />);
 export const QuizIcon = draw(<path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11M8.5 11l3.5 3.5L21 5" />);
+export const PlayIcon = draw(<path stroke="none" fill="currentColor" d="M7 4.5v15a.8.8 0 0 0 1.2.7l12-7.5a.8.8 0 0 0 0-1.4l-12-7.5a.8.8 0 0 0-1.2.7Z" />);
+export const SpeakerIcon = draw(<path d="M11 5.5 6.8 9H3.5v6h3.3l4.2 3.5v-13ZM14.5 9.2a4 4 0 0 1 0 5.6M17 6.5a7.8 7.8 0 0 1 0 11" />);
+export const MutedIcon = draw(<path d="M11 5.5 6.8 9H3.5v6h3.3l4.2 3.5v-13ZM15 9.5l5 5M20 9.5l-5 5" />);
 export const UndoIcon = draw(<path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H8" />);
 export const RedoIcon = draw(<path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h6" />);
 export const FilmIcon = draw(<path d="M4 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM16 10.5l5-3v9l-5-3" />);

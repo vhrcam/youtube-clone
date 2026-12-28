@@ -3,7 +3,6 @@
 import { type ReactNode, type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
-import { VolumeHighIcon, VolumeMutedIcon } from "@/components/player/icons";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { FeedbackIcon } from "@/components/shorts/icons";
 import type { EditorVideo } from "@/lib/editorData";
@@ -13,7 +12,7 @@ import PlaybackMenu from "../PlaybackMenu";
 import { useEscape } from "../useEscape";
 import ClockInput from "./ClockInput";
 import { EditorContext, Outlet, pull, type Slots, TimeContext, useTime } from "./context";
-import { Skip, ZoomInIcon, ZoomOutIcon } from "./icons";
+import { MutedIcon, PlayIcon, Skip, SpeakerIcon, ZoomInIcon, ZoomOutIcon } from "./icons";
 import Timeline, { HEAD, PAD } from "./Timeline";
 import { UndoRedo } from "./useHistory";
 
@@ -151,7 +150,7 @@ export default function Editor({
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between bg-linear-to-t from-black/60 to-transparent px-1.5 pt-10 *:pointer-events-auto">
                   <div className="flex">
                     <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} className={overlay}>
-                      <Icon name={playing ? "pause" : "playSmall"} />
+                      {playing ? <Icon name="pause" /> : <PlayIcon />}
                     </button>
                     <button type="button" aria-label="Back 10 seconds" onClick={() => skip(-10)} className={overlay}>
                       <Skip back />
@@ -160,7 +159,7 @@ export default function Editor({
                       <Skip />
                     </button>
                     <button type="button" aria-label={muted ? "Unmute" : "Mute"} onClick={() => setMuted(!muted)} className={overlay}>
-                      {muted ? <VolumeMutedIcon className="size-6" /> : <VolumeHighIcon className="size-6" />}
+                      {muted ? <MutedIcon /> : <SpeakerIcon />}
                     </button>
                   </div>
                   <div className="flex text-white">

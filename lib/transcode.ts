@@ -135,6 +135,11 @@ export function ffmpeg(args: string[], duration: number, onProgress: (fraction: 
   });
 }
 
+export async function firstFrame(file: string) {
+  const { stdout } = await exec(FFPROBE, ["-v", "error", "-allowed_extensions", "ALL", "-select_streams", "v:0", "-read_intervals", "%+#1", "-show_entries", "packet=pts_time", "-of", "csv=p=0", file]);
+  return parseFloat(stdout) || 0;
+}
+
 export async function grabFrame(source: string, at: number) {
   const { stdout } = await exec(
     FFMPEG,

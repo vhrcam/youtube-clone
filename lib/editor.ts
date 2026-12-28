@@ -1,28 +1,25 @@
 import "server-only";
-import { access, copyFile, cp, link, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { access, copyFile, link, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { placeBreaks, videoAds } from "./adBreaks";
+import { cutDubs, packageTracks } from "./audioTracks";
 import { scanCopyright } from "./copyright";
-import { run } from "./db";
+import { batch, run } from "./db";
+import { louder, lower, placeAt, type Blur, type EditState, type Range, type Song } from "./editTypes";
+import { END_MIN, endScreenStart, MIN_DURATION } from "./endscreenLayout";
+import { getCards, getEndScreen, saveCardsRow, saveEndScreenRow } from "./endscreens";
 import { audioFile, UPLOADS, videoDir } from "./media";
-import { ffmpeg, fingerprint, probe, render, runJob, type Probe } from "./transcode";
+import { trackBox } from "./tracking";
+import { ffmpeg, fingerprint, firstFrame, probe, render, runJob, type Probe } from "./transcode";
 
-export type Range = [number, number];
-export type AudioMix = { track: string; start: number; mix: number };
-export type Blur = { box: [number, number, number, number]; start: number; end: number };
-export type Edit = { keep: Range[] | null; audio: AudioMix | null; blurs?: Blur[] | null };
-export type EditState = { status: "idle" | "processing" | "failed"; progress: number; edited: boolean };
+export type Edit = { keep: Range[] } | { blurs: Blur[] } | { songs: Song[] };
 
 const exists = (file: string) => access(file).then(() => true, () => false);
 
 export async function editState(videoId: string): Promise<EditState> {
-  const { rows } = await run("select edit_status, edit_progress, edited_at from videos where id = ?", [videoId]);
-  const r = rows[0];
-  return {
-    status: r?.edit_status === "processing" ? "processing" : r?.edit_status === "failed" ? "failed" : "idle",
-    progress: Number(r?.edit_progress ?? 0),
-    edited: r?.edited_at != null,
-  };
+  const { rows } = await run("select edit_status, edit_progress from videos where id = ?", [videoId]);
+  const status = rows[0]?.edit_status;
+  return { status: status === "processing" || status === "failed" ? status : "idle", progress: Number(rows[0]?.edit_progress ?? 0) };
 }
 
 export function keepRanges(duration: number, trim: Range, cuts: Range[]): Range[] {
@@ -41,6 +38,12 @@ export function keepRanges(duration: number, trim: Range, cuts: Range[]): Range[
   return keep.filter(([a, b]) => b - a >= 0.1);
 }
 
+async function topStream(id: string) {
+  const hls = path.join(videoDir(id), "hls");
+  const master = await readFile(path.join(hls, "master.m3u8"), "utf8");
+  return path.join(hls, master.split("\n").find((l) => l && !l.startsWith("#"))!);
+}
+
 async function originalSource(id: string) {
   const dir = videoDir(id);
   const saved = (await readdir(dir)).find((f) => f.startsWith("original"));
@@ -55,56 +58,70 @@ async function originalSource(id: string) {
     await link(file, target).catch(() => copyFile(file, target));
     return target;
   }
-  const master = await readFile(path.join(dir, "hls", "master.m3u8"), "utf8");
-  const top = master.split("\n").find((l) => l && !l.startsWith("#"))!;
   const target = path.join(dir, "original.mp4");
-  await ffmpeg(["-y", "-v", "error", "-i", path.join(dir, "hls", top), "-c", "copy", "-movflags", "+faststart", target], 0, () => {});
+  await ffmpeg(["-y", "-v", "error", "-i", await topStream(id), "-c", "copy", "-movflags", "+faststart", target], 0, () => {});
   return target;
 }
+
+const OUTPUT = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"];
+const args = (inputs: string[], graph: string, output: string[], out: string) => [
+  "-y", "-v", "error", "-progress", "pipe:1", "-nostats",
+  ...inputs.flatMap((file) => ["-i", file]),
+  "-filter_complex", graph, ...output, out,
+];
 
 function cutArgs(source: string, keep: Range[], audio: boolean, out: string) {
   const graph = keep
     .map(([a, b], i) => `[0:v]trim=start=${a}:end=${b},setpts=PTS-STARTPTS[v${i}]${audio ? `;[0:a]atrim=start=${a}:end=${b},asetpts=PTS-STARTPTS[a${i}]` : ""}`)
     .join(";");
-  const inputs = keep.map((_, i) => `[v${i}]${audio ? `[a${i}]` : ""}`).join("");
-  return [
-    "-y", "-v", "error", "-progress", "pipe:1", "-nostats", "-i", source,
-    "-filter_complex", `${graph};${inputs}concat=n=${keep.length}:v=1:a=${audio ? 1 : 0}[v]${audio ? "[a]" : ""}`,
-    "-map", "[v]", ...(audio ? ["-map", "[a]"] : []),
-    "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
-    ...(audio ? ["-c:a", "aac", "-b:a", "192k"] : []),
-    "-movflags", "+faststart", out,
-  ];
+  const parts = keep.map((_, i) => `[v${i}]${audio ? `[a${i}]` : ""}`).join("");
+  const output = ["-map", "[v]", ...(audio ? ["-map", "[a]", "-c:a", "aac", "-b:a", "192k"] : []), ...OUTPUT];
+  return args([source], `${graph};${parts}concat=n=${keep.length}:v=1:a=${audio ? 1 : 0}[v]${audio ? "[a]" : ""}`, output, out);
 }
 
-function blurArgs(input: string, blurs: Blur[], info: Probe, out: string) {
-  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
-  const parts = blurs.map(({ box: [x, y, w, h] }) => {
-    const [cw, ch] = [even(info.width * w), even(info.height * h)];
-    return { cw, ch, cx: Math.min(info.width - cw, even(info.width * x)), cy: Math.min(info.height - ch, even(info.height * y)), r: Math.max(2, Math.floor(Math.min(cw, ch) / 8)) };
-  });
-  const split = `[0:v]split=${blurs.length + 1}[base]${blurs.map((_, i) => `[s${i}]`).join("")}`;
-  const crops = parts.map((p, i) => `[s${i}]crop=${p.cw}:${p.ch}:${p.cx}:${p.cy},boxblur=${p.r}:3[b${i}]`);
-  const overlays = parts.map((p, i) => `[${i ? `o${i}` : "base"}][b${i}]overlay=${p.cx}:${p.cy}:enable='between(t,${blurs[i].start.toFixed(3)},${blurs[i].end.toFixed(3)})'${i === parts.length - 1 ? "[v]" : `[o${i + 1}]`}`);
-  return [
-    "-y", "-v", "error", "-progress", "pipe:1", "-nostats", "-i", input,
-    "-filter_complex", [split, ...crops, ...overlays].join(";"),
-    "-map", "[v]", ...(info.audio ? ["-map", "0:a", "-c:a", "copy"] : []),
-    "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out,
-  ];
+async function blurArgs(id: string, source: string, blurs: Blur[], info: Probe, late: number, stage: string, out: string) {
+  const sharp = (await import("sharp")).default;
+  const even = (n: number) => Math.round(n / 2) * 2;
+  const masks: string[] = [];
+  const moves: string[] = [];
+  const chain = [`split=${blurs.length + 1}[base]${blurs.map((_, i) => `[s${i}]`).join("")}`];
+  for (const [i, b] of blurs.entries()) {
+    const [w, h] = [Math.max(8, even(info.width * b.box[2])), Math.max(8, even(info.height * b.box[3]))];
+    const spot = ([x, y]: [number, number]) => [Math.min(info.width - w, Math.max(0, even(info.width * x))), Math.min(info.height - h, Math.max(0, even(info.height * y)))];
+    const [x, y] = spot([b.box[0], b.box[1]]);
+    if (b.track) {
+      const found = await trackBox(id, info.width / info.height, b);
+      let last = "";
+      for (let t = b.start; t < b.end; t += 1 / 30) {
+        const [nx, ny] = spot(placeAt(found, t));
+        if (`${nx},${ny}` === last) continue;
+        last = `${nx},${ny}`;
+        moves.push(`${Math.max(0, t - late).toFixed(3)} crop@c${i} x ${nx}, crop@c${i} y ${ny}, overlay@o${i} x ${nx}, overlay@o${i} y ${ny};`);
+      }
+    }
+    const soft = `[s${i}]crop@c${i}=${w}:${h}:${x}:${y},boxblur=${Math.max(1, Math.floor(Math.min(w, h) / 5))}:3`;
+    if (b.shape === "oval") {
+      const file = path.join(stage, `mask${i}.png`);
+      const oval = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}"/><ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2}" ry="${h / 2}" fill="#fff"/></svg>`;
+      await sharp(Buffer.from(oval)).flatten().toColourspace("b-w").png().toFile(file);
+      masks.push(file);
+      chain.push(`${soft}[r${i}]`, `[r${i}][${masks.length}:v]alphamerge[b${i}]`);
+    } else chain.push(`${soft}[b${i}]`);
+    const next = i === blurs.length - 1 ? "[v]" : `[l${i}]`;
+    chain.push(`${i ? `[l${i - 1}]` : "[base]"}[b${i}]overlay@o${i}=${x}:${y}:enable='between(t,${(b.start - late).toFixed(3)},${(b.end - late).toFixed(3)})'${next}`);
+  }
+  const plan = path.join(stage, "moves.txt");
+  if (moves.length) await writeFile(plan, moves.join("\n"));
+  const output = ["-map", "[v]", ...(info.audio ? ["-map", "0:a", "-c:a", "copy"] : []), ...OUTPUT];
+  return args([source, ...masks], `[0:v]${moves.length ? `sendcmd=f='${plan}',` : ""}${chain.join(";")}`, output, out);
 }
 
-function mixArgs(input: string, a: AudioMix, info: Probe, out: string) {
-  const ms = Math.round(a.start * 1000);
-  const track = `[1:a]adelay=${ms}:all=1,volume=${Math.min(1, 2 * a.mix).toFixed(2)}`;
-  const graph = info.audio
-    ? `${track}[t];[0:a]volume=${Math.min(1, 2 * (1 - a.mix)).toFixed(2)}[o];[o][t]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]`
-    : `${track},apad[a]`;
-  return [
-    "-y", "-v", "error", "-progress", "pipe:1", "-nostats", "-i", input, "-i", audioFile(a.track),
-    "-filter_complex", graph, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-    ...(info.audio ? [] : ["-t", String(info.duration)]), "-movflags", "+faststart", out,
-  ];
+function mixArgs(source: string, songs: Song[], info: Probe, out: string) {
+  const quiet = songs.filter((s) => lower(s.mix) < 1).map((s) => `volume=${lower(s.mix).toFixed(2)}:enable='between(t,${s.start},${s.start + s.length})'`);
+  const own = info.audio ? `[0:a]${quiet.join(",") || "anull"}[own]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${info.duration}[own]`;
+  const added = songs.map((s, i) => `[${i + 1}:a]atrim=start=${s.from}:duration=${s.length},asetpts=PTS-STARTPTS,volume=${louder(s.mix).toFixed(2)},adelay=${Math.round(s.start * 1000)}:all=1[s${i}]`);
+  const mix = `[own]${songs.map((_, i) => `[s${i}]`).join("")}amix=inputs=${songs.length + 1}:duration=first:dropout_transition=0:normalize=0[a]`;
+  return args([source, ...songs.map((s) => audioFile(s.track))], [own, ...added, mix].join(";"), ["-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k"], out);
 }
 
 const stamp = (t: number) => {
@@ -138,59 +155,41 @@ async function shiftCaptions(dir: string, keep: Range[]) {
   }
 }
 
-async function moveBreaks(id: string, edit: Edit | null) {
+async function moveBreaks(id: string, keep: Range[]) {
   const { rows } = await run("select * from videos where id = ?", [id]);
   const { auto, breaks } = videoAds(rows[0]);
-  if (auto || (!edit && breaks.length)) return placeBreaks(id);
-  const keep = edit?.keep;
-  if (!keep) return;
+  if (auto) return placeBreaks(id);
   const at = breaks.filter((t) => keep.some(([a, b]) => t > a && t < b)).map((t) => Math.round(mapTime(t, keep) * 10) / 10);
   await run("update videos set ad_breaks = ? where id = ?", [JSON.stringify({ auto: false, at }), id]);
 }
 
-async function applyEdit(id: string, edit: Edit | null) {
+async function moveElements(id: string, keep: Range[], before: number, after: number) {
+  const moved = (t: number) => Math.round(Math.min(after - 1, mapTime(t, keep)) * 10) / 10;
+  const fromEnd = (t: number) => Math.round(Math.min(after - END_MIN, Math.max(endScreenStart(after), after - (before - t))) * 10) / 10;
+  const [cards, elements, quizzes] = await Promise.all([getCards(id), getEndScreen(id), run("select id, at from video_quizzes where video_id = ?", [id])]);
+  if (cards.length) await saveCardsRow(id, cards.map((c) => ({ ...c, at: moved(c.at) })));
+  if (elements.length) await saveEndScreenRow(id, after < MIN_DURATION ? [] : elements.map((e) => ({ ...e, start: fromEnd(e.start) })));
+  if (quizzes.rows.length) await batch(quizzes.rows.map((q) => ({ sql: "update video_quizzes set at = ? where id = ?", args: [moved(Number(q.at)), q.id as string] })));
+}
+
+async function applyEdit(id: string, edit: Edit) {
   const dir = videoDir(id);
   const version = `v${Date.now().toString(36)}`;
   const stage = path.join(dir, `stage-${version}`);
   const progress = (p: number) => run("update videos set edit_progress = ? where id = ?", [Math.min(99, Math.round(p)), id]).catch(() => {});
   try {
     for (const entry of await readdir(dir)) if (entry.startsWith("stage-")) await rm(path.join(dir, entry), { recursive: true, force: true });
-    const original = await originalSource(id);
-    const edited = path.join(dir, "edited.mp4");
     await mkdir(stage, { recursive: true });
-    let source = original;
-    if (edit) {
-      source = (await exists(edited)) ? edited : original;
-      const map = (t: number) => (edit.keep ? mapTime(t, edit.keep) : t);
-      const blurs = (edit.blurs ?? []).map((b) => ({ ...b, start: map(b.start), end: map(b.end) })).filter((b) => b.end - b.start > 0.05);
-      const steps = [edit.keep, blurs.length, edit.audio].filter(Boolean).length;
-      const share = 40 / steps;
-      let step = 0;
-      const last = (n: number) => n === steps - 1;
-      if (edit.keep) {
-        const out = path.join(stage, last(step) ? "edited.mp4" : "cut.mp4");
-        const total = edit.keep.reduce((s, [a, b]) => s + b - a, 0);
-        await ffmpeg(cutArgs(source, edit.keep, (await probe(source)).audio, out), total, (f) => progress(f * share));
-        source = out;
-        step++;
-      }
-      if (blurs.length) {
-        const out = path.join(stage, last(step) ? "edited.mp4" : "blurred.mp4");
-        const info = await probe(source);
-        const at = step;
-        await ffmpeg(blurArgs(source, blurs, info, out), info.duration, (f) => progress((at + f) * share));
-        source = out;
-        step++;
-      }
-      if (edit.audio) {
-        const out = path.join(stage, "edited.mp4");
-        const info = await probe(source);
-        const at = step;
-        await ffmpeg(mixArgs(source, { ...edit.audio, start: map(edit.audio.start) }, info, out), info.duration, (f) => progress((at + f) * share));
-        source = out;
-      }
-    }
-    const { info, qualities, sheets, storyboard } = await render(source, stage, (p) => progress(edit ? 40 + p * 0.6 : p));
+    const edited = path.join(dir, "edited.mkv");
+    const source = (await exists(edited)) ? edited : await originalSource(id);
+    const before = await probe(source);
+    const out = path.join(stage, "edited.mkv");
+    const late = await firstFrame(await topStream(id));
+    const parts = "keep" in edit ? edit.keep.map(([a, b]): Range => [Math.max(0, a - late), b > before.duration - 0.05 ? before.duration : b - late]) : [];
+    const work = "blurs" in edit ? await blurArgs(id, source, edit.blurs, before, late, stage, out) : "songs" in edit ? mixArgs(source, edit.songs, before, out) : cutArgs(source, parts, before.audio, out);
+    const length = "keep" in edit ? edit.keep.reduce((sum, [a, b]) => sum + b - a, 0) : before.duration;
+    await ffmpeg(work, length, (f) => progress(f * 40));
+    const { info, qualities, sheets, storyboard } = await render(out, stage, (p) => progress(40 + p * 0.6));
     const previous = /^(v[\w]+)\//m.exec(await readFile(path.join(dir, "hls", "master.m3u8"), "utf8").catch(() => ""))?.[1] ?? null;
     await rename(path.join(stage, "hls"), path.join(dir, "hls", version));
     const master = (await readFile(path.join(dir, "hls", version, "master.m3u8"), "utf8")).replace(/^(?!#)(\S+)$/gm, `${version}/$1`);
@@ -200,20 +199,8 @@ async function applyEdit(id: string, edit: Edit | null) {
       await rm(path.join(dir, folder), { recursive: true, force: true });
       await rename(path.join(stage, folder), path.join(dir, folder));
     }
-    const backup = path.join(dir, "captions-original");
-    if (edit) {
-      if (edit.keep) {
-        if (!(await exists(backup)) && (await exists(path.join(dir, "captions")))) await cp(path.join(dir, "captions"), backup, { recursive: true });
-        await shiftCaptions(dir, edit.keep);
-      }
-      await rename(source, edited);
-    } else {
-      await rm(edited, { force: true });
-      if (await exists(backup)) {
-        await rm(path.join(dir, "captions"), { recursive: true, force: true });
-        await rename(backup, path.join(dir, "captions"));
-      }
-    }
+    if ("keep" in edit) await shiftCaptions(dir, edit.keep);
+    await rename(out, edited);
     for (const entry of await readdir(path.join(dir, "hls"))) {
       const keepEntry = entry === "master.m3u8" || entry === version || (previous ? entry === previous : /^\d+p$/.test(entry));
       if (!keepEntry) await rm(path.join(dir, "hls", entry), { recursive: true, force: true });
@@ -222,11 +209,11 @@ async function applyEdit(id: string, edit: Edit | null) {
     await run(
       `update videos set duration = ?, width = ?, height = ?, qualities = ?, storyboard = ?, edit_status = null, edit_progress = 100,
          edited_at = ?, updated_at = ? where id = ?`,
-      [info.duration, info.width, info.height, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), edit ? Date.now() : null, Date.now(), id],
+      [info.duration, info.width, info.height, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), Date.now(), Date.now(), id],
     );
-    await moveBreaks(id, edit);
-    if (!edit) await run("delete from video_music where video_id = ?", [id]);
-    else if (edit.audio) await run("insert or replace into video_music (video_id, track_id, start, created_at) values (?, ?, ?, ?)", [id, edit.audio.track, edit.audio.start, Date.now()]);
+    if ("keep" in edit) await Promise.all([moveBreaks(id, edit.keep), moveElements(id, edit.keep, before.duration, info.duration)]);
+    if ("songs" in edit) await batch(edit.songs.map((s) => ({ sql: "insert or replace into video_music (video_id, track_id, start, created_at) values (?, ?, ?, ?)", args: [id, s.track, s.start, Date.now()] })));
+    await ("keep" in edit ? cutDubs(id, parts) : packageTracks(id)).catch((e) => console.error(`dubs ${id} failed:`, (e as Error).message));
     const lowest = Math.min(...qualities);
     await fingerprint(id, lowest, `${version}/${lowest}p`)
       .then(() => scanCopyright(id))
@@ -242,7 +229,7 @@ export async function sweepEdits() {
   await run("update videos set edit_status = 'failed', edit_progress = 0 where edit_status = 'processing'");
 }
 
-export async function startEdit(id: string, edit: Edit | null) {
+export async function startEdit(id: string, edit: Edit) {
   const { rows } = await run("update videos set edit_status = 'processing', edit_progress = 0 where id = ? and coalesce(edit_status, '') != 'processing' returning id", [id]);
   if (!rows.length) return false;
   runJob(`edit:${id}:${Date.now()}`, () => applyEdit(id, edit));
