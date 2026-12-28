@@ -23,7 +23,7 @@ const overlay = "grid size-10 place-items-center rounded-full text-white hover:b
 
 const blank = (at: number): Quiz => ({ id: crypto.randomUUID(), at, question: "", answers: ["", ""], correct: 0, explanation: "" });
 
-export default function QuizEditor({ videoId, duration, hls, saved, onClose, onSaved }: { videoId: string; duration: number; hls: string; saved: SavedQuiz[]; onClose: () => void; onSaved: () => void }) {
+export default function Quizzes({ videoId, duration, hls, saved, onClose, onSaved }: { videoId: string; duration: number; hls: string; saved: SavedQuiz[]; onClose: () => void; onSaved: () => void }) {
   const max = Math.max(0, duration - 1);
   const [steps, setSteps] = useState<{ list: Quiz[][]; at: number; typing: string | null }>({ list: [saved], at: 0, typing: null });
   const [open, setOpen] = useState<string | null>(saved[0]?.id ?? null);

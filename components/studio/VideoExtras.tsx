@@ -5,7 +5,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { type EndScreenElement, type InfoCard, MIN_DURATION } from "@/lib/endscreenLayout";
 import CardsEditor from "./CardsEditor";
 import EndScreenEditor from "./EndScreenEditor";
-import QuizBox from "./quiz/QuizBox";
+import QuizBox from "./editor/QuizBox";
 
 export function ExtraBox({ icon, label, blocked, onEdit }: { icon: IconName; label: string; blocked?: string; onEdit: () => void }) {
   return (

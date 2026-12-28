@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { loadQuizzes } from "@/lib/actions/quizzes";
 import type { SavedQuiz } from "@/lib/quizTypes";
 import { ExtraBox } from "../VideoExtras";
-import QuizEditor from "./QuizEditor";
+import Quizzes from "./Quizzes";
 
 export default function QuizBox({ videoId, duration, hls }: { videoId: string; duration: number; hls: string }) {
   const [saved, setSaved] = useState<SavedQuiz[] | null>(null);
@@ -17,7 +17,7 @@ export default function QuizBox({ videoId, duration, hls }: { videoId: string; d
     <>
       <ExtraBox icon="quiz" label="Quizzes" onEdit={() => setOpen(true)} />
       {open && saved && (
-        <QuizEditor
+        <Quizzes
           videoId={videoId}
           duration={duration}
           hls={hls}

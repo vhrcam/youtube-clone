@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/icons";
-import { QuizIcon } from "@/components/studio/quiz/icons";
+import { QuizIcon } from "@/components/studio/editor/icons";
 import { answerQuiz } from "@/lib/actions/quizzes";
 import type { QuizResult, ShownQuiz } from "@/lib/quizTypes";
 
