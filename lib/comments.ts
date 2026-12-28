@@ -1,14 +1,15 @@
 import "server-only";
 import type { InStatement } from "@libsql/client";
-import { isModerator, screenComment } from "./community";
+import { COMMUNITY, commentBlock, isModerator, screenComment } from "./community";
 import { batch, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { memberBadges } from "./memberships";
+import { handlesIn } from "./mentions";
 import { notify } from "./notifications";
+import { isRisky } from "./risky";
 import type { ChannelRef } from "./session";
-import type { CommentMode } from "./videoOptions";
-import { thumbnailUrl } from "./videos";
+import type { CommentMode, Commenters } from "./videoOptions";
 
 export type CommentSort = "top" | "newest";
 export type CommentStatus = "published" | "held" | "hidden" | "removed";
@@ -44,25 +45,18 @@ const bump = (t: Target, delta: number): InStatement => ({
 
 type Row = Record<string, unknown>;
 
-const LINKS = /https?:\/\/|www\./i;
-const ABUSE = /\b(kys|kill yourself|idiots?|morons?)\b/i;
-const HOLDS: Partial<Record<CommentMode, RegExp[]>> = {
-  hold_some: [LINKS, ABUSE],
-  hold_strict: [
-    LINKS,
-    ABUSE,
-    /\b[\w-]+\.(com|net|org|io|co|tv|gg|me|ly)\b/i,
-    /\b(stupid|dumb|ugly|trash|garbage|losers?|hate|sucks|shut up|damn|crap)\b/i,
-    /(\d[ ().-]?){9}/,
-    /(.)\1{4}/,
-    /^(?=[^a-z]*[A-Z]{4})[^a-z]{15,}$/,
-  ],
-  hold_all: [/(?:)/],
-};
+const holds = (mode: CommentMode, text: string) => mode === "hold_all" || (mode === "hold_some" && isRisky(text)) || (mode === "hold_strict" && isRisky(text, true));
 
 export const commentMode = (mode: unknown, kids: unknown) => (kids ? "off" : mode) as CommentMode;
 
 export const takesComments = (mode: unknown) => mode !== "off" && mode !== "paused";
+
+export async function commentLimit(videoId: string, by: { userId: string; channelId: string | null }) {
+  const { rows } = await run("select channel_id, comments_who, comments_wait from videos where id = ?", [videoId]);
+  const rule = { who: rows[0]?.comments_who as Commenters, wait: Number(rows[0]?.comments_wait) };
+  const block = rows[0] && (await commentBlock(rows[0].channel_id as string, rule, by));
+  return block ? { block, wait: rule.wait } : null;
+}
 
 const PAGE = 20;
 const REPLY_PAGE = 10;
@@ -100,7 +94,7 @@ function toItem(r: Row): CommentItem {
 async function withBadges<T extends CommentItem>(items: T[]): Promise<T[]> {
   if (!items.length) return items;
   const { rows } = await run(
-    "select coalesce(v.channel_id, p.channel_id) owner from comments c left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id where c.id = ?",
+    `select ${COMMUNITY} owner from comments c left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id where c.id = ?`,
     [items[0].id],
   );
   const owner = rows[0]?.owner as string | undefined;
@@ -166,7 +160,7 @@ async function context(commentId: string) {
        (select gp.parent_id from comments gp where gp.id = c.parent_id) grandparent
      from comments c join channels a on a.id = c.channel_id
        left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
-       join channels o on o.id = coalesce(v.channel_id, p.channel_id)
+       join channels o on o.id = ${COMMUNITY}
      where c.id = ?`,
     [commentId],
   );
@@ -176,7 +170,7 @@ async function context(commentId: string) {
 const wroteIt = (c: Row, by: Reader) => c.channel_id === by.channelId || c.author_user === by.userId;
 
 async function notifyMentions(text: string, actor: string, target: Target, commentId: string, skip: unknown) {
-  const handles = [...new Set([...text.matchAll(/(?:^|\s)@([\w.-]{3,30})/g)].map((m) => m[1].toLowerCase()))].slice(0, 5);
+  const handles = handlesIn(text);
   if (!handles.length) return;
   const { rows } = await run(`select user_id from channels where handle in (${handles.map(() => "?").join(", ")})`, handles);
   for (const r of rows) {
@@ -189,13 +183,15 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
   if (!text && !amount) return null;
   const { rows } = await run(
     target.kind === "post"
-      ? "select p.comments, p.channel_id, o.user_id owner from posts p join channels o on o.id = p.channel_id where p.id = ? and p.scheduled_at is null"
+      ? `select p.comments, coalesce(p.community_id, p.channel_id) channel_id, o.user_id owner from posts p join channels o on o.id = p.channel_id
+         where p.id = ? and p.scheduled_at is null and p.status = 'published'`
       : "select v.comments, v.made_for_kids, v.channel_id, o.user_id owner from videos v join channels o on o.id = v.channel_id where v.id = ? and v.status = 'ready'",
     [target.id],
   );
   const video = rows[0];
   const mode = commentMode(video?.comments, video?.made_for_kids);
   if (!video || !takesComments(mode)) return null;
+  if (target.kind === "video" && !amount && (await commentLimit(target.id, { userId: viewerId, channelId: author.id }))) return null;
   let repliedTo: unknown = null;
   if (parentId) {
     const parent = await context(parentId);
@@ -210,7 +206,7 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
   }
   const owner = author.id === video.channel_id;
   const screened = await screenComment(video.channel_id as string, author.id, text);
-  const status = owner ? "published" : screened === "hidden" ? "hidden" : screened === "held" || HOLDS[mode]?.some((risk) => risk.test(text)) ? "held" : "published";
+  const status = owner ? "published" : screened === "hidden" ? "hidden" : screened === "held" || holds(mode, text) ? "held" : "published";
   const held = status !== "published";
   const id = newId();
   const statements: InStatement[] = [
@@ -312,22 +308,4 @@ export async function setCommentStatus(channelId: string, commentId: string, sta
 export async function replyAsCreator(channel: ChannelRef, userId: string, commentId: string, text: string) {
   const c = await context(commentId);
   return c?.target_channel === channel.id ? addComment(channel, userId, targetOf(c), text, commentId) : null;
-}
-
-export async function channelComments(channelId: string, { status = "published", videoId = null, cursor = null }: { status?: CommentStatus; videoId?: string | null; cursor?: string | null } = {}) {
-  const start = Math.max(0, Number(cursor) || 0);
-  const { rows } = await run(
-    `select ${COLUMNS}, v.id video_id, v.title video_title, v.updated_at video_updated
-     from comments c join channels ch on ch.id = c.channel_id join videos v on v.id = c.video_id
-     where v.channel_id = ? and c.status = ? and (? is null or v.id = ?)
-     order by c.created_at desc limit ? offset ?`,
-    [null, channelId, status, videoId, videoId, PAGE + 1, start],
-  );
-  return {
-    items: rows.slice(0, PAGE).map((r) => ({
-      ...toItem(r),
-      video: { id: r.video_id as string, title: r.video_title as string, thumbnail: thumbnailUrl(r.video_id as string, r.video_updated, "mqdefault") },
-    })),
-    next: rows.length > PAGE ? String(start + PAGE) : null,
-  };
 }

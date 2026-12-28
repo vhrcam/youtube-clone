@@ -14,7 +14,7 @@ import { canModerate } from "@/lib/actions/community";
 import type { CommentItem, CommentSort, Target } from "@/lib/comments";
 import { formatCount } from "@/lib/format";
 import type { ChannelRef } from "@/lib/session";
-import type { CommentMode } from "@/lib/videoOptions";
+import { type CommentMode, WAITS } from "@/lib/videoOptions";
 import Comment from "./Comment";
 import Composer from "./Composer";
 import { CommentsContext, type CommentsEnv, LINE } from "./context";
@@ -40,6 +40,11 @@ function Provide({ env, emoji, children }: { env: CommentsEnv; emoji?: EmojiSet;
     </EmojiContext>
   );
 }
+
+type Limit = { block: "subscribe" | "wait" | "join"; wait: number };
+
+const limitText = ({ block, wait }: Limit) =>
+  block === "join" ? "Only channel members can comment." : wait ? `Only people subscribed for ${WAITS.find(([ms]) => ms === wait)?.[1]} or longer can comment.` : "Only subscribers can comment.";
 
 const SORTS: [CommentSort, string, string][] = [
   ["top", "Top", "Show featured comments"],
@@ -68,6 +73,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const [menu, setMenu] = useState(false);
   const [highlight, setHighlight] = useState<CommentItem[]>([]);
   const [moderator, setModerator] = useState(false);
+  const [limit, setLimit] = useState<Limit | null>(null);
   const [asking, setAsking] = useState<HTMLElement | null>(null);
   const [sortedFor, setSortedFor] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
@@ -98,7 +104,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       owner,
       isOwner: channel?.id === owner.id,
       moderator: channel?.id === owner.id || moderator,
-      paused: mode === "paused",
+      closed: mode === "paused" || limit !== null,
       askSignIn: (at) => setAsking((now) => (now === at ? null : at)),
       ensureChannel: async () => {
         if (channel) return true;
@@ -109,7 +115,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       changeCount: (delta) => setCount((c) => Math.max(0, c + delta)),
       reload: () => setVersion((v) => v + 1),
     }),
-    [target, highlight, now, me.signedIn, me.name, channel, owner, moderator, mode],
+    [target, highlight, now, me.signedIn, me.name, channel, owner, moderator, mode, limit],
   );
 
   useEffect(() => {
@@ -120,6 +126,15 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       live = false;
     };
   }, [channel, owner.id]);
+
+  useEffect(() => {
+    const onSubscribe = (e: Event) => {
+      const { channelId, notify } = (e as CustomEvent<{ channelId: string; notify: string | null }>).detail;
+      if (channelId === owner.id) setLimit((l) => (!l || l.block === "join" ? l : !notify ? { ...l, block: "subscribe" } : l.wait ? { ...l, block: "wait" } : null));
+    };
+    window.addEventListener("yt:subscription", onSubscribe);
+    return () => window.removeEventListener("yt:subscription", onSubscribe);
+  }, [owner.id]);
 
   useEffect(() => {
     const onThanks = (e: Event) => {
@@ -145,6 +160,7 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       if (!live) return;
       const top = page.highlight[0];
       setHighlight(page.highlight);
+      setLimit(page.limit);
       setItems(top ? [top, ...page.items.filter((c) => c.id !== top.id)] : page.items);
       setStamp((n) => n + 1);
       setNext(page.next);
@@ -225,8 +241,13 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
     </>
   );
   const notice = restricted ? "Restricted Mode has hidden comments for this video." : mode === "off" ? stopped("Comments are turned off.") : null;
+  const closed = mode === "paused" ? "Comments are paused." : limit && limitText(limit);
   const composer = (size: 36 | 24) =>
-    mode === "paused" ? <p className="text-sm leading-5">{stopped("Comments are paused.")}</p> : <Composer size={size} placeholder="Add a comment..." submit="Comment" onSubmit={post} />;
+    closed ? (
+      <p className="text-sm leading-5">{stopped(closed)}</p>
+    ) : (
+      <Composer size={size} placeholder="Add a comment..." submit="Comment" onSubmit={post} />
+    );
 
   const thread = (item: CommentItem, size: 36 | 24) => (
     <div key={`${item.id}:${stamp}`} className="mb-4">

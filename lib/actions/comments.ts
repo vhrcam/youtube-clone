@@ -1,6 +1,6 @@
 "use server";
 
-import { addComment, commentMode, commentPath, commentReplies, deleteComment, editComment, heartComment, pinComment, reactToComment, takesComments, threadComments, type CommentSort, type Target } from "../comments";
+import { addComment, commentLimit, commentMode, commentPath, commentReplies, deleteComment, editComment, heartComment, pinComment, reactToComment, takesComments, threadComments, type CommentSort, type Target } from "../comments";
 import { getPost } from "../posts";
 import { channelSupers, recordPurchase } from "../purchases";
 import { viewer, type Viewer } from "../session";
@@ -28,13 +28,14 @@ async function open(target: Target, userId: string | null) {
 
 export async function loadComments(target: Target, sort: CommentSort, cursor: string | null, linked: string | null = null) {
   const user = await viewer();
-  if (!(await open(target, user?.id ?? null))) return { items: [], next: null, highlight: [] };
+  if (!(await open(target, user?.id ?? null))) return { items: [], next: null, highlight: [], limit: null };
   const clean = { kind: target.kind, id: target.id };
-  const [page, highlight] = await Promise.all([
+  const [page, highlight, limit] = await Promise.all([
     threadComments(clean, reader(user), { sort: sort === "newest" ? "newest" : "top", cursor }),
     typeof linked === "string" && !cursor ? commentPath(clean, linked, reader(user)) : [],
+    user && clean.kind === "video" && !cursor ? commentLimit(clean.id, { userId: user.id, channelId: user.channel?.id ?? null }) : null,
   ]);
-  return { ...page, highlight };
+  return { ...page, highlight, limit };
 }
 
 export async function loadReplies(commentId: string, cursor: string | null) {

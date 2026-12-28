@@ -268,7 +268,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
                     </button>
                   )
                 )}
-                {!env.paused && (
+                {!env.closed && (
                   <button className="ml-2 h-8 rounded-full px-3 text-xs font-medium hover:bg-chip active:bg-press" onClick={(e) => startReply(e.currentTarget)}>
                     Reply
                   </button>

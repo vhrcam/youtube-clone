@@ -15,7 +15,7 @@ export type CommentsEnv = {
   owner: ChannelRef;
   isOwner: boolean;
   moderator: boolean;
-  paused: boolean;
+  closed: boolean;
   askSignIn: (at: HTMLElement) => void;
   ensureChannel: () => Promise<boolean>;
   changeCount: (delta: number) => void;
