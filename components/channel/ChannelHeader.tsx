@@ -43,6 +43,8 @@ export default function ChannelHeader({
     views: `${channel.viewCount.toLocaleString("en-US")} views`,
     joined: `Joined ${formatDate(channel.createdAt)}`,
     country: channel.country,
+    email: channel.hasEmail,
+    signedIn,
   };
   const firstLine = channel.description.split("\n").find((l) => l.trim()) ?? "";
   return (
@@ -62,6 +64,7 @@ export default function ChannelHeader({
           </h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm leading-5">
             <span className="font-medium">@{channel.handle}</span>
+            {channel.pronouns && (own || notify || channel.pronouns.who === "everyone") && <span>{channel.pronouns.list.join("/")}</span>}
             <span aria-label={formatSubscribers(channel.subscriberCount)} className="flex items-center gap-1">
               <Icon name="people" size={12} />
               {formatCount(channel.subscriberCount)}

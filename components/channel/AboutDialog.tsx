@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { openReport } from "@/components/shell/ReportDialog";
 import { toast } from "@/components/Toast";
+import { contactEmail } from "@/lib/actions/channel";
 import { leave } from "@/lib/leave";
 
 export type About = {
@@ -17,6 +20,8 @@ export type About = {
   views: string;
   joined: string;
   country: string | null;
+  email: boolean;
+  signedIn: boolean;
 };
 
 const host = (url: string) => {
@@ -33,6 +38,29 @@ function Row({ icon, children }: { icon: IconName; children: React.ReactNode }) 
       <Icon name={icon} className="shrink-0" />
       <span className="min-w-0">{children}</span>
     </div>
+  );
+}
+
+function Email({ about }: { about: About }) {
+  const pathname = usePathname();
+  const [email, setEmail] = useState<string | null>(null);
+  if (email)
+    return (
+      <a href={`mailto:${email}`} className="break-all text-blue">
+        {email}
+      </a>
+    );
+  return about.signedIn ? (
+    <button type="button" onClick={async () => setEmail(await contactEmail(about.id))} className="flex h-9 items-center rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
+      View email address
+    </button>
+  ) : (
+    <>
+      <Link href={`/signin?next=${encodeURIComponent(pathname)}`} className="text-blue">
+        Sign in
+      </Link>{" "}
+      to see email address
+    </>
   );
 }
 
@@ -72,6 +100,11 @@ export default function AboutDialog({ about, children, className = "" }: { about
                 </>
               )}
               <h3 className="mt-6 mb-2 text-xl leading-7 font-bold">Channel details</h3>
+              {about.email && (
+                <Row icon="mail">
+                  <Email about={about} />
+                </Row>
+              )}
               <Row icon="globe">
                 <span className="text-blue">www.youtube.com/@{about.handle}</span>
               </Row>
