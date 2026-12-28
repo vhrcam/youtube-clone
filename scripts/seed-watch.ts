@@ -1,6 +1,6 @@
 import { createClient } from "@libsql/client";
 
-const db = createClient({ url: process.env.DATABASE_URL || "file:local.db" });
+const db = createClient({ url: process.env.DATABASE_URL || "file:local.db", timeout: 5000 });
 
 const PEOPLE = ["avathompson", "diegoramos", "ethanbrooks", "graceliu", "hanakim", "jordanellis", "lenafischer", "liamoconnor", "marcusbell", "mayachen", "noahpatel", "owengallagher", "priyaraman", "samrivera", "sofiaalvarez", "zoemartin"];
 
