@@ -1,4 +1,7 @@
+"use client";
+
 import { Icon } from "@/components/icons";
+import { useEscape } from "./useEscape";
 
 export default function StudioDialog({
   title,
@@ -15,6 +18,7 @@ export default function StudioDialog({
   children: React.ReactNode;
   actions?: React.ReactNode;
 }) {
+  useEscape(onClose);
   return (
     <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-label={title} className="flex max-h-full max-w-full flex-col rounded-2xl bg-studio-card" style={{ width }}>
