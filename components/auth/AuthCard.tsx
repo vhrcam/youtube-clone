@@ -1,17 +1,23 @@
 import Link from "next/link";
 import { PlayMark } from "@/components/Logo";
 
+const FOOTER = [
+  ["Help", "https://support.google.com/accounts?hl=en-US&p=account_iph"],
+  ["Privacy", "https://accounts.google.com/TOS?loc=US&hl=en-US&privacy=true"],
+  ["Terms", "https://accounts.google.com/TOS?loc=US&hl=en-US"],
+];
+
 export function AuthPage({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col items-center bg-white text-[#1f1f1f] min-[600px]:justify-center min-[600px]:bg-[#f0f4f9] dark:bg-[#131314] dark:text-[#e3e3e3] dark:min-[600px]:bg-[#131314]">
-      <div className="w-full max-w-[1040px] min-[600px]:px-6">{children}</div>
-      <footer className="mt-2 flex w-full max-w-[1040px] items-center justify-between px-6 pb-6 text-xs text-[#1f1f1f] dark:text-[#e3e3e3] min-[600px]:px-6">
+      <div className="w-full max-w-[1088px] min-[600px]:px-6">{children}</div>
+      <footer className="mt-2 flex w-full max-w-[1088px] items-center justify-between px-6 pb-6 text-xs text-[#1f1f1f] dark:text-[#e3e3e3] min-[600px]:px-6">
         <span className="rounded px-2 py-3">English (United States)</span>
         <div className="flex gap-2">
-          {["Help", "Privacy", "Terms"].map((l) => (
-            <Link key={l} href="/unavailable" className="rounded px-4 py-3 hover:bg-black/5 dark:hover:bg-white/5">
-              {l}
-            </Link>
+          {FOOTER.map(([label, href]) => (
+            <a key={label} href={href} target="_blank" rel="noreferrer" className="rounded px-4 py-3 hover:bg-black/5 dark:hover:bg-white/5">
+              {label}
+            </a>
           ))}
         </div>
       </footer>
