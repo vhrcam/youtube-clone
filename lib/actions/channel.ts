@@ -6,6 +6,7 @@ import { channelId } from "../ids";
 import { saveUpload } from "../media";
 import { MAX_PRONOUNS, PRONOUNS } from "../pronouns";
 import { viewer, type ChannelRef } from "../session";
+import { saveChannelTexts } from "../translations";
 import { indexVideo } from "../videos";
 
 const HOLD = 14 * 86_400_000;
@@ -130,6 +131,7 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
       me.channel.id,
     ],
   );
+  await saveChannelTexts(me.channel.id, String(form.get("language") ?? ""), JSON.parse(String(form.get("translations") ?? "[]")));
   if (renamed) {
     const { rows } = await run("select id from videos where channel_id = ?1 union select video_id from video_collaborators where channel_id = ?1 and accepted_at is not null", [me.channel.id]);
     for (const r of rows) await indexVideo(r.id as string);

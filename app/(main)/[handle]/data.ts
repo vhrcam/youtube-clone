@@ -4,14 +4,15 @@ import { channelsOf } from "@/lib/access";
 import { type Channel, channelCounts, getChannelByHandle } from "@/lib/channels";
 import { membershipsOpen } from "@/lib/memberships";
 import { viewer } from "@/lib/session";
+import { localizeChannels } from "@/lib/translations";
 
 export const COLUMN = "mx-auto w-full max-[791px]:px-4 min-[792px]:w-[min(1284px,round(down,100%-48px,214px))]";
 
 export const channelFromParam = cache(async (raw: string) => {
   const handle = decodeURIComponent(raw);
   const channel = handle.startsWith("@") ? await getChannelByHandle(handle.slice(1)) : null;
-  if (!channel?.hidden) return channel;
-  return (await channelsOf((await viewer())?.id)).has(channel.id) ? channel : null;
+  if (!channel || (channel.hidden && !(await channelsOf((await viewer())?.id)).has(channel.id))) return null;
+  return (await localizeChannels([channel]))[0];
 });
 
 export async function channelTabs(channel: Channel, own: boolean) {

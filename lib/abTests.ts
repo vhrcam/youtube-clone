@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { run } from "./db";
-import { translations } from "./translations";
+import { localizeChannels, translations } from "./translations";
 import type { VideoCard } from "./videos";
 
 export type AbKind = "title" | "thumbnail" | "both";
@@ -55,11 +55,11 @@ async function variant(videoId: string, viewerId: string | null | undefined) {
 }
 
 export async function withTests<T extends VideoCard>(cards: T[], viewerId: string | null | undefined): Promise<T[]> {
-  const [shown, translated] = await Promise.all([Promise.all(cards.map((c) => variant(c.id, viewerId))), translations(cards.map((c) => c.id))]);
+  const [shown, translated, channels] = await Promise.all([Promise.all(cards.map((c) => variant(c.id, viewerId))), translations(cards.map((c) => c.id)), localizeChannels(cards.map((c) => c.channel))]);
   return cards.map((card, i) => {
     const [v, t] = [shown[i], translated.get(card.id)];
     const thumbnail = t?.thumb ? `${card.thumbnail}&lang=${t.lang}` : v ? `${card.thumbnail}&ab=${v.ref}` : card.thumbnail;
-    return v || t ? { ...card, title: t?.title ?? v?.title ?? card.title, thumbnail } : card;
+    return { ...card, title: t?.title ?? v?.title ?? card.title, thumbnail, channel: channels[i] };
   });
 }
 

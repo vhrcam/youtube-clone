@@ -5,6 +5,7 @@ import { parseChapters } from "./chapters";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
+import { localizeChannels } from "./translations";
 import { CARD_COLUMNS, LISTED, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
 
 export type SearchFilters = {
@@ -92,15 +93,15 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
 export async function searchChannels(q: string): Promise<ChannelResult[]> {
   const words = q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   if (!words.length) return [];
-  const conditions = words.map(() => "(lower(c.name) like ? or lower(c.handle) like ?)").join(" and ");
-  const args = words.flatMap((w) => [`%${w}%`, `%${w}%`]);
+  const conditions = words.map(() => "(lower(c.name) like ? or lower(c.handle) like ? or exists (select 1 from channel_languages l where l.channel_id = c.id and lower(l.name) like ?))").join(" and ");
+  const args = words.flatMap((w) => Array<string>(3).fill(`%${w}%`));
   const { rows } = await run(
     `select c.id, c.handle, c.name, c.avatar_id, c.description, c.subscriber_count, c.verified,
        (select count(*) from videos v where v.channel_id = c.id and ${PUBLIC}) videos
      from channels c where c.hidden_at is null and ${conditions} order by c.subscriber_count desc limit 3`,
     args,
   );
-  return rows
+  const found = rows
     .filter((r) => Number(r.videos) > 0 || Number(r.subscriber_count) > 0)
     .map((r) => ({
       id: r.id as string,
@@ -111,6 +112,7 @@ export async function searchChannels(q: string): Promise<ChannelResult[]> {
       subscriberCount: Number(r.subscriber_count),
       verified: Boolean(r.verified),
     }));
+  return localizeChannels(found);
 }
 
 export async function suggestions(q: string, userId: string | null) {

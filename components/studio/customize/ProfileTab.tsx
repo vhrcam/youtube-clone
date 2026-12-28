@@ -7,7 +7,9 @@ import { toast } from "@/components/Toast";
 import { useOrigin } from "@/components/useOrigin";
 import { checkHandle } from "@/lib/actions/channel";
 import { MAX_PRONOUNS, PRONOUNS } from "@/lib/pronouns";
+import type { ChannelText } from "@/lib/translations";
 import { Box, Radio } from "../DetailsForm";
+import ChannelTranslations from "../languages/ChannelTranslations";
 import Switch from "../Switch";
 import { input, secondary } from "../styles";
 import BannerPreview from "./BannerPreview";
@@ -25,6 +27,8 @@ export type Profile = {
   pronouns: string[];
   pronounsWho: "everyone" | "subscribers";
   description: string;
+  language: string;
+  translations: ChannelText[];
   links: { title: string; url: string }[];
   email: string;
   banner: string | null;
@@ -269,6 +273,7 @@ export default function ProfileTab({
             className={`${field} resize-y`}
           />
         </Box>
+        <ChannelTranslations name={p.name} description={p.description} language={p.language} translations={p.translations} onChange={onChange} />
       </Section>
       <Section title="Channel URL" text="This is the standard web address for your channel. It includes your unique channel ID, which is the numbers and letters at the end of the URL.">
         <div className={`${input} flex h-[46px] items-center gap-2 pr-1 pl-4 text-base`}>

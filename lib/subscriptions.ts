@@ -3,6 +3,7 @@ import { withTests } from "./abTests";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
+import { localizeChannels } from "./translations";
 import { CARD_COLUMNS, LISTED, progressColumn, PUBLIC, toCard } from "./videos";
 
 export type Notify = "all" | "personalized" | "none";
@@ -57,7 +58,7 @@ export async function subscribedChannels(userId: string, sort: "relevant" | "act
      from subscriptions s join channels c on c.id = s.channel_id where s.user_id = ? and c.hidden_at is null order by ${order}`,
     [userId],
   );
-  return rows.map((r) => ({
+  const channels = rows.map((r) => ({
     id: r.id as string,
     handle: r.handle as string,
     name: r.name as string,
@@ -67,4 +68,6 @@ export async function subscribedChannels(userId: string, sort: "relevant" | "act
     verified: Boolean(r.verified),
     notify: r.notify as Notify,
   }));
+  const shown = await localizeChannels(channels);
+  return sort === "az" ? shown.sort((a, b) => a.name.localeCompare(b.name)) : shown;
 }

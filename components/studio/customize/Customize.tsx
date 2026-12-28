@@ -40,6 +40,8 @@ export default function Customize({ active, profile, layout, options, channels }
     form.set("pronouns", p.pronouns.join("/"));
     form.set("pronouns_who", p.pronounsWho);
     form.set("description", p.description);
+    form.set("language", p.language);
+    form.set("translations", JSON.stringify(p.translations));
     form.set("email", p.email);
     form.set("links", JSON.stringify(p.links));
     form.set("watermark_mode", p.watermarkMode);

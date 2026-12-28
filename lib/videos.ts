@@ -2,8 +2,7 @@ import "server-only";
 import { channelsOf, sharedWith } from "./access";
 import { testTitle } from "./abTests";
 import { videoAds } from "./adBreaks";
-import { adTimes } from "./adTypes";
-import { adState } from "./adTypes";
+import { adState, adTimes } from "./adTypes";
 import { placeholders, run } from "./db";
 import { videoId } from "./ids";
 import { languageName, pickLanguage } from "./languages";
@@ -12,7 +11,7 @@ import { mediaUrl } from "./media";
 import { canWatchMembersOnly } from "./memberships";
 import type { ChannelRef } from "./session";
 import { type Latency, streamSettings } from "./streamTypes";
-import { preferredLanguages } from "./translations";
+import { localizeChannels, preferredLanguages } from "./translations";
 import { type CommentMode, readDefaults, type Remix } from "./videoOptions";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
@@ -169,12 +168,14 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const r = rows[0];
   if (!r) return null;
   if ((r.visibility === "private" || r.hidden_at) && !(await channelsOf(viewerId)).has(r.channel_id as string) && (r.hidden_at || !(await sharedWith(id, viewerId)))) return null;
-  const [tested, languages, preferred, captions, music] = await Promise.all([
+  const card = toCard(r);
+  const [tested, languages, preferred, captions, music, [channel]] = await Promise.all([
     testTitle(id, viewerId),
     run("select lang, title, description, audio, audio_auto from video_languages where video_id = ?", [id]),
     preferredLanguages(),
     run("select lang, label, auto from captions where video_id = ? order by auto, label", [id]),
     run("select t.id, t.title, t.artist from video_music m join audio_tracks t on t.id = m.track_id where m.video_id = ? order by m.created_at", [id]),
+    localizeChannels([card.channel]),
   ]);
   const original = r.language as string | null;
   const texts = languages.rows.filter((l) => l.title);
@@ -186,7 +187,8 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const replay = Boolean(stream) && r.live === "ended" && r.status === "processing" && Number(r.duration) > 0;
   const monetized = r.partner === "partner" && adState(ads.on, ads.rating, Boolean(r.age_restricted)) === "on" && (r.live == null || r.live === "ended");
   return {
-    ...toCard(r),
+    ...card,
+    channel,
     title: (text?.title ?? tested ?? r.title) as string,
     description: (text?.description || r.description) as string,
     language: original,
