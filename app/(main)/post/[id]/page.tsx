@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Comments from "@/components/comments/Comments";
 import PostCard from "@/components/posts/PostCard";
 import Unavailable from "@/components/Unavailable";
-import { formatAgo } from "@/lib/format";
+import { isModerator } from "@/lib/community";
 import { channelEmoji, membership } from "@/lib/memberships";
 import { getPost } from "@/lib/posts";
 import { can } from "@/lib/roles";
@@ -20,20 +20,32 @@ async function PostPage({ params }: { params: PageProps<"/post/[id]">["params"] 
   const [{ id }, me, now] = await Promise.all([params, viewer(), requestTime()]);
   const post = await getPost(id, me?.id ?? null);
   if (!post) return <Unavailable />;
-  const own = me?.channel?.id === post.channel.id;
-  const [emoji, member] = await Promise.all([channelEmoji(post.channel.id), own ? true : membership(me?.id, post.channel.id).then(Boolean)]);
+  const owner = post.community ?? post.channel;
+  const mine = me?.channel?.id ?? null;
+  const [emoji, member, moderator] = await Promise.all([
+    channelEmoji(owner.id),
+    mine === owner.id ? true : membership(me?.id, owner.id).then(Boolean),
+    post.community && isModerator(owner.id, mine),
+  ]);
   return (
-    <div className="mx-auto max-w-[1138px] px-6 pt-6 pb-16 *:max-w-[642px]">
-      <PostCard post={post} ago={formatAgo(post.createdAt, now)} signedIn={Boolean(me)} own={own} canDelete={can(me?.role, "manage")} standalone />
+    <div className="mx-auto w-full pt-[72px] pb-16 max-[791px]:px-4 max-[791px]:pt-6 min-[792px]:w-[min(1308px,round(down,100%-48px,218px))]">
+      <div className="max-w-[642px]">
+        <PostCard
+          post={post}
+          now={now}
+          me={{ signedIn: Boolean(me), channelId: mine, canDelete: can(me?.role, "manage"), moderates: mine === owner.id ? "owner" : moderator ? "moderator" : null }}
+          standalone
+        />
+      </div>
       {!post.locked && post.scheduledAt === null && (
-        <section id="comments" className="mt-6">
+        <section id="comments" className="mt-6 max-w-[836px]">
           <Comments
             postId={post.id}
             count={post.commentCount}
             mode={post.comments}
-            owner={post.channel}
+            owner={owner}
             me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
-            emoji={{ channelId: post.channel.id, channel: { name: post.channel.name, avatar: post.channel.avatar }, list: emoji, member }}
+            emoji={{ channelId: owner.id, channel: { name: owner.name, avatar: owner.avatar }, list: emoji, member }}
           />
         </section>
       )}

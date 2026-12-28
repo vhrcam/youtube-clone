@@ -21,6 +21,7 @@ export type Channel = {
   createdAt: number;
   userId: string;
   hidden: boolean;
+  community: { wait: number } | null;
 };
 
 async function load(where: string, value: string): Promise<Channel | null> {
@@ -49,6 +50,7 @@ async function load(where: string, value: string): Promise<Channel | null> {
     createdAt: Number(r.created_at),
     userId: r.user_id as string,
     hidden: Boolean(r.hidden_at),
+    community: r.community_on ? { wait: Number(r.community_wait) } : null,
   };
 }
 

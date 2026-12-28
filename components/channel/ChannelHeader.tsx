@@ -110,6 +110,12 @@ export default function ChannelHeader({
                 {join && <JoinButton channel={{ id: channel.id, name: channel.name }} signedIn={signedIn} member={join.member} size="lg" />}
               </>
             )}
+            {channel.community && (
+              <Link href={`/@${channel.handle}/community`} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-chip px-4 text-sm font-medium whitespace-nowrap hover:bg-chip-hover">
+                <Icon name="communityGroup" />
+                Community
+              </Link>
+            )}
           </div>
         </div>
       </div>

@@ -1,13 +1,14 @@
 "use server";
 
 import { access } from "../access";
+import { getChannel } from "../channels";
 import { isModerator, postBlock, screenPost, setPerson } from "../community";
 import { batch, placeholders, run } from "../db";
 import { newId } from "../ids";
 import { deleteMedia } from "../media";
 import { membershipsOpen } from "../memberships";
 import { getPlaylist } from "../playlists";
-import { announcePost, getPost, type StoredPoll } from "../posts";
+import { announcePost, channelPosts, communityPosts, type CommunitySort, getPost, type StoredPoll } from "../posts";
 import { viewer } from "../session";
 
 async function me() {
@@ -110,6 +111,19 @@ export async function createPost(input: PostInput): Promise<{ error: string } | 
   return { id, held: status === "held" };
 }
 
+export async function moreChannelPosts(channelId: string, view: "published" | "scheduled", cursor: string) {
+  const [user, channel] = await Promise.all([viewer(), getChannel(channelId)]);
+  const own = user?.channel?.id === channelId;
+  if (!channel || (!own && (channel.hidden || view === "scheduled"))) return { items: [], next: null };
+  return channelPosts(channelId, user?.id ?? null, { cursor, view });
+}
+
+export async function moreCommunityPosts(channelId: string, sort: CommunitySort, cursor: string) {
+  const [user, channel] = await Promise.all([viewer(), getChannel(channelId)]);
+  if (!channel?.community || channel.hidden) return { items: [], next: null };
+  return communityPosts(channelId, { id: user?.id ?? null, channelId: user?.channel?.id ?? null }, { sort, cursor });
+}
+
 const STATUS = { approve: "published", hold: "held", remove: "removed" };
 
 export async function moderatePosts(ids: string[], action: keyof typeof STATUS | "hide") {
@@ -141,9 +155,11 @@ export async function editPost(id: string, change: { text: string; scheduledAt?:
   const at = waiting ? Number(change.scheduledAt ?? post.scheduled_at) : null;
   const late = at != null && at !== Number(post.scheduled_at) ? badTime(at) : null;
   if (late) return { error: late };
+  const community = post.community_id as string | null;
+  const status = community && post.status === "published" ? await screenPost(community, post.channel_id as string, text) : post.status;
   const { rows } = await run(
-    waiting ? "update posts set text = ?, scheduled_at = ? where id = ? and scheduled_at is not null returning id" : "update posts set text = ?, edited_at = ? where id = ? returning id",
-    [text, waiting ? at : Date.now(), id],
+    waiting ? "update posts set text = ?, scheduled_at = ? where id = ? and scheduled_at is not null returning id" : "update posts set text = ?, edited_at = ?, status = ? where id = ? returning id",
+    waiting ? [text, at, id] : [text, Date.now(), status, id],
   );
   return rows.length ? { ok: true } : { error: "This post was just published" };
 }

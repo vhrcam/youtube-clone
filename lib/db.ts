@@ -174,6 +174,10 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     video_id text not null references videos(id) on delete cascade,
     created_at integer not null, primary key (user_id, video_id))`,
+  `create table if not exists dismissed_posts (
+    user_id text not null references users(id) on delete cascade,
+    post_id text not null references posts(id) on delete cascade,
+    created_at integer not null, primary key (user_id, post_id))`,
   `create table if not exists hidden_channels (
     user_id text not null references users(id) on delete cascade,
     channel_id text not null references channels(id) on delete cascade,

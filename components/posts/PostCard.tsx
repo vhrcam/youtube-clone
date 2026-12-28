@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import Avatar from "@/components/Avatar";
 import JoinButton from "@/components/channel/JoinButton";
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { openReport } from "@/components/shell/ReportDialog";
 import SignInCard from "@/components/SignInCard";
@@ -15,14 +15,17 @@ import { Linkified } from "@/components/watch/Description";
 import { ShareIcon } from "@/components/watch/icons";
 import { Confirm } from "@/components/watch/Modal";
 import ShareDialog from "@/components/watch/ShareDialog";
-import { deletePost, editPost, reactToPost } from "@/lib/actions/posts";
-import { formatCount } from "@/lib/format";
+import { dismissPost } from "@/lib/actions/feedback";
+import { deletePost, editPost, moderatePosts, reactToPost } from "@/lib/actions/posts";
+import { formatAgo, formatCount } from "@/lib/format";
 import type { Post } from "@/lib/posts";
 import { fromZoned, localZone, toZoned } from "@/lib/zones";
-import PostAttachment from "./PostAttachment";
+import { PostPlaylist, PostVideo } from "./PostAttachment";
 import PostImages from "./PostImages";
 import PostPoll from "./PostPoll";
 import SchedulePicker from "./SchedulePicker";
+
+export type PostViewer = { signedIn: boolean; channelId: string | null; canDelete: boolean; moderates?: "owner" | "moderator" | null };
 
 const PROMPTS = {
   like: ["Like this post?", "Sign in to make your opinion count."],
@@ -78,7 +81,7 @@ function EditForm({ post, onClose }: { post: Post; onClose: () => void }) {
   );
 }
 
-export default function PostCard({ post, ago, signedIn, own, canDelete, standalone = false }: { post: Post; ago: string; signedIn: boolean; own: boolean; canDelete: boolean; standalone?: boolean }) {
+export default function PostCard({ post, now, me, standalone = false, inCommunity = false }: { post: Post; now: number; me: PostViewer; standalone?: boolean; inCommunity?: boolean }) {
   const router = useRouter();
   const [reaction, setReaction] = useState(post.reaction);
   const [counts, setCounts] = useState({ likes: post.likes, dislikes: post.dislikes });
@@ -91,7 +94,9 @@ export default function PostCard({ post, ago, signedIn, own, canDelete, standalo
   const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu);
   if (gone) return null;
 
-  const { channel, video, playlist, scheduledAt } = post;
+  const { channel, video, playlist, scheduledAt, community } = post;
+  const { signedIn, moderates } = me;
+  const own = me.channelId === channel.id;
   const href = `/post/${post.id}`;
   const home = `/@${channel.handle}`;
   const long = post.text.length > 280 || post.text.split("\n").length > 4;
@@ -110,10 +115,43 @@ export default function PostCard({ post, ago, signedIn, own, canDelete, standalo
   const remove = async () => {
     await deletePost(post.id);
     toast("Post deleted");
-    if (standalone) return router.push(`${home}/posts`);
+    if (standalone) return router.push(community ? `/@${community.handle}/community` : `${home}/posts`);
     setGone(true);
     router.refresh();
   };
+
+  const takeAway = async (text: string, act: () => Promise<void>, undo: () => Promise<void>) => {
+    setGone(true);
+    await act();
+    toast(text, {
+      action: {
+        label: "Undo",
+        onClick: async () => {
+          await undo();
+          setGone(false);
+        },
+      },
+    });
+  };
+
+  const hidePerson = async () => {
+    setGone(true);
+    await moderatePosts([post.id], "hide");
+    toast("User hidden from channel");
+    router.refresh();
+  };
+
+  const item = (icon: IconName, label: string, act: () => void) => (
+    <MenuItem
+      icon={<Icon name={icon} />}
+      onClick={() => {
+        closeMenu();
+        act();
+      }}
+    >
+      {label}
+    </MenuItem>
+  );
 
   return (
     <article className="grid grid-cols-[56px_minmax(0,1fr)_40px] rounded-xl border border-outline px-4 pt-4 pb-2">
@@ -121,54 +159,35 @@ export default function PostCard({ post, ago, signedIn, own, canDelete, standalo
         <Avatar src={channel.avatar} name={channel.name} size={40} />
       </Link>
       <p className="col-start-2 self-center text-xs leading-5 sm:self-start">
-        <Link href={home} className="mr-2 font-medium">
-          {channel.name}
-        </Link>
+        {inCommunity && !community ? (
+          <Link href={home} className="mr-2 inline-flex h-5 items-center gap-1 rounded-full bg-text px-1.5 align-top font-medium text-bg">
+            {channel.name}
+            {channel.verified && <Icon name="verified" size={12} />}
+          </Link>
+        ) : (
+          <Link href={home} className="mr-2 font-medium">
+            {channel.name}
+          </Link>
+        )}
         <Link href={href} className="text-muted hover:text-text" suppressHydrationWarning>
-          {scheduledAt === null ? `${ago}${post.edited ? " (edited)" : ""}` : `Scheduled for ${longDate(scheduledAt)}`}
+          {scheduledAt === null ? `${formatAgo(post.createdAt, now)}${post.edited ? " (edited)" : ""}` : `Scheduled for ${longDate(scheduledAt)}`}
         </Link>
       </p>
       <div ref={menuRef} className="relative col-start-3 row-start-1 h-10 sm:row-span-2">
-        {(!own || editable || canDelete) && (
+        {(!own || editable || me.canDelete) && (
           <button aria-label="Action menu" onClick={() => setMenu(!menu)} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
             <Icon name="more" />
           </button>
         )}
         {menu && (
           <MenuPanel className="top-10 right-0 w-max min-w-[160px]">
-            {editable && (
-              <MenuItem
-                icon={<Icon name="edit" />}
-                onClick={() => {
-                  closeMenu();
-                  setOpen("edit");
-                }}
-              >
-                Edit
-              </MenuItem>
-            )}
-            {own && canDelete && (
-              <MenuItem
-                icon={<Icon name="trash" />}
-                onClick={() => {
-                  closeMenu();
-                  setOpen("delete");
-                }}
-              >
-                Delete
-              </MenuItem>
-            )}
-            {!own && (
-              <MenuItem
-                icon={<Icon name="flag" />}
-                onClick={() => {
-                  closeMenu();
-                  openReport({ postId: post.id });
-                }}
-              >
-                Report
-              </MenuItem>
-            )}
+            {editable && item("edit", "Edit", () => setOpen("edit"))}
+            {own && me.canDelete && item("trash", "Delete", () => setOpen("delete"))}
+            {!own && community && moderates === "owner" && item("trash", "Remove", () => takeAway("Post removed", () => moderatePosts([post.id], "remove"), () => moderatePosts([post.id], "approve")))}
+            {!own && community && moderates === "moderator" && item("watchLater", "Hold in Studio", () => takeAway("Post held for review", () => moderatePosts([post.id], "hold"), () => moderatePosts([post.id], "approve")))}
+            {!own && item("flag", "Report", () => openReport({ postId: post.id }))}
+            {!own && inCommunity && signedIn && item("block", "Not interested", () => takeAway("Post hidden", () => dismissPost(post.id), () => dismissPost(post.id, false)))}
+            {!own && community && moderates && item("minusCircle", "Hide from channel", hidePerson)}
           </MenuPanel>
         )}
       </div>
@@ -200,8 +219,8 @@ export default function PostCard({ post, ago, signedIn, own, canDelete, standalo
         <div className="mt-3 empty:hidden">
           {post.images.length > 0 && <PostImages images={post.images} href={href} />}
           {post.poll && <PostPoll postId={post.id} initial={post.poll} closed={scheduledAt !== null} onSignIn={signedIn ? null : (at) => ask("vote", at)} />}
-          {video && <PostAttachment item={{ ...video, channel: video.channel.name }} href={video.isShort ? `/shorts/${video.id}` : `/watch?v=${video.id}`} />}
-          {playlist && <PostAttachment item={{ ...playlist, channel: playlist.owner }} href={`/playlist?list=${playlist.id}`} />}
+          {video && <PostVideo video={video} now={now} signedIn={signedIn} />}
+          {playlist && <PostPlaylist playlist={playlist} />}
         </div>
         {!post.locked && scheduledAt === null && (
           <div className="relative mt-1 -ml-2 flex h-10 items-center text-xs">
@@ -212,15 +231,23 @@ export default function PostCard({ post, ago, signedIn, own, canDelete, standalo
             <button aria-label="Dislike this post" aria-pressed={reaction === -1} onClick={(e) => react(-1, e.currentTarget)} className="ml-2 grid size-8 place-items-center rounded-full hover:bg-hover">
               <Icon name={reaction === -1 ? "thumbDownFilled" : "thumbDown"} />
             </button>
-            <button aria-label="Share" onClick={() => setOpen("share")} className="ml-4 grid size-10 place-items-center rounded-full hover:bg-hover">
-              <ShareIcon className="size-6" />
-            </button>
-            {!standalone && post.comments === "on" && (
-              <Link href={`${href}#comments`} aria-label="Comments" className="ml-4 flex h-8 items-center gap-1 rounded-full px-3 font-medium hover:bg-hover">
-                <Icon name="comment" size={18} />
-                {post.commentCount > 0 && formatCount(post.commentCount)}
-              </Link>
+            {!community && (
+              <button aria-label="Share" onClick={() => setOpen("share")} className="ml-4 grid size-10 place-items-center rounded-full hover:bg-hover">
+                <ShareIcon className="size-6" />
+              </button>
             )}
+            {!standalone &&
+              post.comments === "on" &&
+              (post.commentCount ? (
+                <Link href={`${href}#comments`} aria-label={`${post.commentCount} comments`} className={`flex h-8 items-center gap-1 rounded-full px-3 font-medium hover:bg-hover ${community ? "ml-2" : "ml-4"}`}>
+                  <Icon name="comment" size={18} />
+                  {formatCount(post.commentCount)}
+                </Link>
+              ) : (
+                <Link href={`${href}#comments`} aria-label="Comment" className={`grid size-10 place-items-center rounded-full hover:bg-hover ${community ? "ml-2" : "ml-4"}`}>
+                  <Icon name="comment" />
+                </Link>
+              ))}
           </div>
         )}
         {prompt && <SignInCard anchor={prompt.at} title={PROMPTS[prompt.for][0]} text={PROMPTS[prompt.for][1]} onClose={() => setPrompt(null)} />}

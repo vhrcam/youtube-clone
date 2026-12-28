@@ -23,6 +23,11 @@ export async function notInterestedReason(videoId: string, reasons: string[]) {
   await run("update not_interested set reason = ? where user_id = ? and video_id = ?", [allowed.join(",") || null, await me(), videoId]);
 }
 
+export async function dismissPost(postId: string, on = true) {
+  if (on) await run("insert or ignore into dismissed_posts (user_id, post_id, created_at) values (?, ?, ?)", [await me(), postId, Date.now()]);
+  else await run("delete from dismissed_posts where user_id = ? and post_id = ?", [await me(), postId]);
+}
+
 export async function hideChannel(channelId: string) {
   await run("insert or ignore into hidden_channels (user_id, channel_id, created_at) values (?, ?, ?)", [await me(), channelId, Date.now()]);
 }

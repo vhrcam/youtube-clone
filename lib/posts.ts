@@ -17,8 +17,8 @@ export type Post = {
   text: string;
   cover: string | null;
   images: string[];
-  video: VideoCard | null;
-  playlist: { id: string; title: string; count: number; thumbnail: string | null; owner: string } | null;
+  video: (VideoCard & { description: string }) | null;
+  playlist: { id: string; title: string; count: number; thumbnail: string | null; channel: string } | null;
   poll: PollState | null;
   likes: number;
   dislikes: number;
@@ -31,7 +31,7 @@ export type Post = {
   channel: ChannelRef;
   membersOnly: boolean;
   locked: boolean;
-  community: { id: string; handle: string; name: string } | null;
+  community: ChannelRef | null;
   status: "published" | "held" | "hidden" | "removed";
 };
 
@@ -40,12 +40,19 @@ type Row = Record<string, unknown>;
 const PAGE = 20;
 
 const COLUMNS = `p.*, c.handle, c.name channel_name, c.avatar_id channel_avatar, c.verified, c.hidden_at,
-  (select json_object('id', k.id, 'handle', k.handle, 'name', k.name) from channels k where k.id = p.community_id) community`;
+  (select json_object('id', k.id, 'handle', k.handle, 'name', k.name, 'avatar', k.avatar_id, 'verified', k.verified) from channels k where k.id = p.community_id) community`;
 const PUBLISHED = "p.community_id is null and p.scheduled_at is null";
+const WANTED = "p.id not in (select post_id from dismissed_posts where user_id = ?)";
+
+function communityOf(json: unknown): ChannelRef | null {
+  if (!json) return null;
+  const c = JSON.parse(json as string) as ChannelRef;
+  return { ...c, avatar: mediaUrl(c.avatar), verified: Boolean(c.verified) };
+}
 
 async function playlistOf(id: string, viewerId: string | null): Promise<Post["playlist"]> {
   const list = await getPlaylist(id, viewerId);
-  return list && { id: list.id, title: list.title, count: list.count, thumbnail: list.thumbnail, owner: list.owner.name };
+  return list && { id: list.id, title: list.title, count: list.count, thumbnail: list.thumbnail, channel: list.owner.name };
 }
 
 async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
@@ -54,11 +61,13 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
   const marks = ids.map(() => "?").join(", ");
   const own = await channelsOf(viewerId);
   const gated = [...new Set(rows.filter((r) => r.members_only).map((r) => r.channel_id as string))].filter((c) => !own.has(c));
-  const [votes, mine, reactions, videos, playlists, joined] = await Promise.all([
+  const videoIds = rows.flatMap((r) => (r.video_id ? [r.video_id as string] : []));
+  const [votes, mine, reactions, videos, descriptions, playlists, joined] = await Promise.all([
     run(`select post_id, option, count(*) n from poll_votes where post_id in (${marks}) group by post_id, option`, ids),
     viewerId ? run(`select post_id, option from poll_votes where user_id = ? and post_id in (${marks})`, [viewerId, ...ids]) : null,
     viewerId ? run(`select post_id, value from post_reactions where user_id = ? and post_id in (${marks})`, [viewerId, ...ids]) : null,
-    videoCards(rows.flatMap((r) => (r.video_id ? [r.video_id as string] : [])), viewerId),
+    videoCards(videoIds, viewerId),
+    videoIds.length ? run(`select id, substr(description, 1, 300) text from videos where id in (${placeholders(videoIds.length)})`, videoIds) : null,
     Promise.all(rows.map((r) => (r.playlist_id ? playlistOf(r.playlist_id as string, viewerId) : null))),
     viewerId && gated.length
       ? run(`select channel_id from memberships where user_id = ? and channel_id in (${placeholders(gated.length)}) and (cancelled_at is null or renews_at > strftime('%s', 'now') * 1000)`, [viewerId, ...gated])
@@ -93,7 +102,7 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
       text: locked ? "" : (r.text as string),
       cover: locked ? null : (image ?? video?.thumbnail ?? playlists[row]?.thumbnail ?? null),
       images: locked ? [] : images,
-      video: locked ? null : video,
+      video: locked || !video ? null : { ...video, description: String(descriptions?.rows.find((d) => d.id === video.id)?.text ?? "") },
       playlist: locked ? null : playlists[row],
       poll: locked ? null : poll,
       likes: Number(r.likes),
@@ -107,7 +116,7 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
       channel: { id: r.channel_id as string, handle: r.handle as string, name: r.channel_name as string, avatar: mediaUrl(r.channel_avatar as string | null), verified: Boolean(r.verified) },
       membersOnly,
       locked,
-      community: r.community ? (JSON.parse(r.community as string) as Post["community"]) : null,
+      community: communityOf(r.community),
       status: r.status as Post["status"],
     };
   });
@@ -148,10 +157,10 @@ export async function communityPosts(channelId: string, me: { id: string | null;
   const order = sort === "top" ? "(p.likes + p.comment_count * 2 + 1.0) / ((unixepoch('subsec') * 1000 - p.created_at) / 86400000.0 + 2) desc" : "p.created_at desc";
   const { rows } = await run(
     `select ${COLUMNS} from posts p join channels c on c.id = p.channel_id
-     where c.hidden_at is null and ((p.channel_id = ?1 and ${PUBLISHED})
-       or (?2 != 'creator' and p.community_id = ?1 and (p.status = 'published' or (p.status in ('held', 'hidden') and p.channel_id = ?3))))
-     order by ${order} limit ?4 offset ?5`,
-    [channelId, sort, me.channelId, limit + 1, start],
+     where ${WANTED} and c.hidden_at is null and ((p.channel_id = ?2 and ${PUBLISHED})
+       or (?3 != 'creator' and p.community_id = ?2 and (p.status = 'published' or (p.status in ('held', 'hidden') and p.channel_id = ?4))))
+     order by ${order} limit ?5 offset ?6`,
+    [me.id, channelId, sort, me.channelId, limit + 1, start],
   );
   return { items: await hydrate(rows.slice(0, limit), me.id), next: rows.length > limit ? String(start + limit) : null };
 }

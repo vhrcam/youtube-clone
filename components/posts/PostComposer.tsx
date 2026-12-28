@@ -10,7 +10,7 @@ import VideoPicker from "@/components/video/VideoPicker";
 import { createPost } from "@/lib/actions/posts";
 import type { PickerVideo } from "@/lib/picker";
 import { fromZoned, localZone, toZoned, type ZonedTime } from "@/lib/zones";
-import PostAttachment from "./PostAttachment";
+import { PickedVideo } from "./PostAttachment";
 import SchedulePicker from "./SchedulePicker";
 
 type Picture = { file: File; url: string };
@@ -56,7 +56,17 @@ function PictureInput({ multiple, onPick, className, label, children }: { multip
   );
 }
 
-export default function PostComposer({ channel, members = false }: { channel: { name: string; avatar: string | null; handle: string }; members?: boolean }) {
+export default function PostComposer({
+  channel,
+  members = false,
+  communityId,
+  onClose,
+}: {
+  channel: { name: string; avatar: string | null; handle: string };
+  members?: boolean;
+  communityId?: string;
+  onClose?: () => void;
+}) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [membersOnly, setMembersOnly] = useState(false);
@@ -96,6 +106,7 @@ export default function PostComposer({ channel, members = false }: { channel: { 
     clear();
     setText("");
     setWhen(null);
+    onClose?.();
   };
 
   const read = (files: File[]) => {
@@ -122,6 +133,7 @@ export default function PostComposer({ channel, members = false }: { channel: { 
 
   const send = () =>
     start(async () => {
+      let held = false;
       setError(null);
       const scheduledAt = when && fromZoned(when);
       if (when && !scheduledAt) return setError("Choose a date and time");
@@ -133,15 +145,17 @@ export default function PostComposer({ channel, members = false }: { channel: { 
           videoId: video?.id,
           membersOnly,
           scheduledAt,
+          communityId,
           ...(asks && { poll: { options: options.map((o, i) => ({ text: o.text, image: optionImages[i] })), answer: quiz ? options.findIndex((o) => o.key === answer) : null, explanation } }),
         });
         if ("error" in result) return setError(result.error);
+        held = result.held;
       } catch (e) {
         return setError((e instanceof Error && e.message) || "Something went wrong. Try again.");
       }
       reset();
       if (when) toast("Post scheduled", { action: { label: "View", onClick: () => router.push(`/@${channel.handle}/posts?view=Scheduled`) } });
-      else toast("Post published");
+      else toast(held ? "Your post will show up once it's approved" : "Post published");
       router.refresh();
     });
 
@@ -151,24 +165,27 @@ export default function PostComposer({ channel, members = false }: { channel: { 
         <Avatar src={channel.avatar} name={channel.name} size={40} />
         <div>
           <p className="text-sm font-medium">{channel.name}</p>
-          <label className="flex items-center gap-1 text-xs text-muted">
-            Visibility:
-            {members ? (
-              <select value={membersOnly ? "members" : "public"} onChange={(e) => setMembersOnly(e.target.value === "members")} className="bg-transparent font-medium text-text outline-none">
-                <option value="public" className="bg-menu">
-                  Public
-                </option>
-                <option value="members" className="bg-menu">
-                  Members only
-                </option>
-              </select>
-            ) : (
-              " Public"
-            )}
-          </label>
+          {!communityId && (
+            <label className="flex items-center gap-1 text-xs text-muted">
+              Visibility:
+              {members ? (
+                <select value={membersOnly ? "members" : "public"} onChange={(e) => setMembersOnly(e.target.value === "members")} className="bg-transparent font-medium text-text outline-none">
+                  <option value="public" className="bg-menu">
+                    Public
+                  </option>
+                  <option value="members" className="bg-menu">
+                    Members only
+                  </option>
+                </select>
+              ) : (
+                " Public"
+              )}
+            </label>
+          )}
         </div>
       </div>
       <textarea
+        autoFocus={Boolean(onClose)}
         value={text}
         onChange={(e) => setText(e.target.value.slice(0, 5000))}
         rows={Math.min(10, Math.max(2, text.split("\n").length))}
@@ -281,7 +298,7 @@ export default function PostComposer({ channel, members = false }: { channel: { 
       )}
       {video && (
         <div className="mt-2 max-w-[512px]">
-          <PostAttachment item={video} onRemove={clear} />
+          <PickedVideo video={video} onRemove={clear} />
         </div>
       )}
       {when && (
@@ -298,7 +315,7 @@ export default function PostComposer({ channel, members = false }: { channel: { 
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-y-2 border-t border-divider pt-3">
-        {KINDS.map(([key, label, icon]) => {
+        {KINDS.filter(([key]) => !communityId || key === "image" || key === "poll").map(([key, label, icon]) => {
           const inside = (
             <>
               <Icon name={icon} size={20} />
@@ -323,24 +340,26 @@ export default function PostComposer({ channel, members = false }: { channel: { 
           );
         })}
         <div className="ml-auto flex gap-2">
-          {(text || kind || when) && (
+          {(onClose || text || kind || when) && (
             <button onClick={reset} className="h-9 rounded-full px-4 text-sm font-medium hover:bg-hover">
               Cancel
             </button>
           )}
           <div ref={menuRef} className="relative flex">
-            <button disabled={!ready || pending} onClick={send} className="h-9 rounded-l-full bg-blue pr-3 pl-4 text-sm font-medium text-bg disabled:bg-chip disabled:text-muted">
+            <button disabled={!ready || pending} onClick={send} className={`h-9 bg-blue px-4 text-sm font-medium text-bg disabled:bg-chip disabled:text-muted ${communityId ? "rounded-full" : "rounded-l-full pr-3"}`}>
               {when ? "Schedule" : "Post"}
             </button>
-            <button
-              aria-label="More posting options"
-              aria-expanded={menu}
-              disabled={!ready || pending}
-              onClick={() => setMenu(!menu)}
-              className="ml-px grid h-9 w-9 place-items-center rounded-r-full bg-blue pr-1 text-bg disabled:bg-chip disabled:text-muted"
-            >
-              <Icon name="chevronDown" size={20} />
-            </button>
+            {!communityId && (
+              <button
+                aria-label="More posting options"
+                aria-expanded={menu}
+                disabled={!ready || pending}
+                onClick={() => setMenu(!menu)}
+                className="ml-px grid h-9 w-9 place-items-center rounded-r-full bg-blue pr-1 text-bg disabled:bg-chip disabled:text-muted"
+              >
+                <Icon name="chevronDown" size={20} />
+              </button>
+            )}
             {menu && (
               <MenuPanel className="top-11 right-0 w-max min-w-[180px]">
                 <MenuItem
