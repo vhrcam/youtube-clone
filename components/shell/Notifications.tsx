@@ -37,6 +37,8 @@ function message(n: NotificationItem) {
       return `${handle} mentioned you: ${quote}`;
     case "post_mention":
       return `${handle} mentioned you in a post: ${n.post?.text ?? ""}`;
+    case "video_mention":
+      return `${handle} mentioned you in a video: ${n.video?.title ?? ""}`;
     case "copyright_notice":
       return `${who} asked to remove your video "${n.video?.title ?? ""}" for copyright. It will be taken down in 7 days unless you delete it first.`;
     case "copyright_removed":

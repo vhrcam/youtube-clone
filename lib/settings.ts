@@ -10,6 +10,7 @@ export const SETTINGS = [
   "notify_mentions",
   "private_subscriptions",
   "private_playlists",
+  "allow_mentions",
 ] as const;
 
 export type Setting = (typeof SETTINGS)[number];

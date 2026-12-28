@@ -19,6 +19,9 @@ async function Privacy() {
         <SettingControl kind="checkbox" name="private_playlists" initial={s.private_playlists} label="Keep all my saved playlists private" />
         <SettingControl kind="checkbox" name="private_subscriptions" initial={s.private_subscriptions} label="Keep all my subscriptions private" />
       </Section>
+      <Section title="Mentions" text="Choose whether others can mention your channel">
+        <SettingControl name="allow_mentions" initial={s.allow_mentions} label="Allow users to mention me" />
+      </Section>
       <Section title="History" text="Manage your watch and search history">
         <Link href="/feed/history" className="text-sm text-blue hover:underline">
           Manage all history
