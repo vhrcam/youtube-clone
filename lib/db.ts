@@ -38,6 +38,10 @@ const TABLES = [
     email text not null, user_id text references users(id) on delete cascade, role text not null,
     created_at integer not null, accepted_at integer, unique (channel_id, email))`,
   `create index if not exists channel_members_user on channel_members (user_id)`,
+  `create table if not exists channel_changes (
+    channel_id text not null references channels(id) on delete cascade, field text not null,
+    old text not null collate nocase, created_at integer not null)`,
+  `create index if not exists channel_changes_old on channel_changes (field, old, created_at)`,
 
   `create table if not exists videos (
     id text primary key, channel_id text not null references channels(id) on delete cascade,
@@ -530,6 +534,9 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "mask_captions", "integer not null default 1"],
   ["channels", "contextual_ads", "integer not null default 0"],
   ["channels", "clips_off", "integer not null default 0"],
+  ["channels", "home_off", "integer not null default 0"],
+  ["channels", "pronouns", "text"],
+  ["channels", "pronouns_who", "text not null default 'everyone'"],
 ];
 
 async function addMissingColumns() {

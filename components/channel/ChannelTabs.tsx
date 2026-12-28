@@ -5,10 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 
-export default function ChannelTabs({ handle, tabs }: { handle: string; tabs: { label: string; path: string }[] }) {
+export default function ChannelTabs({ tabs }: { tabs: { label: string; path: string }[] }) {
   const pathname = decodeURIComponent(usePathname());
   const router = useRouter();
-  const base = `/@${handle}`;
+  const base = `/${pathname.split("/")[1]}`;
   const query = useSearchParams().get("query") ?? "";
   const [searching, setSearching] = useState(pathname === `${base}/search`);
   const [value, setValue] = useState(query);

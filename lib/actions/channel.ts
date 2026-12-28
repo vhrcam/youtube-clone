@@ -4,9 +4,11 @@ import { access, DENIED } from "../access";
 import { run } from "../db";
 import { channelId } from "../ids";
 import { saveUpload } from "../media";
+import { MAX_PRONOUNS, PRONOUNS } from "../pronouns";
 import { viewer, type ChannelRef } from "../session";
 import { indexVideo } from "../videos";
 
+const HOLD = 14 * 86_400_000;
 const RESERVED = new Set(["youtube", "studio", "shorts", "watch", "feed", "results", "channel", "playlist", "signin", "signup", "admin", "help"]);
 
 function handleProblem(handle: string) {
@@ -17,13 +19,30 @@ function handleProblem(handle: string) {
   return null;
 }
 
-async function taken(handle: string) {
-  const { rows } = await run("select 1 from channels where handle = ? collate nocase", [handle]);
+async function taken(handle: string, own = "") {
+  const { rows } = await run(
+    `select 1 from channels where handle = ?1 and id != ?2
+     union all select 1 from channel_changes where field = 'handle' and old = ?1 and channel_id != ?2 and created_at > ?3`,
+    [handle, own, Date.now() - HOLD],
+  );
   return rows.length > 0;
 }
 
+async function changedTwice(channelId: string, field: "name" | "handle") {
+  const { rows } = await run("select count(*) n from channel_changes where channel_id = ? and field = ? and created_at > ?", [channelId, field, Date.now() - HOLD]);
+  return Number(rows[0].n) >= 2;
+}
+
 export async function checkHandle(handle: string) {
-  return handleProblem(handle) ?? ((await taken(handle)) ? "This handle isn't available" : null);
+  const own = (await viewer())?.channel?.id;
+  const problem = handleProblem(handle) ?? ((await taken(handle, own)) ? "This handle isn't available" : null);
+  return problem ?? (own && (await changedTwice(own, "handle")) ? "You can change your handle twice within a 14-day period" : null);
+}
+
+export async function contactEmail(channelId: string) {
+  if (!(await viewer())) return null;
+  const { rows } = await run("select contact_email from channels where id = ? and hidden_at is null", [channelId]);
+  return (rows[0]?.contact_email as string | null) ?? null;
 }
 
 export async function suggestChannel() {
@@ -66,10 +85,14 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
   if (!name) return { error: "Enter a channel name" };
   if (name.length > 50) return { error: "Name must be 50 characters or fewer" };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email address" };
-  if (handle.toLowerCase() !== me.channel.handle.toLowerCase()) {
+  const renamed = name !== me.channel.name;
+  const moved = handle.toLowerCase() !== me.channel.handle.toLowerCase();
+  if (renamed && (await changedTwice(me.channel.id, "name"))) return { error: "You can change your channel name twice within a 14-day period" };
+  if (moved) {
     const problem = await checkHandle(handle);
     if (problem) return { error: problem };
   }
+  const pronouns = [...new Set(String(form.get("pronouns") ?? "").split("/"))].filter((p) => PRONOUNS.includes(p)).slice(0, MAX_PRONOUNS).join("/");
   const updates: [string, string | null][] = [];
   for (const [field, column, fit] of [
     ["avatar", "avatar_id", { width: 800, height: 800, cover: true }],
@@ -85,12 +108,29 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
   }
   const mode = String(form.get("watermark_mode") ?? "end");
   const start = Math.max(0, Math.floor(Number(form.get("watermark_start")) || 0));
-  const collabs = form.get("show_collabs");
+  for (const [field, old, changed] of [
+    ["name", me.channel.name, renamed],
+    ["handle", me.channel.handle, moved],
+  ] as const)
+    if (changed) await run("insert into channel_changes (channel_id, field, old, created_at) values (?, ?, ?, ?)", [me.channel.id, field, old, Date.now()]);
   await run(
-    `update channels set name = ?, handle = ?, description = ?, links = ?, contact_email = ?, watermark_mode = ?, watermark_start = ?, show_collabs = coalesce(?, show_collabs)${updates.map(([c]) => `, ${c} = ?`).join("")} where id = ?`,
-    [name, handle, description, JSON.stringify(links), email || null, ["end", "custom", "entire"].includes(mode) ? mode : "end", start, collabs == null ? null : Number(collabs === "1"), ...updates.map(([, v]) => v), me.channel.id],
+    `update channels set name = ?, handle = ?, description = ?, links = ?, contact_email = ?, pronouns = ?, pronouns_who = ?, watermark_mode = ?, watermark_start = ?, show_collabs = ?${renamed ? ", verified = 0" : ""}${updates.map(([c]) => `, ${c} = ?`).join("")} where id = ?`,
+    [
+      name,
+      handle,
+      description,
+      JSON.stringify(links),
+      email || null,
+      pronouns || null,
+      form.get("pronouns_who") === "subscribers" ? "subscribers" : "everyone",
+      ["end", "custom", "entire"].includes(mode) ? mode : "end",
+      start,
+      Number(form.get("show_collabs") === "1"),
+      ...updates.map(([, v]) => v),
+      me.channel.id,
+    ],
   );
-  if (name !== me.channel.name) {
+  if (renamed) {
     const { rows } = await run("select id from videos where channel_id = ?1 union select video_id from video_collaborators where channel_id = ?1 and accepted_at is not null", [me.channel.id]);
     for (const r of rows) await indexVideo(r.id as string);
   }

@@ -22,7 +22,14 @@ export type Channel = {
   userId: string;
   hidden: boolean;
   community: { wait: number } | null;
+  pronouns: Pronouns | null;
+  hasEmail: boolean;
+  homeOff: boolean;
 };
+
+export type Pronouns = { list: string[]; who: "everyone" | "subscribers" };
+
+const HELD = "select channel_id from channel_changes where field = 'handle' and old = ? and created_at > unixepoch('subsec') * 1000 - 14 * 86400000";
 
 async function load(where: string, value: string): Promise<Channel | null> {
   const { rows } = await run(
@@ -51,11 +58,17 @@ async function load(where: string, value: string): Promise<Channel | null> {
     userId: r.user_id as string,
     hidden: Boolean(r.hidden_at),
     community: r.community_on ? { wait: Number(r.community_wait) } : null,
+    pronouns: r.pronouns ? { list: (r.pronouns as string).split("/"), who: r.pronouns_who === "subscribers" ? "subscribers" : "everyone" } : null,
+    hasEmail: Boolean(r.contact_email),
+    homeOff: Boolean(r.home_off),
   };
 }
 
 export const getChannel = (id: string) => load("c.id = ?", id);
-export const getChannelByHandle = (handle: string) => load("c.handle = ? collate nocase", handle.replace(/^@/, ""));
+export async function getChannelByHandle(raw: string) {
+  const handle = raw.replace(/^@/, "");
+  return (await load("c.handle = ?", handle)) ?? (await load(`c.id = (${HELD} order by created_at desc limit 1)`, handle));
+}
 export const getChannelByUser = (userId: string) => load("c.user_id = ?", userId);
 
 export type ChannelSort = "latest" | "popular" | "oldest";

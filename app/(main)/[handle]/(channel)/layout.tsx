@@ -3,13 +3,12 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import ChannelHeader from "@/components/channel/ChannelHeader";
 import ChannelTabs from "@/components/channel/ChannelTabs";
-import { channelCounts } from "@/lib/channels";
 import { destinationByChannel } from "@/lib/destinations";
-import { joinState, membershipsOpen } from "@/lib/memberships";
+import { joinState } from "@/lib/memberships";
 import { viewer } from "@/lib/session";
 import { channelTags } from "@/lib/share";
 import { subscription } from "@/lib/subscriptions";
-import { channelFromParam, COLUMN } from "../data";
+import { channelFromParam, channelTabs, COLUMN } from "../data";
 
 export async function generateMetadata({ params }: LayoutProps<"/[handle]">): Promise<Metadata> {
   const channel = await channelFromParam((await params).handle);
@@ -22,21 +21,9 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
   if (!channel) return null;
   const topic = destinationByChannel(channel.id);
   if (topic) redirect(topic.path);
-  const [me, counts] = await Promise.all([viewer(), channelCounts(channel.id)]);
+  const me = await viewer();
   const own = me?.channel?.id === channel.id;
-  const [join, open] = await Promise.all([own ? null : joinState(channel.id, me?.id), membershipsOpen(channel.id)]);
-  const tabs = [
-    { label: "Home", path: "" },
-    ...(counts.videos ? [{ label: "Videos", path: "/videos" }] : []),
-    ...(counts.shorts ? [{ label: "Shorts", path: "/shorts" }] : []),
-    ...(counts.live ? [{ label: "Live", path: "/streams" }] : []),
-    ...(counts.podcasts ? [{ label: "Podcasts", path: "/podcasts" }] : []),
-    ...(counts.courses ? [{ label: "Courses", path: "/courses" }] : []),
-    ...(counts.playlists ? [{ label: "Playlists", path: "/playlists" }] : []),
-    ...(counts.posts || own ? [{ label: "Posts", path: "/posts" }] : []),
-    ...(counts.products ? [{ label: "Store", path: "/store" }] : []),
-    ...(open ? [{ label: "Membership", path: "/membership" }] : []),
-  ];
+  const [join, tabs] = await Promise.all([own ? null : joinState(channel.id, me?.id), channelTabs(channel, own)]);
   return (
     <>
       <div className={COLUMN}>
@@ -44,7 +31,7 @@ async function Header({ params }: { params: LayoutProps<"/[handle]">["params"] }
       </div>
       <div className="border-b border-outline">
         <div className={COLUMN}>
-          <ChannelTabs handle={channel.handle} tabs={tabs} />
+          <ChannelTabs tabs={tabs} />
         </div>
       </div>
     </>
