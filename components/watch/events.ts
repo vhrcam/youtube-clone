@@ -2,7 +2,7 @@ import { toast } from "@/components/Toast";
 
 const fire = (name: string, detail: object) => window.dispatchEvent(new CustomEvent(name, { detail }));
 
-export const kidsOff = () => toast("This action is turned off for content made for kids", { action: { label: "Learn more", onClick: () => window.open("/unavailable") } });
+export const kidsOff = () => toast("This action is turned off for content made for kids", { action: { label: "Learn more", onClick: () => window.open("https://support.google.com/youtube/answer/9632097", "_blank", "noreferrer") } });
 export const openSave = (videoId: string, kids = false) => (kids ? kidsOff() : fire("yt:save", { videoId }));
 export const openShare = (videoId: string, start?: number) => fire("yt:share", { videoId, start });
 export const shareShort = (videoId: string) => fire("yt:share", { videoId, short: true });

@@ -27,7 +27,7 @@ const LABELS: Record<Action, string> = { home: "Go to Home", signin: "Sign in", 
 
 export default function Interstitial({ screen, path, embed = false }: { screen: Screen; path: string; embed?: boolean }) {
   const [title, text, ...actions]: [string, string, ...Action[]] = SCREENS[screen];
-  const links: Record<Action, string> = { home: "/", signin: `/signin?next=${encodeURIComponent(path)}`, watch: path, learn: "/unavailable" };
+  const links: Record<Action, string> = { home: "/", signin: `/signin?next=${encodeURIComponent(path)}`, watch: path, learn: "https://support.google.com/youtube/answer/2802167" };
   const size = screen === "age" ? "h-12 px-5 text-lg" : `${embed ? "h-9" : "h-10"} px-4 text-sm`;
   return (
     <div className={`absolute inset-0 flex flex-col items-start justify-center gap-4 bg-[#0f0f0f] pt-2 pl-[12%] text-white ${actions.length ? "" : "pb-4"}`}>

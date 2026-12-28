@@ -206,14 +206,17 @@ export function Linkified({ text, times = true, event = "comments" }: { text: st
 }
 
 const MADE = {
-  ai: { title: "Made with AI", text: "Sounds or visuals were altered or fully generated." },
-  dubbed: { title: "Auto-dubbed", text: "Audio tracks for some languages were automatically generated." },
+  ai: { title: "Made with AI", text: "Sounds or visuals were altered or fully generated.", help: 15447836 },
+  dubbed: { title: "Auto-dubbed", text: "Audio tracks for some languages were automatically generated.", help: 15569972 },
 };
 
-const learnMore = (
-  <Link href="/unavailable" className="text-blue">
-    Learn more
-  </Link>
+const madeText = (made: keyof typeof MADE) => (
+  <>
+    {MADE[made].text}{" "}
+    <a href={`https://support.google.com/youtube/answer/${MADE[made].help}`} target="_blank" rel="noreferrer" className="text-blue">
+      Learn more
+    </a>
+  </>
 );
 
 export function HowItWasMade({ made }: { made: Made }) {
@@ -223,7 +226,7 @@ export function HowItWasMade({ made }: { made: Made }) {
         <h2 className="text-xl leading-7 font-bold">How this was made</h2>
         <h3 className="mt-3 text-sm leading-5 font-medium">{MADE[made].title}</h3>
         <p className="text-sm leading-5 text-muted">
-          {MADE[made].text} {learnMore}
+          {madeText(made)}
         </p>
       </section>
     )
@@ -451,9 +454,7 @@ function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen:
                   sheet={
                     <div className="w-[400px] px-4 py-3 max-[700px]:w-[302px]">
                       <h3 className="py-2.5 font-medium">{MADE[p.made].title}</h3>
-                      <p>
-                        {MADE[p.made].text} {learnMore}
-                      </p>
+                      <p>{madeText(p.made)}</p>
                     </div>
                   }
                 />

@@ -9,7 +9,7 @@ import { ACTIVITY, GOOGLE } from "@/lib/brand";
 import { muted, round } from "./activity";
 
 const NAV: { label: string; href: string; icon: IconName }[] = [
-  { label: "Web & App Activity", href: "/unavailable", icon: "search" },
+  { label: "Web & App Activity", href: "https://support.google.com/websearch/answer/54068", icon: "search" },
   { label: "YouTube History", href: "/myactivity/product/youtube", icon: "history" },
   { label: "Other activity", href: "/myactivity/more-activity", icon: "dashboard" },
 ];
@@ -45,6 +45,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
             <Link
               key={item.label}
               href={item.href}
+              target={item.href.startsWith("/") ? undefined : "_blank"}
               onClick={onClose}
               className={`flex h-14 items-center gap-4 rounded-r-full pl-6 text-sm font-medium ${
                 path === item.href || (path === "/myactivity/page" && item.href === "/myactivity/more-activity") ? "bg-[#d3e3fd] text-[#041e49] dark:bg-[#004a77] dark:text-[#c2e7ff]" : "hover:bg-[#444746]/[.08] dark:hover:bg-[#c4c7c5]/[.08]"

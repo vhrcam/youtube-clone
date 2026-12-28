@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { BRAND } from "@/lib/brand";
 import { formatDuration } from "@/lib/format";
@@ -89,18 +88,18 @@ export default function EmbedDialog({ videoId, start, onClose }: { videoId: stri
             Enable privacy-enhanced mode.
           </Check>
           <p className="mt-2 flex gap-4 text-sm leading-5">
-            <Link href="/unavailable" className="text-blue">
+            <a href="https://developers.google.com/youtube/iframe_api_reference" target="_blank" rel="noreferrer" className="text-blue">
               API Reference
-            </Link>
-            <Link href="/unavailable" className="text-blue">
+            </a>
+            <a href="https://developers.google.com/youtube/youtube_player_demo" target="_blank" rel="noreferrer" className="text-blue">
               Developer Sample
-            </Link>
+            </a>
           </p>
           <p className="mt-2 pb-4 text-xs leading-[18px] text-muted">
             By embedding {BRAND} videos on your site, you are agreeing to{" "}
-            <Link href="/unavailable" className="text-blue">
+            <a href="https://developers.google.com/youtube/terms/api-services-terms-of-service" target="_blank" rel="noreferrer" className="text-blue">
               {BRAND} API Terms of Service
-            </Link>
+            </a>
           </p>
         </div>
         <div className="flex shrink-0 justify-end border-t border-divider px-4 py-2">

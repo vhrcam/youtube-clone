@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 export default function KidsPromo({ below }: { below: boolean }) {
   return (
     <div className={`rounded-xl bg-chip px-3 pt-3 pb-2 text-sm leading-5 ${below ? "@min-[812px]:w-[calc(50%+6px)]" : "@min-[812px]:flex-1"}`}>
@@ -10,9 +8,9 @@ export default function KidsPromo({ below }: { below: boolean }) {
           <path fill="#fff" d="m19.3 18 11.7 4.8-10.3 7Z" />
         </svg>
         <span className="min-w-0 flex-1 truncate">An app made just for kids</span>
-        <Link href="/unavailable" className="mr-px flex h-6 shrink-0 items-center rounded-full bg-chip px-3 text-xs font-medium hover:bg-chip-hover">
+        <a href="https://www.youtubekids.com" target="_blank" rel="noreferrer" className="mr-px flex h-6 shrink-0 items-center rounded-full bg-chip px-3 text-xs font-medium hover:bg-chip-hover">
           Open site
-        </Link>
+        </a>
       </div>
     </div>
   );

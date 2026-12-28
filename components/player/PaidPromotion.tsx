@@ -9,9 +9,9 @@ export default function PaidPromotion({ className, style, onDone }: { className:
         {KEYFRAMES}
       </style>
       <a
-        href="/unavailable"
+        href="https://support.google.com/youtube/answer/10588440"
         target="_blank"
-        rel="noopener"
+        rel="noreferrer"
         className={`${className} w-max animate-[promo_10.5s_linear_1s_both] rounded-xl bg-black/60 px-2 py-1 text-sm leading-5 font-medium text-white backdrop-blur-[16px]`}
         style={style}
         onClick={(e) => e.stopPropagation()}

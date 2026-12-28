@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
@@ -235,9 +234,9 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const stopped = (text: string) => (
     <>
       {text}{" "}
-      <Link href="/unavailable" className="text-blue">
+      <a href="https://support.google.com/youtube/answer/9706180" target="_blank" rel="noreferrer" className="text-blue">
         Learn more
-      </Link>
+      </a>
     </>
   );
   const notice = restricted ? "Restricted Mode has hidden comments for this video." : mode === "off" ? stopped("Comments are turned off.") : null;
