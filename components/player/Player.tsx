@@ -21,7 +21,7 @@ import { type AudioLanguage, chooseAudio, firstCaption, openAudio } from "./audi
 import { parseVtt, type Cue } from "./captions";
 import { captionBase, captionCss, type CaptionStyle, DEFAULT_STYLE, stepOption } from "./captionStyle";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
-import { finishAtGap } from "./hls";
+import { finishAtGap, skipGaps } from "./hls";
 import { listStore } from "./list";
 import EmbedTitle, { type EmbedChannel } from "./EmbedTitle";
 import EndScreen from "./EndScreen";
@@ -255,6 +255,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         instance.on(Hls.Events.AUDIO_TRACK_SWITCHING, (_, data) => setLanguage(data.lang ?? ""));
         instance.on(Hls.Events.LEVEL_SWITCHED, (_, data) => setAutoLevel(data.level));
         finishAtGap(Hls, player, el);
+        skipGaps(Hls, player, el);
         if (fromLive) {
           waitAtEdge(player, el);
           player.on(Hls.Events.ERROR, (_, data) => {
