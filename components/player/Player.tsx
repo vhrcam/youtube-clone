@@ -878,7 +878,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
       {video.endscreen && !covered && !mini && !ad && !isLive && !held && !premiering && (
         <EndScreen
-          key={video.id}
+          key={`end-${video.id}`}
           data={video.endscreen}
           time={time}
           size={size}
@@ -888,7 +888,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         />
       )}
 
-      {video.quizzes && !covered && !mini && !ad && !held && !premiering && !ended && <Quizzes key={video.id} quizzes={video.quizzes} time={time} size={size} />}
+      {video.quizzes && !covered && !mini && !ad && !held && !premiering && !ended && <Quizzes key={`quiz-${video.id}`} quizzes={video.quizzes} time={time} size={size} />}
 
       {upNext && !mini && video.next && (
         <UpNext next={video.next} onCancel={() => setCancelled(true)} onPlay={() => router.push(`/watch?v=${video.next!.id}`)} />
