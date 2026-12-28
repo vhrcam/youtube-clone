@@ -68,7 +68,7 @@ export default function RemoveContent({ email, firstName, channel, hidden, summa
             Show password
           </label>
           <Actions>
-            <TextButton href="/unavailable">Forgot password?</TextButton>
+            <TextButton href={`/signin/recovery?${new URLSearchParams({ email, next: "/remove_content", add: "1" })}`}>Forgot password?</TextButton>
             <NextButton pending={pending} />
           </Actions>
         </form>

@@ -1,18 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { lookupEmail, signIn } from "@/app/signin/actions";
 import Avatar from "@/components/Avatar";
 import { Actions, AuthCard, Field, NextButton, TextButton } from "./AuthCard";
 
-export default function SignInFlow({ next, add = false }: { next: string; add?: boolean }) {
-  const [step, setStep] = useState<"email" | "password">("email");
-  const [email, setEmail] = useState("");
+export default function SignInFlow({ next, add = false, known = "" }: { next: string; add?: boolean; known?: string }) {
+  const [step, setStep] = useState<"email" | "password">(known ? "password" : "email");
+  const [email, setEmail] = useState(known);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  const to = (path: string, extra = {}) => `${path}?${new URLSearchParams({ ...extra, ...(next !== "/" ? { next } : {}), ...(add ? { add: "1" } : {}) })}`;
 
   const submitEmail = (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,16 +42,16 @@ export default function SignInFlow({ next, add = false }: { next: string; add?: 
         <form onSubmit={submitEmail} className="flex flex-1 flex-col">
           <Field label="Email or phone" value={email} onChange={setEmail} type="email" autoComplete="username" autoFocus error={error} />
           <div className="mt-1">
-            <TextButton href="/unavailable">Forgot email?</TextButton>
+            <TextButton href={to("/signin/usernamerecovery")}>Forgot email?</TextButton>
           </div>
           <p className="mt-8 text-sm leading-5 text-[#444746] dark:text-[#c4c7c5]">
             Not your computer? Use Guest mode to sign in privately.{" "}
-            <Link href="/unavailable" className="font-medium text-[#0b57d0] dark:text-[#a8c7fa]">
+            <a href="https://support.google.com/accounts?p=signin_privatebrowsing&amp;hl=en-US" target="_blank" rel="noreferrer" className="font-medium text-[#0b57d0] dark:text-[#a8c7fa]">
               Learn more about using Guest mode
-            </Link>
+            </a>
           </p>
           <Actions>
-            <TextButton href={`/signup?${new URLSearchParams({ ...(next !== "/" ? { next } : {}), ...(add ? { add: "1" } : {}) })}`}>Create account</TextButton>
+            <TextButton href={to("/signup")}>Create account</TextButton>
             <NextButton pending={pending} />
           </Actions>
         </form>
@@ -87,7 +88,7 @@ export default function SignInFlow({ next, add = false }: { next: string; add?: 
           Show password
         </label>
         <Actions>
-          <TextButton href="/unavailable">Forgot password?</TextButton>
+          <TextButton href={to("/signin/recovery", { email })}>Forgot password?</TextButton>
           <NextButton pending={pending} />
         </Actions>
       </form>
