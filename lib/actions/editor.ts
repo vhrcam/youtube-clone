@@ -26,7 +26,7 @@ const cleanBlurs = (blurs: Blur[], duration: number) =>
     const [w, h] = [between(b.box[2], 0, 1 - x), between(b.box[3], 0, 1 - y)];
     const [start, end] = [between(b.start, 0, duration), between(b.end, 0, duration)];
     if (w < 0.02 || h < 0.02 || end - start < 0.1) return [];
-    return [{ shape: b.shape === "oval" ? "oval" : "box", track: Boolean(b.track), box: [x, y, w, h], at: between(b.at, 0, duration), start, end }];
+    return [{ face: Number.isInteger(b.face) ? b.face : undefined, shape: b.shape === "oval" ? "oval" : "box", track: Boolean(b.track), box: [x, y, w, h], at: between(b.at, 0, duration), start, end }];
   });
 
 async function cleanSongs(songs: Song[], duration: number) {
@@ -49,7 +49,8 @@ export async function saveVideoEdit(videoId: string, change: Change) {
   if (video.status !== "ready") return { error: "Wait for your video to finish processing" };
   const duration = Number(video.duration);
   if (duration > LENGTH_LIMIT) return { error: "Videos longer than 6 hours can't be edited" };
-  if (Number(video.views) > VIEW_LIMIT && video.partner !== "partner") return { error: "Videos with more than 100,000 views can't be edited" };
+  const onlyFaces = "blurs" in change && change.blurs.every((b) => b.face !== undefined);
+  if (Number(video.views) > VIEW_LIMIT && video.partner !== "partner" && !onlyFaces) return { error: "Videos with more than 100,000 views can't be edited" };
 
   let edit: Edit;
   if ("trim" in change) {

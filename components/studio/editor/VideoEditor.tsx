@@ -13,6 +13,7 @@ import type { EditorData } from "@/lib/editorData";
 import { elementName, endScreenStart, MIN_DURATION } from "@/lib/endscreenLayout";
 import { useEditor } from "./context";
 import Editor from "./Editor";
+import Popup, { type Choice } from "./Popup";
 import { Band, Lane, Mark } from "./Timeline";
 import { Tool, type ToolName, TOOLS } from "./tools";
 
@@ -44,22 +45,23 @@ function More({ videoId }: { videoId: string }) {
   );
 }
 
-function Row({ tool, filled = false, blocked, children, onOpen }: { tool: ToolName; filled?: boolean; blocked?: string | boolean; children?: ReactNode; onOpen: () => void }) {
+function Row({ tool, filled = false, blocked, choices, onOpen }: { tool: ToolName; filled?: boolean; blocked?: string | boolean; choices?: Choice[]; onOpen: () => void }) {
   const { label, icon } = TOOLS[tool];
+  const name = `${filled ? "Edit" : "Add"} ${label.toLowerCase()}`;
+  const plus = "grid size-10 place-items-center rounded-full enabled:hover:bg-hover";
   return (
     <div title={typeof blocked === "string" ? blocked : undefined} className={`relative flex h-[53px] items-center border-studio-border pl-3 not-last:border-b ${blocked ? "text-muted" : ""}`}>
       {icon}
       <span className="ml-4 flex-1">{label}</span>
-      <button
-        type="button"
-        aria-label={`${filled ? "Edit" : "Add"} ${label.toLowerCase()}`}
-        disabled={Boolean(blocked)}
-        onClick={onOpen}
-        className={filled ? "h-9 rounded-full bg-chip px-4 font-medium enabled:hover:bg-chip-hover" : "grid size-10 place-items-center rounded-full enabled:hover:bg-hover"}
-      >
-        {filled ? "Edit" : <Icon name="add" />}
-      </button>
-      {children}
+      {choices ? (
+        <Popup label={name} choices={choices} disabled={Boolean(blocked)} className={plus}>
+          <Icon name="add" />
+        </Popup>
+      ) : (
+        <button type="button" aria-label={name} disabled={Boolean(blocked)} onClick={onOpen} className={filled ? "h-9 rounded-full bg-chip px-4 font-medium enabled:hover:bg-chip-hover" : plus}>
+          {filled ? "Edit" : <Icon name="add" />}
+        </button>
+      )}
     </div>
   );
 }
@@ -100,7 +102,7 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
     if (next) setState(next);
     else router.refresh();
   };
-  const row = (name: ToolName, filled = false, blocked: string | false = false) => <Row tool={name} filled={filled} blocked={busy || blocked} onOpen={() => setTool(name)} />;
+  const row = (name: ToolName, filled = false, blocked: string | false = false, choices?: Choice[]) => <Row tool={name} filled={filled} blocked={busy || blocked} choices={choices} onOpen={() => setTool(name)} />;
   const lane = (name: ToolName, children: ReactNode, rows = 1) =>
     rows > 0 && (
       <Lane
@@ -138,7 +140,10 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
             )}
             <div className="px-6">
               {row("trim")}
-              {row("blur")}
+              {row("blur", false, false, [
+                { text: "Face blur", onPick: () => setTool("faces") },
+                { text: "Custom blur", onPick: () => setTool("blur") },
+              ])}
               {row("audio")}
               {!video.short && (
                 <>

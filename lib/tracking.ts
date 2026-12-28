@@ -18,11 +18,11 @@ type Box = Pick<Blur, "box" | "at" | "start" | "end">;
 
 const g = globalThis as typeof globalThis & { __ytMoves?: Map<string, Promise<Moves>> };
 
-export async function smallStream(id: string) {
+export async function smallStream(id: string, side = 240) {
   const hls = path.join(videoDir(id), "hls");
   const master = await readFile(path.join(hls, "master.m3u8"), "utf8");
   const streams = [...master.matchAll(/RESOLUTION=(\d+)x(\d+).*\n(.+)/g)].map(([, w, h, uri]) => ({ side: Math.min(Number(w), Number(h)), file: path.join(hls, uri) }));
-  return (streams.filter((s) => s.side >= 240).at(-1) ?? streams[0]).file;
+  return (streams.filter((s) => s.side >= side).at(-1) ?? streams[0]).file;
 }
 
 export function smallSize(ratio: number, side = SIDE): Size {

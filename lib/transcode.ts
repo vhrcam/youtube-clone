@@ -10,7 +10,7 @@ import { videoDir, VIDEOS } from "./media";
 
 export const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH ?? "ffprobe";
-const exec = promisify(execFile);
+export const exec = promisify(execFile);
 
 export { VIDEOS, videoDir };
 

@@ -2,12 +2,14 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
-import { type Blur, type EditState, MAX_BLURS, type Moves, placeAt, type Range } from "@/lib/editTypes";
+import { type Blur, blurAt, type EditState, type Face, MAX_BLURS, type Moves, type Range } from "@/lib/editTypes";
 import { secondary } from "../styles";
 import { FPS } from "./clock";
 import ClockInput from "./ClockInput";
 import { Panel, pull, Slot, useEditor, useTime } from "./context";
+import FacePicker from "./FacePicker";
 import { BlurIcon, RadioDot, ShapesIcon } from "./icons";
+import Popup from "./Popup";
 import SaveEdit from "./SaveEdit";
 import { Band, Bar, Lane, type Part, ROW } from "./Timeline";
 import { UndoRedo, useHistory } from "./useHistory";
@@ -20,6 +22,7 @@ const LEAST = 0.03;
 const SHORTEST = 0.1;
 const round = "grid size-10 shrink-0 place-items-center rounded-full hover:bg-hover";
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+const nameOf = (b: Blur) => (b.face === undefined ? "Custom blur" : "Face blur");
 
 function stretch(from: number, size: number, grip: number, by: number): [from: number, size: number] {
   if (!grip) return [from, size];
@@ -28,9 +31,9 @@ function stretch(from: number, size: number, grip: number, by: number): [from: n
   return [start, from + size - start];
 }
 
-function useMoves({ track, box, at, start, end }: Blur) {
+function useTrack({ face, track, box, at, start, end }: Blur) {
   const { video } = useEditor();
-  const url = track ? `/api/studio/track?id=${video.id}&box=${[...box, at, start, end].map((n) => n.toFixed(4))}` : null;
+  const url = track && face === undefined ? `/api/studio/track?id=${video.id}&box=${[...box, at, start, end].map((n) => n.toFixed(4))}` : null;
   const [found, setFound] = useState<{ url: string; moves: Moves } | null>(null);
   useEffect(() => {
     if (!url) return;
@@ -50,12 +53,12 @@ function useMoves({ track, box, at, start, end }: Blur) {
   return found?.url === url ? found.moves : null;
 }
 
-function Area({ blur, selected, onPick, onChange }: { blur: Item; selected: boolean; onPick: () => void; onChange: (patch: Partial<Blur>, tag: string) => void }) {
+function Area({ blur, face, selected, onPick, onChange }: { blur: Item; face?: Face; selected: boolean; onPick: () => void; onChange: (patch: Partial<Blur>, tag: string) => void }) {
   const { player } = useEditor();
   const time = useTime();
-  const moves = useMoves(blur);
+  const track = useTrack(blur);
   const [, , w, h] = blur.box;
-  const [x, y] = moves ? placeAt(moves, time) : blur.box;
+  const [x, y] = blurAt(blur, face?.moves ?? track, time);
   if (time < blur.start || time > blur.end) return null;
 
   const drag = (e: React.PointerEvent, grip?: Grip) => {
@@ -76,7 +79,7 @@ function Area({ blur, selected, onPick, onChange }: { blur: Item; selected: bool
     <div className="pointer-events-auto absolute" style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}>
       <button
         type="button"
-        aria-label="Custom blur"
+        aria-label={nameOf(blur)}
         aria-pressed={selected}
         onFocus={onPick}
         onPointerDown={drag}
@@ -116,11 +119,13 @@ function Pick({ label, on, sample, onPick }: { label: string; on: boolean; sampl
   );
 }
 
-export default function Blurs({ onClose, onSaved }: { onClose: () => void; onSaved: (state?: EditState) => void }) {
+export default function Blurs({ faceBlur, onClose, onSaved }: { faceBlur: boolean; onClose: () => void; onSaved: (state?: EditState) => void }) {
   const { video, player, seek } = useEditor();
   const { duration } = video;
-  const { value: blurs, change, steps } = useHistory<Item[]>([{ id: "first", shape: "box", track: true, box: [0.4, 0.4, 0.2, 0.2], at: 0, start: 0, end: duration }]);
+  const { value: blurs, change, steps } = useHistory<Item[]>(faceBlur ? [] : [{ id: "first", shape: "box", track: true, box: [0.4, 0.4, 0.2, 0.2], at: 0, start: 0, end: duration }]);
   const [open, setOpen] = useState<string | null>("first");
+  const [picking, setPicking] = useState(faceBlur);
+  const [faces, setFaces] = useState<Face[]>([]);
   const current = blurs.find((b) => b.id === open);
 
   const update = (id: string, patch: Partial<Blur>, tag: string | null = null) => change((list) => list.map((b) => (b.id === id ? { ...b, ...patch } : b)), tag);
@@ -128,6 +133,18 @@ export default function Blurs({ onClose, onSaved }: { onClose: () => void; onSav
     const blur: Item = { id: crypto.randomUUID(), shape: "box", track: true, box: [0.4, 0.4, 0.2, 0.2], at: player.current!.currentTime, start: 0, end: duration };
     change((list) => [...list, blur]);
     setOpen(blur.id);
+  };
+  const addFaces = (found: Face[], picked: number[]) => {
+    const added = picked.filter((i) => !blurs.some((b) => b.face === i)).map((i): Item => {
+      const { box, at, start, end } = found[i];
+      return { id: crypto.randomUUID(), face: i, shape: "oval", track: true, box, at, start, end };
+    });
+    setFaces(found);
+    change((list) => [...list.filter((b) => b.face === undefined || picked.includes(b.face)), ...added]);
+    setPicking(false);
+    if (!added.length) return;
+    setOpen(added[0].id);
+    seek(added[0].at);
   };
   const time = (id: string, [start, end]: Range, tag: string | null, part: Part) => {
     update(id, { start, end }, tag);
@@ -142,16 +159,24 @@ export default function Blurs({ onClose, onSaved }: { onClose: () => void; onSav
       </Slot>
       <Panel
         top={
-          <button type="button" disabled={blurs.length >= MAX_BLURS} onClick={add} className={secondary}>
+          <Popup
+            label="Add blur"
+            disabled={blurs.length >= MAX_BLURS}
+            choices={[
+              { text: "Face blur", onPick: () => setPicking(true) },
+              { text: "Custom blur", onPick: add },
+            ]}
+            className={secondary}
+          >
             <Icon name="add" />
             Blur
-          </button>
+          </Popup>
         }
       >
         {current && (
           <div className="pr-8 pl-6">
             <div className="-mr-3 flex h-12 items-center gap-2">
-              <span className="flex-1">Custom blur</span>
+              <span className="flex-1">{nameOf(current)}</span>
               <ClockInput label="Blur start" value={current.start} max={current.end - SHORTEST} onChange={(t) => time(current.id, [t, current.end], null, "start")} />
               -
               <ClockInput label="Blur end" value={current.end} min={current.start + SHORTEST} max={duration} onChange={(t) => time(current.id, [current.start, t], null, "end")} />
@@ -167,23 +192,27 @@ export default function Blurs({ onClose, onSaved }: { onClose: () => void; onSav
                 <Icon name="trash" />
               </button>
             </div>
-            <p className="mt-3 mb-2 text-muted">Blur shape:</p>
-            <div role="radiogroup" aria-label="Blur shape" className="grid grid-cols-2 gap-2">
-              <Pick label="Rectangle" on={current.shape === "box"} sample="rounded-sm" onPick={() => update(current.id, { shape: "box" })} />
-              <Pick label="Oval" on={current.shape === "oval"} sample="rounded-full" onPick={() => update(current.id, { shape: "oval" })} />
-            </div>
-            <p className="mt-5 mb-2 text-muted">Blur behavior:</p>
-            <div role="radiogroup" aria-label="Blur behavior" className="grid grid-cols-2 gap-2">
-              <Pick label="Track object" on={current.track} onPick={() => update(current.id, { track: true })} />
-              <Pick label="Fix blur position" on={!current.track} onPick={() => update(current.id, { track: false })} />
-            </div>
+            {current.face === undefined && (
+              <>
+                <p className="mt-3 mb-2 text-muted">Blur shape:</p>
+                <div role="radiogroup" aria-label="Blur shape" className="grid grid-cols-2 gap-2">
+                  <Pick label="Rectangle" on={current.shape === "box"} sample="rounded-sm" onPick={() => update(current.id, { shape: "box" })} />
+                  <Pick label="Oval" on={current.shape === "oval"} sample="rounded-full" onPick={() => update(current.id, { shape: "oval" })} />
+                </div>
+                <p className="mt-5 mb-2 text-muted">Blur behavior:</p>
+                <div role="radiogroup" aria-label="Blur behavior" className="grid grid-cols-2 gap-2">
+                  <Pick label="Track object" on={current.track} onPick={() => update(current.id, { track: true })} />
+                  <Pick label="Fix blur position" on={!current.track} onPick={() => update(current.id, { track: false })} />
+                </div>
+              </>
+            )}
           </div>
         )}
       </Panel>
       <Slot name="stage">
         <div data-stage className="absolute inset-0 overflow-hidden [container-type:size]">
           {blurs.map((b) => (
-            <Area key={b.id} blur={b} selected={b.id === open} onPick={() => setOpen(b.id)} onChange={(patch, tag) => update(b.id, patch, tag)} />
+            <Area key={b.id} blur={b} face={faces[b.face ?? -1]} selected={b.id === open} onPick={() => setOpen(b.id)} onChange={(patch, tag) => update(b.id, patch, tag)} />
           ))}
         </div>
       </Slot>
@@ -192,14 +221,15 @@ export default function Blurs({ onClose, onSaved }: { onClose: () => void; onSav
           {blurs.map((b, row) => (
             <Fragment key={b.id}>
               <Band range={[0, duration]} row={row} />
-              <Bar name="Custom blur" range={[b.start, b.end]} row={row} selected={b.id === open} limits={[0, duration]} least={SHORTEST} onPick={() => setOpen(b.id)} onChange={(range, tag, part) => time(b.id, range, tag, part)} />
+              <Bar name={nameOf(b)} range={[b.start, b.end]} row={row} selected={b.id === open} limits={[0, duration]} least={SHORTEST} onPick={() => setOpen(b.id)} onChange={(range, tag, part) => time(b.id, range, tag, part)} />
               <span className="pointer-events-none absolute left-1 grid h-6 place-items-center text-cta-text" style={{ top: 12 + row * ROW }}>
-                <ShapesIcon size={18} />
+                {b.face === undefined ? <ShapesIcon size={18} /> : <span className="size-[22px] rounded-full bg-cover" style={{ backgroundImage: `url(${faces[b.face].image})` }} />}
               </span>
             </Fragment>
           ))}
         </Lane>
       </Slot>
+      {picking && <FacePicker picked={blurs.flatMap((b) => b.face ?? [])} onClose={() => setPicking(false)} onApply={addFaces} />}
     </>
   );
 }

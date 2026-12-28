@@ -5,9 +5,10 @@ import { placeBreaks, videoAds } from "./adBreaks";
 import { cutDubs, packageTracks } from "./audioTracks";
 import { scanCopyright } from "./copyright";
 import { batch, run } from "./db";
-import { louder, lower, placeAt, type Blur, type EditState, type Range, type Song } from "./editTypes";
+import { blurAt, louder, lower, type Blur, type EditState, type Range, type Song } from "./editTypes";
 import { MIN_DURATION } from "./endscreenLayout";
 import { getCards, getEndScreen, saveCardsRow, saveEndScreenRow } from "./endscreens";
+import { savedFaces } from "./faces";
 import { audioFile, UPLOADS, videoDir } from "./media";
 import { trackBox } from "./tracking";
 import { ffmpeg, fingerprint, firstFrame, probe, render, runJob, type Probe } from "./transcode";
@@ -84,22 +85,24 @@ async function blurArgs(id: string, source: string, blurs: Blur[], info: Probe, 
   const even = (n: number) => Math.round(n / 2) * 2;
   const masks: string[] = [];
   const moves: string[] = [];
+  const faces = blurs.some((b) => b.face !== undefined) ? await savedFaces(id) : null;
   const chain = [`split=${blurs.length + 1}[base]${blurs.map((_, i) => `[s${i}]`).join("")}`];
   for (const [i, b] of blurs.entries()) {
     const [w, h] = [Math.max(8, even(info.width * b.box[2])), Math.max(8, even(info.height * b.box[3]))];
     const spot = ([x, y]: [number, number]) => [Math.min(info.width - w, Math.max(0, even(info.width * x))), Math.min(info.height - h, Math.max(0, even(info.height * y)))];
     const [x, y] = spot([b.box[0], b.box[1]]);
-    if (b.track) {
-      const found = await trackBox(id, info.width / info.height, b);
+    const found = b.face !== undefined ? faces?.[b.face]?.moves : b.track ? await trackBox(id, info.width / info.height, b) : null;
+    if (found) {
       let last = "";
       for (let t = b.start; t < b.end; t += 1 / 30) {
-        const [nx, ny] = spot(placeAt(found, t));
+        const [nx, ny] = spot(blurAt(b, found, t));
         if (`${nx},${ny}` === last) continue;
         last = `${nx},${ny}`;
         moves.push(`${Math.max(0, t - late).toFixed(3)} crop@c${i} x ${nx}, crop@c${i} y ${ny}, overlay@o${i} x ${nx}, overlay@o${i} y ${ny};`);
       }
     }
-    const soft = `[s${i}]crop@c${i}=${w}:${h}:${x}:${y},boxblur=${Math.max(1, Math.floor(Math.min(w, h) / 5))}:3`;
+    const when = `enable='between(t,${(b.start - late).toFixed(3)},${(b.end - late).toFixed(3)})'`;
+    const soft = `[s${i}]crop@c${i}=${w}:${h}:${x}:${y},boxblur=${Math.max(1, Math.floor(Math.min(w, h) / 5))}:3:${when}`;
     if (b.shape === "oval") {
       const file = path.join(stage, `mask${i}.png`);
       const oval = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}"/><ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2}" ry="${h / 2}" fill="#fff"/></svg>`;
@@ -108,7 +111,7 @@ async function blurArgs(id: string, source: string, blurs: Blur[], info: Probe, 
       chain.push(`${soft}[r${i}]`, `[r${i}][${masks.length}:v]alphamerge[b${i}]`);
     } else chain.push(`${soft}[b${i}]`);
     const next = i === blurs.length - 1 ? "[v]" : `[l${i}]`;
-    chain.push(`${i ? `[l${i - 1}]` : "[base]"}[b${i}]overlay@o${i}=${x}:${y}:enable='between(t,${(b.start - late).toFixed(3)},${(b.end - late).toFixed(3)})'${next}`);
+    chain.push(`${i ? `[l${i - 1}]` : "[base]"}[b${i}]overlay@o${i}=${x}:${y}:${when}${next}`);
   }
   const plan = path.join(stage, "moves.txt");
   if (moves.length) await writeFile(plan, moves.join("\n"));

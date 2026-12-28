@@ -16,6 +16,7 @@ import Trim from "./Trim";
 export const TOOLS = {
   trim: { label: "Trim & cut", title: "Trim & cut", icon: <ScissorsIcon /> },
   blur: { label: "Blur", title: "Blur", icon: <BlurIcon /> },
+  faces: { label: "Blur", title: "Blur", icon: <BlurIcon /> },
   audio: { label: "Audio", title: "Audio", icon: <NoteIcon /> },
   end: { label: "End screen", title: "End Screens", icon: <Icon name="endScreen" /> },
   cards: { label: "Info cards", title: "Cards", icon: <Icon name="info" /> },
@@ -27,7 +28,7 @@ export type ToolName = keyof typeof TOOLS;
 export function Tool({ name, data, onClose, onSaved }: { name: ToolName; data: EditorData; onClose: () => void; onSaved: (state?: EditState) => void }) {
   const done = { onClose, onSaved };
   if (name === "trim") return <Trim {...done} />;
-  if (name === "blur") return <Blurs {...done} />;
+  if (name === "blur" || name === "faces") return <Blurs faceBlur={name === "faces"} {...done} />;
   if (name === "audio") return <Songs {...done} />;
   if (name === "end") return <EndScreens data={data} {...done} />;
   if (name === "cards") return <Cards data={data} {...done} />;
