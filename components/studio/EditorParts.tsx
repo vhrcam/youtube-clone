@@ -1,7 +1,7 @@
 "use client";
 
 import type HlsType from "hls.js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { finishAtGap } from "@/components/player/hls";
@@ -27,32 +27,45 @@ export function useEditorOptions(videoId: string) {
   return options;
 }
 
-export function useHls(ref: React.RefObject<HTMLVideoElement | null>, src: string, startAt: number) {
+export function useHls(ref: React.RefObject<HTMLVideoElement | null>, src: string | null, startAt = 0) {
+  const player = useRef<HlsType | null>(null);
+  const [levels, setLevels] = useState<number[]>([]);
   useEffect(() => {
     const video = ref.current;
-    if (!video) return;
-    let hls: HlsType | null = null;
+    if (!video || !src) return;
     let cancelled = false;
     const seek = () => {
       video.currentTime = startAt;
     };
     video.addEventListener("loadedmetadata", seek, { once: true });
-    if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = src;
-    else
-      import("hls.js").then(({ default: Hls }) => {
-        if (cancelled || !Hls.isSupported()) return;
-        hls = new Hls({ maxBufferLength: 20 });
-        finishAtGap(Hls, hls, video);
-        hls.loadSource(src);
-        hls.attachMedia(video);
+    import("hls.js").then(({ default: Hls }) => {
+      if (cancelled) return;
+      if (!Hls.isSupported()) {
+        video.src = src;
+        return;
+      }
+      const hls = new Hls({ maxBufferLength: 20 });
+      player.current = hls;
+      finishAtGap(Hls, hls, video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => setLevels(hls.levels.map((l) => Math.min(l.width, l.height))));
+      hls.on(Hls.Events.FRAG_BUFFERED, () => {
+        for (let i = 0; video.seeking && video.currentTime > 0 && i < video.buffered.length; i++) {
+          const gap = video.buffered.start(i) - video.currentTime;
+          if (gap > 0 && gap < 0.2) video.currentTime = video.buffered.start(i);
+        }
       });
+      hls.loadSource(src);
+      hls.attachMedia(video);
+    });
     return () => {
       cancelled = true;
       video.removeEventListener("loadedmetadata", seek);
-      hls?.destroy();
+      player.current?.destroy();
+      player.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref, src]);
+  return { player, levels };
 }
 
 export function PlayButton({ videoRef, playing }: { videoRef: React.RefObject<HTMLVideoElement | null>; playing: boolean }) {
