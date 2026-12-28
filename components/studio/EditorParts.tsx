@@ -98,7 +98,7 @@ export function EditorShell({ title, dirty, saving, onSave, onClose, children }:
   );
 }
 
-function Row({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+function Row({ selected = false, onClick, children }: { selected?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button onClick={onClick} className={`flex w-full items-center gap-3 rounded px-2 py-2 text-left hover:bg-hover ${selected ? "bg-hover" : ""}`}>
       {children}
@@ -156,12 +156,12 @@ export function VideoPicker({ options, value, own = false, onPick }: { options: 
   );
 }
 
-export function PlaylistPicker({ playlists, value, onPick }: { playlists: PickPlaylist[]; value?: string; onPick: (p: PickPlaylist) => void }) {
+export function PlaylistPicker({ playlists, onPick }: { playlists: PickPlaylist[]; onPick: (p: PickPlaylist) => void }) {
   if (!playlists.length) return <p className="py-4 text-sm text-muted">Create a public playlist on your channel to add it here.</p>;
   return (
     <div className="max-h-[340px] overflow-y-auto">
       {playlists.map((p) => (
-        <Row key={p.id} selected={p.id === value} onClick={() => onPick(p)}>
+        <Row key={p.id} onClick={() => onPick(p)}>
           <span className="relative w-[120px] shrink-0">
             {p.thumbnail ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -182,7 +182,7 @@ export function PlaylistPicker({ playlists, value, onPick }: { playlists: PickPl
   );
 }
 
-export function ChannelPicker({ value, known, onPick }: { value?: string; known: PickChannel[]; onPick: (c: PickChannel) => void }) {
+export function ChannelPicker({ skip, onPick }: { skip?: string; onPick: (c: PickChannel) => void }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PickChannel[]>([]);
   useEffect(() => {
@@ -190,22 +190,12 @@ export function ChannelPicker({ value, known, onPick }: { value?: string; known:
     const t = setTimeout(() => findChannels(q).then(setResults).catch(() => {}), 250);
     return () => clearTimeout(t);
   }, [q]);
-  const current = known.find((c) => c.id === value);
   return (
     <div>
-      {current && (
-        <div className="mb-3 flex items-center gap-3 rounded border border-studio-border px-3 py-2">
-          <Avatar src={current.avatar} name={current.name} size={32} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm">{current.name}</span>
-            <span className="block truncate text-xs text-muted">@{current.handle}</span>
-          </span>
-        </div>
-      )}
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a channel" className={`${input} h-10 w-full px-3 text-sm`} />
       <div className="mt-2 max-h-[260px] overflow-y-auto">
-        {(q.trim() ? results : []).map((c) => (
-          <Row key={c.id} selected={c.id === value} onClick={() => onPick(c)}>
+        {(q.trim() ? results.filter((c) => c.id !== skip) : []).map((c) => (
+          <Row key={c.id} onClick={() => onPick(c)}>
             <Avatar src={c.avatar} name={c.name} size={32} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm">{c.name}</span>
@@ -215,27 +205,5 @@ export function ChannelPicker({ value, known, onPick }: { value?: string; known:
         ))}
       </div>
     </div>
-  );
-}
-
-export function ClockField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (t: number) => void }) {
-  const [text, setText] = useState(clock(value));
-  const [last, setLast] = useState(value);
-  if (last !== value) {
-    setLast(value);
-    setText(clock(value));
-  }
-  const commit = () => {
-    const t = parseClock(text);
-    if (t == null) return setText(clock(value));
-    const next = Math.min(max, Math.max(min, t));
-    onChange(next);
-    setText(clock(next));
-  };
-  return (
-    <label className={`${input} block px-3 pt-2 pb-2`}>
-      <span className="block text-xs text-muted">{label}</span>
-      <input value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} className="mt-1 w-full bg-transparent text-base tabular-nums outline-none" />
-    </label>
   );
 }

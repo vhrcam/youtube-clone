@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
+import type { Range } from "@/lib/editTypes";
 import type { Storyboard } from "@/lib/videos";
 import { Handle, Outlet, pull, useClock, useEditor, useTime } from "./context";
 import { FilmIcon, NoteIcon } from "./icons";
@@ -97,8 +98,59 @@ export function Flag({ label, at, max, selected, bad = false, onPick, onChange }
   const { from, scale } = useEditor();
   return (
     <Handle label={label} value={at} min={0} max={max} onPick={onPick} onChange={onChange} className={`group absolute top-[11px] ${onChange ? "cursor-grab" : "cursor-pointer"}`} style={{ left: (at - from) * scale }}>
-      <Mark className={bad ? "bg-[#ff4e45]" : selected ? "bg-text" : "bg-text/50 group-hover:bg-text"} />
+      <Mark className={bad ? "bg-[#ff4e45]" : selected ? "bg-text" : "bg-muted group-hover:bg-text"} />
     </Handle>
+  );
+}
+
+export function Bar({
+  name,
+  range: [a, b],
+  row = 0,
+  selected,
+  limits: [min, max],
+  least,
+  onPick,
+  onChange,
+  children,
+}: {
+  name: string;
+  range: Range;
+  row?: number;
+  selected: boolean;
+  limits: Range;
+  least: number;
+  onPick: () => void;
+  onChange: (range: Range, tag: string) => void;
+  children: ReactNode;
+}) {
+  const { from, scale } = useEditor();
+  const edge = "absolute inset-y-0 w-2 cursor-ew-resize";
+  return (
+    <div className="absolute" style={{ left: (a - from) * scale, width: (b - a) * scale, top: 12 + row * ROW, height: 24 }}>
+      <Handle
+        label={name}
+        value={a}
+        min={min}
+        max={max - (b - a)}
+        onPick={onPick}
+        onChange={(t, tag) => onChange([t, t + b - a], tag)}
+        className={`flex size-full cursor-grab items-center overflow-hidden rounded-sm px-2 text-[13px] whitespace-nowrap text-cta-text ${selected ? "bg-cta" : "bg-muted"}`}
+      >
+        {children}
+      </Handle>
+      <Handle label={`${name} start`} value={a} min={min} max={b - least} onPick={onPick} onChange={(t, tag) => onChange([t, b], tag)} className={`${edge} left-0`} />
+      <Handle label={`${name} end`} value={b} min={a + least} max={max} onPick={onPick} onChange={(t, tag) => onChange([a, t], tag)} className={`${edge} right-0`} />
+    </div>
+  );
+}
+
+export function Band({ range: [a, b], row = 0, className = "bg-[#909090] dark:bg-[#717171]", children }: { range: Range; row?: number; className?: string; children?: ReactNode }) {
+  const { from, scale } = useEditor();
+  return (
+    <span className={`absolute flex items-center overflow-hidden rounded-sm px-2 text-[13px] whitespace-nowrap ${className}`} style={{ left: (a - from) * scale, width: (b - a) * scale, top: 12 + row * ROW, height: 24 }}>
+      {children}
+    </span>
   );
 }
 

@@ -1,8 +1,8 @@
 "use server";
 
-import { placeholders, run } from "../db";
+import { run } from "../db";
 import type { EndScreenElement, InfoCard } from "../endscreenLayout";
-import { cleanCards, cleanElements, getCards, getEndScreen, saveCardsRow, saveEndScreenRow, videoElements } from "../endscreens";
+import { cleanCards, cleanElements, saveCardsRow, saveEndScreenRow, videoElements } from "../endscreens";
 import { mediaUrl } from "../media";
 import { PLAYLIST_ORDER } from "../playlists";
 import { searchVideos } from "../search";
@@ -38,15 +38,9 @@ export async function saveCards(videoId: string, cards: InfoCard[]) {
 
 const toChannel = (r: Record<string, unknown>): PickChannel => ({ id: r.id as string, name: r.name as string, handle: r.handle as string, avatar: mediaUrl(r.avatar_id as string | null) });
 
-export async function loadElements(videoId: string) {
-  await mine(videoId);
-  return videoElements(videoId);
-}
-
 export async function editorOptions(videoId: string) {
   const video = await mine(videoId);
-  const saved = [...(await getEndScreen(videoId)).filter((e) => e.kind === "channel").map((e) => e.target!), ...(await getCards(videoId)).filter((c) => c.kind === "channel").map((c) => c.target)];
-  const [videos, playlists, channel, withEndScreens, known] = await Promise.all([
+  const [videos, playlists, channel, withEndScreens] = await Promise.all([
     run(
       `select v.id, v.title, v.duration, v.updated_at, c.name from videos v join channels c on c.id = v.channel_id
        where v.channel_id = ? and v.id != ? and v.status = 'ready' and v.visibility in ('public', 'unlisted') and v.is_short = 0
@@ -67,7 +61,6 @@ export async function editorOptions(videoId: string) {
        where v.channel_id = ? and v.id != ? order by e.updated_at desc limit 50`,
       [video.channel_id, videoId],
     ),
-    saved.length ? run(`select id, name, handle, avatar_id from channels where id in (${placeholders(saved.length)})`, saved) : { rows: [] },
   ]);
   const toPick = (r: Record<string, unknown>): PickVideo => ({
     id: r.id as string,
@@ -76,15 +69,13 @@ export async function editorOptions(videoId: string) {
     duration: Number(r.duration),
     channel: r.name as string,
   });
-  const c = channel.rows[0];
   return {
     videos: videos.rows.map(toPick),
     importable: withEndScreens.rows.map(toPick),
     playlists: playlists.rows.map(
       (r): PickPlaylist => ({ id: r.id as string, title: r.title as string, count: Number(r.count), thumbnail: r.first ? thumbnailUrl(r.first as string, 0, "mqdefault") : null }),
     ),
-    channel: toChannel(c),
-    channels: known.rows.map(toChannel),
+    channel: toChannel(channel.rows[0]),
   };
 }
 
@@ -114,5 +105,6 @@ export async function findChannels(q: string): Promise<PickChannel[]> {
 export async function importEndScreen(videoId: string, fromId: string) {
   await mine(videoId);
   const from = await mine(fromId);
-  return { elements: await getEndScreen(fromId), duration: Number(from.duration) };
+  const { endScreen, targets } = await videoElements(fromId);
+  return { elements: endScreen, targets, duration: Number(from.duration) };
 }

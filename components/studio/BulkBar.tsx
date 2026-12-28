@@ -29,7 +29,7 @@ const details = (values: (v: string) => Partial<Details>) => (v: string): BulkCh
 const CHOICES: Record<string, Choice> = {
   visibility: { label: "Visibility", options: pairs({ public: "Public", unlisted: "Unlisted", private: "Private" }), change: details((v) => ({ visibility: v as Details["visibility"], scheduledAt: null })) },
   monetization: { label: "Monetization", options: onOff("On", "Off"), change: (v) => ({ kind: "ads", values: { on: v === "on" } }) },
-  ads: { label: "Ad settings", options: onOff("Place ads during video (mid-roll)", "Don't place ads during video"), change: (v) => ({ kind: "ads", values: { auto: v === "on", breaks: [] } }) },
+  ads: { label: "Ad settings", options: onOff("Place ads during video (mid-roll)", "Don't place ads during video"), change: (v) => ({ kind: "ads", values: { auto: v === "on", slots: [], manual: [] } }) },
   audience: { label: "Audience", options: onOff("Made for kids", "Not made for kids"), change: details((v) => (v === "on" ? { madeForKids: true, ageRestricted: false } : { madeForKids: false })) },
   certificate: { label: "Caption certificate", options: [["", "None"], ...pairs(CERTIFICATES)], change: details((v) => ({ captionCert: v || null })) },
   category: { label: "Category", options: CATEGORIES.map((c) => [c, c] as const), change: details((v) => ({ category: v })) },

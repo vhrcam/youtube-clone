@@ -6,7 +6,7 @@ import { cutDubs, packageTracks } from "./audioTracks";
 import { scanCopyright } from "./copyright";
 import { batch, run } from "./db";
 import { louder, lower, placeAt, type Blur, type EditState, type Range, type Song } from "./editTypes";
-import { END_MIN, endScreenStart, MIN_DURATION } from "./endscreenLayout";
+import { MIN_DURATION } from "./endscreenLayout";
 import { getCards, getEndScreen, saveCardsRow, saveEndScreenRow } from "./endscreens";
 import { audioFile, UPLOADS, videoDir } from "./media";
 import { trackBox } from "./tracking";
@@ -157,18 +157,18 @@ async function shiftCaptions(dir: string, keep: Range[]) {
 
 async function moveBreaks(id: string, keep: Range[]) {
   const { rows } = await run("select * from videos where id = ?", [id]);
-  const { auto, breaks } = videoAds(rows[0]);
-  if (auto) return placeBreaks(id);
-  const at = breaks.filter((t) => keep.some(([a, b]) => t > a && t < b)).map((t) => Math.round(mapTime(t, keep) * 10) / 10);
-  await run("update videos set ad_breaks = ? where id = ?", [JSON.stringify({ auto: false, at }), id]);
+  const { auto, manual } = videoAds(rows[0]);
+  const moved = manual.filter((t) => keep.some(([a, b]) => t > a && t < b)).map((t) => Math.round(mapTime(t, keep) * 100) / 100);
+  await run("update videos set ad_breaks = ? where id = ?", [JSON.stringify({ auto, at: [], manual: moved }), id]);
+  if (auto) await placeBreaks(id);
 }
 
 async function moveElements(id: string, keep: Range[], before: number, after: number) {
-  const moved = (t: number) => Math.round(Math.min(after - 1, mapTime(t, keep)) * 10) / 10;
-  const fromEnd = (t: number) => Math.round(Math.min(after - END_MIN, Math.max(endScreenStart(after), after - (before - t))) * 10) / 10;
+  const moved = (t: number) => Math.round(Math.min(after - 1, mapTime(t, keep)) * 100) / 100;
+  const fromEnd = (t: number) => Math.round((after - before + t) * 100) / 100;
   const [cards, elements, quizzes] = await Promise.all([getCards(id), getEndScreen(id), run("select id, at from video_quizzes where video_id = ?", [id])]);
   if (cards.length) await saveCardsRow(id, cards.map((c) => ({ ...c, at: moved(c.at) })));
-  if (elements.length) await saveEndScreenRow(id, after < MIN_DURATION ? [] : elements.map((e) => ({ ...e, start: fromEnd(e.start) })));
+  if (elements.length) await saveEndScreenRow(id, after < MIN_DURATION ? [] : elements.map((e) => ({ ...e, start: fromEnd(e.start), end: e.end && fromEnd(e.end) })));
   if (quizzes.rows.length) await batch(quizzes.rows.map((q) => ({ sql: "update video_quizzes set at = ? where id = ?", args: [moved(Number(q.at)), q.id as string] })));
 }
 

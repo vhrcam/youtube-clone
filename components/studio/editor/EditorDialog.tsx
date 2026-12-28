@@ -13,7 +13,7 @@ export default function EditorDialog({ tool, videoId, onClose, onSaved }: { tool
   }, [videoId]);
   if (!data) return <div className="fixed inset-0 z-[2200] bg-scrim" />;
   return (
-    <Editor video={data.video} title={TOOLS[tool].title} dialog={{ icon: TOOLS[tool].icon, onClose }}>
+    <Editor video={data.video} title={TOOLS[tool].title} dialog={{ icon: TOOLS[tool].icon, onClose }} tail={tool === "end"}>
       <Tool name={tool} data={data} onClose={onClose} onSaved={() => onSaved()} />
     </Editor>
   );

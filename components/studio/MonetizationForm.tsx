@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "@/components/Toast";
 import { saveVideoAds } from "@/lib/actions/monetization";
-import type { VideoAds } from "@/lib/adBreaks";
-import { adState, MID_ROLL_SECONDS } from "@/lib/adTypes";
+import { adState, adTimes, MID_ROLL_SECONDS, type VideoAds } from "@/lib/adTypes";
 import { formatMoney } from "@/lib/supers";
-import AdBreaksEditor from "./AdBreaksEditor";
+import EditorDialog from "./editor/EditorDialog";
 import { AdsPick, AdsStatus, MidRolls, RatingForm, RatingResult } from "./Monetization";
 import { primary, secondary } from "./styles";
 
@@ -19,7 +18,7 @@ export default function MonetizationForm({
   initial,
   earned,
 }: {
-  video: { id: string; duration: number; hls: string; isShort: boolean; ageRestricted: boolean };
+  video: { id: string; duration: number; isShort: boolean; ageRestricted: boolean };
   initial: VideoAds;
   earned: { revenue: number; rpm: number; impressions: number; cpm: number } | null;
 }) {
@@ -30,13 +29,12 @@ export default function MonetizationForm({
   const [pending, start] = useTransition();
   const dirty = JSON.stringify(ads) !== JSON.stringify(initial);
   const long = !video.isShort && video.duration >= MID_ROLL_SECONDS;
-  const breaks = ads.auto && !ads.breaks.length ? null : ads.breaks.length;
+  const slots = adTimes(ads).length;
 
-  const save = (next: VideoAds) =>
+  const save = () =>
     start(async () => {
-      const { error } = await saveVideoAds(video.id, next);
+      const { error } = await saveVideoAds(video.id, ads);
       if (error) return toast(error);
-      setEditing(false);
       setRating(false);
       toast("Changes saved");
       router.refresh();
@@ -56,7 +54,7 @@ export default function MonetizationForm({
           <button disabled={!dirty} onClick={() => setAds(initial)} className={secondary}>
             Undo changes
           </button>
-          <button disabled={!dirty || pending} onClick={() => save(ads)} className={primary}>
+          <button disabled={!dirty || pending} onClick={save} className={primary}>
             Save
           </button>
         </div>
@@ -77,12 +75,12 @@ export default function MonetizationForm({
               <div className="mt-4">
                 <MidRolls ads={ads} duration={video.duration} onChange={setAds} />
               </div>
-              {long && (ads.auto || ads.breaks.length > 0) && (
+              {long && (ads.auto || slots > 0) && (
                 <div className="mt-4 flex items-center gap-4 border-t border-studio-border pt-4">
                   <p className="flex-1 text-sm text-muted">
-                    {breaks == null ? "Ad breaks will be placed when you save" : `${breaks} ad break${breaks === 1 ? "" : "s"}, placed ${ads.auto ? "automatically" : "by you"}`}
+                    {slots ? `${slots} ad slot${slots === 1 ? "" : "s"} in this video` : "Ad slots will be placed when you save"}
                   </p>
-                  <button onClick={() => setEditing(true)} className={secondary}>
+                  <button disabled={dirty} onClick={() => setEditing(true)} className={secondary}>
                     Review placements
                   </button>
                 </div>
@@ -131,14 +129,14 @@ export default function MonetizationForm({
         </aside>
       </div>
       {editing && (
-        <AdBreaksEditor
+        <EditorDialog
+          tool="ads"
           videoId={video.id}
-          duration={video.duration}
-          hls={video.hls}
-          initial={initial.auto === ads.auto && !ads.breaks.length ? initial : ads}
-          saving={pending}
-          onSave={(placement) => save({ ...ads, ...placement })}
           onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            router.refresh();
+          }}
         />
       )}
     </div>

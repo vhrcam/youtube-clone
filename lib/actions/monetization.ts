@@ -1,8 +1,8 @@
 "use server";
 
 import { access } from "../access";
-import { placeBreaks, suggestBreaks, type VideoAds } from "../adBreaks";
-import { RATINGS } from "../adTypes";
+import { placeBreaks, suggestBreaks } from "../adBreaks";
+import { RATINGS, type VideoAds } from "../adTypes";
 import { run } from "../db";
 
 async function mine(id: string) {
@@ -16,14 +16,11 @@ export async function saveVideoAds(id: string, ads: VideoAds): Promise<{ error?:
   const video = await mine(id);
   if (!video) return { error: "Only channels in the YouTube Partner Program can turn on ads" };
   const rating = ads.rating && RATINGS.map(([key]) => key as string).filter((key) => ads.rating?.includes(key));
-  await run("update videos set ads_on = ?, ad_rating = ? where id = ?", [ads.on ? 1 : 0, rating && JSON.stringify(rating), id]);
-  const ready = video.status === "ready";
-  if (ads.auto && ready) await placeBreaks(id);
-  else {
-    const end = ready ? Number(video.duration) - 1 : Infinity;
-    const at = [...new Set(ads.breaks.map((t) => Math.round(t * 10) / 10))].filter((t) => t >= 1 && t <= end).sort((a, b) => a - b).slice(0, 200);
-    await run("update videos set ad_breaks = ? where id = ?", [ads.auto ? null : JSON.stringify({ auto: false, at }), id]);
-  }
+  const end = Number(video.duration) - 1;
+  const clean = (list: number[]) => [...new Set(list.map((t) => Math.round(t * 100) / 100))].filter((t) => t >= 1 && t <= end).sort((a, b) => a - b).slice(0, 200);
+  const breaks = { auto: ads.auto, at: ads.auto ? clean(ads.slots) : [], manual: clean(ads.manual) };
+  await run("update videos set ads_on = ?, ad_rating = ?, ad_breaks = ? where id = ?", [ads.on ? 1 : 0, rating && JSON.stringify(rating), JSON.stringify(breaks), id]);
+  if (ads.auto && !breaks.at.length && video.status === "ready") await placeBreaks(id);
   return {};
 }
 

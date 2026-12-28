@@ -11,7 +11,6 @@ import { videoRevenue } from "@/lib/revenue";
 import { can } from "@/lib/roles";
 import { studioVideo } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
-import { videoFiles } from "@/lib/videos";
 
 export const metadata: Metadata = { title: "Video monetization" };
 
@@ -39,7 +38,6 @@ async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/
         video={{
           id,
           duration: Number(v.duration),
-          hls: videoFiles(v).hls,
           isShort: Boolean(v.is_short),
           ageRestricted: Boolean(v.age_restricted),
         }}

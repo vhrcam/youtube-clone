@@ -1,25 +1,25 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
-import { evenBreaks } from "./adTypes";
+import { evenBreaks, type VideoAds } from "./adTypes";
 import { run } from "./db";
 import { videoDir } from "./media";
 
 const exec = promisify(execFile);
 const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
 
-export type VideoAds = { on: boolean; rating: string[] | null; auto: boolean; breaks: number[] };
 type Pause = [start: number, end: number];
 
 const g = globalThis as typeof globalThis & { __ytPauses?: Map<string, Pause[]> };
 
 export function videoAds(r: Record<string, unknown>): VideoAds {
-  const stored = r.ad_breaks ? (JSON.parse(r.ad_breaks as string) as { auto: boolean; at: number[] }) : null;
+  const stored = r.ad_breaks ? (JSON.parse(r.ad_breaks as string) as { auto: boolean; at: number[]; manual?: number[] }) : null;
   return {
     on: Boolean(r.ads_on),
     rating: r.ad_rating ? (JSON.parse(r.ad_rating as string) as string[]) : null,
     auto: stored?.auto ?? true,
-    breaks: stored?.at ?? evenBreaks(Number(r.duration)),
+    slots: stored?.at ?? evenBreaks(Number(r.duration)),
+    manual: stored?.manual ?? [],
   };
 }
 
@@ -51,5 +51,9 @@ export async function suggestBreaks(id: string) {
 
 export async function placeBreaks(id: string) {
   const { at } = await suggestBreaks(id);
-  await run("update videos set ad_breaks = ? where id = ?", [JSON.stringify({ auto: true, at }), id]);
+  await run(
+    `update videos set ad_breaks = json_set(coalesce(ad_breaks, '{}'), '$.auto', json('true'), '$.at', json(?))
+     where id = ? and coalesce(ad_breaks ->> '$.auto', 1)`,
+    [JSON.stringify(at), id],
+  );
 }

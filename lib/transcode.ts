@@ -2,7 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { placeBreaks, videoAds } from "./adBreaks";
+import { placeBreaks } from "./adBreaks";
 import { autoCaptions } from "./autocaptions";
 import { scanCopyright } from "./copyright";
 import { run } from "./db";
@@ -232,7 +232,7 @@ export async function finishVideo(id: string) {
   const step = (name: string, work: Promise<unknown>) => work.catch((e) => console.error(`${name} ${id} failed:`, (e as Error).message));
   await step("copyright scan", fingerprint(id, Math.min(...(JSON.parse(rows[0].qualities as string) as number[]))).then(() => scanCopyright(id)));
   await step("auto captions", autoCaptions(id));
-  if (videoAds(rows[0]).auto) await step("ad breaks", placeBreaks(id));
+  await step("ad breaks", placeBreaks(id));
   await run("update videos set finishing = 0 where id = ?", [id]);
 }
 

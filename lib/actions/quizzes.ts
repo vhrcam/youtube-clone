@@ -1,15 +1,11 @@
 "use server";
 
 import { DENIED } from "../access";
-import { quizVideo, recordAnswer, storeQuizzes, videoQuizzes } from "../quizzes";
+import { quizVideo, recordAnswer, storeQuizzes } from "../quizzes";
 import type { Quiz } from "../quizTypes";
 import { viewer } from "../session";
 import { studioVideo } from "../studio";
 import { getVideo } from "../videos";
-
-export async function loadQuizzes(videoId: string) {
-  return (await studioVideo(videoId, "view")) ? videoQuizzes(videoId) : [];
-}
 
 export async function saveQuizzes(videoId: string, added: Quiz[], removed: string[]) {
   const video = await studioVideo(videoId, "edit");

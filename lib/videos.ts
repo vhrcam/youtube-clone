@@ -2,6 +2,7 @@ import "server-only";
 import { channelsOf, sharedWith } from "./access";
 import { testTitle } from "./abTests";
 import { videoAds } from "./adBreaks";
+import { adTimes } from "./adTypes";
 import { adState } from "./adTypes";
 import { placeholders, run } from "./db";
 import { videoId } from "./ids";
@@ -208,7 +209,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     embeddable: r.embeddable == null ? true : Boolean(r.embeddable),
     commentsSort: r.comments_sort === "newest" ? "newest" : "top",
     monetized,
-    adBreaks: monetized && !r.is_short ? ads.breaks : [],
+    adBreaks: monetized && !r.is_short ? adTimes(ads) : [],
     locked: r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId)),
     status: r.status as VideoDetail["status"],
     width: Number(r.width),

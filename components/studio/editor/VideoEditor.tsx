@@ -1,17 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { videoEditState } from "@/lib/actions/editor";
+import { adTimes, MID_ROLL_SECONDS } from "@/lib/adTypes";
 import type { EditState } from "@/lib/editTypes";
 import type { EditorData } from "@/lib/editorData";
+import { elementName, endScreenStart, MIN_DURATION } from "@/lib/endscreenLayout";
 import { useEditor } from "./context";
 import Editor from "./Editor";
-import { Lane, Mark } from "./Timeline";
+import { Band, Lane, Mark } from "./Timeline";
 import { Tool, type ToolName, TOOLS } from "./tools";
 
 function More({ videoId }: { videoId: string }) {
@@ -66,14 +68,16 @@ function Marks({ at }: { at: number[] }) {
   const { from, scale } = useEditor();
   return at.map((t, i) => (
     <span key={i} className="absolute top-[11px]" style={{ left: (t - from) * scale }}>
-      <Mark className="bg-text/50" />
+      <Mark className="bg-muted" />
     </span>
   ));
 }
 
 export default function VideoEditor({ data, initial }: { data: EditorData; initial: EditState }) {
   const router = useRouter();
-  const { video, quizzes } = data;
+  const { video, quizzes, cards, endScreen, ads, targets } = data;
+  const { duration } = video;
+  const slots = ads?.on ? adTimes(ads) : [];
   const [tool, setTool] = useState<ToolName | null>(null);
   const [state, setState] = useState(initial);
   const busy = state.status === "processing";
@@ -96,10 +100,11 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
     if (next) setState(next);
     else router.refresh();
   };
-  const row = (name: ToolName, filled = false, blocked?: string | false) => <Row tool={name} filled={filled} blocked={busy || blocked} onOpen={() => setTool(name)} />;
-  const lane = (name: ToolName, at: number[]) =>
-    at.length > 0 && (
+  const row = (name: ToolName, filled = false, blocked: string | false = false) => <Row tool={name} filled={filled} blocked={busy || blocked} onOpen={() => setTool(name)} />;
+  const lane = (name: ToolName, children: ReactNode, rows = 1) =>
+    rows > 0 && (
       <Lane
+        rows={rows}
         icon={TOOLS[name].icon}
         action={
           <button type="button" aria-label={`Edit ${TOOLS[name].label.toLowerCase()}`} disabled={busy} onClick={() => setTool(name)} className="grid size-9 place-items-center rounded-full enabled:hover:bg-hover disabled:text-muted">
@@ -107,7 +112,7 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
           </button>
         }
       >
-        <Marks at={at} />
+        {children}
       </Lane>
     );
 
@@ -132,12 +137,39 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
             )}
             <div className="px-6">
               {row("trim")}
-              {!video.short && row("quizzes", quizzes.length > 0)}
+              {!video.short && (
+                <>
+                  {row("end", endScreen.length > 0, duration < MIN_DURATION && "Your video must be at least 25 seconds long")}
+                  {row("cards", cards.length > 0)}
+                  {ads && row("ads", slots.length > 0, ads.on ? duration < MID_ROLL_SECONDS && "Your video must be at least 8 minutes long" : "Turn on ads for this video first")}
+                  {row("quizzes", quizzes.length > 0)}
+                </>
+              )}
             </div>
           </div>
         )
       }
-      lanes={!tool && lane("quizzes", quizzes.map((q) => q.at))}
+      lanes={
+        !tool && (
+          <>
+            {lane("quizzes", <Marks at={quizzes.map((q) => q.at)} />, Math.min(1, quizzes.length))}
+            {lane("ads", <Marks at={slots} />, Math.min(1, slots.length))}
+            {lane("cards", <Marks at={cards.map((c) => c.at)} />, Math.min(1, cards.length))}
+            {lane(
+              "end",
+              endScreen.map((e, row) => (
+                <Fragment key={e.id}>
+                  <Band range={[endScreenStart(duration), duration]} row={row} />
+                  <Band range={[e.start, e.end ?? duration]} row={row} className="bg-muted text-cta-text">
+                    {elementName(e, targets)}
+                  </Band>
+                </Fragment>
+              )),
+              endScreen.length,
+            )}
+          </>
+        )
+      }
     >
       {tool && <Tool name={tool} data={data} onClose={() => setTool(null)} onSaved={saved} />}
     </Editor>

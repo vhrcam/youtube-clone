@@ -1,8 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/icons";
-import type { VideoAds } from "@/lib/adBreaks";
-import { type AdState, MID_ROLL_SECONDS, RATINGS } from "@/lib/adTypes";
+import { type AdState, MID_ROLL_SECONDS, RATINGS, type VideoAds } from "@/lib/adTypes";
 import { Box } from "./DetailsForm";
 
 const STATES: Record<AdState, [label: string, color: string]> = {
@@ -43,8 +42,8 @@ export function MidRolls({ ads, duration, onChange }: { ads: VideoAds; duration:
       <input
         type="checkbox"
         disabled={!long}
-        checked={long && (ads.auto || ads.breaks.length > 0)}
-        onChange={(e) => onChange({ ...ads, auto: e.target.checked, breaks: [] })}
+        checked={long && (ads.auto || ads.manual.length > 0)}
+        onChange={(e) => onChange({ ...ads, auto: e.target.checked, slots: [], manual: [] })}
         className="mt-0.5 size-[18px] shrink-0 accent-text"
       />
       <span>

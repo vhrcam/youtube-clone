@@ -10,7 +10,6 @@ import VideoProducts from "@/components/studio/VideoProducts";
 import { abReport, cantTest } from "@/lib/abStudio";
 import { access } from "@/lib/access";
 import { adState } from "@/lib/adTypes";
-import { videoElements } from "@/lib/endscreens";
 import { noticesFor } from "@/lib/notices";
 import { channelProducts, videoProducts } from "@/lib/shopping";
 import { studioVideo, videoDetails, videoLevels } from "@/lib/studio";
@@ -27,7 +26,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
   const partner = v.partner === "partner";
   const { hls } = videoFiles(v);
   const files = await readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[]);
-  const [elements, levels] = await Promise.all([videoElements(id), videoLevels(v.channel_id as string)]);
+  const levels = await videoLevels(v.channel_id as string);
   const thumbs = ["auto1", "auto2", "auto3"].filter((t) => files.includes(`${t}.jpg`)).map((key) => ({ key, url: `/api/upload/${id}/thumb/${key}?v=${v.updated_at}` }));
   return (
     <ReadOnly>
@@ -65,11 +64,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
         levels={levels}
         test={await abReport(id)}
         canTest={!cantTest(v)}
-        extras={
-          v.is_short ? null : (
-            <VideoExtras videoId={id} duration={Number(v.duration)} hls={hls} {...elements} />
-          )
-        }
+        extras={v.is_short ? null : <VideoExtras videoId={id} duration={Number(v.duration)} />}
         shopping={
           partner ? <VideoProducts videoId={id} products={await channelProducts(v.channel_id as string)} tagged={(await videoProducts(id)).map((p) => p.id)} /> : null
         }

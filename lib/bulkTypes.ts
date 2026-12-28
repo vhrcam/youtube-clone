@@ -1,4 +1,4 @@
-import type { VideoAds } from "./adBreaks";
+import type { VideoAds } from "./adTypes";
 import type { Details } from "./actions/studio";
 
 export const TEXT_MODES = { replace: "Replace with", start: "Insert at beginning", end: "Insert at end", find: "Find and replace" };

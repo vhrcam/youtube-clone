@@ -3,16 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { type IconName, Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
-import { loadElements } from "@/lib/actions/endscreens";
-import { loadQuizzes } from "@/lib/actions/quizzes";
+import { loadEditor } from "@/lib/actions/editor";
 import { uploadCaptions } from "@/lib/actions/studio";
+import type { EditorData } from "@/lib/editorData";
 import { MIN_DURATION } from "@/lib/endscreenLayout";
-import CardsEditor from "./CardsEditor";
-import EndScreenEditor from "./EndScreenEditor";
 import EditorDialog from "./editor/EditorDialog";
 import { secondary } from "./styles";
-
-type Saved = Awaited<ReturnType<typeof loadElements>> & { quizzes: Awaited<ReturnType<typeof loadQuizzes>> };
 
 function Row({ icon, title, text, children }: { icon: IconName; title: string; text: string; children: React.ReactNode }) {
   return (
@@ -28,19 +24,14 @@ function Row({ icon, title, text, children }: { icon: IconName; title: string; t
 }
 
 export default function UploadElements({ videoId, language, video }: { videoId: string; language: { code: string; name: string }; video: { ready: boolean; short: boolean; duration: number } }) {
-  const hls = `/stream/${videoId}/master.m3u8`;
-  const [saved, setSaved] = useState<Saved | null>(null);
+  const [saved, setSaved] = useState<EditorData | null>(null);
   const [subtitles, setSubtitles] = useState<string | null>(null);
   const [open, setOpen] = useState<"end" | "cards" | "quizzes" | null>(null);
   const { ready, short, duration } = video;
-  const load = useCallback(() => Promise.all([loadElements(videoId), loadQuizzes(videoId)]).then(([elements, quizzes]) => setSaved({ ...elements, quizzes }), () => {}), [videoId]);
+  const load = useCallback(() => loadEditor(videoId).then(setSaved, () => {}), [videoId]);
   useEffect(() => {
     if (ready) load();
   }, [ready, load]);
-  const close = () => {
-    setOpen(null);
-    load();
-  };
   const button = (kind: NonNullable<typeof open>, count: number | undefined, blocked?: string) => (
     <button type="button" disabled={!saved || Boolean(blocked)} title={blocked ?? (ready ? undefined : "Available after your video is processed")} onClick={() => setOpen(kind)} className={secondary}>
       {count ? "Edit" : "Add"}
@@ -85,9 +76,17 @@ export default function UploadElements({ videoId, language, video }: { videoId: 
           </>
         )}
       </ul>
-      {saved && open === "end" && <EndScreenEditor videoId={videoId} duration={duration} hls={hls} initial={saved.endScreen} onClose={close} />}
-      {saved && open === "cards" && <CardsEditor videoId={videoId} duration={duration} hls={hls} initial={saved.cards} titles={saved.titles} onClose={close} />}
-      {open === "quizzes" && <EditorDialog tool="quizzes" videoId={videoId} onClose={() => setOpen(null)} onSaved={close} />}
+      {open && (
+        <EditorDialog
+          tool={open}
+          videoId={videoId}
+          onClose={() => setOpen(null)}
+          onSaved={() => {
+            setOpen(null);
+            load();
+          }}
+        />
+      )}
     </>
   );
 }

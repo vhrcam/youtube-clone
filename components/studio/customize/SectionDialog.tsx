@@ -157,7 +157,6 @@ export default function SectionDialog({
           {channelIds.length < MAX_PICKS && (
             <div className="mt-2">
               <ChannelPicker
-                known={[]}
                 onPick={(c) => {
                   onKnown(c);
                   if (!channelIds.includes(c.id)) setS({ ...s, channelIds: [...channelIds, c.id] });

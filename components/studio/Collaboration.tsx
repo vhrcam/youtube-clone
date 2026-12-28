@@ -101,7 +101,7 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
           </Person>
         </ul>
       ) : (
-        <ChannelPicker known={[]} onPick={setChannel} />
+        <ChannelPicker onPick={setChannel} />
       )}
       <label className="mt-4 flex cursor-pointer items-start gap-3 text-base">
         <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} className="mt-0.5 size-[18px] shrink-0 accent-text" />

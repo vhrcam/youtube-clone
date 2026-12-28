@@ -63,6 +63,10 @@ export const RATINGS = [
   ["incendiary", "Incendiary and demeaning content", "Content that shames, insults or provokes"],
 ] as const;
 
+export type VideoAds = { on: boolean; rating: string[] | null; auto: boolean; slots: number[]; manual: number[] };
+
+export const adTimes = ({ slots, manual }: VideoAds) => [...slots, ...manual].sort((a, b) => a - b);
+
 export type AdState = "on" | "limited" | "off";
 
 export const adState = (on: boolean, rating: string[] | null, ageRestricted: boolean): AdState => (!on ? "off" : ageRestricted || rating?.length ? "limited" : "on");

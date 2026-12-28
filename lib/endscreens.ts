@@ -2,6 +2,8 @@ import "server-only";
 import { newId } from "./ids";
 import { placeholders, run } from "./db";
 import {
+  AREA,
+  elementShape,
   elementSize,
   END_MAX,
   END_MIN,
@@ -13,7 +15,9 @@ import {
   type ElementKind,
   type EndScreenElement,
   type InfoCard,
+  type Target,
 } from "./endscreenLayout";
+import { formatDuration } from "./format";
 import { mediaUrl } from "./media";
 import { PLAYLIST_ORDER } from "./playlists";
 import { restrictedFilter } from "./restricted";
@@ -60,14 +64,19 @@ export async function cleanElements(list: unknown, duration: number, ownChannelI
   for (const raw of list as Record<string, unknown>[]) {
     const kind = raw.kind as ElementKind;
     if (!["video", "playlist", "subscribe", "channel"].includes(kind)) return { error: "Something went wrong" };
-    const size = elementSize(kind);
+    const shape = elementShape(kind);
+    const { width, height } = elementSize(kind, clamp(raw.width ?? shape.normal, shape.min, shape.max));
+    const start = clamp(raw.start, duration - END_MAX, duration - END_MIN);
+    const end = clamp(raw.end ?? duration, start + END_MIN, duration);
     const el: EndScreenElement = {
       id: typeof raw.id === "string" && /^[\w-]{4,40}$/.test(raw.id) ? raw.id : newId(),
       kind,
-      left: clamp(raw.left, 0, 1 - size.width),
-      top: clamp(raw.top, 0, 1 - size.height),
-      start: clamp(Math.round(Number(raw.start) * 10) / 10, Math.ceil(Math.max(0, duration - END_MAX) * 10) / 10, Math.floor((duration - END_MIN) * 10) / 10),
+      left: clamp(raw.left, AREA.left, AREA.right - width),
+      top: clamp(raw.top, AREA.top, AREA.bottom - height),
+      width,
+      start,
     };
+    if (end < duration - 0.05) el.end = end;
     if (kind === "video") {
       el.pick = raw.pick === "recent" || raw.pick === "specific" ? raw.pick : "best";
       if (el.pick === "specific") {
@@ -107,14 +116,13 @@ export async function cleanCards(list: unknown, duration: number, ownChannelId: 
       id: typeof raw.id === "string" && /^[\w-]{4,40}$/.test(raw.id) ? raw.id : newId(),
       kind,
       target,
-      at: Math.round(clamp(raw.at, 0, Math.max(0, duration - 1)) * 10) / 10,
+      at: Math.round(clamp(raw.at, 0, Math.max(0, duration - 1)) * 100) / 100,
     };
     const teaser = text(raw.teaser);
     if (teaser) card.teaser = teaser;
-    if (kind === "channel") {
-      card.message = text(raw.message);
-      if (!card.message) return { error: "Add a custom message to each channel card" };
-    }
+    const message = text(raw.message);
+    if (message) card.message = message;
+    else if (kind === "channel") return { error: "Add a custom message to each channel card" };
     out.push(card);
   }
   return out.sort((a, b) => a.at - b.at);
@@ -194,8 +202,7 @@ export async function endScreenFor(videoId: string, viewerId: string | null): Pr
   ]);
   const shown: ShownElement[] = [];
   for (const e of elements) {
-    const size = elementSize(e.kind);
-    const base = { ...e, ...size };
+    const base = { ...e, ...elementSize(e.kind, e.width) };
     if (e.kind === "video") {
       const video = e.pick === "specific" ? videos.get(e.target!) : await channelPick(own, videoId, viewerId, e.pick ?? "best");
       if (video) shown.push({ ...base, video });
@@ -210,9 +217,16 @@ export async function endScreenFor(videoId: string, viewerId: string | null): Pr
   return shown;
 }
 
+function toTarget({ video, playlist, channel }: Pick<ShownCard, "video" | "playlist" | "channel">): Target {
+  if (video) return { title: video.title, image: thumbnailUrl(video.id, 0, "mqdefault"), note: formatDuration(video.duration) };
+  if (playlist) return { title: playlist.title, image: playlist.thumbnail, note: String(playlist.count) };
+  return { title: channel!.name, image: channel!.avatar, note: `@${channel!.handle}` };
+}
+
 export async function videoElements(videoId: string) {
-  const [endScreen, cards, shown] = await Promise.all([getEndScreen(videoId), getCards(videoId), cardsFor(videoId, null)]);
-  return { endScreen, cards, titles: Object.fromEntries(shown.map((c) => [c.target, c.video?.title ?? c.playlist?.title ?? c.channel?.name ?? ""])) };
+  const [endScreen, cards, ...shown] = await Promise.all([getEndScreen(videoId), getCards(videoId), endScreenFor(videoId, null), cardsFor(videoId, null)]);
+  const targets = shown.flat().filter((s) => s.target || s.kind === "subscribe").map((s) => [s.target ?? "own", toTarget(s)] as const);
+  return { endScreen, cards, targets: Object.fromEntries(targets) };
 }
 
 export async function cardsFor(videoId: string, viewerId: string | null): Promise<ShownCard[]> {
