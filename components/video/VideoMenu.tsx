@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { addToQueue, openSave, openShare, saveToWatchLater } from "@/components/watch/events";
+import { SaveIcon, ShareIcon } from "@/components/watch/icons";
 import { hideChannel, notInterested, undoHideChannel, undoNotInterested } from "@/lib/actions/feedback";
 import { openReport } from "@/components/shell/ReportDialog";
 import { useRemovable } from "./Removable";
@@ -58,18 +59,18 @@ export default function VideoMenu({
             </MenuItem>
           )}
           {signedIn && (
-            <MenuItem icon={<Icon name="playlists" />} onClick={run(() => openSave(videoId, kids))}>
+            <MenuItem icon={<SaveIcon className="size-6" />} onClick={run(() => openSave(videoId, kids))}>
               Save to playlist
             </MenuItem>
           )}
-          <MenuItem icon={<Icon name="upload" />} onClick={run(() => openShare(videoId))}>
+          <MenuItem icon={<ShareIcon className="size-6" />} onClick={run(() => openShare(videoId))}>
             Share
           </MenuItem>
           {signedIn && (
             <>
               <MenuDivider />
               <MenuItem
-                icon={<Icon name="close" />}
+                icon={<Icon name="block" />}
                 onClick={run(async () => {
                   await notInterested(videoId);
                   if (onHidden) onHidden("video");
@@ -79,7 +80,7 @@ export default function VideoMenu({
                 Not interested
               </MenuItem>
               <MenuItem
-                icon={<Icon name="restricted" />}
+                icon={<Icon name="minusCircle" />}
                 onClick={run(async () => {
                   await hideChannel(channelId);
                   if (onHidden) onHidden("channel");
