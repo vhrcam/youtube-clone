@@ -154,23 +154,6 @@ export async function studioVideo(id: string, ability: Ability = "edit") {
   return rows[0] ?? null;
 }
 
-export async function subtitleVideos(channelId: string) {
-  const [videos, tracks] = await Promise.all([
-    run("select id, title, updated_at, duration, is_short from videos where channel_id = ? and status = 'ready' order by created_at desc", [channelId]),
-    run("select c.video_id, c.lang, c.label, c.auto, c.created_at from captions c join videos v on v.id = c.video_id where v.channel_id = ? order by c.label", [channelId]),
-  ]);
-  return videos.rows.map((v) => ({
-    id: v.id as string,
-    title: v.title as string,
-    thumbnail: thumbnailUrl(v.id as string, v.updated_at, "mqdefault"),
-    duration: Number(v.duration),
-    isShort: Boolean(v.is_short),
-    tracks: tracks.rows
-      .filter((t) => t.video_id === v.id)
-      .map((t) => ({ lang: t.lang as string, label: t.label as string, auto: Boolean(t.auto), createdAt: Number(t.created_at) })),
-  }));
-}
-
 export type StudioPlaylist = PlaylistCard & { format: "podcast" | "course" | null };
 
 export async function studioPlaylists(userId: string): Promise<StudioPlaylist[]> {

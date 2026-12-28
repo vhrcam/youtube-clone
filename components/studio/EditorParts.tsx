@@ -3,21 +3,14 @@
 import type HlsType from "hls.js";
 import { useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
-import { Icon } from "@/components/icons";
-import { finishAtGap } from "@/components/player/hls";
+import { finishAtGap, skipGaps } from "@/components/player/hls";
 import { editorOptions, findChannels, findVideos, type PickChannel, type PickPlaylist, type PickVideo } from "@/lib/actions/endscreens";
 import { formatDuration } from "@/lib/format";
-import { input, primary } from "./styles";
+import { input } from "./styles";
 
 export type EditorOptions = Awaited<ReturnType<typeof editorOptions>>;
 
 export const clock = (t: number) => formatDuration(Math.max(0, Math.floor(t)));
-
-export function parseClock(text: string) {
-  const parts = text.trim().split(":").map(Number);
-  if (!parts.length || parts.some((n) => !Number.isFinite(n) || n < 0)) return null;
-  return parts.reduce((total, n) => total * 60 + n, 0);
-}
 
 export function useEditorOptions(videoId: string) {
   const [options, setOptions] = useState<EditorOptions | null>(null);
@@ -47,13 +40,8 @@ export function useHls(ref: React.RefObject<HTMLVideoElement | null>, src: strin
       const hls = new Hls({ maxBufferLength: 20 });
       player.current = hls;
       finishAtGap(Hls, hls, video);
+      skipGaps(Hls, hls, video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => setLevels(hls.levels.map((l) => Math.min(l.width, l.height))));
-      hls.on(Hls.Events.FRAG_BUFFERED, () => {
-        for (let i = 0; video.seeking && video.currentTime > 0 && i < video.buffered.length; i++) {
-          const gap = video.buffered.start(i) - video.currentTime;
-          if (gap > 0 && gap < 0.2) video.currentTime = video.buffered.start(i);
-        }
-      });
       hls.loadSource(src);
       hls.attachMedia(video);
     });
@@ -66,36 +54,6 @@ export function useHls(ref: React.RefObject<HTMLVideoElement | null>, src: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref, src]);
   return { player, levels };
-}
-
-export function PlayButton({ videoRef, playing }: { videoRef: React.RefObject<HTMLVideoElement | null>; playing: boolean }) {
-  const toggle = () => {
-    const video = videoRef.current;
-    if (video?.paused) video.play().catch(() => {});
-    else video?.pause();
-  };
-  return (
-    <button onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
-      <Icon name={playing ? "pause" : "playSmall"} />
-    </button>
-  );
-}
-
-export function EditorShell({ title, dirty, saving, onSave, onClose, children }: { title: string; dirty: boolean; saving: boolean; onSave: () => void; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-[2200] flex flex-col bg-studio-bg" role="dialog" aria-label={title}>
-      <div className="flex h-16 shrink-0 items-center gap-4 border-b border-studio-border pr-4 pl-6">
-        <h2 className="flex-1 text-xl font-medium">{title}</h2>
-        <button disabled={!dirty || saving} onClick={onSave} className={primary}>
-          Save
-        </button>
-        <button onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
-          <Icon name="close" />
-        </button>
-      </div>
-      <div className="flex min-h-0 flex-1">{children}</div>
-    </div>
-  );
 }
 
 function Row({ selected = false, onClick, children }: { selected?: boolean; onClick: () => void; children: React.ReactNode }) {
