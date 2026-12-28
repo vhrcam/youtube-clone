@@ -167,7 +167,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const chapters = parseChapters(video.description, video.duration);
   const position = video.progress != null ? video.progress * video.duration : 0;
   const start = clip ? clip.start : parseStart(t) || (position > 5 && position < video.duration - 20 ? position : 0);
-  const clippable = !closed && !video.isShort && !kids && !liveNow && !over && !premiere && video.duration >= 5;
+  const clippable = !closed && !video.isShort && !kids && !liveNow && !over && !premiere && video.clips && video.duration >= 5;
   const channel = video.channel;
   const comments = commentMode(video.commentsMode, kids);
   const downloadable = !liveNow && !over && !premiere && !closed;
