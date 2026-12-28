@@ -24,7 +24,7 @@ import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
 import { requestTime } from "@/lib/time";
 import { getVideo } from "@/lib/videos";
-import { channelFromParam } from "./data";
+import { channelFromParam } from "../data";
 
 const channelVideos: typeof channelUploads = (id, options) => channelUploads(id, { ...options, collabs: true });
 

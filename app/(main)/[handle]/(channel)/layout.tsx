@@ -9,9 +9,7 @@ import { joinState, membershipsOpen } from "@/lib/memberships";
 import { viewer } from "@/lib/session";
 import { channelTags } from "@/lib/share";
 import { subscription } from "@/lib/subscriptions";
-import { channelFromParam } from "./data";
-
-const COLUMN = "mx-auto w-full max-[791px]:px-4 min-[792px]:w-[min(1284px,round(down,100%-48px,214px))]";
+import { channelFromParam, COLUMN } from "../data";
 
 export async function generateMetadata({ params }: LayoutProps<"/[handle]">): Promise<Metadata> {
   const channel = await channelFromParam((await params).handle);

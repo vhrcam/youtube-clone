@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import ProductCard from "@/components/shopping/ProductCard";
 import Unavailable from "@/components/Unavailable";
 import { channelProducts } from "@/lib/shopping";
-import { channelFromParam } from "../data";
+import { channelFromParam } from "../../data";
 
 async function Store({ params }: PageProps<"/[handle]/store">) {
   const channel = await channelFromParam((await params).handle);

@@ -4,7 +4,7 @@ import Unavailable from "@/components/Unavailable";
 import PlaylistCard from "@/components/video/PlaylistCard";
 import { channelPlaylists } from "@/lib/playlists";
 import { viewer } from "@/lib/session";
-import { channelFromParam } from "../data";
+import { channelFromParam } from "../../data";
 
 const SORTS = { added: "Date added (newest)", updated: "Last video added" };
 

@@ -4,7 +4,7 @@ import VideoListItem from "@/components/video/VideoListItem";
 import { channelSearch } from "@/lib/channels";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
-import { channelFromParam } from "../data";
+import { channelFromParam } from "../../data";
 
 async function Results({ params, searchParams }: PageProps<"/[handle]/search">) {
   const [{ handle }, { query }] = await Promise.all([params, searchParams]);

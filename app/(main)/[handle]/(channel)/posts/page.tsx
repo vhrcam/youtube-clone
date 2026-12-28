@@ -10,7 +10,7 @@ import { channelPosts } from "@/lib/posts";
 import { can } from "@/lib/roles";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
-import { channelFromParam } from "../data";
+import { channelFromParam } from "../../data";
 
 async function Posts({ params, searchParams }: PageProps<"/[handle]/posts">) {
   const [{ handle }, { cursor, view }, me, now] = await Promise.all([params, searchParams, viewer(), requestTime()]);

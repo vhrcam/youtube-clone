@@ -3,7 +3,7 @@ import AllowGifts from "@/components/channel/AllowGifts";
 import { run } from "@/lib/db";
 import { viewer } from "@/lib/session";
 import ChannelHome from "../page";
-import { channelFromParam } from "../data";
+import { channelFromParam } from "../../data";
 
 async function Prompt({ params }: { params: PageProps<"/[handle]/allow_gifts">["params"] }) {
   const [channel, me] = await Promise.all([params.then((p) => channelFromParam(p.handle)), viewer()]);

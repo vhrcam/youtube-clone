@@ -8,7 +8,7 @@ import { channelLevels, joinState, membership } from "@/lib/memberships";
 import { viewer } from "@/lib/session";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
-import { channelFromParam } from "../data";
+import { channelFromParam } from "../../data";
 
 async function Content({ params }: { params: PageProps<"/[handle]/membership">["params"] }) {
   const channel = await channelFromParam((await params).handle);
