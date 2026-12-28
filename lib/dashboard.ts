@@ -118,7 +118,7 @@ async function ideas(channelId: string, handle: string, now: number): Promise<Id
       href: "/studio/content",
     },
     !c.posts && { id: "post", icon: "createPost", title: "Stay in touch between uploads", text: "Posts reach your viewers when you don't have a new video. Share an update, a picture or a poll", action: "Create post", href: `/@${handle}/posts` },
-    !c.trailer_id && Number(c.videos) > 0 && { id: "trailer", icon: "movies", title: "Welcome new viewers", text: "A channel trailer plays for people who haven't subscribed yet. Show them what to expect", action: "Add a trailer", href: "/studio/customization" },
+    !c.trailer_id && Number(c.videos) > 0 && { id: "trailer", icon: "movies", title: "Welcome new viewers", text: "A channel trailer plays for people who haven't subscribed yet. Show them what to expect", action: "Add a trailer", href: "/studio/customization?tab=home" },
     !c.banner_id && { id: "banner", icon: "image", title: "Give your channel a banner", text: "A banner image tells people what your channel is about as soon as they visit", action: "Add a banner", href: "/studio/customization?tab=profile" },
     !c.description && { id: "description", icon: "edit", title: "Tell people about your channel", text: "Your channel description shows up in search and on your channel page", action: "Add a description", href: "/studio/customization?tab=profile" },
   ];

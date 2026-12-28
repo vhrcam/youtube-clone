@@ -4,7 +4,7 @@ import { channelsOf } from "./access";
 import { run } from "./db";
 import { mediaUrl } from "./media";
 import type { ChannelRef } from "./session";
-import { CARD_COLUMNS, progressColumn, toCard, type VideoCard } from "./videos";
+import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
 
 type Row = Record<string, unknown>;
 
@@ -66,6 +66,11 @@ export async function channelClips(channelId: string, viewerId?: string | null) 
     `${select(viewerId)} where k.channel_id = ? and v.status = 'ready' and ${SEEN} order by k.created_at desc`,
     [channelId, await seenChannels(viewerId)],
   );
+  return rows.map(toClip);
+}
+
+export async function topClips(channelId: string) {
+  const { rows } = await run(`${select(null)} where v.channel_id = ? and ${PUBLIC} order by k.views desc, k.created_at desc limit 12`, [channelId]);
   return rows.map(toClip);
 }
 

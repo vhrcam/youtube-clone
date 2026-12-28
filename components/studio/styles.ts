@@ -1,4 +1,4 @@
-const pill = "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap disabled:cursor-default disabled:bg-chip disabled:text-text/40";
+const pill = "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap has-[>svg]:gap-[7px] has-[>svg]:pl-2.5 disabled:cursor-default disabled:bg-chip disabled:text-text/40";
 export const primary = `${pill} bg-cta text-cta-text hover:opacity-90`;
 export const secondary = `${pill} bg-chip hover:bg-chip-hover`;
 export const danger = `${pill} bg-[#cc0000] text-white hover:opacity-90`;
