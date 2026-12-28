@@ -47,7 +47,7 @@ async function Account() {
         <div className="space-y-4 text-sm">
           <div className="flex gap-6">
             <span className="w-40 shrink-0">Google Account</span>
-            <Link href="/unavailable" className={link}>
+            <Link href="/myaccount" className={link}>
               View or change your Google Account settings
             </Link>
           </div>

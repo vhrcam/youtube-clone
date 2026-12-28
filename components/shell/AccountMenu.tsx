@@ -65,7 +65,6 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
     setPage("main");
   }, []);
   const ref = useDismiss<HTMLDivElement>(open, close);
-  const later = "/unavailable";
   const leave = async () => {
     await signOut();
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the signed-in pages kept in memory
@@ -144,7 +143,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
                 </div>
               </div>
               <MenuDivider />
-              <MenuItem href={later} icon={<Icon name="account" />}>
+              <MenuItem href="/myaccount" icon={<Icon name="account" />}>
                 Google Account
               </MenuItem>
               <MenuItem onClick={() => setPage("accounts")} icon={<Icon name="switchAccount" />} end={<Icon name="chevronRight" />}>
@@ -169,7 +168,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
           <MenuItem onClick={() => setPage("appearance")} icon={<Icon name="appearance" />} end={<Icon name="chevronRight" />}>
             Appearance: {THEME_LABEL[theme]}
           </MenuItem>
-          <MenuItem href={later} icon={<Icon name="language" />} end={<Icon name="chevronRight" />}>
+          <MenuItem href="/unavailable" icon={<Icon name="language" />} end={<Icon name="chevronRight" />}>
             Display language: English
           </MenuItem>
           <MenuItem onClick={() => setPage("restricted")} icon={<Icon name="restricted" />} end={<Icon name="chevronRight" />}>
