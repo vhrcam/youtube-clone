@@ -5,11 +5,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
+import { Stats } from "@/components/video/VideoStats";
 import { sprite } from "@/components/player/ProgressBar";
 import { mediaTime, type Range, seekTo, setRange, type Storyboard } from "@/components/player/store";
 import { toast } from "@/components/Toast";
 import { createClip, viewClip } from "@/lib/actions/clips";
-import { formatAgo, formatDuration, formatViews } from "@/lib/format";
+import { formatAgoShort, formatDuration } from "@/lib/format";
 import { shareClip } from "./events";
 import { useOtherPanels } from "./useOtherPanels";
 
@@ -234,7 +235,7 @@ export default function ClipPanel({ video, clip, hasChannel, now }: Props) {
       <Frame title="Clip" onClose={() => setMode(null)}>
         <h3 className="text-base leading-[22px] font-bold break-words">{clip.title}</h3>
         <div className="mt-1 text-xs leading-[18px] text-muted">
-          {formatViews(clip.views)} • {formatAgo(clip.createdAt, now)}
+          <Stats views={clip.views} ago={formatAgoShort(clip.createdAt, now)} />
         </div>
         <Link href={`/@${clip.author.handle}`} className="mt-3 flex items-center gap-2 text-sm leading-5">
           <Avatar src={clip.author.avatar} name={clip.author.name} size={24} />

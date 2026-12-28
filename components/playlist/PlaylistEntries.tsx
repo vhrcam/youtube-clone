@@ -8,9 +8,10 @@ import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import MembersOnly from "@/components/video/MembersOnly";
 import Thumbnail from "@/components/video/Thumbnail";
+import VideoStats from "@/components/video/VideoStats";
 import { addToQueue, openSave, openShare, saveToWatchLater } from "@/components/watch/events";
 import { SortIcon } from "@/components/watch/icons";
-import { formatAgoShort, formatCount } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import type { PlaylistEntry, PlaylistKind, PlaylistSort } from "@/lib/playlists";
 import { PlaylistIcon } from "./icons";
 
@@ -103,7 +104,7 @@ function EntryMenu({
               Save to Watch later
             </MenuItem>
           )}
-          <MenuItem icon={<Icon name="playlists" />} onClick={run(() => openSave(video.id))}>
+          <MenuItem icon={<Icon name="playlists" />} onClick={run(() => openSave(video.id, video.kids))}>
             Save to playlist
           </MenuItem>
           {removable && (
@@ -258,11 +259,7 @@ export default function PlaylistEntries({
                 </Link>
                 <div className="mt-0.5 text-xs leading-[18px] text-muted">
                   <CollabNames video={video} />
-                  <p className="flex items-center">
-                    <Icon name="playSmall" size={12} className="mr-1 shrink-0" />
-                    {formatCount(video.views)}
-                    <span className="ml-2">{formatAgoShort(video.publishedAt, now)}</span>
-                  </p>
+                  <VideoStats video={video} now={now} />
                   {video.badge && <p className="font-medium">{video.badge}</p>}
                   {video.membersOnly && <MembersOnly className="mt-1" />}
                 </div>

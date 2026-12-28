@@ -7,9 +7,10 @@ import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { playInMini } from "@/components/player/store";
 import Thumbnail from "@/components/video/Thumbnail";
+import { Stats } from "@/components/video/VideoStats";
 import { BRAND } from "@/lib/brand";
 import { creditLine } from "@/lib/credits";
-import { formatAgo, formatViews } from "@/lib/format";
+import { formatAgoShort } from "@/lib/format";
 import { DownloadConfirm, ProgressRing } from "./DownloadButton";
 import { type Download, formatSize, percent, storedFile, useDownloads } from "./downloads";
 import { openSave, openShare, saveToWatchLater } from "./events";
@@ -137,9 +138,7 @@ function DownloadCard({ rec, now, online }: { rec: Download; now: number; online
           </Link>
           <div className="mt-1 text-sm leading-5 text-muted">
             <CollabNames video={rec} />
-            <p>
-              {formatViews(rec.views)} • {formatAgo(rec.publishedAt, now)}
-            </p>
+            <Stats views={rec.views} ago={formatAgoShort(rec.publishedAt, now)} />
             <p>{done ? `${rec.quality}p • ${formatSize(rec.total)}` : rec.state === "paused" ? "Waiting for connection" : `Downloading… ${formatSize(rec.done)} of ${formatSize(rec.total)}`}</p>
           </div>
         </div>

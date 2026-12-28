@@ -10,7 +10,7 @@ import MembersOnly from "@/components/video/MembersOnly";
 import Thumbnail from "@/components/video/Thumbnail";
 import VideoMenu from "@/components/video/VideoMenu";
 import { loadHistory, removeHistoryItem } from "@/lib/actions/history";
-import { formatViews } from "@/lib/format";
+import { formatCount, formatViews } from "@/lib/format";
 import type { HistoryItem } from "@/lib/history";
 
 type Block = HistoryItem | HistoryItem[];
@@ -41,9 +41,12 @@ function Row({ video, onRemove }: { video: HistoryItem; onRemove: () => void }) 
         <Link href={href} title={video.title}>
           <h3 className="line-clamp-2 text-lg leading-[26px]">{video.title}</h3>
         </Link>
-        <div className="flex min-w-0 items-center text-xs leading-[18px] text-muted">
+        <div className="flex min-w-0 items-center gap-2 text-xs leading-[18px] text-muted">
           <CollabNames video={video} className="min-w-0" />
-          <span className="shrink-0 whitespace-pre"> • {formatViews(video.views)}</span>
+          <span aria-label={formatViews(video.views)} className="flex shrink-0 items-center gap-1">
+            <Icon name="playSmall" size={12} />
+            {formatCount(video.views)}
+          </span>
         </div>
         {video.membersOnly && <MembersOnly className="mt-1" />}
         {video.description && <p className="mt-2 line-clamp-2 text-xs leading-[18px] whitespace-pre-line text-muted">{video.description}</p>}
@@ -52,7 +55,7 @@ function Row({ video, onRemove }: { video: HistoryItem; onRemove: () => void }) 
         <button aria-label="Remove from watch history" onClick={onRemove} className="grid size-10 place-items-center rounded-full hover:bg-hover active:bg-press">
           <Icon name="close" />
         </button>
-        <VideoMenu videoId={video.id} channelId={video.channel.id} />
+        <VideoMenu videoId={video.id} channelId={video.channel.id} kids={video.kids} />
       </div>
     </div>
   );
