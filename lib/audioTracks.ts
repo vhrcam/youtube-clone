@@ -5,6 +5,7 @@ import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/p
 import path from "node:path";
 import { promisify } from "node:util";
 import { run } from "./db";
+import type { Range } from "./editTypes";
 import { languageName } from "./languages";
 import { videoDir } from "./media";
 import { FFMPEG } from "./transcode";
@@ -97,14 +98,29 @@ async function build(id: string) {
   if (failed.length) throw new Error(`Audio tracks failed for ${failed.join("; ")}`);
 }
 
-export function packageTracks(videoId: string): Promise<void> {
-  const job = (busy.get(videoId) ?? Promise.resolve()).then(() => build(videoId));
+async function cut(id: string, keep: Range[]) {
+  const folder = path.join(videoDir(id), "dubs");
+  const files = (await readdir(folder).catch(() => [])).filter((f) => f.endsWith(".m4a"));
+  const parts = keep.map(([a, b], i) => `[0:a]apad,atrim=start=${a}:end=${b},asetpts=PTS-STARTPTS[a${i}]`).join(";");
+  const graph = `${parts};${keep.map((_, i) => `[a${i}]`).join("")}concat=n=${keep.length}:v=0:a=1[a]`;
+  const cuts = files.map((f) => [path.join(folder, f), path.join(folder, `${f}.part`)]);
+  await Promise.all(cuts.map(([file, part]) => exec(FFMPEG, ["-nostdin", "-v", "error", "-y", "-i", file, "-filter_complex", graph, "-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-f", "mp4", part])));
+  await Promise.all(cuts.map(([file, part]) => rename(part, file)));
+}
+
+function queue(videoId: string, work: () => Promise<void>): Promise<void> {
+  const job = (busy.get(videoId) ?? Promise.resolve()).then(work);
   const settled = job.catch(() => {}).then(() => {
     if (busy.get(videoId) === settled) busy.delete(videoId);
   });
   busy.set(videoId, settled);
   return job;
 }
+
+export const packageTracks = (videoId: string) => queue(videoId, () => build(videoId));
+
+// The ranges count from the video's first frame, like the dub files themselves.
+export const cutDubs = (videoId: string, keep: Range[]) => queue(videoId, () => cut(videoId, keep).then(() => build(videoId)));
 
 export async function dubbedMaster(id: string) {
   const dir = videoDir(id);
