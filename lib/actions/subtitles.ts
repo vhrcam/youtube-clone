@@ -46,7 +46,8 @@ export async function loadCues(videoId: string, lang: string) {
 export async function saveCues(videoId: string, lang: string, cues: Cue[], draft: boolean) {
   const found = await find(videoId, lang);
   if (!found) return { error: DENIED };
-  const duration = Number(found.video.duration);
+  // The duration isn't known yet while an upload is processing.
+  const duration = Number(found.video.duration) || Infinity;
   const time = (n: unknown) => Math.max(0, Math.min(duration, Number(n) || 0));
   const clean = cues
     .map((c) => ({ start: time(c.start), end: time(c.end), text: String(c.text).trim().slice(0, 500) }))
