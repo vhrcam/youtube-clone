@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient, type InStatement, type InValue } from "@libsql/client";
 
-const db = createClient({ url: process.env.DATABASE_URL || "file:local.db" });
+const db = createClient({ url: process.env.DATABASE_URL || "file:local.db", timeout: 5000 });
 
 const TABLES = [
   `create table if not exists users (
@@ -589,7 +589,6 @@ let ready: Promise<unknown> | undefined;
 function setup() {
   ready ??= (async () => {
     await db.execute("pragma journal_mode = wal");
-    await db.execute("pragma busy_timeout = 5000");
     await db.execute("pragma foreign_keys = on");
     await db.batch(TABLES, "write");
     await commentsOnPosts();
