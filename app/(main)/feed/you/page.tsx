@@ -5,9 +5,9 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import PlaylistCard from "@/components/video/PlaylistCard";
+import SmallCard from "@/components/video/SmallCard";
 import CreateChannelButton from "@/components/you/CreateChannelButton";
 import Shelf from "@/components/you/Shelf";
-import ShelfVideo from "@/components/you/ShelfVideo";
 import { channelVideos } from "@/lib/channels";
 import { historyPage } from "@/lib/history";
 import { libraryPlaylists, playlistEntries, watchLaterId } from "@/lib/playlists";
@@ -64,35 +64,33 @@ async function You() {
       {videos.length > 0 && (
         <Shelf title="History" href="/feed/history">
           {videos.map((v) => (
-            <ShelfVideo key={v.id} video={v} now={now} />
+            <SmallCard key={v.id} video={v} now={now} signedIn />
           ))}
         </Shelf>
       )}
       <Shelf title="Playlists" href="/feed/playlists">
         {playlists.map((p) => (
-          <div key={p.id} className="w-[210px] shrink-0">
-            <PlaylistCard playlist={p} showOwner={library.saved.includes(p)} />
-          </div>
+          <PlaylistCard key={p.id} playlist={p} showOwner={library.saved.includes(p)} />
         ))}
       </Shelf>
       {later.length > 0 && (
         <Shelf title="Watch later" count={library.watchLater.count} href="/playlist?list=WL">
           {later.map((v, i) => (
-            <ShelfVideo key={v.id} video={v} now={now} href={`/watch?v=${v.id}&list=WL&index=${i + 1}`} />
+            <SmallCard key={v.id} video={v} now={now} signedIn href={`/watch?v=${v.id}&list=WL&index=${i + 1}`} />
           ))}
         </Shelf>
       )}
       {liked.length > 0 && (
         <Shelf title="Liked videos" count={library.liked.count} href="/playlist?list=LL">
           {liked.map((v, i) => (
-            <ShelfVideo key={v.id} video={v} now={now} href={`/watch?v=${v.id}&list=LL&index=${i + 1}`} />
+            <SmallCard key={v.id} video={v} now={now} signedIn href={`/watch?v=${v.id}&list=LL&index=${i + 1}`} />
           ))}
         </Shelf>
       )}
       {uploads.length > 0 && (
         <Shelf title="Your videos" href="/studio/content">
           {uploads.map((v) => (
-            <ShelfVideo key={v.id} video={v} now={now} />
+            <SmallCard key={v.id} video={v} now={now} signedIn />
           ))}
         </Shelf>
       )}

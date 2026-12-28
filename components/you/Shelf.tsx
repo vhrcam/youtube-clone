@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Children, type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 
 const arrow = "absolute top-[47px] z-10 grid size-10 place-items-center rounded-full bg-menu shadow-[0_4px_4px_rgba(0,0,0,0.3),0_0_4px_rgba(0,0,0,0.2)] hover:bg-chip";
@@ -33,7 +33,9 @@ export default function Shelf({ title, count, href, children }: { title: string;
       </div>
       <div className="relative">
         <div ref={ref} onScroll={measure} className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none]">
-          {children}
+          {Children.map(children, (child) => (
+            <div className="w-[206px] shrink-0">{child}</div>
+          ))}
         </div>
         {!edges.start && (
           <button aria-label="Previous" onClick={() => page(-1)} className={`${arrow} -left-5`}>
