@@ -4,7 +4,7 @@ const open: object[] = [];
 
 export function useEscape(close: () => void, on = true) {
   const onKey = useEffectEvent((e: KeyboardEvent, dialog: object) => {
-    if (e.key !== "Escape" || open.at(-1) !== dialog || document.querySelector("[popover]:popover-open, [role=menu]")) return;
+    if (e.key !== "Escape" || open.at(-1) !== dialog || document.querySelector("[popover]:popover-open, [role=menu]:not([popover])")) return;
     e.stopPropagation();
     close();
   });
