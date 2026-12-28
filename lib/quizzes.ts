@@ -1,15 +1,9 @@
 import "server-only";
-import { execFile } from "node:child_process";
-import path from "node:path";
-import { promisify } from "node:util";
 import type { InStatement } from "@libsql/client";
 import { batch, run } from "./db";
 import { newId } from "./ids";
-import { videoDir } from "./media";
 import { ANSWER_MAX, EXPLANATION_MAX, MAX_ANSWERS, MAX_QUIZZES, MIN_ANSWERS, QUESTION_MAX, type Quiz, type QuizResult, type SavedQuiz, type ShownQuiz } from "./quizTypes";
-import { FFMPEG } from "./transcode";
 
-const exec = promisify(execFile);
 const LAST = 1;
 
 type Row = Record<string, unknown>;
@@ -93,10 +87,4 @@ export async function recordAnswer(quizId: string, videoId: string, choice: numb
   const { rows } = await run("select choice from video_quiz_answers where quiz_id = ? and user_id = ?", [quizId, userId]);
   const saved = await find();
   return saved && rows[0] ? toResult(saved, Number(rows[0].choice)) : null;
-}
-
-export async function waveform(videoId: string) {
-  const args = ["-v", "quiet", "-i", path.join(videoDir(videoId), "hls", "master.m3u8"), "-filter_complex", "[0:a:0]aformat=channel_layouts=mono,showwavespic=s=2400x64:scale=sqrt:colors=0x9e9e9e", "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"];
-  const { stdout } = await exec(FFMPEG, args, { encoding: "buffer", maxBuffer: 4 * 1024 * 1024 }).catch(() => ({ stdout: null }));
-  return stdout?.length ? `data:image/png;base64,${stdout.toString("base64")}` : null;
 }

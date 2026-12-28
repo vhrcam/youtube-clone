@@ -9,7 +9,7 @@ import { uploadCaptions } from "@/lib/actions/studio";
 import { MIN_DURATION } from "@/lib/endscreenLayout";
 import CardsEditor from "./CardsEditor";
 import EndScreenEditor from "./EndScreenEditor";
-import Quizzes from "./editor/Quizzes";
+import EditorDialog from "./editor/EditorDialog";
 import { secondary } from "./styles";
 
 type Saved = Awaited<ReturnType<typeof loadElements>> & { quizzes: Awaited<ReturnType<typeof loadQuizzes>> };
@@ -87,7 +87,7 @@ export default function UploadElements({ videoId, language, video }: { videoId: 
       </ul>
       {saved && open === "end" && <EndScreenEditor videoId={videoId} duration={duration} hls={hls} initial={saved.endScreen} onClose={close} />}
       {saved && open === "cards" && <CardsEditor videoId={videoId} duration={duration} hls={hls} initial={saved.cards} titles={saved.titles} onClose={close} />}
-      {saved && open === "quizzes" && <Quizzes videoId={videoId} duration={duration} hls={hls} saved={saved.quizzes} onClose={() => setOpen(null)} onSaved={close} />}
+      {open === "quizzes" && <EditorDialog tool="quizzes" videoId={videoId} onClose={() => setOpen(null)} onSaved={close} />}
     </>
   );
 }

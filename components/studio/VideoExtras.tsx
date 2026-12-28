@@ -5,7 +5,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { type EndScreenElement, type InfoCard, MIN_DURATION } from "@/lib/endscreenLayout";
 import CardsEditor from "./CardsEditor";
 import EndScreenEditor from "./EndScreenEditor";
-import QuizBox from "./editor/QuizBox";
+import EditorDialog from "./editor/EditorDialog";
 
 export function ExtraBox({ icon, label, blocked, onEdit }: { icon: IconName; label: string; blocked?: string; onEdit: () => void }) {
   return (
@@ -32,14 +32,15 @@ export default function VideoExtras({
   cards: InfoCard[];
   titles: Record<string, string>;
 }) {
-  const [open, setOpen] = useState<"end" | "cards" | null>(null);
+  const [open, setOpen] = useState<"end" | "cards" | "quizzes" | null>(null);
   return (
     <>
       <ExtraBox icon="endScreen" label="End screen" blocked={duration < MIN_DURATION ? "Your video must be at least 25 seconds long" : undefined} onEdit={() => setOpen("end")} />
       <ExtraBox icon="info" label="Cards" onEdit={() => setOpen("cards")} />
-      <QuizBox videoId={videoId} duration={duration} hls={hls} />
+      <ExtraBox icon="quiz" label="Quizzes" onEdit={() => setOpen("quizzes")} />
       {open === "end" && <EndScreenEditor videoId={videoId} duration={duration} hls={hls} initial={endScreen} onClose={() => setOpen(null)} />}
       {open === "cards" && <CardsEditor videoId={videoId} duration={duration} hls={hls} initial={cards} titles={titles} onClose={() => setOpen(null)} />}
+      {open === "quizzes" && <EditorDialog tool="quizzes" videoId={videoId} onClose={() => setOpen(null)} onSaved={() => setOpen(null)} />}
     </>
   );
 }

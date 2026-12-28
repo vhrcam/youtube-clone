@@ -2,7 +2,14 @@
 
 import { access } from "../access";
 import { run } from "../db";
+import { editorData } from "../editorData";
 import { editState, keepRanges, startEdit, type AudioMix, type Blur, type Range } from "../editor";
+import { studioVideo } from "../studio";
+
+export async function loadEditor(videoId: string) {
+  const video = await studioVideo(videoId, "view");
+  return video && editorData(video);
+}
 
 async function ownVideo(videoId: string) {
   const me = await access("edit");

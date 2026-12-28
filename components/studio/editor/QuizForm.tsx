@@ -23,7 +23,7 @@ export default function QuizForm({
   open: boolean;
   max: number;
   onToggle: () => void;
-  onChange: (patch: Partial<Quiz>, typing?: boolean) => void;
+  onChange: (patch: Partial<Quiz>, field?: string) => void;
   onDelete: () => void;
 }) {
   const locked = votes !== null;
@@ -55,7 +55,7 @@ export default function QuizForm({
             readOnly={locked}
             maxLength={QUESTION_MAX}
             rows={2}
-            onChange={(e) => onChange({ question: e.target.value.replace(/\n/g, " ") }, true)}
+            onChange={(e) => onChange({ question: e.target.value.replace(/\n/g, " ") }, "question")}
             className="mt-3 block field-sizing-content min-h-10 w-full resize-none bg-transparent px-4 text-sm leading-5 outline-none placeholder:text-muted"
           />
           <div className="mt-3 space-y-4">
@@ -86,7 +86,7 @@ export default function QuizForm({
                       value={answer}
                       readOnly={locked}
                       maxLength={ANSWER_MAX}
-                      onChange={(e) => onChange({ answers: quiz.answers.map((a, k) => (k === i ? e.target.value : a)) }, true)}
+                      onChange={(e) => onChange({ answers: quiz.answers.map((a, k) => (k === i ? e.target.value : a)) }, `answer${i}`)}
                       className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
                     />
                     {locked ? (
@@ -124,7 +124,7 @@ export default function QuizForm({
                 readOnly={locked}
                 maxLength={EXPLANATION_MAX}
                 rows={2}
-                onChange={(e) => onChange({ explanation: e.target.value }, true)}
+                onChange={(e) => onChange({ explanation: e.target.value }, "explanation")}
                 className="block field-sizing-content min-h-10 w-full resize-none bg-transparent text-sm leading-5 outline-none placeholder:text-muted"
               />
               <span className="block h-[18px] text-right text-xs leading-[18px] text-muted tabular-nums">{!locked && <span className="hidden group-focus-within:inline">{`${quiz.explanation.length}/${EXPLANATION_MAX}`}</span>}</span>

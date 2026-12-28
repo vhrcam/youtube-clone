@@ -1,169 +1,183 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Icon } from "@/components/icons";
-import type { Quiz } from "@/lib/quizTypes";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import type { Storyboard } from "@/lib/videos";
-import { frameClock } from "./clock";
-import { FilmIcon, QuizIcon } from "./icons";
+import { Handle, Outlet, pull, useClock, useEditor, useTime } from "./context";
+import { FilmIcon, NoteIcon } from "./icons";
 
-const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600];
-const TICK = 150;
-const FILM = 34;
+export const HEAD = 136;
+export const PAD = 24;
+const STEPS = [1 / 3, 1, 3, 5, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+const TICK = 180;
+const FILM = 36;
+const ROW = 28;
 
-function Film({ sheets, width, duration }: { sheets: Storyboard; width: number; duration: number }) {
-  const tiles = Math.max(1, Math.round(width / ((FILM * sheets.width) / sheets.height)));
-  const tile = width / tiles;
-  const per = sheets.cols * sheets.rows;
-  return Array.from({ length: tiles }, (_, i) => {
-    const index = Math.min(sheets.count - 1, Math.floor(((i + 0.5) * duration) / tiles / sheets.interval));
-    const k = index % per;
-    return (
-      <span
-        key={i}
-        className="absolute inset-y-0 border-r border-studio-card"
-        style={{
-          left: i * tile,
-          width: tile,
-          backgroundImage: `url(${sheets.url.replace("{n}", String(Math.floor(index / per)))})`,
-          backgroundSize: `${sheets.cols * tile}px ${sheets.rows * FILM}px`,
-          backgroundPosition: `-${(k % sheets.cols) * tile}px -${Math.floor(k / sheets.cols) * FILM}px`,
-        }}
-      />
-    );
-  });
+function Track({ height, className = "", children }: { height: number; className?: string; children: ReactNode }) {
+  const { video, from, scale, seek } = useEditor();
+  const scrub = (e: React.PointerEvent) => {
+    const t = from + (e.clientX - e.currentTarget.getBoundingClientRect().left - PAD) / scale;
+    if (!e.button) seek(t);
+    pull(e, (dx) => seek(t + dx / scale));
+  };
+  return (
+    <div onPointerDown={scrub} className={`grow cursor-pointer touch-pan-y ${className}`} style={{ paddingInline: PAD }}>
+      <div className="relative" style={{ height, width: (video.duration - from) * scale }}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
-export default function Timeline({
-  duration,
-  time,
-  zoom,
-  quizzes,
-  open,
-  locked,
-  storyboard,
-  audio,
-  onSeek,
-  onPick,
-  onMove,
-}: {
-  duration: number;
-  time: number;
-  zoom: number;
-  quizzes: Quiz[];
-  open: string | null;
-  locked: (id: string) => boolean;
-  storyboard: Storyboard | null;
-  audio: string | null;
-  onSeek: (t: number) => void;
-  onPick: (id: string) => void;
-  onMove: (id: string, at: number, first: boolean) => void;
-}) {
-  const view = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState(0);
-  useEffect(() => {
-    const el = view.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => setRoom(el.clientWidth));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  const latest = useRef(time);
-  useEffect(() => {
-    latest.current = time;
-  }, [time]);
-  useEffect(() => {
-    const el = view.current;
-    if (el && zoom > 1) el.scrollLeft = (latest.current / duration) * el.clientWidth * zoom - el.clientWidth / 2;
-  }, [zoom, duration]);
-
-  const width = Math.max(0, room - 48) * zoom;
-  const x = (t: number) => (t / Math.max(1, duration)) * width;
-  const at = (clientX: number) => {
-    const r = track.current!.getBoundingClientRect();
-    return Math.min(duration, Math.max(0, ((clientX - r.left) / r.width) * duration));
-  };
-  const follow = (move: (t: number) => void) => {
-    const onMovePointer = (e: PointerEvent) => move(at(e.clientX));
-    const stop = () => {
-      window.removeEventListener("pointermove", onMovePointer);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", stop);
-    };
-    window.addEventListener("pointermove", onMovePointer);
-    window.addEventListener("pointerup", stop);
-    window.addEventListener("pointercancel", stop);
-  };
-  const scrub = (e: React.PointerEvent) => {
-    if (e.button) return;
-    e.preventDefault();
-    onSeek(at(e.clientX));
-    follow(onSeek);
-  };
-  const grab = (e: React.PointerEvent, id: string) => {
-    if (e.button) return;
-    e.stopPropagation();
-    onPick(id);
-    if (locked(id)) return;
-    let first = true;
-    follow((t) => {
-      onMove(id, t, first);
-      first = false;
-    });
-  };
-
-  const step = STEPS.find((s) => x(s) >= TICK) ?? STEPS[STEPS.length - 1];
-  const ticks = width ? Array.from({ length: Math.ceil(duration / step) }, (_, i) => i * step).filter((t) => x(duration) - x(t) > 70 || t === 0) : [];
-  const lane = "flex h-12 items-center border-b border-l-4 border-b-studio-border pl-4";
-
+export function Lane({ icon, action, active = false, rows = 1, children }: { icon: ReactNode; action?: ReactNode; active?: boolean; rows?: number; children?: ReactNode }) {
   return (
-    <div className="flex pb-5 select-none">
-      <div className="w-[136px] shrink-0 border-r border-studio-border pt-10">
-        <div className={`${lane} border-l-text`}>
-          <QuizIcon />
-        </div>
-        <div className={`${lane} border-l-transparent`}>
-          <FilmIcon />
-        </div>
-        <div className={`${lane} border-l-transparent`}>
-          <Icon name="music" />
-        </div>
+    <div className="flex w-max min-w-full border-b border-studio-border">
+      <div
+        className={`sticky left-0 z-20 flex shrink-0 items-start justify-between border-r border-l-4 border-r-studio-border bg-(--surface) pr-2 pl-5 ${active ? "border-l-text" : "border-l-transparent"}`}
+        style={{ width: HEAD }}
+      >
+        <span className="flex h-12 items-center">{icon}</span>
+        <span className="flex h-12 items-center">{action}</span>
       </div>
-      <div ref={view} className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
-        <div ref={track} onPointerDown={scrub} className="relative mx-6 cursor-pointer touch-none" style={{ width }}>
-          <div className="relative h-10 text-xs text-muted tabular-nums">
-            {ticks.map((t) => (
-              <span key={t} className="absolute top-1 bottom-0 border-l border-studio-border pl-1" style={{ left: x(t) }}>
-                {frameClock(t)}
-              </span>
-            ))}
-            <span className="absolute top-1 right-0 bottom-0 border-r border-studio-border pr-1">{frameClock(duration)}</span>
-          </div>
-          <div className="relative h-12 border-b border-studio-border">
-            {quizzes.map((q, i) => (
-              <button
-                key={q.id}
-                aria-label={`Quiz ${i + 1} at ${frameClock(q.at)}`}
-                onPointerDown={(e) => grab(e, q.id)}
-                className={`absolute top-2 h-[30px] w-2 bg-text [clip-path:polygon(0_0,100%_0,100%_75%,0_100%)] ${open === q.id ? "" : "opacity-50 hover:opacity-100"} ${locked(q.id) ? "" : "cursor-grab"}`}
-                style={{ left: x(q.at) }}
-              />
-            ))}
-          </div>
-          <div className="flex h-12 items-center border-b border-studio-border">
-            <div className="relative w-full overflow-hidden bg-hover" style={{ height: FILM }}>
-              {storyboard && width > 0 && <Film sheets={storyboard} width={width} duration={duration} />}
-            </div>
-          </div>
-          <div className="flex h-12 items-center border-b border-studio-border">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {audio && <img src={audio} alt="" draggable={false} className="h-8 w-full" />}
-          </div>
-          <div className="pointer-events-none absolute inset-y-0 z-10 w-px bg-muted" style={{ left: x(time) }}>
-            <span className="absolute top-3 -left-[3px] size-[7px] rounded-full bg-text" />
+      <Track height={48 + (Math.max(1, rows) - 1) * ROW}>{children}</Track>
+    </div>
+  );
+}
+
+function Film({ sheets }: { sheets: Storyboard }) {
+  const { video, from, scale } = useEditor();
+  const seconds = video.duration - from;
+  const tiles = Math.max(1, Math.round((seconds * scale) / ((FILM * sheets.width) / sheets.height)));
+  const tile = (seconds * scale) / tiles;
+  const per = sheets.cols * sheets.rows;
+  return (
+    <div className="absolute inset-x-0 top-1.5 overflow-hidden rounded bg-chip" style={{ height: FILM }}>
+      {tile > 0 &&
+        Array.from({ length: tiles }, (_, i) => {
+          const index = Math.min(sheets.count - 1, Math.floor((from + ((i + 0.5) * seconds) / tiles) / sheets.interval));
+          const k = index % per;
+          return (
+            <span
+              key={i}
+              className="absolute inset-y-0 border-r border-(--surface)"
+              style={{
+                left: i * tile,
+                width: tile,
+                backgroundImage: `url(${sheets.url.replace("{n}", String(Math.floor(index / per)))})`,
+                backgroundSize: `${sheets.cols * tile}px ${sheets.rows * FILM}px`,
+                backgroundPosition: `-${(k % sheets.cols) * tile}px -${Math.floor(k / sheets.cols) * FILM}px`,
+              }}
+            />
+          );
+        })}
+    </div>
+  );
+}
+
+export function Wave({ src, className, style }: { src: string; className?: string; style?: React.CSSProperties }) {
+  const [levels, setLevels] = useState<number[]>([]);
+  useEffect(() => {
+    const stop = new AbortController();
+    fetch(src, { signal: stop.signal })
+      .then((r) => r.arrayBuffer())
+      .then((data) => setLevels(Array.from(new Uint8Array(data), (n) => Math.max(2, n))))
+      .catch(() => {});
+    return () => stop.abort();
+  }, [src]);
+  const points = [...levels.map((n, i) => `${i},${128 - n}`), ...levels.map((n, i) => `${i},${128 + n}`).reverse()];
+  return (
+    <svg viewBox={`0 0 ${Math.max(1, levels.length - 1)} 256`} preserveAspectRatio="none" className={className} style={style} aria-hidden>
+      <polygon points={points.join(" ")} fill="currentColor" />
+    </svg>
+  );
+}
+
+export const Mark = ({ className = "" }: { className?: string }) => <span className={`block h-[26px] w-2 [clip-path:polygon(0_0,100%_0,100%_75%,0_100%)] ${className}`} />;
+
+export function Flag({ label, at, max, selected, bad = false, onPick, onChange }: { label: string; at: number; max: number; selected: boolean; bad?: boolean; onPick: () => void; onChange?: (t: number, tag: string) => void }) {
+  const { from, scale } = useEditor();
+  return (
+    <Handle label={label} value={at} min={0} max={max} onPick={onPick} onChange={onChange} className={`group absolute top-[11px] ${onChange ? "cursor-grab" : "cursor-pointer"}`} style={{ left: (at - from) * scale }}>
+      <Mark className={bad ? "bg-[#ff4e45]" : selected ? "bg-text" : "bg-text/50 group-hover:bg-text"} />
+    </Handle>
+  );
+}
+
+export function Sound() {
+  const { video, from, scale } = useEditor();
+  return (
+    <span className="absolute inset-x-0 top-1.5 h-9 overflow-hidden text-[#909090]">
+      <Wave src={video.wave} className="absolute inset-y-0 h-full" style={{ left: -from * scale, width: video.duration * scale }} />
+    </span>
+  );
+}
+
+function Ruler() {
+  const { video, from, scale } = useEditor();
+  const { clock } = useClock();
+  const x = (t: number) => (t - from) * scale;
+  const end = x(video.duration);
+  const step = STEPS.find((s) => s * scale >= TICK) ?? STEPS[STEPS.length - 1];
+  const first = Math.ceil(from / step);
+  const ticks = scale > 0 ? Array.from({ length: Math.max(0, Math.ceil(video.duration / step) - first) }, (_, i) => (first + i) * step) : [];
+  return (
+    <div className="flex w-max min-w-full">
+      <div className="sticky left-0 z-20 shrink-0 bg-(--surface)" style={{ width: HEAD }} />
+      <Track height={43} className="text-xs leading-3 text-muted tabular-nums">
+        {ticks.map((t) => (
+          <span key={t} className="absolute top-1.5 bottom-0 border-l border-studio-border pl-[5px]" style={{ left: x(t) }}>
+            <span className={end - x(t) < 64 && t > from ? "hidden" : end - x(t) < 130 && t > from ? "opacity-50" : ""}>{clock(t)}</span>
+          </span>
+        ))}
+        <span className="absolute top-1.5 right-0 bottom-0 border-r border-studio-border pr-[5px]">{clock(video.duration)}</span>
+      </Track>
+    </div>
+  );
+}
+
+function Playhead({ view }: { view: RefObject<HTMLDivElement | null> }) {
+  const { playing, from, scale } = useEditor();
+  const time = useTime();
+  const x = HEAD + PAD + (time - from) * scale;
+  useEffect(() => {
+    const el = view.current;
+    if (playing && el && x > el.scrollLeft + el.clientWidth) el.scrollTo({ left: x - HEAD - PAD });
+  }, [playing, x, view]);
+  if (time < from) return null;
+  return (
+    <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-px bg-muted" style={{ translate: `${x}px` }}>
+      <span className="absolute top-[15px] -left-[3px] size-[7px] rounded-full bg-text" />
+    </div>
+  );
+}
+
+export default function Timeline({ view, dialog, sound, children }: { view: RefObject<HTMLDivElement | null>; dialog: boolean; sound: boolean; children: ReactNode }) {
+  const { video, player, from, scale } = useEditor();
+  useEffect(() => {
+    const el = view.current;
+    if (el && player.current) el.scrollTo({ left: (player.current.currentTime - from) * scale - (el.clientWidth - HEAD) / 2 });
+  }, [view, player, from, scale]);
+  const film = (
+    <Lane key="film" icon={<FilmIcon />}>
+      {video.storyboard && <Film sheets={video.storyboard} />}
+    </Lane>
+  );
+  const audio = sound && (
+    <Lane key="sound" icon={<NoteIcon />}>
+      <Sound />
+    </Lane>
+  );
+  return (
+    <div ref={view} className="min-h-0 flex-1 overflow-auto">
+      <div className="relative w-max min-w-full select-none">
+        <Ruler />
+        <div className="border-t border-studio-border">
+          <Outlet name="lanes">{children}</Outlet>
+          <div className="relative">
+            {dialog ? [film, audio] : [audio, film]}
+            <Outlet name="cover" className="pointer-events-none absolute inset-y-0" style={{ left: HEAD + PAD, width: (video.duration - from) * scale }} />
           </div>
         </div>
+        <Playhead view={view} />
       </div>
     </div>
   );
