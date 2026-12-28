@@ -41,9 +41,9 @@ export async function accountsNamed(contact: string, first: string, last: string
   return rows.map(toAccount);
 }
 
-const seal = (kind: "code" | "ticket", id: string, secret: string) => createHash("sha256").update(`${kind}:${id}:${secret}`).digest("hex");
+const seal = (kind: "code" | "ticket", id: string, secret: string, about: string) => createHash("sha256").update(JSON.stringify([kind, id, secret, about])).digest("hex");
 
-export async function sendCode(userId: string) {
+export async function sendCode(userId: string, about = "") {
   const now = Date.now();
   const { rows } = await run("select count(*) n from recovery_codes where user_id = ? and created_at > ?", [userId, now - 60 * MINUTE]);
   if (Number(rows[0].n) >= PER_HOUR) return null;
@@ -51,28 +51,28 @@ export async function sendCode(userId: string) {
   const code = String(randomInt(1_000_000)).padStart(6, "0");
   await batch([
     { sql: "update recovery_codes set expires_at = 0 where user_id = ?", args: [userId] },
-    { sql: "insert into recovery_codes (id, user_id, code_hash, expires_at, created_at) values (?, ?, ?, ?, ?)", args: [id, userId, seal("code", id, code), now + LIFE, now] },
+    { sql: "insert into recovery_codes (id, user_id, code_hash, expires_at, created_at) values (?, ?, ?, ?, ?)", args: [id, userId, seal("code", id, code, about), now + LIFE, now] },
   ]);
   if (LIVE) console.log(`Verification code for account ${userId}: ${code}`);
   return { id, code: LIVE ? null : code };
 }
 
-export async function checkCode(id: string, code: string) {
+export async function checkCode(id: string, code: string, about = "") {
   const now = Date.now();
   const { rowsAffected: open } = await run("update recovery_codes set tries = tries + 1 where id = ? and tries < ? and expires_at > ?", [id, TRIES, now]);
   if (!open) return { error: "expired" as const };
   const ticket = randomBytes(32).toString("base64url");
   const { rowsAffected: right } = await run("update recovery_codes set code_hash = ?, expires_at = ? where id = ? and code_hash = ?", [
-    seal("ticket", id, ticket),
+    seal("ticket", id, ticket, about),
     now + LIFE,
     id,
-    seal("code", id, code),
+    seal("code", id, code, about),
   ]);
   return right ? { ticket } : { error: "wrong" as const };
 }
 
-export async function ticketOwner(id: string, ticket: string) {
-  const { rows } = await run(`${USER} join recovery_codes r on r.user_id = u.id where r.id = ? and r.code_hash = ? and r.expires_at > ?`, [id, seal("ticket", id, ticket), Date.now()]);
+export async function ticketOwner(id: string, ticket: string, about = "") {
+  const { rows } = await run(`${USER} join recovery_codes r on r.user_id = u.id where r.id = ? and r.code_hash = ? and r.expires_at > ?`, [id, seal("ticket", id, ticket, about), Date.now()]);
   return rows[0] ? toAccount(rows[0]) : null;
 }
 

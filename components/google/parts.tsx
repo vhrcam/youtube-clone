@@ -54,10 +54,12 @@ export function ShowPassword({ show, onChange }: { show: boolean; onChange: (sho
 }
 
 export type Way = { kind: "email" | "phone"; to: string };
-type Sent = { id: string; code: string | null };
+export type Sent = { id: string; code: string | null; about?: string };
 
-export function CodeSteps({ way, onSend, onDone, onOther }: { way: Way; onSend: () => Promise<Sent | { error: string }>; onDone: (id: string, ticket: string) => void | Promise<void>; onOther?: () => void }) {
-  const [sent, setSent] = useState<Sent | null>(null);
+type Steps = { way: Way; first?: Sent; onSend: () => Promise<Sent | { error: string }>; onDone: (id: string, ticket: string) => void | Promise<void>; onOther?: () => void };
+
+export function CodeSteps({ way, first, onSend, onDone, onOther }: Steps) {
+  const [sent, setSent] = useState<Sent | null>(first ?? null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -77,7 +79,7 @@ export function CodeSteps({ way, onSend, onDone, onOther }: { way: Way; onSend: 
     if (!sent) return send();
     if (!code.trim()) return setError("Enter a code");
     start(async () => {
-      const result = await confirmCode(sent.id, code);
+      const result = await confirmCode(sent.id, code, sent.about);
       if (result.ticket) await onDone(sent.id, result.ticket);
       else setError(result.error ?? null);
     });

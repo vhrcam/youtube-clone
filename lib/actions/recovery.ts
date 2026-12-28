@@ -34,8 +34,8 @@ export async function sendFinderCode(contact: string, first: string, last: strin
   return (account && (await sendCode(account.id))) || { error: TOO_MANY };
 }
 
-export async function confirmCode(id: string, code: string) {
-  const result = await checkCode(id, code.replace(/\D/g, ""));
+export async function confirmCode(id: string, code: string, about = "") {
+  const result = await checkCode(id, code.replace(/\D/g, ""), about);
   return "ticket" in result ? { ticket: result.ticket } : { error: result.error === "wrong" ? "Wrong code. Try again." : EXPIRED };
 }
 
