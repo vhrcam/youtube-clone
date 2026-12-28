@@ -43,7 +43,7 @@ function watch(translate: (text: string) => string | null) {
     const visit = (node: Node) => {
       if (node instanceof Element ? node.matches(KEPT) : !node.nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
       if (mounted(node)) return NodeFilter.FILTER_ACCEPT;
-      if (tries < 100) waiting.set(node, tries + 1);
+      if (tries < 160) waiting.set(node, tries + 1);
       return NodeFilter.FILTER_REJECT;
     };
     const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, visit);
@@ -52,7 +52,7 @@ function watch(translate: (text: string) => string | null) {
 
   const finish = () => {
     observer.takeRecords();
-    if (waiting.size && !timer) timer = window.setTimeout(retry, 100);
+    if (waiting.size && !timer) timer = window.setTimeout(retry, Math.min(...waiting.values()) > 100 ? 1000 : 100);
   };
   const retry = () => {
     timer = 0;
