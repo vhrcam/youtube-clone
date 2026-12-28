@@ -19,7 +19,7 @@ import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import type { Ability } from "./roles";
 import { streamSettings } from "./streamTypes";
 import { enqueue, finishVideo, runJob, videoDir } from "./transcode";
-import type { CommentMode, Remix } from "./videoOptions";
+import { type CommentMode, readDefaults, type Remix, type UploadDefaults } from "./videoOptions";
 import { thumbnailUrl } from "./videos";
 
 export async function publishIfReady(id: string) {
@@ -243,29 +243,32 @@ export async function videoPlaylists(ownerId: string, videoId: string) {
   return rows.map((r) => ({ id: r.id as string, title: r.title as string, visibility: r.visibility as "public" | "unlisted" | "private", has: Boolean(r.has) }));
 }
 
-export type UploadDefaults = {
-  title: string;
-  description: string;
-  tags: string[];
-  visibility: "public" | "unlisted" | "private";
-  category: string;
-  license: "youtube" | "cc";
-  comments: CommentMode;
+export type ChannelSettings = {
+  country: string | null;
+  keywords: string;
+  currency: string;
+  hype: boolean;
+  audience: "yes" | "no" | null;
+  maskCaptions: boolean;
+  contextualAds: boolean;
+  clips: boolean;
+  uploadDefaults: UploadDefaults;
+  community: Community;
 };
 
-export const NO_DEFAULTS: UploadDefaults = { title: "", description: "", tags: [], visibility: "private", category: "People & Blogs", license: "youtube", comments: "on" };
-
-export type ChannelSettings = { country: string | null; keywords: string; currency: string; hype: boolean; uploadDefaults: UploadDefaults; community: Community };
-
 export async function channelSettings(channelId: string): Promise<ChannelSettings> {
-  const { rows } = await run("select country, keywords, currency, hype_off, upload_defaults from channels where id = ?", [channelId]);
+  const { rows } = await run("select country, keywords, currency, hype_off, audience, mask_captions, contextual_ads, clips_off, upload_defaults from channels where id = ?", [channelId]);
   const r = rows[0];
   return {
     country: (r?.country as string | null) ?? null,
     keywords: (r?.keywords as string | undefined) ?? "",
     currency: (r?.currency as string | undefined) ?? "USD",
     hype: !r?.hype_off,
-    uploadDefaults: { ...NO_DEFAULTS, ...(r?.upload_defaults ? (JSON.parse(r.upload_defaults as string) as Partial<UploadDefaults>) : {}) },
+    audience: (r?.audience as ChannelSettings["audience"]) ?? null,
+    maskCaptions: r?.mask_captions !== 0,
+    contextualAds: Boolean(r?.contextual_ads),
+    clips: !r?.clips_off,
+    uploadDefaults: readDefaults(r?.upload_defaults),
     community: await communityFor(channelId),
   };
 }

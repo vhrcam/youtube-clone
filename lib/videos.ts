@@ -3,7 +3,7 @@ import { channelsOf, sharedWith } from "./access";
 import { testTitle } from "./abTests";
 import { videoAds } from "./adBreaks";
 import { adState } from "./adTypes";
-import { run } from "./db";
+import { placeholders, run } from "./db";
 import { videoId } from "./ids";
 import { languageName, pickLanguage } from "./languages";
 import { viewerCount } from "./live";
@@ -12,7 +12,7 @@ import { canWatchMembersOnly } from "./memberships";
 import type { ChannelRef } from "./session";
 import { type Latency, streamSettings } from "./streamTypes";
 import { preferredLanguages } from "./translations";
-import type { CommentMode, Remix } from "./videoOptions";
+import { type CommentMode, readDefaults, type Remix } from "./videoOptions";
 
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
 
@@ -62,6 +62,7 @@ export type VideoDetail = VideoCard & {
   madeForKids: boolean;
   location: string | null;
   remix: Remix;
+  clips: boolean;
   ageRestricted: boolean;
   ownerId: string;
   liveStartedAt: number | null;
@@ -154,7 +155,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const { rows } = await run(
     `select v.*, ${progressColumn(viewerId)} position,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id,
-       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, ${COLLABS}
+       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, c.clips_off, ${COLLABS}
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
@@ -231,6 +232,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     madeForKids: Boolean(r.made_for_kids),
     location: r.location as string | null,
     remix: r.remix as Remix,
+    clips: !r.clips_off,
     ageRestricted: Boolean(r.age_restricted),
     ownerId: r.owner_id as string,
   };
@@ -239,14 +241,31 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
 export async function createVideo(channelId: string, fileName: string, draft = false) {
   const id = videoId();
   const now = Date.now();
-  const { rows } = await run("select upload_defaults from channels where id = ?", [channelId]);
-  const d = rows[0]?.upload_defaults ? (JSON.parse(rows[0].upload_defaults as string) as { title?: string; description?: string; tags?: string[]; category?: string; license?: string; comments?: string }) : {};
-  const title = d.title || fileName.replace(/\.[^.]+$/, "").slice(0, 100) || "Untitled";
-  await run(
-    `insert into videos (id, channel_id, title, description, tags, category, license, comments, file_name, draft, status, created_at, updated_at)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uploading', ?, ?)`,
-    [id, channelId, title, d.description ?? "", JSON.stringify(d.tags ?? []), d.category ?? "People & Blogs", d.license ?? "youtube", d.comments ?? "on", fileName, draft ? 1 : 0, now, now],
-  );
+  const { rows } = await run("select upload_defaults, audience from channels where id = ?", [channelId]);
+  const d = readDefaults(rows[0]?.upload_defaults);
+  const row = {
+    id,
+    channel_id: channelId,
+    title: d.title || fileName.replace(/\.[^.]+$/, "").slice(0, 100) || "Untitled",
+    description: d.description,
+    tags: JSON.stringify(d.tags),
+    category: d.category,
+    license: d.license,
+    language: d.language,
+    caption_cert: d.captionCert,
+    made_for_kids: rows[0]?.audience === "yes" ? 1 : 0,
+    comments: d.comments,
+    comments_who: d.commentsWho,
+    comments_wait: d.commentsWait,
+    comments_sort: d.commentsSort,
+    show_likes: d.showLikes ? 1 : 0,
+    file_name: fileName,
+    draft: draft ? 1 : 0,
+    status: "uploading",
+    created_at: now,
+    updated_at: now,
+  };
+  await run(`insert into videos (${Object.keys(row).join(", ")}) values (${placeholders(Object.keys(row).length)})`, Object.values(row));
   await indexVideo(id);
   return id;
 }

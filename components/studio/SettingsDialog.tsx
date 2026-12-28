@@ -5,39 +5,161 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { loadSettings, saveSettings } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
+import { LANGUAGES } from "@/lib/languages";
 import { regionsByName } from "@/lib/regions";
 import type { ChannelSettings } from "@/lib/studio";
+import { CERTIFICATES, type UploadDefaults } from "@/lib/videoOptions";
 import { useCan } from "./Access";
-import CommunitySettings from "./CommunitySettings";
-import { Box } from "./DetailsForm";
+import { ContentControls, UserManagement } from "./CommunitySettings";
+import { Box, Check, Field, Radio } from "./DetailsForm";
 import Permissions from "./Permissions";
+import Select from "./Select";
 import { primary, secondary, tab as tabStyle } from "./styles";
+import TagsInput from "./TagsInput";
 
 export const openStudioSettings = () => window.dispatchEvent(new CustomEvent("studio:settings"));
 
-const TABS = ["General", "Channel", "Upload defaults", "Permissions", "Community", "Agreements"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = {
+  General: [],
+  Channel: ["Basic info", "Advanced settings"],
+  "Upload defaults": ["Basic info", "Advanced settings"],
+  Permissions: [],
+  "Community moderation": ["User management", "Content controls"],
+  Agreements: [],
+};
+type Tab = keyof typeof TABS;
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "INR", "BRL", "MXN", "KRW", "GHS", "CHF", "SEK"];
+const currencyName = new Intl.DisplayNames("en", { type: "currency" });
+const AUDIENCES: [ChannelSettings["audience"], string][] = [
+  ["yes", "Yes, set this channel as made for kids. I always upload content that's made for kids."],
+  ["no", "No, set this channel as not made for kids. I never upload content that's made for kids."],
+  [null, "I want to review this setting for every video."],
+];
+const field = "mt-1 w-full bg-transparent text-base outline-none";
 
-const select = "mt-1 w-full bg-transparent text-base outline-none";
-const option = "bg-studio-card";
+function Basics({ s, set }: { s: ChannelSettings; set: (patch: Partial<ChannelSettings>) => void }) {
+  return (
+    <div className="space-y-6">
+      <Field title="Country of residence" text="Choose the country where you're currently a resident.">
+        <Select label="Country of residence" value={s.country ?? ""} empty="Select" options={regionsByName().map((r) => [r.name, r.name] as const)} onChange={(country) => set({ country })} />
+      </Field>
+      <Field title="Keywords" text="Add keywords to help viewers find your channel, separated by commas.">
+        <Box label="Keywords" count={s.keywords.length} max={500}>
+          <textarea value={s.keywords} onChange={(e) => set({ keywords: e.target.value.slice(0, 500) })} rows={3} placeholder="Enter keywords" className={`${field} block resize-none`} />
+        </Box>
+      </Field>
+    </div>
+  );
+}
+
+function Advanced({ s, set }: { s: ChannelSettings; set: (patch: Partial<ChannelSettings>) => void }) {
+  return (
+    <div className="space-y-8">
+      <Field title="Audience" text="Do you want to set your channel as made for kids? This applies to your new uploads, and you can change it for each video." article="kids">
+        {AUDIENCES.map(([value, label]) => (
+          <Radio key={label} checked={s.audience === value} onChange={() => set({ audience: value })} label={label} />
+        ))}
+      </Field>
+      <Field title="Automatic captions">
+        <Check checked={s.maskCaptions} onChange={(maskCaptions) => set({ maskCaptions })} label="Don't show potentially inappropriate words" />
+      </Field>
+      <Field title="Advertisements">
+        <Check checked={s.contextualAds} onChange={(contextualAds) => set({ contextualAds })} label="Disable interest-based ads" help="Ads on your videos won't be based on a viewer's interests. This may significantly reduce your channel's revenue." />
+      </Field>
+      <Field title="Clips">
+        <Check checked={s.clips} onChange={(clips) => set({ clips })} label="Allow viewers to Clip my content" />
+      </Field>
+      <Field title="Hype">
+        <Check checked={s.hype} onChange={(hype) => set({ hype })} label="Allow viewers to hype my videos" help="Viewers can hype your eligible videos in their first 7 days to help them reach the Hype leaderboard." />
+      </Field>
+      <Field title="Other settings">
+        <a href="/remove_content" target="_blank" rel="noreferrer" className="inline-block text-sm font-medium text-blue hover:underline">
+          Remove YouTube Content
+        </a>
+      </Field>
+    </div>
+  );
+}
+
+function DefaultBasics({ d, set }: { d: UploadDefaults; set: (patch: Partial<UploadDefaults>) => void }) {
+  return (
+    <div className="space-y-6">
+      <Box label="Title" count={d.title.length} max={100}>
+        <input value={d.title} onChange={(e) => set({ title: e.target.value.slice(0, 100) })} placeholder="Add a title that describes your video" className={field} />
+      </Box>
+      <Box label="Description" count={d.description.length} max={5000}>
+        <textarea value={d.description} onChange={(e) => set({ description: e.target.value.slice(0, 5000) })} rows={5} placeholder="Tell viewers about your video" className={`${field} block resize-none`} />
+      </Box>
+      <Select
+        label="Visibility"
+        value={d.visibility}
+        options={[
+          ["private", "Private"],
+          ["unlisted", "Unlisted"],
+          ["public", "Public"],
+        ]}
+        onChange={(visibility) => set({ visibility })}
+      />
+      <TagsInput value={d.tags} onChange={(tags) => set({ tags })} />
+    </div>
+  );
+}
+
+function DefaultAdvanced({ d, set }: { d: UploadDefaults; set: (patch: Partial<UploadDefaults>) => void }) {
+  return (
+    <div className="space-y-8">
+      <Field title="Language and captions certification" text="Select your video's language and, if needed, a caption certification.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select label="Video language" value={d.language ?? ""} options={[["", "Not set"], ...LANGUAGES]} onChange={(language) => set({ language: language || null })} />
+          <Select label="Caption certification" value={d.captionCert ?? ""} options={[["", "None"], ...Object.entries(CERTIFICATES)]} onChange={(cert) => set({ captionCert: cert || null })} />
+        </div>
+      </Field>
+      <Field title="License">
+        <Select
+          label="License"
+          value={d.license}
+          options={[
+            ["youtube", "Standard YouTube License"],
+            ["cc", "Creative Commons - Attribution"],
+          ]}
+          onChange={(license) => set({ license })}
+        />
+      </Field>
+      <Field title="Category" text="Add your video to a category so viewers can find it more easily.">
+        <Select name="Category" value={d.category} options={CATEGORIES.map((c) => [c, c] as const)} onChange={(category) => set({ category })} />
+      </Field>
+      <Field title="Comments and ratings">
+        <Select
+          label="Sort by"
+          value={d.commentsSort}
+          options={[
+            ["top", "Top"],
+            ["newest", "Newest"],
+          ]}
+          onChange={(commentsSort) => set({ commentsSort })}
+        />
+        <Check checked={d.showLikes} onChange={(showLikes) => set({ showLikes })} label="Show how many viewers like this video" />
+      </Field>
+    </div>
+  );
+}
 
 export default function SettingsDialog() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("General");
-  const [sub, setSub] = useState<"basic" | "advanced">("basic");
+  const [part, setPart] = useState(0);
   const [settings, setSettings] = useState<ChannelSettings | null>(null);
   const [saved, setSaved] = useState("");
   const [loading, setLoading] = useState(false);
   const canView = useCan("view");
   const canEdit = useCan("edit");
-  const tabs = canView ? TABS : TABS.filter((t) => t === "Permissions");
+  const tabs = (Object.keys(TABS) as Tab[]).filter((t) => canView || t === "Permissions");
 
   useEffect(() => {
     const show = async () => {
       setTab(canView ? "General" : "Permissions");
-      setSub("basic");
+      setPart(0);
       setOpen(true);
       setLoading(true);
       const s = await loadSettings();
@@ -50,168 +172,78 @@ export default function SettingsDialog() {
   }, [canView]);
 
   if (!open) return null;
-  const d = settings?.uploadDefaults;
   const set = (patch: Partial<ChannelSettings>) => settings && setSettings({ ...settings, ...patch });
-  const setD = (patch: Partial<ChannelSettings["uploadDefaults"]>) => settings && setSettings({ ...settings, uploadDefaults: { ...settings.uploadDefaults, ...patch } });
+  const setDefaults = (patch: Partial<UploadDefaults>) => settings && set({ uploadDefaults: { ...settings.uploadDefaults, ...patch } });
   const dirty = settings != null && JSON.stringify(settings) !== saved;
 
-  const subTabs = (
-    <div className="mb-6 flex max-w-[640px] gap-8 border-b border-studio-border">
-      {(["basic", "advanced"] as const).map((key) => (
-        <button key={key} onClick={() => setSub(key)} className={tabStyle(sub === key)}>
-          {key === "basic" ? "Basic info" : "Advanced settings"}
-        </button>
-      ))}
-    </div>
-  );
+  const page = () => {
+    if (!settings) return <p className="text-sm text-muted">{loading ? "Loading…" : "Create a channel to change these settings."}</p>;
+    if (tab === "General") {
+      return (
+        <Field title="Default units">
+          <Select label="Currency" value={settings.currency} options={CURRENCIES.map((c) => [c, `${c} - ${currencyName.of(c)}`] as const)} onChange={(currency) => set({ currency })} />
+        </Field>
+      );
+    }
+    if (tab === "Channel") return part ? <Advanced s={settings} set={set} /> : <Basics s={settings} set={set} />;
+    if (tab === "Upload defaults") return part ? <DefaultAdvanced d={settings.uploadDefaults} set={setDefaults} /> : <DefaultBasics d={settings.uploadDefaults} set={setDefaults} />;
+    if (tab === "Community moderation") {
+      const { community, uploadDefaults } = settings;
+      return part ? (
+        <ContentControls value={community} defaults={uploadDefaults} onChange={(patch) => set({ community: { ...community, ...patch } })} onDefaults={setDefaults} />
+      ) : (
+        <UserManagement value={community} onChange={(next) => set({ community: next })} />
+      );
+    }
+    return (
+      <div className="flex flex-col items-center pt-16 text-center">
+        <Icon name="settings" size={64} className="text-muted" />
+        <p className="mt-4 text-sm">This page isn&apos;t available. Sorry about that.</p>
+      </div>
+    );
+  };
 
   return (
-    <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-      <div role="dialog" aria-label="Settings" className="flex h-[min(640px,100%)] w-[min(960px,100%)] flex-col overflow-hidden rounded-2xl bg-studio-card shadow-xl">
+    <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-scrim p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+      <div role="dialog" aria-label="Settings" className="flex h-[min(720px,100%)] w-[min(960px,100%)] flex-col overflow-hidden rounded-2xl bg-studio-card">
         <h2 className="shrink-0 border-b border-studio-border px-6 py-4 text-xl font-medium">Settings</h2>
-        <div className="flex min-h-0 flex-1">
-          <nav className="w-56 shrink-0 border-r border-studio-border p-2">
+        <div className="flex min-h-0 flex-1 max-sm:flex-col">
+          <nav className="no-scrollbar w-60 shrink-0 border-studio-border p-2 max-sm:flex max-sm:w-full max-sm:overflow-x-auto max-sm:border-b sm:border-r">
             {tabs.map((t) => (
               <button
                 key={t}
                 onClick={() => {
                   setTab(t);
-                  setSub("basic");
+                  setPart(0);
                 }}
-                className={`flex h-10 w-full items-center rounded-lg px-4 text-left text-sm ${tab === t ? "bg-chip font-medium" : "hover:bg-hover"}`}
+                className={`flex h-10 w-full shrink-0 items-center rounded-lg px-4 text-left text-sm whitespace-nowrap max-sm:w-auto ${tab === t ? "bg-chip font-medium" : "hover:bg-hover"}`}
               >
                 {t}
               </button>
             ))}
           </nav>
-          <div className="min-w-0 flex-1 overflow-y-auto px-8 py-6">
-            {tab === "Upload defaults" && d && subTabs}
-            <fieldset disabled={!canEdit && tab !== "Permissions"} className="contents">
-              {tab === "Permissions" && (!canView || settings) ? (
+          <div className="min-w-0 flex-1 overflow-y-auto px-6 pb-6">
+            {TABS[tab].length > 0 && settings && (
+              <div className="-mx-6 flex gap-8 border-b border-studio-border px-6">
+                {TABS[tab].map((name, i) => (
+                  <button key={name} onClick={() => setPart(i)} className={tabStyle(part === i)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="max-w-[640px] pt-6">
+              {tab === "Permissions" ? (
                 <Permissions />
-              ) : !settings ? (
-                <p className="text-base text-muted">{loading ? "Loading…" : "Create a channel to change these settings."}</p>
-              ) : tab === "General" ? (
-                <section className="max-w-[420px]">
-                  <h3 className="mb-4 text-base font-medium">Default units</h3>
-                  <Box label="Currency">
-                    <select value={settings.currency} onChange={(e) => set({ currency: e.target.value })} className={select}>
-                      {CURRENCIES.map((c) => (
-                        <option key={c} value={c} className={option}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </Box>
-                </section>
-              ) : tab === "Channel" ? (
-                <section className="max-w-[560px] space-y-6">
-                  <div>
-                    <h3 className="text-base font-medium">Country of residence</h3>
-                    <p className="mt-1 mb-3 text-sm text-muted">Choose the country where you&apos;re currently a resident.</p>
-                    <Box label="Country">
-                      <select value={settings.country ?? ""} onChange={(e) => set({ country: e.target.value || null })} className={select}>
-                        <option value="" className={option}>
-                          None
-                        </option>
-                        {regionsByName().map((r) => (
-                          <option key={r.code} value={r.name} className={option}>
-                            {r.name}
-                          </option>
-                        ))}
-                      </select>
-                    </Box>
-                  </div>
-                  <div>
-                    <h3 className="text-base font-medium">Keywords</h3>
-                    <p className="mt-1 mb-3 text-sm text-muted">Add keywords to help viewers find your channel, separated by commas.</p>
-                    <Box label="Keywords" count={settings.keywords.length} max={500}>
-                      <input value={settings.keywords} onChange={(e) => set({ keywords: e.target.value.slice(0, 500) })} placeholder="Enter keywords" className="mt-1 w-full bg-transparent text-base outline-none" />
-                    </Box>
-                  </div>
-                  <div>
-                    <h3 className="text-base font-medium">Hype</h3>
-                    <label className="mt-2 flex cursor-pointer items-start gap-3 text-base">
-                      <input type="checkbox" checked={settings.hype} onChange={(e) => set({ hype: e.target.checked })} className="mt-1 size-[18px] shrink-0 accent-text" />
-                      <span>
-                        Allow viewers to hype your videos
-                        <span className="mt-0.5 block text-sm text-muted">Viewers can hype your eligible videos in their first 7 days to help them reach the Hype leaderboard.</span>
-                      </span>
-                    </label>
-                  </div>
-                  <div>
-                    <h3 className="text-base font-medium">Other settings</h3>
-                    <a href="/remove_content" target="_blank" rel="noreferrer" className="mt-2 inline-block text-base text-blue hover:underline">
-                      Remove YouTube Content
-                    </a>
-                  </div>
-                </section>
-              ) : tab === "Upload defaults" && d ? (
-                <section className="max-w-[640px]">
-                  {sub === "basic" ? (
-                    <div className="space-y-5">
-                      <Box label="Title" count={d.title.length} max={100}>
-                        <input value={d.title} onChange={(e) => setD({ title: e.target.value.slice(0, 100) })} placeholder="Add a title" className="mt-1 w-full bg-transparent text-base outline-none" />
-                      </Box>
-                      <Box label="Description" count={d.description.length} max={5000}>
-                        <textarea value={d.description} onChange={(e) => setD({ description: e.target.value.slice(0, 5000) })} rows={5} placeholder="Tell viewers about your video" className="mt-1 w-full resize-y bg-transparent text-base outline-none" />
-                      </Box>
-                      <Box label="Visibility">
-                        <select value={d.visibility} onChange={(e) => setD({ visibility: e.target.value as typeof d.visibility })} className={select}>
-                          <option value="private" className={option}>Private</option>
-                          <option value="unlisted" className={option}>Unlisted</option>
-                          <option value="public" className={option}>Public</option>
-                        </select>
-                      </Box>
-                      <Box label="Tags">
-                        <input
-                          value={d.tags.join(", ")}
-                          onChange={(e) => setD({ tags: e.target.value.split(",").map((t) => t.trimStart()) })}
-                          placeholder="Add tag, separated by commas"
-                          className="mt-1 w-full bg-transparent text-base outline-none"
-                        />
-                      </Box>
-                    </div>
-                  ) : (
-                    <div className="space-y-5">
-                      <Box label="License">
-                        <select value={d.license} onChange={(e) => setD({ license: e.target.value as typeof d.license })} className={select}>
-                          <option value="youtube" className={option}>Standard YouTube License</option>
-                          <option value="cc" className={option}>Creative Commons - Attribution</option>
-                        </select>
-                      </Box>
-                      <Box label="Category">
-                        <select value={d.category} onChange={(e) => setD({ category: e.target.value })} className={select}>
-                          {CATEGORIES.map((c) => (
-                            <option key={c} value={c} className={option}>
-                              {c}
-                            </option>
-                          ))}
-                        </select>
-                      </Box>
-                      <Box label="Comments">
-                        <select value={d.comments} onChange={(e) => setD({ comments: e.target.value as typeof d.comments })} className={select}>
-                          <option value="on" className={option}>Allow all comments</option>
-                          <option value="hold_some" className={option}>Hold potentially inappropriate comments for review</option>
-                          <option value="hold_all" className={option}>Hold all comments for review</option>
-                          <option value="off" className={option}>Disable comments</option>
-                        </select>
-                      </Box>
-                    </div>
-                  )}
-                </section>
-              ) : tab === "Community" ? (
-                <CommunitySettings value={settings.community} onChange={(community) => set({ community })} />
               ) : (
-                <div className="flex flex-col items-center pt-16 text-center">
-                  <Icon name="settings" size={64} className="text-muted" />
-                  <p className="mt-4 text-base">This page isn&apos;t available. Sorry about that.</p>
-                </div>
+                <fieldset key={`${tab} ${part}`} disabled={!canEdit} className="contents">
+                  {page()}
+                </fieldset>
               )}
-            </fieldset>
+            </div>
           </div>
         </div>
-        <div className="flex shrink-0 justify-end gap-2 border-t border-studio-border px-6 py-3">
+        <div className="flex shrink-0 justify-end gap-2 border-t border-studio-border px-6 py-4">
           <button onClick={() => setOpen(false)} className={secondary}>
             Close
           </button>
@@ -220,10 +252,9 @@ export default function SettingsDialog() {
             onClick={async () => {
               if (!settings) return;
               const result = await saveSettings(settings);
-              if ("ok" in result) {
-                setSaved(JSON.stringify(settings));
-                toast("Settings saved");
-              }
+              if (result.error) return toast(result.error);
+              setSaved(JSON.stringify(settings));
+              toast("Settings saved");
             }}
             className={primary}
           >

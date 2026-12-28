@@ -525,6 +525,11 @@ const COLUMNS: [table: string, column: string, type: string][] = [
 async function addMissingColumns() {
   for (const table of new Set(COLUMNS.map((c) => c[0]))) {
     const { rows } = await db.execute(`pragma table_info(${table})`);
+  ["channels", "chat_hold", "text not null default 'basic'"],
+  ["channels", "audience", "text"],
+  ["channels", "mask_captions", "integer not null default 1"],
+  ["channels", "contextual_ads", "integer not null default 0"],
+  ["channels", "clips_off", "integer not null default 0"],
     const have = new Set(rows.map((r) => r.name as string));
     for (const [t, column, type] of COLUMNS) {
       if (t === table && !have.has(column)) await db.execute(`alter table ${table} add column ${column} ${type}`);

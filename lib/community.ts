@@ -3,7 +3,7 @@ import { batch, placeholders, run } from "./db";
 import { mediaUrl } from "./media";
 import { membership } from "./memberships";
 import { isRisky } from "./risky";
-import type { Commenters, PostHold } from "./videoOptions";
+import type { ChatHold, Commenters, PostHold } from "./videoOptions";
 
 export type Person = { id: string; handle: string; name: string; avatar: string | null };
 export type Role = "manager" | "moderator" | "approved" | "hidden";
@@ -14,6 +14,7 @@ export type Community = {
   moderators: Person[];
   approved: Person[];
   hidden: Person[];
+  chat: ChatHold;
   posts: { on: boolean; hold: PostHold; wait: number };
 };
 export type Screened = "published" | "held" | "hidden";
@@ -27,7 +28,7 @@ const ROLES: [Role, "managers" | "moderators" | "approved" | "hidden"][] = [
 
 export async function communityFor(channelId: string): Promise<Community> {
   const [channel, people] = await Promise.all([
-    run("select blocked_words, block_links, community_on, community_hold, community_wait from channels where id = ?", [channelId]),
+    run("select blocked_words, block_links, chat_hold, community_on, community_hold, community_wait from channels where id = ?", [channelId]),
     run(
       `select p.role, c.id, c.handle, c.name, c.avatar_id from channel_people p join channels c on c.id = p.person_id
        where p.channel_id = ? order by p.created_at`,
@@ -44,6 +45,7 @@ export async function communityFor(channelId: string): Promise<Community> {
     moderators: list("moderator"),
     approved: list("approved"),
     hidden: list("hidden"),
+    chat: (r?.chat_hold as ChatHold | undefined) ?? "basic",
     posts: { on: Boolean(r?.community_on), hold: (r?.community_hold as PostHold | undefined) ?? "basic", wait: Number(r?.community_wait ?? 0) },
   };
 }
@@ -104,8 +106,8 @@ export async function saveCommunity(channelId: string, c: Community) {
   const now = Date.now();
   await batch([
     {
-      sql: "update channels set blocked_words = ?, block_links = ?, community_on = ?, community_hold = ?, community_wait = ? where id = ?",
-      args: [JSON.stringify(words), c.blockLinks ? 1 : 0, c.posts.on ? 1 : 0, c.posts.hold, c.posts.wait, channelId],
+      sql: "update channels set blocked_words = ?, block_links = ?, chat_hold = ?, community_on = ?, community_hold = ?, community_wait = ? where id = ?",
+      args: [JSON.stringify(words), c.blockLinks ? 1 : 0, c.chat, c.posts.on ? 1 : 0, c.posts.hold, c.posts.wait, channelId],
     },
     { sql: "delete from channel_people where channel_id = ?", args: [channelId] },
     ...wanted.filter((w) => known.has(w.id)).map((w) => ({ sql: "insert or ignore into channel_people (channel_id, person_id, role, created_at) values (?, ?, ?, ?)", args: [channelId, w.id, w.role, now] })),
@@ -167,13 +169,18 @@ export async function screenComment(channelId: string, authorChannelId: string, 
   return "published";
 }
 
-export async function screenPost(channelId: string, authorChannelId: string, text: string): Promise<Screened> {
+async function screen(channelId: string, authorChannelId: string, text: string, holds: (rules: Record<string, unknown>) => boolean): Promise<Screened> {
   const screened = await screenComment(channelId, authorChannelId, text);
-  if (screened !== "published" || (await isModerator(channelId, authorChannelId))) return screened;
+  if (screened !== "published" || channelId === authorChannelId) return screened;
   const { rows } = await run(
-    "select community_hold, exists (select 1 from channel_people where channel_id = channels.id and person_id = ? and role = 'approved') approved from channels where id = ?",
+    "select community_hold, chat_hold, exists (select 1 from channel_people where channel_id = channels.id and person_id = ? and role in ('manager', 'moderator', 'approved')) trusted from channels where id = ?",
     [authorChannelId, channelId],
   );
-  const { community_hold: hold, approved } = rows[0] ?? {};
-  return !approved && (hold === "all" || (hold === "basic" && isRisky(text))) ? "held" : "published";
+  return rows[0] && !rows[0].trusted && holds(rows[0]) ? "held" : "published";
 }
+
+export const screenPost = (channelId: string, authorChannelId: string, text: string) =>
+  screen(channelId, authorChannelId, text, (r) => r.community_hold === "all" || (r.community_hold === "basic" && isRisky(text)));
+
+export const screenChat = (channelId: string, authorChannelId: string, text: string) =>
+  screen(channelId, authorChannelId, text, (r) => r.chat_hold !== "none" && isRisky(text, r.chat_hold === "strict"));

@@ -20,7 +20,7 @@ import { addToPlaylist, createPlaylist, removeFromPlaylist } from "../playlists"
 import type { Ability } from "../roles";
 import { channelSettings, type ChannelSettings, earnProgress, eligible, publishIfReady, startScheduler, studioVideo, videoDetails, videoPlaylists } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
-import { CERTIFICATES, COMMENT_MODES, COMMENTERS, type Commenters, type CommentMode, isWait, POST_HOLDS, type Remix, REMIXES } from "../videoOptions";
+import { CERTIFICATES, CHAT_HOLDS, COMMENT_MODES, COMMENTERS, type Commenters, type CommentMode, isWait, POST_HOLDS, type Remix, REMIXES } from "../videoOptions";
 import { indexVideo } from "../videos";
 
 const exec = promisify(execFile);
@@ -250,13 +250,23 @@ export async function saveSettings(s: ChannelSettings) {
     visibility: ["public", "unlisted", "private"].includes(d.visibility) ? d.visibility : "private",
     category: CATEGORIES.includes(d.category) ? d.category : "People & Blogs",
     license: d.license === "cc" ? "cc" : "youtube",
+    language: LANGUAGES.some(([code]) => code === d.language) ? d.language : null,
+    captionCert: d.captionCert && d.captionCert in CERTIFICATES ? d.captionCert : null,
     comments: COMMENT_MODES.includes(d.comments) ? d.comments : "on",
+    commentsWho: d.commentsWho in COMMENTERS ? d.commentsWho : "anyone",
+    commentsWait: isWait(d.commentsWait) ? d.commentsWait : 0,
+    commentsSort: d.commentsSort === "newest" ? "newest" : "top",
+    showLikes: d.showLikes !== false,
   };
-  await run("update channels set country = ?, keywords = ?, currency = ?, hype_off = ?, upload_defaults = ? where id = ?", [
+  await run("update channels set country = ?, keywords = ?, currency = ?, hype_off = ?, audience = ?, mask_captions = ?, contextual_ads = ?, clips_off = ?, upload_defaults = ? where id = ?", [
     s.country?.slice(0, 80) || null,
     s.keywords.slice(0, 500),
     s.currency.slice(0, 3).toUpperCase(),
     s.hype === false ? 1 : 0,
+    s.audience === "yes" || s.audience === "no" ? s.audience : null,
+    s.maskCaptions === false ? 0 : 1,
+    s.contextualAds ? 1 : 0,
+    s.clips === false ? 1 : 0,
     JSON.stringify(defaults),
     me.channel.id,
   ]);
@@ -264,6 +274,7 @@ export async function saveSettings(s: ChannelSettings) {
   await saveCommunity(me.channel.id, {
     blockedWords: Array.isArray(c?.blockedWords) ? c.blockedWords.map(String) : [],
     blockLinks: Boolean(c?.blockLinks),
+    chat: c?.chat in CHAT_HOLDS ? c.chat : "basic",
     managers: Array.isArray(c?.managers) ? c.managers : [],
     moderators: Array.isArray(c?.moderators) ? c.moderators : [],
     approved: Array.isArray(c?.approved) ? c.approved : [],

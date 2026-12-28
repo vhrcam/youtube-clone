@@ -20,6 +20,46 @@ export const WAITS: [number, string][] = [
 ];
 export const isWait = (ms: unknown): ms is number => WAITS.some(([value]) => value === ms);
 
+export type UploadDefaults = {
+  title: string;
+  description: string;
+  tags: string[];
+  visibility: "public" | "unlisted" | "private";
+  category: string;
+  license: "youtube" | "cc";
+  language: string | null;
+  captionCert: string | null;
+  comments: CommentMode;
+  commentsWho: Commenters;
+  commentsWait: number;
+  commentsSort: "top" | "newest";
+  showLikes: boolean;
+};
+
+export const readDefaults = (json: unknown): UploadDefaults => ({
+  title: "",
+  description: "",
+  tags: [],
+  visibility: "private",
+  category: "People & Blogs",
+  license: "youtube",
+  language: null,
+  captionCert: null,
+  comments: "on",
+  commentsWho: "anyone",
+  commentsWait: 0,
+  commentsSort: "top",
+  showLikes: true,
+  ...(json ? (JSON.parse(json as string) as Partial<UploadDefaults>) : {}),
+});
+
+export const CHAT_HOLDS = {
+  none: ["None", "Don't hold any messages"],
+  basic: ["Basic", "Hold potentially inappropriate messages"],
+  strict: ["Strict", "Hold a broader range of potentially inappropriate messages"],
+};
+export type ChatHold = keyof typeof CHAT_HOLDS;
+
 export const POST_HOLDS = {
   none: ["None", "Don't hold any viewer posts."],
   basic: ["Basic", "Hold potentially inappropriate posts."],

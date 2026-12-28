@@ -15,6 +15,8 @@ const MUSIC = /^[\s♪♫]*$|^[[(][^\])]*music[^\])]*[\])]$/i;
 const SILENCE = /^\[(BLANK_AUDIO|SILENCE|NO SPEECH)\]$/i;
 const TAG = /^[[(]\s*([^\])]+?)\s*[\])]$/;
 
+const RUDE = /\b(\w*fuck\w*|\w*shit\w*|bitch(es)?|bastards?|assholes?|cunts?|dickheads?|piss(ed)?|sluts?|whores?)\b/gi;
+
 const secs = (t: string) => t.split(":").reduce((total, n) => total * 60 + Number(n), 0);
 
 export function tidy(vtt: string) {
@@ -34,8 +36,8 @@ export function tidy(vtt: string) {
 }
 
 export async function autoCaptions(id: string) {
-  const { rows } = await run("select 1 from captions where video_id = ? and auto = 1", [id]);
-  if (rows.length || !(await access(MODEL).then(() => true, () => false))) return false;
+  const { rows } = await run("select c.mask_captions, exists (select 1 from captions where video_id = v.id and auto = 1) done from videos v join channels c on c.id = v.channel_id where v.id = ?", [id]);
+  if (!rows[0] || rows[0].done || !(await access(MODEL).then(() => true, () => false))) return false;
   const dir = videoDir(id);
   const master = await readFile(path.join(dir, "hls", "master.m3u8"), "utf8").catch(() => "");
   const lowest = master
@@ -58,7 +60,8 @@ export async function autoCaptions(id: string) {
     await rm(`${out}.vtt`, { force: true });
     return false;
   }
-  await writeFile(`${out}.vtt`, `WEBVTT\n\n${cues.map((c) => `${c.start} --> ${c.end}\n${c.text}`).join("\n\n")}\n`);
+  const clean = (text: string) => (rows[0].mask_captions ? text.replace(RUDE, "[ __ ]") : text);
+  await writeFile(`${out}.vtt`, `WEBVTT\n\n${cues.map((c) => `${c.start} --> ${c.end}\n${clean(c.text)}`).join("\n\n")}\n`);
   await run("insert into captions (id, video_id, lang, label, path, auto, created_at) values (?, ?, 'a.en', 'English (auto-generated)', ?, 1, ?)", [
     newId(),
     id,

@@ -10,6 +10,7 @@ import { membershipsOpen } from "../memberships";
 import { getPlaylist } from "../playlists";
 import { announcePost, channelPosts, communityPosts, type CommunitySort, getPost, type StoredPoll } from "../posts";
 import { viewer } from "../session";
+import { readDefaults } from "../videoOptions";
 
 async function me() {
   const user = await viewer();
@@ -91,8 +92,10 @@ export async function createPost(input: PostInput): Promise<{ error: string } | 
   const membersOnly = !communityId && Boolean(input.membersOnly) && (await membershipsOpen(user.channel.id));
   const words = [text, ...(poll?.options ?? [])].join("\n");
   const status = communityId ? await screenPost(communityId, user.channel.id, words) : "published";
+  const { rows: settings } = await run("select upload_defaults from channels where id = ?", [user.channel.id]);
+  const comments = !communityId && readDefaults(settings[0]?.upload_defaults).comments === "off" ? "off" : "on";
   const id = newId();
-  await run("insert into posts (id, channel_id, text, image_id, images, video_id, playlist_id, poll, created_at, scheduled_at, members_only, community_id, status) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+  await run("insert into posts (id, channel_id, text, image_id, images, video_id, playlist_id, poll, created_at, scheduled_at, members_only, comments, community_id, status) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
     id,
     user.channel.id,
     text,
@@ -104,6 +107,7 @@ export async function createPost(input: PostInput): Promise<{ error: string } | 
     Date.now(),
     scheduledAt,
     membersOnly ? 1 : 0,
+    comments,
     communityId,
     status,
   ]);
