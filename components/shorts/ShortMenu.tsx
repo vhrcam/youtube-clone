@@ -7,7 +7,7 @@ import { CheckIcon } from "@/components/player/icons";
 import Slider from "@/components/player/Slider";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { ChevronRightIcon, DislikeFilledIcon, DislikeIcon, MoreVertIcon } from "@/components/watch/icons";
-import { AudioTrackIcon, DescriptionIcon, FeedbackIcon, FullscreenIcon, ReportIcon, SpeedIcon } from "./icons";
+import { AudioTrackIcon, CaptionsIcon, DescriptionIcon, FeedbackIcon, FullscreenIcon, ReportIcon, SpeedIcon } from "./icons";
 
 const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 const ROW = "flex h-10 w-full items-center px-4 text-sm whitespace-nowrap hover:bg-hover";
@@ -17,6 +17,9 @@ type Props = {
   signedIn: boolean;
   disliked: boolean;
   rate: number;
+  captions: { lang: string; label: string }[];
+  caption: string;
+  onCaption: (lang: string) => void;
   languages: AudioLanguage[];
   language: string;
   onLanguage: (lang: string) => void;
@@ -70,14 +73,36 @@ function Speed({ rate, onRate }: { rate: number; onRate: (rate: number) => void 
   );
 }
 
-export default function ShortMenu({ signedIn, disliked, rate, languages, language, onLanguage, onDescription, onDislike, onFullscreen, onRate, onReport }: Props) {
-  const [open, setOpen] = useState<"menu" | "audio" | "speed" | null>(null);
+type Option = [value: string, label: string];
+
+function Choices({ title, options, value, onPick }: { title: string; options: Option[]; value: string; onPick: (value: string) => void }) {
+  return (
+    <>
+      <h2 className="border-b border-divider px-4 pt-3 pb-[11px] text-lg leading-6 font-bold">{title}</h2>
+      <div className="max-h-[220px] overflow-y-auto">
+        {options.map(([key, label]) => (
+          <button key={key} role="menuitemradio" aria-checked={key === value} className={ROW} onClick={() => onPick(key)}>
+            <span className="mr-3 size-6 shrink-0">{key === value && <CheckIcon className="size-6" />}</span>
+            {label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const labelOf = (options: Option[], value: string) => options.find(([key]) => key === value)?.[1] ?? "";
+
+export default function ShortMenu({ signedIn, disliked, rate, captions, caption, onCaption, languages, language, onLanguage, onDescription, onDislike, onFullscreen, onRate, onReport }: Props) {
+  const [open, setOpen] = useState<"menu" | "captions" | "audio" | "speed" | null>(null);
   const close = useCallback(() => setOpen(null), []);
   const ref = useDismiss<HTMLDivElement>(open !== null, close);
   const run = (fn: () => void) => () => {
     close();
     fn();
   };
+  const subtitles: Option[] = [["off", "Off"], ...captions.map((c): Option => [c.lang, c.label])];
+  const tracks = languages.map((l): Option => [l.lang, l.name]);
 
   return (
     <div ref={ref} className="relative">
@@ -85,26 +110,23 @@ export default function ShortMenu({ signedIn, disliked, rate, languages, languag
         <MoreVertIcon className="size-6" />
       </button>
       {open && (
-        <MenuPanel className={`top-full left-0 mt-2 w-max min-w-64 text-text ${open === "audio" ? "pt-0" : ""}`}>
+        <MenuPanel className={`top-full left-0 mt-2 w-max min-w-64 text-text ${open === "audio" || open === "captions" ? "pt-0" : ""}`}>
           {open === "speed" ? (
             <Speed rate={rate} onRate={onRate} />
           ) : open === "audio" ? (
-            <>
-              <h2 className="border-b border-divider px-4 pt-3 pb-[11px] text-lg leading-6 font-bold">Audio Track</h2>
-              <div className="max-h-[220px] overflow-y-auto">
-                {languages.map((l) => (
-                  <button key={l.lang} role="menuitemradio" aria-checked={l.lang === language} className={ROW} onClick={run(() => onLanguage(l.lang))}>
-                    <span className="mr-3 size-6 shrink-0">{l.lang === language && <CheckIcon className="size-6" />}</span>
-                    {l.name}
-                  </button>
-                ))}
-              </div>
-            </>
+            <Choices title="Audio Track" options={tracks} value={language} onPick={(lang) => run(() => onLanguage(lang))()} />
+          ) : open === "captions" ? (
+            <Choices title="Captions" options={subtitles} value={caption} onPick={(lang) => run(() => onCaption(lang))()} />
           ) : (
             <>
               <Item icon={<DescriptionIcon />} onClick={run(onDescription)}>
                 Description
               </Item>
+              {captions.length > 0 && (
+                <Item icon={<CaptionsIcon />} value={labelOf(subtitles, caption)} onClick={() => setOpen("captions")}>
+                  Captions
+                </Item>
+              )}
               {signedIn && (
                 <Item icon={disliked ? <DislikeFilledIcon /> : <DislikeIcon />} onClick={run(onDislike)}>
                   Dislike
@@ -113,8 +135,8 @@ export default function ShortMenu({ signedIn, disliked, rate, languages, languag
               <Item icon={<FullscreenIcon />} onClick={run(onFullscreen)}>
                 Full screen
               </Item>
-              {languages.length > 1 && (
-                <Item icon={<AudioTrackIcon />} value={languages.find((l) => l.lang === language)?.name ?? ""} onClick={() => setOpen("audio")}>
+              {tracks.length > 1 && (
+                <Item icon={<AudioTrackIcon />} value={labelOf(tracks, language)} onClick={() => setOpen("audio")}>
                   Audio Track
                 </Item>
               )}

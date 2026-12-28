@@ -22,6 +22,7 @@ import { creditLine } from "@/lib/credits";
 import type { Short } from "@/lib/shorts";
 import { openReport } from "@/components/shell/ReportDialog";
 import { FullscreenIcon, PauseIcon, PlayIcon, VolumeIcon } from "./icons";
+import ShortCaptions from "./ShortCaptions";
 import ShortMenu from "./ShortMenu";
 import type { Me, Sound } from "./ShortsFeed";
 
@@ -177,13 +178,15 @@ type Props = {
   onSound: (sound: Sound, keep?: boolean) => void;
   rate: number;
   onRate: (rate: number) => void;
+  caption: string | null;
+  onCaption: (lang: string) => void;
   disliked: boolean;
   onDislike: () => void;
   onDescription: () => void;
   actions: ReactNode;
 };
 
-export default function ShortPlayer({ short, overlayWidth, active, near, panelOpen, me, sound, onSound, rate, onRate, disliked, onDislike, onDescription, actions }: Props) {
+export default function ShortPlayer({ short, overlayWidth, active, near, panelOpen, me, sound, onSound, rate, onRate, caption, onCaption, disliked, onDislike, onDescription, actions }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLVideoElement | null>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -199,6 +202,7 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
   const [promo, setPromo] = useState(short.paidPromotion && !short.ad);
   const muted = sound.muted || sound.volume === 0;
   const own = me.channel?.id === short.channel.id;
+  const captionTrack = short.ad || caption === "off" ? undefined : (short.captions.find((c) => c.lang === caption) ?? short.captions[0]);
 
   useEffect(() => {
     if (!playing) return;
@@ -348,6 +352,9 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
                 signedIn={me.signedIn}
                 disliked={disliked}
                 rate={rate}
+                captions={short.captions}
+                caption={captionTrack?.lang ?? "off"}
+                onCaption={onCaption}
                 languages={languages}
                 language={language}
                 onLanguage={(lang) => chooseAudio(hls.current, lang)}
@@ -365,6 +372,7 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
         )}
 
         <div className={`absolute bottom-4 left-4 ${overlayWidth === null ? "right-4" : "right-[72px]"}`}>
+          {captionTrack && active && started && <ShortCaptions key={captionTrack.url} url={captionTrack.url} media={media} aspect={short.width / short.height} />}
           {promo && active && started && <PaidPromotion className="mb-2 block" onDone={() => setPromo(false)} />}
           {short.ad ? (
             <AdCard ad={short.ad} onPause={() => media.current?.pause()} onInfo={() => showAdInfo(short.ad!, media.current)} />

@@ -52,6 +52,14 @@ export function pickLanguage(original: string | null, offered: string[], preferr
   return null;
 }
 
+export function ownFirst<T extends { lang: string }>(tracks: T[], preferred: string[]) {
+  const rank = ({ lang }: T) => {
+    const at = preferred.findIndex((p) => base(p) === base(lang.replace(/^a\./, "")));
+    return at < 0 ? preferred.length : at;
+  };
+  return tracks.sort((a, b) => rank(a) - rank(b));
+}
+
 export type VideoLanguage = {
   lang: string;
   name: string;

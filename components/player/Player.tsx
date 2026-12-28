@@ -19,6 +19,7 @@ import { openProducts, openShare } from "@/components/watch/events";
 import AdLayer, { AdBar } from "./AdLayer";
 import { adStore, closeAds, openAds, watchBreaks } from "./ads";
 import { type AudioLanguage, chooseAudio, firstCaption, openAudio } from "./audio";
+import CaptionLines from "./CaptionLines";
 import { captionBase, captionCss, type CaptionStyle, DEFAULT_STYLE, stepOption } from "./captionStyle";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
 import { finishAtGap, skipGaps } from "./hls";
@@ -780,15 +781,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           className="pointer-events-none absolute inset-x-[2%] flex justify-center text-center leading-[normal] transition-[bottom] duration-200"
           style={{ bottom: size.h * 0.02 + (show ? 70 : 0) }}
         >
-          <div translate="no" style={captions.window}>
-            {captionLines.map((text, i) => (
-              <div key={i}>
-                <span className="inline-block px-[0.25em] align-top whitespace-pre-wrap" style={captions.text}>
-                  {text}
-                </span>
-              </div>
-            ))}
-          </div>
+          <CaptionLines lines={captionLines} css={captions} />
         </div>
       )}
 

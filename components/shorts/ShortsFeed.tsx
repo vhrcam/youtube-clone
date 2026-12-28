@@ -6,7 +6,7 @@ import { onAdBlocked } from "@/components/ads/AdCenter";
 import Comments from "@/components/comments/Comments";
 import { LINE } from "@/components/comments/context";
 import Interstitial, { type Screen } from "@/components/player/Interstitial";
-import { closeMini } from "@/components/player/store";
+import { closeMini, keep, stored } from "@/components/player/store";
 import { loadShorts, loadShortsAd, reactToVideo } from "@/lib/actions/watch";
 import { BRAND } from "@/lib/brand";
 import type { Reaction } from "@/lib/reactions";
@@ -24,33 +24,28 @@ export type Panel = "comments" | "description" | "sound" | null;
 
 const TOP = 8;
 
-function stored<T>(key: string, fallback: T): T {
-  try {
-    const value = localStorage.getItem(key);
-    return value === null ? fallback : (JSON.parse(value) as T);
-  } catch {
-    return fallback;
-  }
-}
-
 const SERVER_SOUND: Sound = { muted: false, volume: 1 };
 const listeners = new Set<() => void>();
 let cached: { raw: string; sound: Sound } | null = null;
 
-const soundStore = {
+const settings = {
   subscribe(listener: () => void) {
     listeners.add(listener);
     return () => void listeners.delete(listener);
   },
-  get() {
+  sound() {
     const raw = `${localStorage.getItem("player-muted")}|${localStorage.getItem("player-volume")}`;
     if (cached?.raw !== raw) cached = { raw, sound: { muted: stored("player-muted", false), volume: stored("player-volume", 1) } };
     return cached.sound;
   },
-  server: () => SERVER_SOUND,
-  set(sound: Sound) {
-    localStorage.setItem("player-muted", JSON.stringify(sound.muted));
-    localStorage.setItem("player-volume", JSON.stringify(sound.volume));
+  setSound(sound: Sound) {
+    keep("player-muted", sound.muted);
+    keep("player-volume", sound.volume);
+    for (const listener of listeners) listener();
+  },
+  caption: () => localStorage.getItem("shorts-captions"),
+  setCaption(lang: string) {
+    localStorage.setItem("shorts-captions", lang);
     for (const listener of listeners) listener();
   },
 };
@@ -80,7 +75,8 @@ export default function ShortsFeed({ initial, more: initialMore, gate, me, restr
   const [rate, setRate] = useState(1);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const wrap = useRef<HTMLDivElement>(null);
-  const saved = useSyncExternalStore(soundStore.subscribe, soundStore.get, soundStore.server);
+  const saved = useSyncExternalStore(settings.subscribe, settings.sound, () => SERVER_SOUND);
+  const caption = useSyncExternalStore(settings.subscribe, settings.caption, () => null);
   const [blocked, setBlocked] = useState(false);
   const sound = useMemo(() => (blocked ? { ...saved, muted: true } : saved), [blocked, saved]);
   const scroller = useRef<HTMLDivElement>(null);
@@ -130,7 +126,7 @@ export default function ShortsFeed({ initial, more: initialMore, gate, me, restr
   const changeSound = useCallback((next: Sound, keep = false) => {
     if (!keep) return setBlocked(next.muted);
     setBlocked(false);
-    soundStore.set(next);
+    settings.setSound(next);
   }, []);
 
   useEffect(() => {
@@ -233,6 +229,8 @@ export default function ShortsFeed({ initial, more: initialMore, gate, me, restr
                   onSound={changeSound}
                   rate={rate}
                   onRate={setRate}
+                  caption={caption}
+                  onCaption={settings.setCaption}
                   disliked={reactionOf(short) === -1}
                   onDislike={() => react(short, -1)}
                   onDescription={() => setPanel("description")}
