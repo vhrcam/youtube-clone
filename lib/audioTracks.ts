@@ -8,7 +8,7 @@ import { run } from "./db";
 import type { Range } from "./editTypes";
 import { languageName } from "./languages";
 import { videoDir } from "./media";
-import { FFMPEG } from "./transcode";
+import { FFMPEG, firstFrame } from "./transcode";
 
 // hls.js can't swap the audio inside combined segments, so a dubbed video gets video-only copies, its own audio and one playlist per dub,
 // all under tracks/. Folder names come from the content, because segments are cached forever.
@@ -31,11 +31,6 @@ const toHls = (folder: string, codec = "copy") => [
   ...["-c", codec, "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4", "-hls_flags", "independent_segments"],
   ...["-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", path.join(folder, "%03d.m4s"), path.join(folder, "index.m3u8")],
 ];
-
-async function firstFrame(file: string) {
-  const { stdout } = await exec(FFPROBE, ["-v", "error", "-allowed_extensions", "ALL", "-select_streams", "v:0", "-read_intervals", "%+#1", "-show_entries", "packet=pts_time", "-of", "csv=p=0", file]);
-  return parseFloat(stdout) || 0;
-}
 
 async function hasAudio(file: string) {
   const { stdout } = await exec(FFPROBE, ["-v", "error", "-allowed_extensions", "ALL", "-select_streams", "a:0", "-show_entries", "stream=index", "-of", "csv=p=0", file]);
