@@ -119,7 +119,7 @@ export function GroupDialog({ group, videos, onClose, onSaved, onDeleted }: { gr
           <label key={v.id} className="flex cursor-pointer items-center gap-3 px-1 py-2 text-sm hover:bg-hover">
             <input type="checkbox" checked={picked.has(v.id)} onChange={() => toggle(v.id)} className="size-[18px] shrink-0 accent-text" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v.thumbnail} alt="" className={`h-9 shrink-0 rounded-sm object-cover ${v.short ? "w-5" : "w-16"}`} />
+            <img src={v.thumbnail} alt="" className={`h-9 shrink-0 rounded object-cover ${v.short ? "w-5" : "w-16"}`} />
             <span className="line-clamp-2 min-w-0">{v.title}</span>
           </label>
         ))}

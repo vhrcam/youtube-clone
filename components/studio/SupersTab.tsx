@@ -35,7 +35,7 @@ export default function SupersTab({ initial, totals, recent }: { initial: Supers
   return (
     <div className="mt-6 flex max-w-[1040px] flex-col gap-6">
       <section className={`${card} px-6 py-5`}>
-        <h2 className="text-xl font-medium">Supers</h2>
+        <h2 className="text-lg font-bold">Supers</h2>
         <p className="mt-1 text-sm text-muted">Let viewers show their support with Super Chat, Super Stickers and Super Thanks. You get 70% of the revenue.</p>
         <ul className="mt-3 divide-y divide-studio-border border-t border-studio-border">
           {rows.map(([key, name, text]) => (
@@ -51,13 +51,13 @@ export default function SupersTab({ initial, totals, recent }: { initial: Supers
       </section>
 
       <section className={`${card} px-6 py-5`}>
-        <h2 className="text-xl font-medium">Last 28 days</h2>
+        <h2 className="text-lg font-bold">Last 28 days</h2>
         <p className="mt-1 text-sm text-muted">Your estimated revenue after YouTube&apos;s share</p>
         <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
           {totals.map((t) => (
             <div key={t.label} className="rounded-lg border border-studio-border px-4 py-3">
               <p className="text-sm text-muted">{t.label}</p>
-              <p className="mt-1 text-xl font-medium">{formatMoney(t.amount)}</p>
+              <p className="mt-1 text-2xl font-bold">{formatMoney(t.amount)}</p>
               <p className="text-xs text-muted">
                 {t.count} purchase{t.count === 1 ? "" : "s"}
               </p>
@@ -67,7 +67,7 @@ export default function SupersTab({ initial, totals, recent }: { initial: Supers
       </section>
 
       <section className={`${card} px-6 py-5`}>
-        <h2 className="text-xl font-medium">Recent supporters</h2>
+        <h2 className="text-lg font-bold">Recent supporters</h2>
         {recent.length ? (
           <ul className="mt-3 divide-y divide-studio-border border-t border-studio-border">
             {recent.map((s, i) => (

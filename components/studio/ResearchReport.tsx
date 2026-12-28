@@ -32,7 +32,7 @@ function Terms({ title, text, rows }: { title: string; text: string; rows: Trend
                     <Link href={`/results?search_query=${encodeURIComponent(r.query)}`} target="_blank" className="hover:underline">
                       {r.query}
                     </Link>
-                    {r.gap && <span className="ml-2 rounded-sm bg-[#065fd4]/10 px-1.5 py-0.5 text-xs font-medium text-blue">Content gap</span>}
+                    {r.gap && <span className="ml-2 rounded bg-chip px-1.5 py-0.5 text-xs font-medium">Content gap</span>}
                   </td>
                   <td className="py-2.5">
                     <span className="flex items-center gap-2">
@@ -68,7 +68,7 @@ function IdeaCard({ video, query, now }: { video: Idea; query: ResearchQuery; no
         {video.score != null && (
           <span
             title={`${video.score.toFixed(1)}x the views this channel's ${video.isShort ? "Shorts" : "videos"} usually get`}
-            className={`rounded-md px-2 py-1 ${video.score >= 1.1 ? "bg-[#2ba640]/15 text-[#137333] dark:text-[#6dd58c]" : "bg-chip text-muted"}`}
+            className={`rounded px-2 py-1 ${video.score >= 1.1 ? "bg-[#2ba640]/15 text-[#137333] dark:text-[#6dd58c]" : "bg-chip text-muted"}`}
           >
             {video.score < 0.1 ? "<0.1" : video.score.toFixed(1)}x
           </span>

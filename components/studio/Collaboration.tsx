@@ -65,7 +65,7 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
         }
       >
         <p className="text-base">Send this link to {channel.name}. They need to open it while signed in to @{channel.handle}.</p>
-        <div className="mt-4 flex items-center gap-2 rounded border border-studio-border py-1 pr-1 pl-3">
+        <div className="mt-4 flex items-center gap-2 rounded-lg border border-studio-border py-1 pr-1 pl-3">
           <span className="min-w-0 flex-1 truncate text-base">{inviteLink(made)}</span>
           <button type="button" onClick={() => copyLink(made)} className={secondary}>
             Copy
@@ -93,7 +93,7 @@ function InviteDialog({ videoId, onChange, onClose }: { videoId: string; onChang
     >
       <p className="mb-4 text-sm text-muted">Search for a channel by its handle, then send them the link to join your video.</p>
       {channel ? (
-        <ul className="rounded border border-studio-border pr-1 pl-3">
+        <ul className="rounded-lg border border-studio-border pr-1 pl-3">
           <Person channel={channel} detail={`@${channel.handle}`}>
             <button type="button" onClick={() => setChannel(null)} aria-label="Choose another channel" className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
               <Icon name="close" />

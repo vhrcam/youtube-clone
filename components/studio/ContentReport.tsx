@@ -28,7 +28,7 @@ export default function ContentReport({ title, rows, more }: { title: string; ro
                     <Link href={`/studio/video/${r.key}/analytics`} className="flex items-center gap-3 hover:underline">
                       <span className="flex w-16 shrink-0 justify-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={r.thumbnail} alt="" className={`h-9 rounded-sm object-cover ${r.short ? "w-5" : "w-16"}`} />
+                        <img src={r.thumbnail} alt="" className={`h-9 rounded object-cover ${r.short ? "w-5" : "w-16"}`} />
                       </span>
                       <span className="line-clamp-2">{r.label}</span>
                     </Link>

@@ -60,7 +60,7 @@ async function Dashboard() {
                   <li key={v.id}>
                     <Link href={`/studio/video/${v.id}/edit`} className="group flex items-start gap-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={v.thumbnail} alt="" className={`h-8 w-14 shrink-0 rounded-sm bg-black ${v.short ? "object-contain" : "object-cover"}`} />
+                      <img src={v.thumbnail} alt="" className={`h-8 w-14 shrink-0 rounded bg-black ${v.short ? "object-contain" : "object-cover"}`} />
                       <span className="min-w-0">
                         <span className="block truncate text-sm leading-4 group-hover:underline">{v.title}</span>
                         <Counts counts={v.counts} size={14} className="mt-1 gap-6 text-xs" />

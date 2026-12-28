@@ -70,7 +70,7 @@ function VideoRow({ video, selected, onPick }: { video: PickVideo; selected: boo
       <span className="relative w-[120px] shrink-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={video.thumbnail} alt="" className="aspect-video w-full rounded object-cover" />
-        <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-[11px] leading-4 text-white">{clock(video.duration)}</span>
+        <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1 text-[11px] leading-4 text-white">{clock(video.duration)}</span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-sm">{video.title}</span>

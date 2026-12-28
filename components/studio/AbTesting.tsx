@@ -142,7 +142,7 @@ export function AbSetup({
                       type="button"
                       aria-label={`Use thumbnail ${t.key} for option ${i + 1}`}
                       onClick={() => set(i, { thumb: t })}
-                      className={`aspect-video min-w-0 flex-1 overflow-hidden rounded-sm ${d.thumb?.key === t.key ? "outline-2 outline-offset-1 outline-text" : "opacity-80 hover:opacity-100"}`}
+                      className={`aspect-video min-w-0 flex-1 overflow-hidden rounded ${d.thumb?.key === t.key ? "outline-2 outline-offset-1 outline-text" : "opacity-80 hover:opacity-100"}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={t.url} alt="" className="size-full object-cover" />
@@ -182,7 +182,7 @@ function Options({ test, action }: { test: AbTest; action?: (option: number) => 
           )}
           <div className="min-w-[160px] flex-1">
             <p className="line-clamp-2 text-base">{o.title ?? `Option ${i + 1}`}</p>
-            {test.winner === i && <span className="mt-1 inline-block rounded-sm bg-[#2ba640] px-1.5 text-xs leading-5 font-medium text-white">Winner</span>}
+            {test.winner === i && <span className="mt-1 inline-block rounded bg-[#2ba640] px-1.5 text-xs leading-5 font-medium text-white">Winner</span>}
           </div>
           {test.startedAt != null && (
             <div className="w-[150px]">
@@ -191,7 +191,7 @@ function Options({ test, action }: { test: AbTest; action?: (option: number) => 
                 {o.share == null ? "–" : `${(o.share * 100).toFixed(1)}%`}
               </p>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-studio-border">
-                <div className={`h-full rounded-full ${test.winner === i ? "bg-[#2ba640]" : "bg-[#3ea6ff]"}`} style={{ width: `${(o.share ?? 0) * 100}%` }} />
+                <div className={`h-full rounded-full ${test.winner === i ? "bg-[#2ba640]" : "bg-[var(--viz-main)]"}`} style={{ width: `${(o.share ?? 0) * 100}%` }} />
               </div>
             </div>
           )}
@@ -230,10 +230,10 @@ export function AbReport({ videoId, test, onTest }: { videoId: string; test: AbT
   };
 
   return (
-    <section className="rounded border border-studio-border bg-studio-card px-4 pt-3 pb-1">
+    <section className="rounded-lg border border-studio-border px-4 pt-3 pb-1">
       <div className="flex items-center gap-3">
         <h3 className="text-base font-medium">How your A/B test {open ? "is going" : "went"}</h3>
-        {test.result && test.result !== "winner" && <span className="rounded-sm bg-chip px-1.5 text-xs leading-5 font-medium">{LABEL[test.result]}</span>}
+        {test.result && test.result !== "winner" && <span className="rounded bg-chip px-1.5 text-xs leading-5 font-medium">{LABEL[test.result]}</span>}
         <button type="button" onClick={() => setManaging(true)} className={`${secondary} ml-auto`}>
           Manage test
         </button>

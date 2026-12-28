@@ -146,7 +146,7 @@ export function Funnel({ impressions, ctr, clicks, hours }: { impressions: numbe
             <div key={s.label}>
               <div className="mx-auto rounded bg-[color-mix(in_srgb,var(--viz-main)_20%,transparent)] px-2 py-3" style={{ width: s.width }}>
                 <p className="text-sm text-muted">{s.label}</p>
-                <p className="text-xl font-medium">{s.value}</p>
+                <p className="text-2xl font-bold">{s.value}</p>
               </div>
               {s.detail && <p className="py-2 text-sm">{s.detail}</p>}
             </div>

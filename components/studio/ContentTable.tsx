@@ -170,9 +170,9 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                           <img src={v.thumbnail} alt="" className={`size-full ${v.isShort ? "object-contain" : "object-cover"}`} />
                         )}
                         {v.live === "live" ? (
-                          <span className="absolute right-1 bottom-1 rounded-sm px-1 text-xs font-medium text-white [background:rgba(225,0,45,0.9)]">LIVE</span>
+                          <span className="absolute right-1 bottom-1 rounded px-1 text-xs font-medium text-white [background:rgba(225,0,45,0.9)]">LIVE</span>
                         ) : v.live === "upcoming" ? (
-                          <span className="absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs font-medium text-white">UPCOMING</span>
+                          <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1 text-xs font-medium text-white">UPCOMING</span>
                         ) : (
                           v.duration > 0 && <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 text-xs font-medium text-white">{formatDuration(v.duration)}</span>
                         )}
