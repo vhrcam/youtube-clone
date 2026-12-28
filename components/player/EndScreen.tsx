@@ -91,12 +91,13 @@ export default function EndScreen({ data, time, size, show, hidden, channelName 
   const frame = { w: fw, h: (fw * 9) / 16, x: (size.w - fw) / 2, y: (size.h - (fw * 9) / 16) / 2 };
   const active = data.cards.filter((c) => cards && c.at <= time);
   const teaser = active.findLast((c) => time < c.at + TEASE);
-  const ending = data.elements.some((e) => time >= e.start);
+  const showing = (e: ShownElement) => time >= e.start && (e.end === undefined || time < e.end);
+  const ending = data.elements.some(showing);
   if (hidden) return null;
 
   return (
     <>
-      {!off && data.elements.map((e) => <Element key={e.id} e={e} frame={frame} visible={time >= e.start} data={data} />)}
+      {!off && data.elements.map((e) => <Element key={e.id} e={e} frame={frame} visible={showing(e)} data={data} />)}
       {ending && (
         <button
           aria-label={off ? "Show endscreen cards" : "Hide endscreen cards"}
