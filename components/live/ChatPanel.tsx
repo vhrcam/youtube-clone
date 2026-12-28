@@ -13,7 +13,7 @@ import { mentionText } from "./Mentions";
 import type { LiveChatMessage } from "./useLiveViewer";
 
 export type ChatMessage = LiveChatMessage & { offset?: number };
-export type Moderate = (op: "remove" | "timeout" | "hide" | "pin", m: ChatMessage) => void;
+export type Moderate = (op: "remove" | "timeout" | "hide" | "pin" | "show" | "reject" | "manager" | "moderator", m: ChatMessage) => void;
 type Person = { id: string; handle: string };
 type View = "top" | "live" | "questions";
 
@@ -57,6 +57,16 @@ function ModMenu({ m, owner, self, onModerate, canPin }: { m: ChatMessage; owner
               <MenuItem icon={<Icon name="personRemove" />} onClick={pick("hide")}>
                 Hide user on this channel
               </MenuItem>
+              {canPin && !m.moderator && (
+                <>
+                  <MenuItem icon={<Icon name="personAdd" />} onClick={pick("manager")}>
+                    Add as managing moderator
+                  </MenuItem>
+                  <MenuItem icon={<Icon name="personAdd" />} onClick={pick("moderator")}>
+                    Add as standard moderator
+                  </MenuItem>
+                </>
+              )}
             </>
           )}
         </MenuPanel>
@@ -65,7 +75,7 @@ function ModMenu({ m, owner, self, onModerate, canPin }: { m: ChatMessage; owner
   );
 }
 
-function Row({ m, owner, stamps, handle, actions }: { m: ChatMessage; owner: boolean; stamps: boolean; handle?: string; actions?: ReactNode }) {
+function Row({ m, owner, stamps, handle, actions, onReview }: { m: ChatMessage; owner: boolean; stamps: boolean; handle?: string; actions?: ReactNode; onReview?: Moderate }) {
   const time = stamps && (m.offset == null ? clock(m.createdAt) : formatDuration(m.offset));
   const badge = m.badge && (
     <span className="ml-1">
@@ -100,16 +110,30 @@ function Row({ m, owner, stamps, handle, actions }: { m: ChatMessage; owner: boo
     );
   }
   return (
-    <div className="group/row relative flex items-start px-6 py-1 text-[13px] leading-4">
-      {actions}
+    <div className={`group/row relative flex items-start px-6 text-[13px] leading-4 ${m.held ? "my-1 bg-chip py-2" : "py-1"}`}>
+      {!m.held && actions}
       <Avatar src={m.author.avatar} name={m.author.name} size={24} className="shrink-0" />
       <div className="ml-4 min-w-0 py-1 break-words">
         {time && <span className="mr-2 text-[11px] text-muted">{time}</span>}
-        <span className={`font-medium ${owner ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : m.badge || m.giftedBy ? "text-[#2ba640]" : "text-muted"}`}>@{m.author.handle}</span>
+        <span className={`font-medium ${owner ? "rounded-sm bg-[#ffd600] px-1 text-[#0f0f0f]" : m.moderator ? "text-[#5e84f1]" : m.badge || m.giftedBy ? "text-[#2ba640]" : "text-muted"}`}>@{m.author.handle}</span>
+        {m.moderator && !owner && <Icon name="wrench" size={16} className="ml-1 inline align-top text-[#5e84f1]" />}
         {badge}
         <span className={`ml-2 ${m.giftedBy ? "text-muted italic" : ""}`}>
           {m.giftedBy ? m.text : <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} render={(part) => mentionText(part, handle)} />}
         </span>
+        {m.held && onReview && (
+          <div className="mt-2 text-xs text-muted">
+            <p>This message is held for review.</p>
+            <div className="mt-2 -ml-3 flex gap-1 font-medium text-text">
+              <button className="h-8 rounded-full px-3 hover:bg-chip-hover" onClick={() => onReview("show", m)}>
+                Show
+              </button>
+              <button className="h-8 rounded-full px-3 hover:bg-chip-hover" onClick={() => onReview("reject", m)}>
+                Hide
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -288,6 +312,7 @@ export default function ChatPanel({
                     stamps={stamps}
                     handle={me?.handle}
                     actions={moderate && <ModMenu m={m} owner={m.author.id === ownerId} self={m.author.id === me?.id} canPin={me?.id === ownerId} onModerate={moderate} />}
+                    onReview={moderate}
                   />
                 ))}
               </>

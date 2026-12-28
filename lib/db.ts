@@ -231,6 +231,11 @@ const TABLES = [
     channel_id text not null references channels(id) on delete cascade,
     text text not null, created_at integer not null)`,
   `create index if not exists live_chat_video on live_chat (video_id, created_at)`,
+  `create table if not exists held_chat (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade,
+    text text not null, created_at integer not null)`,
+  `create index if not exists held_chat_video on held_chat (video_id, created_at)`,
 
   `create table if not exists clips (
     id text primary key, video_id text not null references videos(id) on delete cascade,
@@ -520,16 +525,16 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "community_on", "integer not null default 0"],
   ["channels", "community_hold", "text not null default 'basic'"],
   ["channels", "community_wait", "integer not null default 86400000"],
-];
-
-async function addMissingColumns() {
-  for (const table of new Set(COLUMNS.map((c) => c[0]))) {
-    const { rows } = await db.execute(`pragma table_info(${table})`);
   ["channels", "chat_hold", "text not null default 'basic'"],
   ["channels", "audience", "text"],
   ["channels", "mask_captions", "integer not null default 1"],
   ["channels", "contextual_ads", "integer not null default 0"],
   ["channels", "clips_off", "integer not null default 0"],
+];
+
+async function addMissingColumns() {
+  for (const table of new Set(COLUMNS.map((c) => c[0]))) {
+    const { rows } = await db.execute(`pragma table_info(${table})`);
     const have = new Set(rows.map((r) => r.name as string));
     for (const [t, column, type] of COLUMNS) {
       if (t === table && !have.has(column)) await db.execute(`alter table ${table} add column ${column} ${type}`);

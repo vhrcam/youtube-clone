@@ -34,13 +34,19 @@ export async function chatBlock(video: Video, userId: string, channelId: string)
 
 export type ChatExtra = { kind: "super_chat" | "super_sticker" | "milestone"; amount: number; sticker: string | null };
 
-const badgeOf = async (videoIdValue: string, authorId: string) => {
+async function marks(owner: string, authors: string[]) {
+  const [badges, mods] = await Promise.all([memberBadges(owner, authors), run("select person_id from channel_people where channel_id = ? and role in ('manager', 'moderator')", [owner])]);
+  return (id: string) => ({ badge: badges[id] && { url: badges[id].url, label: badges[id].label }, moderator: mods.rows.some((r) => r.person_id === id) || undefined });
+}
+
+const authorMarks = async (videoIdValue: string, authorId: string) => {
   const { rows } = await run("select channel_id from videos where id = ?", [videoIdValue]);
-  const badge = rows[0] ? (await memberBadges(rows[0].channel_id as string, [authorId]))[authorId] : undefined;
-  return badge ? { url: badge.url, label: badge.label } : undefined;
+  return (await marks(rows[0].channel_id as string, [authorId]))(authorId);
 };
 
-export async function addChat(videoIdValue: string, channel: { id: string; handle: string; name: string; avatar: string | null }, text: string, extra?: ChatExtra) {
+type Author = { id: string; handle: string; name: string; avatar: string | null };
+
+export async function addChat(videoIdValue: string, channel: Author, text: string, extra?: ChatExtra) {
   const message = {
     id: newId(),
     text: text.trim().slice(0, extra ? 350 : 200),
@@ -49,7 +55,7 @@ export async function addChat(videoIdValue: string, channel: { id: string; handl
     kind: extra?.kind === "milestone" ? ("member" as const) : (extra?.kind ?? ("text" as const)),
     amount: extra?.kind === "milestone" ? undefined : extra?.amount,
     sticker: extra?.sticker ?? undefined,
-    badge: await badgeOf(videoIdValue, channel.id),
+    ...(await authorMarks(videoIdValue, channel.id)),
     milestone: extra?.kind === "milestone" ? { months: extra.amount } : undefined,
   };
   await run("insert into live_chat (id, video_id, channel_id, text, created_at, kind, amount, sticker) values (?, ?, ?, ?, ?, ?, ?, ?)", [
@@ -66,6 +72,21 @@ export async function addChat(videoIdValue: string, channel: { id: string; handl
   return message;
 }
 
+export async function holdChat(videoIdValue: string, author: Author, text: string) {
+  const message = { id: newId(), text: text.trim().slice(0, 200), createdAt: Date.now(), author, ...(await authorMarks(videoIdValue, author.id)) };
+  await run("insert into held_chat (id, video_id, channel_id, text, created_at) values (?, ?, ?, ?, ?)", [message.id, videoIdValue, author.id, message.text, message.createdAt]);
+  publish(`mods:${videoIdValue}`, "chat", { ...message, held: true });
+  return message;
+}
+
+export async function reviewChat(videoIdValue: string, id: string, show: boolean) {
+  const { rows } = await run("delete from held_chat where id = ? and video_id = ? returning channel_id, text, created_at", [id, videoIdValue]);
+  if (!rows[0]) return;
+  if (!show) return publish(`mods:${videoIdValue}`, "removed", { ids: [id] });
+  await run("insert into live_chat (id, video_id, channel_id, text, created_at) values (?, ?, ?, ?, ?)", [id, videoIdValue, rows[0].channel_id, rows[0].text, rows[0].created_at]);
+  publish(`live:${videoIdValue}`, "chat", await pinnedChat(videoIdValue, id));
+}
+
 export type ChatSettings = { slow: number; subscribersOnly: boolean; membersOnly?: boolean; reactions?: boolean };
 export const SLOW_OPTIONS = [0, 5, 10, 30, 60, 120, 300];
 
@@ -78,13 +99,14 @@ export const timedOutUntil = (videoId: string, channelId: string) => Math.max(0,
 export async function removeChat(videoIdValue: string, ids: string[]) {
   for (const id of ids) {
     await run("delete from live_chat where id = ? and video_id = ?", [id, videoIdValue]);
+    await run("delete from held_chat where id = ? and video_id = ?", [id, videoIdValue]);
     await run("update videos set chat_pinned = null where id = ? and chat_pinned = ?", [videoIdValue, id]);
   }
   publish(`live:${videoIdValue}`, "removed", { ids });
 }
 
 export async function removeUserChat(videoIdValue: string, channelId: string) {
-  const { rows } = await run("select id from live_chat where video_id = ? and channel_id = ?", [videoIdValue, channelId]);
+  const { rows } = await run("select id from live_chat where video_id = ? and channel_id = ? union select id from held_chat where video_id = ? and channel_id = ?", [videoIdValue, channelId, videoIdValue, channelId]);
   await removeChat(videoIdValue, rows.map((r) => r.id as string));
 }
 
@@ -168,27 +190,35 @@ async function chatRows(videoIdValue: string, where: string, args: (string | num
 }
 
 export async function toMessages(rows: Record<string, unknown>[]) {
-  const badges = rows.length ? await memberBadges(rows[0].owner as string, rows.map((r) => r.channel_id as string)) : {};
-  return rows.map((r) => {
-    const badge = badges[r.channel_id as string];
-    return {
-      id: r.id as string,
-      text: r.kind === "poll" ? "" : (r.text as string),
-      poll: r.kind === "poll" ? (JSON.parse(r.text as string) as { question: string; options: { text: string; percent: number }[]; total: number }) : undefined,
-      createdAt: Number(r.created_at),
-      author: { id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) },
-      kind: (r.kind === "gift" || r.kind === "gift_received" || r.kind === "milestone" ? "member" : r.kind) as "text" | "super_chat" | "super_sticker" | "member" | "poll",
-      amount: r.amount == null || r.kind === "gift" || r.kind === "milestone" ? undefined : Number(r.amount),
-      milestone: r.kind === "milestone" ? { months: Number(r.amount) } : undefined,
-      gift: r.kind === "gift" ? { count: Number(r.amount) } : undefined,
-      giftedBy: r.kind === "gift_received" ? (r.gifter as string) : undefined,
-      sticker: (r.sticker as string | null) ?? undefined,
-      badge: badge ? { url: badge.url, label: badge.label } : undefined,
-    };
-  });
+  if (!rows.length) return [];
+  const marksOf = await marks(rows[0].owner as string, rows.map((r) => r.channel_id as string));
+  return rows.map((r) => ({
+    id: r.id as string,
+    text: r.kind === "poll" ? "" : (r.text as string),
+    poll: r.kind === "poll" ? (JSON.parse(r.text as string) as { question: string; options: { text: string; percent: number }[]; total: number }) : undefined,
+    createdAt: Number(r.created_at),
+    author: { id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) },
+    kind: (r.kind === "gift" || r.kind === "gift_received" || r.kind === "milestone" ? "member" : r.kind) as "text" | "super_chat" | "super_sticker" | "member" | "poll",
+    amount: r.amount == null || r.kind === "gift" || r.kind === "milestone" ? undefined : Number(r.amount),
+    milestone: r.kind === "milestone" ? { months: Number(r.amount) } : undefined,
+    gift: r.kind === "gift" ? { count: Number(r.amount) } : undefined,
+    giftedBy: r.kind === "gift_received" ? (r.gifter as string) : undefined,
+    sticker: (r.sticker as string | null) ?? undefined,
+    ...marksOf(r.channel_id as string),
+  }));
 }
 
 export const recentChat = (videoIdValue: string) => chatRows(videoIdValue, "", [], 100);
+
+export async function heldChat(videoIdValue: string) {
+  const { rows } = await run(
+    `select m.id, m.text, m.created_at, 'text' kind, c.id channel_id, c.handle, c.name, c.avatar_id, v.channel_id owner
+     from held_chat m join channels c on c.id = m.channel_id join videos v on v.id = m.video_id
+     where m.video_id = ? order by m.created_at desc limit 100`,
+    [videoIdValue],
+  );
+  return (await toMessages(rows)).map((m) => ({ ...m, held: true }));
+}
 
 export async function pinnedChat(videoIdValue: string, messageId: unknown) {
   return typeof messageId === "string" ? ((await chatRows(videoIdValue, " and m.id = ?", [messageId], 1))[0] ?? null) : null;

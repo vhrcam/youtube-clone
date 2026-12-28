@@ -1,4 +1,4 @@
-import { screenComment } from "@/lib/community";
+import { screenChat } from "@/lib/community";
 import { chatBlock, chatOpen, liveVideo } from "@/lib/livestream";
 import { askQuestion, closeQuestion, deleteQuestions, endQna, questionList, selectQuestion, startQna } from "@/lib/qna";
 import { viewer } from "@/lib/session";
@@ -29,7 +29,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/qna">
     const blocked = await chatBlock(video, me.id, me.channel.id);
     if (blocked) return bad(blocked, 403);
     const { id: channelId, handle, name, avatar } = me.channel;
-    if ((await screenComment(video.channel_id as string, channelId, text)) !== "published") return Response.json({ ok: true });
+    if ((await screenChat(video.channel_id as string, channelId, text)) !== "published") return Response.json({ ok: true });
     const result = await askQuestion(id, { id: channelId, handle, name, avatar }, text);
     return "error" in result ? bad(result.error, 429) : Response.json({ ok: true });
   }

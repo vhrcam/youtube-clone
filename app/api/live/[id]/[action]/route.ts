@@ -1,4 +1,4 @@
-import { isModerator, screenComment, setPerson } from "@/lib/community";
+import { isModerator, screenChat, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
 import {
   addChat,
@@ -7,12 +7,15 @@ import {
   chatTickers,
   currentPoll,
   endPoll,
+  heldChat,
+  holdChat,
   liveVideo,
   pinChat,
   pinnedChat,
   recentChat,
   removeChat,
   removeUserChat,
+  reviewChat,
   setChatSettings,
   startPoll,
   timeoutUser,
@@ -34,8 +37,10 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
   const video = await liveVideo(id);
   if (!video || !(await streamAccess(id, true))) return bad("Not found", 404);
   const me = await viewer();
+  const moderator = await isModerator(video.channel_id as string, me?.channel?.id);
   return Response.json({
-    messages: await recentChat(id),
+    messages: [...(await recentChat(id)), ...(moderator ? await heldChat(id) : [])].sort((a, b) => a.createdAt - b.createdAt),
+    moderator,
     tickers: await chatTickers(id),
     settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers), membersOnly: Boolean(video.chat_members), reactions: Boolean(video.chat_reactions) },
     poll: await currentPoll(id, me?.id),
@@ -95,10 +100,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
       const left = Number(rows[0]?.last ?? 0) + slow * 1000 - Date.now();
       if (left > 0) return bad(`Slow mode is on. You can send another message in ${Math.ceil(left / 1000)} seconds.`, 429);
     }
-    if (text && (await screenComment(video.channel_id as string, me.channel.id, text)) !== "published") {
-      if (amount != null) return bad("Your message can't be sent in this chat", 403);
-      return Response.json({ message: { id: crypto.randomUUID(), text: text.slice(0, 200), createdAt: Date.now(), author: me.channel }, held: true });
-    }
+    const screened = text ? await screenChat(owner, me.channel.id, text) : "published";
+    if (screened !== "published" && amount != null) return bad("Your message can't be sent in this chat", 403);
+    if (screened === "held") return Response.json({ message: await holdChat(id, me.channel, text) });
+    if (screened === "hidden") return Response.json({ message: { id: crypto.randomUUID(), text: text.slice(0, 200), createdAt: Date.now(), author: me.channel } });
     if (earned) return Response.json({ message: await addChat(id, me.channel, text, { kind: "milestone", amount: earned.months, sticker: null }) });
     if (amount == null) return Response.json({ message: await addChat(id, me.channel, text) });
     const kind = sticker ? "super_sticker" : "super_chat";
@@ -147,7 +152,13 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
       if (me.channel.id !== owner) return bad("Only the channel can pin messages", 403);
       return Response.json({ pinned: await pinChat(id, body.op === "pin" && typeof body.messageId === "string" ? body.messageId : null) });
     }
-    if (body.op === "remove" && typeof body.messageId === "string") await removeChat(id, [body.messageId]);
+    if (body.op === "manager" || body.op === "moderator") {
+      if (me.channel.id !== owner) return bad("Only the channel can add moderators", 403);
+      await setPerson(owner, target, body.op, true);
+      return Response.json({ ok: true });
+    }
+    if ((body.op === "show" || body.op === "reject") && typeof body.messageId === "string") await reviewChat(id, body.messageId, body.op === "show");
+    else if (body.op === "remove" && typeof body.messageId === "string") await removeChat(id, [body.messageId]);
     else if (body.op === "timeout" && target && target !== owner) {
       timeoutUser(id, target);
       if (typeof body.messageId === "string") await removeChat(id, [body.messageId]);

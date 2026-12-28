@@ -1,25 +1,29 @@
 import { access } from "@/lib/access";
+import { isModerator } from "@/lib/community";
 import { run } from "@/lib/db";
 import { liveHealth } from "@/lib/ingest";
 import { subscribe, viewerCount, watch } from "@/lib/live";
+import { viewer } from "@/lib/session";
 import { streamAccess } from "@/lib/stream";
 
 const encoder = new TextEncoder();
 
-async function find(topic: string, studioId?: string) {
-  const [, kind, id] = /^(live|watch|broadcast):([\w-]{6,40})$/.exec(topic) ?? [];
+async function find(topic: string, studioId?: string, channelId?: string) {
+  const [, kind, id] = /^(live|watch|broadcast|mods):([\w-]{6,40})$/.exec(topic) ?? [];
   if (!id) return null;
   if (kind !== "broadcast" && !(await streamAccess(id, true))) return null;
   const { rows } = await run("select live, status, live_started_at, channel_id from videos where id = ?", [id]);
-  return rows[0] && (kind !== "broadcast" || rows[0].channel_id === studioId) ? { topic, kind, id, video: rows[0] } : null;
+  const owner = rows[0]?.channel_id as string | undefined;
+  if (!owner || (kind === "broadcast" && owner !== studioId) || (kind === "mods" && !(await isModerator(owner, channelId)))) return null;
+  return { topic, kind, id, video: rows[0] };
 }
 
 export async function GET(req: Request) {
-  const studio = await access("view");
+  const [studio, me] = await Promise.all([access("view"), viewer()]);
   const params = new URL(req.url).searchParams;
   const peer = /^[\w-]{8,64}$/.exec(params.get("peer") ?? "")?.[0] ?? crypto.randomUUID();
   const asked = (params.get("topics") ?? "").split(",").slice(0, 12);
-  const found = (await Promise.all(asked.map((t) => find(t, studio?.channel.id)))).filter((t) => t !== null);
+  const found = (await Promise.all(asked.map((t) => find(t, studio?.channel.id, me?.channel?.id)))).filter((t) => t !== null);
   if (!found.length) return new Response("No topics", { status: 400 });
 
   const cleanup: (() => void)[] = [];
@@ -44,6 +48,7 @@ export async function GET(req: Request) {
         ),
       );
       for (const { topic, kind, id, video } of found) {
+        if (kind === "mods") continue;
         if (kind === "broadcast") send(topic, "health", liveHealth(id));
         else if (kind === "watch") {
           cleanup.push(watch(id, peer));
