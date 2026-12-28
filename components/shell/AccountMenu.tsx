@@ -8,7 +8,10 @@ import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
+import { useDisplayLanguage } from "@/components/Translate";
 import { setLocation, setRestrictedMode, setTheme, signOut, switchAccount } from "@/lib/actions/account";
+import { setLanguage } from "@/lib/actions/language";
+import { DISPLAY_LANGUAGES, displayName } from "@/lib/displayLanguages";
 import { formatSubscribers } from "@/lib/format";
 import { regionName, regionsByName } from "@/lib/regions";
 import { ROLES } from "@/lib/roles";
@@ -56,8 +59,9 @@ export function AccountRow({ name, detail, avatar, active, onClick }: { name: st
 export default function AccountMenu({ me, accounts = [] }: { me: Me | null; accounts?: SignedInAccount[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [page, setPage] = useState<"main" | "appearance" | "accounts" | "restricted" | "location">("main");
+  const [page, setPage] = useState<"main" | "appearance" | "accounts" | "restricted" | "language" | "location">("main");
   const region = useLocationCode();
+  const language = useDisplayLanguage();
   const [restricted, setRestricted] = useState(false);
   const [theme, setLocalTheme] = useState<Me["theme"]>(me?.theme ?? "device");
   const close = useCallback(() => {
@@ -166,13 +170,13 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
             Your data in YouTube
           </MenuItem>
           <MenuItem onClick={() => setPage("appearance")} icon={<Icon name="appearance" />} end={<Icon name="chevronRight" />}>
-            Appearance: {THEME_LABEL[theme]}
+            {`Appearance: ${THEME_LABEL[theme]}`}
           </MenuItem>
-          <MenuItem href="/unavailable" icon={<Icon name="language" />} end={<Icon name="chevronRight" />}>
-            Display language: English
+          <MenuItem onClick={() => setPage("language")} icon={<Icon name="language" />} end={<Icon name="chevronRight" />}>
+            Display language: <span translate="no">{displayName(language)}</span>
           </MenuItem>
           <MenuItem onClick={() => setPage("restricted")} icon={<Icon name="restricted" />} end={<Icon name="chevronRight" />}>
-            Restricted Mode: {restricted ? "On" : "Off"}
+            {`Restricted Mode: ${restricted ? "On" : "Off"}`}
           </MenuItem>
           <MenuItem onClick={() => setPage("location")} icon={<Icon name="globe" />} end={<Icon name="chevronRight" />}>
             Location: {regionName(region)}
@@ -228,6 +232,30 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
               {label}
             </MenuItem>
           ))}
+        </MenuPanel>
+      )}
+      {open && page === "language" && (
+        <MenuPanel className="top-11 right-0 max-h-[calc(100vh-72px)] w-[300px] pt-0">
+          <div className="sticky top-0 flex h-12 items-center gap-3 border-b border-divider bg-menu px-2">
+            <button aria-label="Back" onClick={() => setPage("main")} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+              <Icon name="back" />
+            </button>
+            <span className="text-base">Display language</span>
+          </div>
+          <div translate="no">
+            {DISPLAY_LANGUAGES.map(([code, name]) => (
+              <MenuItem
+                key={code}
+                onClick={async () => {
+                  await setLanguage(code);
+                  location.reload();
+                }}
+                icon={code === language ? <Icon name="check" /> : <span />}
+              >
+                {name}
+              </MenuItem>
+            ))}
+          </div>
         </MenuPanel>
       )}
       {open && page === "location" && (
