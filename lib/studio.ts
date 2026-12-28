@@ -209,6 +209,8 @@ export function videoDetails(v: Record<string, unknown>): Details {
     madeForKids: Boolean(v.made_for_kids),
     ageRestricted: Boolean(v.age_restricted),
     comments: v.comments as CommentMode,
+    commentsWho: v.comments_who as Details["commentsWho"],
+    commentsWait: Number(v.comments_wait),
     license: v.license === "cc" ? "cc" : "youtube",
     thumb: v.thumb as string,
     visibility: v.visibility as Details["visibility"],

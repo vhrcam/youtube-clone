@@ -7,10 +7,11 @@ import type { AbKind } from "@/lib/abTests";
 import type { Details } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
 import { LANGUAGES } from "@/lib/languages";
-import { CERTIFICATES, type CommentMode, MODERATION, type Remix, REMIXES } from "@/lib/videoOptions";
+import { CERTIFICATES, type Remix, REMIXES } from "@/lib/videoOptions";
 import { AbReport, AbSetup, isOpen, type OnTest } from "./AbTesting";
 import { useCan } from "./Access";
 import CollaborationField from "./Collaboration";
+import CommentRules from "./CommentRules";
 import Hint, { LearnMore } from "./Hint";
 import PlaylistsField from "./PlaylistsField";
 import Select from "./Select";
@@ -47,16 +48,19 @@ export function Radio({ checked, onChange, label, help }: { checked: boolean; on
   );
 }
 
-function Check({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Check({ checked, onChange, label, help }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: string }) {
   return (
     <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-px size-[18px] shrink-0 accent-text" />
-      {label}
+      <span>
+        {label}
+        {help && <span className="mt-0.5 block text-muted">{help}</span>}
+      </span>
     </label>
   );
 }
 
-function Field({ title, text, article, children }: { title: string; text?: React.ReactNode; article?: string; children: React.ReactNode }) {
+export function Field({ title, text, article, children }: { title: string; text?: React.ReactNode; article?: string; children: React.ReactNode }) {
   return (
     <section>
       <h3 className="text-base font-medium">{title}</h3>
@@ -107,7 +111,6 @@ export default function DetailsForm({
   };
   const tile = `relative shrink-0 overflow-hidden rounded-lg ${vertical ? "h-[120px] w-[68px]" : "h-[76px] w-[135px]"}`;
   const empty = `${tile} flex flex-col items-center justify-center gap-1 border border-dashed border-studio-border text-center text-xs hover:bg-hover`;
-  const shown = value.comments === "off" || value.comments === "paused" ? value.comments : "on";
   return (
     <div className="space-y-6">
       <Box
@@ -300,30 +303,7 @@ export default function DetailsForm({
             <Select className="max-w-[340px]" name="Category" value={value.category} options={CATEGORIES.map((c) => [c, c] as const)} onChange={(category) => set("category", category)} />
           </Field>
           <Field title="Comments and ratings" text="Choose if and how you want to show comments.">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Select
-                label="Comments"
-                value={shown}
-                options={[
-                  ["on", "On"],
-                  ["paused", "Pause"],
-                  ["off", "Off"],
-                ]}
-                onChange={(mode) => set("comments", mode)}
-              />
-              {shown === "on" && <Select<CommentMode> label="Moderation" value={value.comments} options={MODERATION.map(([key, label, help]) => [key, `${label} – ${help}`] as const)} onChange={(mode) => set("comments", mode)} />}
-              {shown !== "off" && (
-                <Select
-                  label="Sort by"
-                  value={value.commentsSort ?? "top"}
-                  options={[
-                    ["top", "Top"],
-                    ["newest", "Newest"],
-                  ]}
-                  onChange={(sort) => set("commentsSort", sort)}
-                />
-              )}
-            </div>
+            <CommentRules value={value} onChange={(patch) => onChange({ ...value, ...patch })} />
             <Check checked={value.showLikes !== false} onChange={(v) => set("showLikes", v)} label="Show how many viewers like this video" />
           </Field>
         </div>

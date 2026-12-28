@@ -20,7 +20,7 @@ import { addToPlaylist, createPlaylist, removeFromPlaylist } from "../playlists"
 import type { Ability } from "../roles";
 import { channelSettings, type ChannelSettings, earnProgress, eligible, publishIfReady, startScheduler, studioVideo, videoDetails, videoPlaylists } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
-import { CERTIFICATES, COMMENT_MODES, type CommentMode, isWait, POST_HOLDS, type Remix, REMIXES } from "../videoOptions";
+import { CERTIFICATES, COMMENT_MODES, COMMENTERS, type Commenters, type CommentMode, isWait, POST_HOLDS, type Remix, REMIXES } from "../videoOptions";
 import { indexVideo } from "../videos";
 
 const exec = promisify(execFile);
@@ -55,6 +55,8 @@ export type Details = {
   madeForKids: boolean;
   ageRestricted: boolean;
   comments: CommentMode;
+  commentsWho?: Commenters;
+  commentsWait?: number;
   license: "youtube" | "cc";
   thumb: string;
   visibility?: "public" | "unlisted" | "private" | "members";
@@ -140,13 +142,15 @@ export async function saveDetails(id: string, d: Details, draft = false) {
     ],
   );
   const flag = (v: boolean | undefined, current: unknown) => (v === undefined ? Number(current) : v ? 1 : 0);
-  await run("update videos set paid_promotion = ?, altered = ?, embeddable = ?, notify_subscribers = ?, comments_sort = ?, show_likes = ? where id = ?", [
+  await run("update videos set paid_promotion = ?, altered = ?, embeddable = ?, notify_subscribers = ?, comments_sort = ?, show_likes = ?, comments_who = ?, comments_wait = ? where id = ?", [
     flag(d.paidPromotion, video.paid_promotion),
     flag(d.altered, video.altered),
     flag(d.embeddable, video.embeddable),
     flag(d.notifySubscribers, video.notify_subscribers),
     d.commentsSort === "newest" || d.commentsSort === "top" ? d.commentsSort : (video.comments_sort as string),
     flag(d.showLikes, video.show_likes),
+    d.commentsWho && d.commentsWho in COMMENTERS ? d.commentsWho : (video.comments_who as string),
+    isWait(d.commentsWait) ? d.commentsWait : Number(video.comments_wait),
     id,
   ]);
   const text = (v: string | null | undefined, current: unknown, ok: (v: string) => boolean) => (v === undefined ? (current as string | null) : v && ok(v) ? v : null);
