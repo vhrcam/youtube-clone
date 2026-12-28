@@ -14,6 +14,15 @@ const GAMES: Omit<Playable, "plays">[] = [
     published: Date.UTC(2026, 11, 28, 11),
     color: "#1c3268",
   },
+  {
+    id: "level-best",
+    title: "Level Best",
+    genre: "Puzzle",
+    how: "Place crates until the bubble sits between the lines. Three or more balanced crates ship. The farther out a crate is, the harder it pulls.",
+    description: "Balance crates of different weights on one long beam. Get it level to ship the whole load, and don't let it tip over.",
+    published: Date.UTC(2026, 11, 28, 10),
+    color: "#24606b",
+  },
 ];
 
 export const isPlayable = (id: string) => GAMES.some((g) => g.id === id);

@@ -15,8 +15,9 @@ import type { Playable } from "@/lib/playables";
 import { type Game, H, type Make, makeSound } from "./engine";
 import GameInfo from "./GameInfo";
 import { lanternTide } from "./games/lanternTide";
+import { levelBest } from "./games/levelBest";
 
-const GAMES: Record<string, Make> = { "lantern-tide": lanternTide };
+const GAMES: Record<string, Make> = { "lantern-tide": lanternTide, "level-best": levelBest };
 const PLAY_KEYS = /^(Space|Enter|Arrow\w+|Digit[1-9])$/;
 const round = "grid size-10 place-items-center rounded-full bg-chip hover:bg-chip-hover";
 
@@ -45,6 +46,7 @@ export default function GamePlayer({ game, best: saved }: { game: Playable; best
   const ending = useRef(0);
   const [phase, setPhase] = useState<Phase>("ready");
   const [points, setPoints] = useState(0);
+  const [reason, setReason] = useState("");
   const [best, setBest] = useState(saved);
   const [muted, setMuted] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -59,8 +61,9 @@ export default function GamePlayer({ game, best: saved }: { game: Playable; best
     running.current = GAMES[game.id]({
       sound: sound.current,
       score: (n) => setPoints((total = n)),
-      over: () => {
+      over: (why) => {
         setPhase("ending");
+        setReason(why);
         setBest((b) => Math.max(b, total));
         void savePlayable(game.id, total);
         ending.current = window.setTimeout(() => setPhase("over"), 1100);
@@ -177,7 +180,11 @@ export default function GamePlayer({ game, best: saved }: { game: Playable; best
         {phase === "paused" && <Overlay title="Paused" action="Continue" onAction={() => setPhase("playing")} />}
         {phase === "over" && (
           <Overlay title={String(points)} action="Play again" onAction={start}>
-            <p className="text-base leading-6">{points && points === best ? "Your best score" : `Best score ${best}`}</p>
+            <p className="text-base leading-6">
+              {reason}
+              <br />
+              {points && points === best ? "Your best score" : `Best score ${best}`}
+            </p>
           </Overlay>
         )}
       </div>

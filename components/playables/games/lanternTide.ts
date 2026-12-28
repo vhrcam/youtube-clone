@@ -73,7 +73,7 @@ export const lanternTide: Make = ({ score, over, sound }) => {
     drops = Array.from({ length: 22 }, () => ({ x, y, vx: between(-190, 190), vy: between(-420, -120) }));
     sound.noise(0.5, 900, 0.35);
     sound.tone(220, 60, 0.7, { type: "triangle", gain: 0.25 });
-    over();
+    over("The boat hit a rock");
   };
 
   const sky = (ctx: CanvasRenderingContext2D, w: number) => {

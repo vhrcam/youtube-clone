@@ -8,7 +8,7 @@ export type Sound = {
   noise: (seconds: number, cutoff: number, gain?: number) => void;
 };
 
-export type Host = { score: (points: number) => void; over: () => void; sound: Sound };
+export type Host = { score: (points: number) => void; over: (reason: string) => void; sound: Sound };
 
 export type Game = {
   frame: (ctx: CanvasRenderingContext2D, dt: number, w: number, playing: boolean) => void;
