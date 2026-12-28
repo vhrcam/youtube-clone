@@ -8,17 +8,13 @@ import { changeRole, leaveStudioChannel, loadPermissions, removeAccess, sendInvi
 import type { Member } from "@/lib/members";
 import { INVITABLE, type Role, ROLES } from "@/lib/roles";
 import { Box } from "./DetailsForm";
+import Select from "./Select";
 import StudioDialog from "./StudioDialog";
 import { primary, secondary } from "./styles";
 
 type Loaded = Awaited<ReturnType<typeof loadPermissions>>;
 
-const select = "bg-transparent text-base outline-none";
-const options = INVITABLE.map((r) => (
-  <option key={r} value={r} className="bg-studio-card">
-    {ROLES[r].label}
-  </option>
-));
+const options = INVITABLE.map((r) => [r, ROLES[r].label] as const);
 
 function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: () => void }) {
   const [email, setEmail] = useState("");
@@ -68,11 +64,7 @@ function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: () => 
           />
         </Box>
         {error && <p className="text-xs text-[#cc0000]">{error}</p>}
-        <Box label="Access">
-          <select value={role} onChange={(e) => setRole(e.target.value as Role)} className={`mt-1 w-full ${select}`}>
-            {options}
-          </select>
-        </Box>
+        <Select label="Access" value={role} options={options} onChange={setRole} />
         <p className="text-sm text-muted">{ROLES[role].text}</p>
       </form>
     </StudioDialog>
@@ -111,14 +103,15 @@ function Row({ m, onRole, onRemove }: { m: Member; onRole: (r: Role) => void; on
         </button>
       )}
       {m.role === "owner" ? (
-        <span className="w-[150px] text-base text-muted">{ROLES.owner.label}</span>
+        <span className="w-[180px] px-3 text-base text-muted">{ROLES.owner.label}</span>
       ) : (
-        <select value={m.role} aria-label={`Role for ${m.name ?? m.email}`} onChange={(e) => (e.target.value === "remove" ? onRemove() : onRole(e.target.value as Role))} className={`w-[150px] ${select}`}>
-          {options}
-          <option value="remove" className="bg-studio-card">
-            Remove access
-          </option>
-        </select>
+        <Select<Role | "remove">
+          className="w-[180px]"
+          name={`Role for ${m.name ?? m.email}`}
+          value={m.role}
+          options={[...options, ["remove", "Remove access"]]}
+          onChange={(role) => (role === "remove" ? onRemove() : onRole(role))}
+        />
       )}
     </li>
   );
