@@ -17,7 +17,7 @@ import { offlineSource, storedFile } from "@/components/watch/downloads";
 import { openProducts, openShare } from "@/components/watch/events";
 import AdLayer, { AdBar } from "./AdLayer";
 import { adStore, closeAds, openAds, watchBreaks } from "./ads";
-import { type AudioLanguage, chooseAudio, openAudio } from "./audio";
+import { type AudioLanguage, chooseAudio, firstCaption, openAudio } from "./audio";
 import { parseVtt, type Cue } from "./captions";
 import { captionBase, captionCss, type CaptionStyle, DEFAULT_STYLE, stepOption } from "./captionStyle";
 import ContextMenu, { type ContextItem } from "./ContextMenu";
@@ -148,7 +148,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     if (video.captions.some((c) => c.lang === lang)) return lang;
     if (!video.captionsAlways && !stored("player-captions-always", false)) return null;
     const auto = video.captionsAlways || stored("player-captions-auto", false);
-    return (video.captions.find((c) => !c.auto) ?? (auto ? video.captions[0] : null))?.lang ?? null;
+    return firstCaption(video.captions, auto)?.lang ?? null;
   });
   const [cues, setCues] = useState<Cue[]>([]);
   const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(() => ({ ...DEFAULT_STYLE, ...stored<Partial<CaptionStyle>>("player-caption-style", {}) }));
@@ -500,7 +500,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const toggleCaptions = () => {
     if (!video.captions.length) return;
     const last = stored<string | null>("player-captions-last", null);
-    const next = caption ? null : (video.captions.find((c) => c.lang === last) ?? video.captions.find((c) => !c.auto) ?? video.captions[0]).lang;
+    const next = caption ? null : (video.captions.find((c) => c.lang === last) ?? firstCaption(video.captions, true)!).lang;
     if (caption) keep("player-captions-last", caption);
     chooseCaption(next);
     flash(undefined, next ? `${video.captions.find((c) => c.lang === next)!.label}` : "Subtitles/closed captions off");

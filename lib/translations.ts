@@ -1,6 +1,8 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { cache } from "react";
 import { run } from "./db";
+import { isDisplayLanguage, LANGUAGE_COOKIE } from "./displayLanguages";
 import { pickLanguage } from "./languages";
 import { viewer } from "./session";
 
@@ -8,7 +10,9 @@ export const preferredLanguages = cache(async (): Promise<string[]> => {
   const me = await viewer();
   const { rows } = me ? await run("select languages from users where id = ?", [me.id]) : { rows: [] };
   const saved = rows[0]?.languages ? (JSON.parse(rows[0].languages as string) as string[]) : [];
-  return saved.length ? saved : ["en"];
+  if (saved.length) return saved;
+  const shown = (await cookies()).get(LANGUAGE_COOKIE)?.value;
+  return [isDisplayLanguage(shown) ? shown.replace("iw", "he") : "en"];
 });
 
 type Translation = { lang: string; title: string | null; description: string | null; thumb: string | null };
