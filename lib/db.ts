@@ -322,6 +322,10 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     choice integer not null, created_at integer not null, primary key (quiz_id, user_id))`,
 
+  `create table if not exists playable_plays (
+    viewer text not null, user_id text references users(id) on delete cascade, game text not null,
+    plays integer not null default 0, best integer not null default 0, played_at integer not null, primary key (viewer, game))`,
+
   `create table if not exists feedback (
     id text primary key, user_id text references users(id) on delete set null,
     text text not null, page text, created_at integer not null)`,
