@@ -39,14 +39,14 @@ export function translator(lang: string, words: Record<string, string>) {
   for (const [key, value] of Object.entries(words)) known.set(key, value);
 
   const ago = { long: new Intl.RelativeTimeFormat(lang), short: new Intl.RelativeTimeFormat(lang, { style: "short" }) };
-  const plain = new Intl.NumberFormat(lang);
   const compact = new Intl.NumberFormat(lang, { notation: "compact", maximumSignificantDigits: 3 });
 
   const format = (value: string) => {
     const number = value.match(NUMBER);
     if (number) {
       const n = Number(number[1].replaceAll(",", ""));
-      return number[2] ? compact.format(n * SIZES[number[2] as keyof typeof SIZES]) : value.includes(",") ? plain.format(n) : value;
+      if (number[2]) return compact.format(n * SIZES[number[2] as keyof typeof SIZES]);
+      return /[.,]/.test(value) ? n.toLocaleString(lang, { minimumFractionDigits: number[1].split(".")[1]?.length ?? 0 }) : value;
     }
     const past = value.match(/^(\d+) ?([a-z]+) ago$/);
     if (past) {
