@@ -208,7 +208,7 @@ export default function EditVideo({
               </div>
             </div>
           </div>
-          <Link href="/studio/subtitles" aria-label="Edit subtitles" className="flex h-12 items-center gap-3 rounded-lg border border-studio-border px-3 text-base hover:bg-hover">
+          <Link href={`/studio/video/${video.id}/translations`} aria-label="Edit subtitles" className="flex h-12 items-center gap-3 rounded-lg border border-studio-border px-3 text-base hover:bg-hover">
             <Icon name="subtitles" />
             <span className="flex-1">Subtitles</span>
             <Icon name="edit" />
