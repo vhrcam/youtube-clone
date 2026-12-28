@@ -14,7 +14,7 @@ import { canWatchMembersOnly } from "./memberships";
 import { restrictedMode } from "./restricted";
 import type { ChannelRef } from "./session";
 import type { Notify } from "./subscriptions";
-import { preferredLanguages, translations } from "./translations";
+import { localizeChannels, preferredLanguages, translations } from "./translations";
 import type { CommentMode } from "./videoOptions";
 import { COLLABS, thumbnailUrl, toCollaborators } from "./videos";
 
@@ -74,13 +74,14 @@ async function details(ids: string[], viewer: Actor | null) {
     [me, me, viewer?.ownerId ?? "", me, ...ids],
   );
   const [{ rows }, texts, preferred] = await Promise.all([query, translations(ids), preferredLanguages()]);
+  const names = new Map((await localizeChannels(rows.map((r) => ({ id: r.channel_id as string, name: r.channel_name as string })))).map((c) => [c.id, c.name]));
   const byId = new Map(rows.map((r) => [r.id as string, r]));
   return ids.flatMap((id) => {
     const r = byId.get(id);
     const text = texts.get(id);
     if (!r) return [];
     const audio_lang = pickLanguage(r.language as string | null, JSON.parse(r.dubs as string), preferred);
-    return [{ ...r, title: text?.title ?? r.title, description: text?.description || r.description, audio_lang } as Row];
+    return [{ ...r, title: text?.title ?? r.title, description: text?.description || r.description, channel_name: names.get(r.channel_id as string), audio_lang } as Row];
   });
 }
 

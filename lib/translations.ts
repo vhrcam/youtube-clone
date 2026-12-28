@@ -1,9 +1,9 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { run } from "./db";
+import { batch, run } from "./db";
 import { isDisplayLanguage, LANGUAGE_COOKIE } from "./displayLanguages";
-import { pickLanguage } from "./languages";
+import { isLanguage, pickLanguage } from "./languages";
 import { viewer } from "./session";
 
 export const preferredLanguages = cache(async (): Promise<string[]> => {
@@ -15,26 +15,65 @@ export const preferredLanguages = cache(async (): Promise<string[]> => {
   return [isDisplayLanguage(shown) ? shown.replace("iw", "he") : "en"];
 });
 
+type Row = Awaited<ReturnType<typeof run>>["rows"][number];
+
+// Rows have an id, a lang and the original language. Gives the one row per id that the viewer should see.
+function pickRows(rows: Row[], preferred: string[]) {
+  const found = new Map<string, Row>();
+  for (const [id, own] of Map.groupBy(rows, (r) => r.id as string)) {
+    const lang = pickLanguage(own[0].original as string | null, own.map((r) => r.lang as string), preferred);
+    const row = own.find((r) => r.lang === lang);
+    if (row) found.set(id, row);
+  }
+  return found;
+}
+
 type Translation = { lang: string; title: string | null; description: string | null; thumb: string | null };
 
 export async function translations(videoIds: string[]) {
   const preferred = await preferredLanguages();
   const { rows } = await run(
-    `select l.video_id, l.lang, l.title, l.description, l.thumb, v.language from video_languages l join videos v on v.id = l.video_id
+    `select l.video_id id, l.lang, l.title, l.description, l.thumb, v.language original from video_languages l join videos v on v.id = l.video_id
      where l.video_id in (select value from json_each(?)) and (l.title is not null or l.thumb is not null)`,
     [JSON.stringify(videoIds)],
   );
-  const found = new Map<string, Translation>();
-  for (const [id, own] of Map.groupBy(rows, (r) => r.video_id as string)) {
-    const lang = pickLanguage(own[0].language as string | null, own.map((r) => r.lang as string), preferred);
-    const row = own.find((r) => r.lang === lang);
-    if (row) found.set(id, { lang: row.lang as string, title: row.title as string | null, description: row.description as string | null, thumb: row.thumb as string | null });
-  }
-  return found;
+  return pickRows(rows, preferred) as Map<string, unknown> as Map<string, Translation>;
 }
 
 export async function translatedThumb(videoId: string, lang: string | null) {
   if (!lang) return null;
   const { rows } = await run("select thumb from video_languages where video_id = ? and lang = ?", [videoId, lang]);
   return (rows[0]?.thumb ?? null) as string | null;
+}
+
+export type ChannelText = { lang: string; name: string; description: string };
+
+export async function channelTexts(channelId: string): Promise<ChannelText[]> {
+  const { rows } = await run("select lang, name, description from channel_languages where channel_id = ?", [channelId]);
+  return rows.map((r) => ({ lang: r.lang as string, name: r.name as string, description: r.description as string }));
+}
+
+export async function saveChannelTexts(channelId: string, language: string, texts: ChannelText[]) {
+  const clean = texts
+    .map((t) => ({ lang: String(t.lang), name: String(t.name).trim().slice(0, 50), description: String(t.description).slice(0, 1000) }))
+    .filter((t) => isLanguage(t.lang) && t.lang !== language && t.name);
+  await batch([
+    { sql: "update channels set language = ? where id = ?", args: [isLanguage(language) ? language : null, channelId] },
+    { sql: "delete from channel_languages where channel_id = ?", args: [channelId] },
+    ...clean.map((t) => ({ sql: "insert or replace into channel_languages (channel_id, lang, name, description, updated_at) values (?, ?, ?, ?, ?)", args: [channelId, t.lang, t.name, t.description, Date.now()] })),
+  ]);
+}
+
+export async function localizeChannels<T extends { id: string; name: string; description?: string }>(channels: T[]): Promise<T[]> {
+  const preferred = await preferredLanguages();
+  const { rows } = await run(
+    `select l.channel_id id, l.lang, l.name, l.description, c.language original from channel_languages l join channels c on c.id = l.channel_id
+     where l.channel_id in (select value from json_each(?))`,
+    [JSON.stringify([...new Set(channels.map((c) => c.id))])],
+  );
+  const found = pickRows(rows, preferred);
+  return channels.map((c) => {
+    const text = found.get(c.id);
+    return text ? { ...c, name: text.name as string, ...(c.description != null && { description: (text.description as string) || c.description }) } : c;
+  });
 }
