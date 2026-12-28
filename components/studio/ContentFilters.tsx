@@ -108,7 +108,7 @@ export default function ContentFilters({ partner, filters, onChange }: { partner
   const current = (kind: Filter["kind"]) => filters.find((f) => f.kind === kind);
   return (
     <div ref={ref} className="relative flex min-h-14 flex-wrap items-center gap-2 py-2">
-      <Icon name="filters" className="mr-1" />
+      <Icon name="filterList" className="mr-1" />
       {filters.map((f) => (
         <span key={f.kind} className="flex h-8 items-center gap-1 rounded-lg bg-chip pr-1 pl-3 text-sm font-medium">
           <button onClick={() => setOpen(f.kind)} className="max-w-[260px] truncate">

@@ -168,7 +168,7 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
         ))}
       </div>
       <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-b border-studio-border py-2">
-        <Icon name="filters" className="shrink-0 text-muted" />
+        <Icon name="filterList" className="shrink-0 text-muted" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search or filter library" className="h-8 min-w-[200px] flex-1 bg-transparent text-base outline-none placeholder:text-muted" />
         {tab === "music" && (
           <>
