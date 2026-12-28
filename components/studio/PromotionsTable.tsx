@@ -11,8 +11,9 @@ import { formatDate } from "@/lib/format";
 import type { PromotableVideo, Promotion, PromotionStatus } from "@/lib/promotions";
 import { formatMoney } from "@/lib/supers";
 import { useCan } from "./Access";
+import usePages from "./Pager";
 import PromoteDialog from "./PromoteDialog";
-import { primary } from "./styles";
+import { primary, secondary } from "./styles";
 
 const STATUS: Record<PromotionStatus, [label: string, dot: string]> = {
   active: ["Active", "bg-[#2ba640]"],
@@ -45,7 +46,7 @@ function Status({ promotion }: { promotion: Promotion }) {
   if (!canEdit || promotion.status === "ended") return <span className="flex items-center gap-2">{text}</span>;
   return (
     <div ref={ref} className="relative w-fit">
-      <button disabled={pending} onClick={() => setOpen(!open)} className="-ml-2 flex h-8 items-center gap-2 rounded px-2 hover:bg-hover disabled:opacity-50">
+      <button disabled={pending} onClick={() => setOpen(!open)} className="-ml-2 flex h-8 items-center gap-2 rounded-lg px-2 hover:bg-hover disabled:opacity-50">
         {text}
         <Icon name="chevronDown" size={18} className="text-muted" />
       </button>
@@ -88,6 +89,7 @@ export default function PromotionsTable({
 }) {
   const canEdit = useCan("edit");
   const [dialog, setDialog] = useState<Dialog | null>(canEdit && promote && videos.some((v) => v.id === promote) ? { videoId: promote } : null);
+  const { shown, pager } = usePages(promotions);
   const close = () => {
     setDialog(null);
     if (promote) window.history.replaceState(null, "", "/studio/content?tab=promotions");
@@ -104,73 +106,76 @@ export default function PromotionsTable({
         <>
           {canEdit && (
             <div className="flex justify-end py-3">
-              <button onClick={create} className="flex h-9 items-center gap-2 rounded-sm bg-blue px-4 text-sm font-medium text-white dark:text-[#0f0f0f]">
+              <button onClick={create} className={primary}>
                 New promotion
               </button>
             </div>
           )}
-          <table className="w-full min-w-[1060px] border-collapse border-t border-studio-border text-left text-sm">
-            <thead>
-              <tr className="h-12 border-b border-studio-border text-xs text-muted">
-                <th className="pl-4 font-medium">Promotion</th>
-                <th className="w-28 font-medium">Status</th>
-                <th className="w-24 text-right font-medium">Cost</th>
-                <th className={head}>Impressions</th>
-                <th className={head}>Views</th>
-                <th className={head}>Subscribers</th>
-                {visits && <th className={head}>Website visits</th>}
-                <th className={head}>Engagement</th>
-                <th className="w-32 pr-4" />
-              </tr>
-            </thead>
-            <tbody>
-              {promotions.map((p) => (
-                <tr key={p.id} className="h-[92px] border-b border-studio-border hover:bg-chip/50">
-                  <td className="py-3 pl-4">
-                    <button disabled={!canEdit} onClick={() => setDialog({ from: p, editing: true })} className="flex items-center gap-4 text-left">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.thumbnail} alt="" className="h-[68px] w-[120px] shrink-0 rounded bg-black object-cover" />
-                      <span>
-                        <span className={`line-clamp-1 ${canEdit ? "hover:underline" : ""}`}>{p.headline}</span>
-                        <span className="block text-xs text-muted">{GOALS[p.goal].label}</span>
-                        <span className="block text-xs whitespace-nowrap text-muted">
-                          {formatDate(p.startsAt)} – {formatDate(p.endsAt)}
-                        </span>
-                      </span>
-                    </button>
-                  </td>
-                  <td>
-                    <Status promotion={p} />
-                  </td>
-                  <td className={cell}>
-                    {formatMoney(p.spent)}
-                    <span className="block text-xs text-muted">of {formatMoney(p.budget)}</span>
-                  </td>
-                  <td className={cell}>{number(p.impressions)}</td>
-                  <td className={cell}>{number(p.views)}</td>
-                  <td className={cell}>{number(p.subscribers)}</td>
-                  {visits && <td className={cell}>{p.goal === "visits" ? number(p.visits) : "–"}</td>}
-                  <td className={cell}>{number(p.engagement)}</td>
-                  <td className="pr-4 text-right">
-                    {!canEdit ? null : p.status === "active" ? (
-                      <button onClick={() => setDialog({ from: p, editing: true })} className="h-9 rounded-sm px-3 text-sm font-medium text-blue hover:bg-blue-hover">
-                        Details
-                      </button>
-                    ) : (
-                      <button onClick={() => setDialog({ from: p })} className="h-9 rounded-sm px-3 text-sm font-medium text-blue hover:bg-blue-hover">
-                        Promote again
-                      </button>
-                    )}
-                  </td>
+          <div className="-mx-8 overflow-x-auto border-t border-studio-border">
+            <table className="w-full min-w-[1060px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="h-12 border-b border-studio-border text-xs text-muted">
+                  <th className="pl-8 font-medium">Promotion</th>
+                  <th className="w-28 font-medium">Status</th>
+                  <th className="w-24 text-right font-medium">Cost</th>
+                  <th className={head}>Impressions</th>
+                  <th className={head}>Views</th>
+                  <th className={head}>Subscribers</th>
+                  {visits && <th className={head}>Website visits</th>}
+                  <th className={head}>Engagement</th>
+                  <th className="w-44 pr-8" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shown.map((p) => (
+                  <tr key={p.id} className="h-[92px] border-b border-studio-border hover:bg-chip/50">
+                    <td className="py-3 pl-8">
+                      <button disabled={!canEdit} onClick={() => setDialog({ from: p, editing: true })} className="flex items-center gap-4 text-left">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.thumbnail} alt="" className="h-[68px] w-[120px] shrink-0 rounded bg-black object-cover" />
+                        <span>
+                          <span className={`line-clamp-1 ${canEdit ? "hover:underline" : ""}`}>{p.headline}</span>
+                          <span className="block text-xs text-muted">{GOALS[p.goal].label}</span>
+                          <span className="block text-xs whitespace-nowrap text-muted">
+                            {formatDate(p.startsAt)} – {formatDate(p.endsAt)}
+                          </span>
+                        </span>
+                      </button>
+                    </td>
+                    <td>
+                      <Status promotion={p} />
+                    </td>
+                    <td className={cell}>
+                      {formatMoney(p.spent)}
+                      <span className="block text-xs text-muted">of {formatMoney(p.budget)}</span>
+                    </td>
+                    <td className={cell}>{number(p.impressions)}</td>
+                    <td className={cell}>{number(p.views)}</td>
+                    <td className={cell}>{number(p.subscribers)}</td>
+                    {visits && <td className={cell}>{p.goal === "visits" ? number(p.visits) : "–"}</td>}
+                    <td className={cell}>{number(p.engagement)}</td>
+                    <td className="pr-8 text-right">
+                      {!canEdit ? null : p.status === "active" ? (
+                        <button onClick={() => setDialog({ from: p, editing: true })} className={secondary}>
+                          Details
+                        </button>
+                      ) : (
+                        <button onClick={() => setDialog({ from: p })} className={secondary}>
+                          Promote again
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {pager}
         </>
       ) : (
         <div className="flex flex-col items-center py-20 text-center">
           <Icon name="trending" size={96} className="text-muted" />
-          <h2 className="mt-6 text-[19px] font-medium">Reach more people with a promotion</h2>
+          <h2 className="mt-6 text-lg font-bold">Reach more people with a promotion</h2>
           <p className="mt-2 max-w-[440px] text-sm text-muted">Turn a video into an ad that runs on Home, in search, before other videos and between Shorts. You choose the goal, the audience and the budget.</p>
           {canEdit && (
             <button onClick={create} className={`${primary} mt-6`}>

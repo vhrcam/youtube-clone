@@ -56,9 +56,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
           </Link>
           <h1 className="text-[32px] leading-10 font-bold">Collaborations</h1>
         </div>
-        <div className="overflow-x-auto">
-          <CollabTable videos={await collabVideos(me.channel.id)} />
-        </div>
+        <CollabTable videos={await collabVideos(me.channel.id)} />
       </div>
     );
   }
@@ -82,16 +80,12 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
       {q && <p className="py-3 text-sm text-muted">Showing results for &quot;{q}&quot;</p>}
       {tab === "videos" || tab === "shorts" || tab === "live" ? (
         <Videos tab={tab} q={q} channelId={me.channel.id} />
+      ) : tab === "promotions" ? (
+        <Promotions channel={me.channel} promote={typeof params.promote === "string" ? params.promote : undefined} />
+      ) : tab === "posts" ? (
+        <PostTable posts={posts} handle={me.channel.handle} />
       ) : (
-        <div className="overflow-x-auto">
-          {tab === "promotions" ? (
-            <Promotions channel={me.channel} promote={typeof params.promote === "string" ? params.promote : undefined} />
-          ) : tab === "posts" ? (
-            <PostTable posts={posts} handle={me.channel.handle} />
-          ) : (
-            <PlaylistTable playlists={playlists} podcasts={tab === "podcasts"} />
-          )}
-        </div>
+        <PlaylistTable playlists={playlists} podcasts={tab === "podcasts"} />
       )}
     </div>
   );
