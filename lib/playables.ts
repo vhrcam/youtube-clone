@@ -1,0 +1,46 @@
+import "server-only";
+import { run } from "./db";
+import { visitor } from "./visitor";
+
+export type Playable = { id: string; title: string; genre: string; how: string; description: string; published: number; color: string; plays: number };
+
+const GAMES: Omit<Playable, "plays">[] = [
+  {
+    id: "lantern-tide",
+    title: "Lantern Tide",
+    genre: "Arcade",
+    how: "Hold to raise the tide and let go to lower it. Steer the lantern boat between the rocks.",
+    description: "You don't steer the boat, you move the sea. Raise and lower the tide to carry a little lantern boat between the rocks, and pick up fireflies on the way.",
+    published: Date.UTC(2026, 11, 28, 11),
+    color: "#1c3268",
+  },
+];
+
+export const isPlayable = (id: string) => GAMES.some((g) => g.id === id);
+
+export async function playables(): Promise<Playable[]> {
+  const { rows } = await run("select game, sum(plays) plays from playable_plays group by game");
+  const plays = new Map(rows.map((r) => [r.game, Number(r.plays)]));
+  return GAMES.map((g) => ({ ...g, plays: plays.get(g.id) ?? 0 }));
+}
+
+export async function bestScore(game: string) {
+  const { owner } = await visitor();
+  const { rows } = await run("select best from playable_plays where viewer = ? and game = ?", [owner, game]);
+  return Number(rows[0]?.best ?? 0);
+}
+
+export async function savePlay(game: string, play: { plays?: number; best?: number }) {
+  const { me, owner } = await visitor();
+  if (!owner || !isPlayable(game)) return;
+  await run(
+    `insert into playable_plays (viewer, user_id, game, plays, best, played_at) values (?, ?, ?, ?, ?, ?)
+     on conflict (viewer, game) do update set plays = plays + excluded.plays, best = max(best, excluded.best), played_at = excluded.played_at`,
+    [owner, me?.id ?? null, game, play.plays ?? 0, play.best ?? 0, Date.now()],
+  );
+}
+
+export async function forgetBest(game: string) {
+  const { owner } = await visitor();
+  await run("update playable_plays set best = 0 where viewer = ? and game = ?", [owner, game]);
+}

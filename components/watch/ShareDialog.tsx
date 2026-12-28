@@ -26,6 +26,7 @@ export default function ShareDialog({
   playlist,
   clip,
   post,
+  playable,
   start,
   onClose,
 }: {
@@ -34,12 +35,13 @@ export default function ShareDialog({
   clip?: { id: string; title: string };
   playlist?: { id: string; title: string; thumbnail: string | null; invite?: () => void };
   post?: { id: string; title: string; image: string | null };
+  playable?: { id: string; title: string };
   start?: number;
   onClose: () => void;
 }) {
   const playing = playerStore.get().video;
   const [info, setInfo] = useState<Info>({
-    title: clip?.title ?? playlist?.title ?? post?.title ?? "",
+    title: clip?.title ?? playlist?.title ?? post?.title ?? playable?.title ?? "",
     description: "",
     embeddable: playing?.id === videoId ? playing?.embeddable : undefined,
   });
@@ -55,12 +57,14 @@ export default function ShareDialog({
     ? `${location.origin}/playlist?list=${playlist.id}`
     : post
       ? `${location.origin}/post/${post.id}`
-      : clip
-        ? `${location.origin}/clip/${clip.id}`
-        : short
-          ? `${location.origin}/shorts/${videoId}`
-          : `${location.origin}/watch?v=${videoId}${startAt && time > 0 ? `&t=${time}` : ""}`;
-  const image = playlist ? playlist.thumbnail : post ? post.image : `/vi/${videoId}/hq720.jpg`;
+      : playable
+        ? `${location.origin}/playables/${playable.id}`
+        : clip
+          ? `${location.origin}/clip/${clip.id}`
+          : short
+            ? `${location.origin}/shorts/${videoId}`
+            : `${location.origin}/watch?v=${videoId}${startAt && time > 0 ? `&t=${time}` : ""}`;
+  const image = playlist ? playlist.thumbnail : post ? post.image : playable ? `/playables/${playable.id}.jpg` : `/vi/${videoId}/hq720.jpg`;
 
   useEffect(() => {
     if (videoId) shareInfo(videoId).then((i) => i && setInfo(clip ? { ...i, title: clip.title } : i));
