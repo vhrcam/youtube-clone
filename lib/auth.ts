@@ -66,13 +66,18 @@ export async function startSession(userId: string, theme = "device", add = false
   const kept = add ? await accountTokens() : [];
   if (!add) await endSession();
   const existing = await tokenFor(userId, kept);
-  if (existing) return activateToken(existing, kept, theme);
+  const now = Date.now();
+  if (existing) {
+    await run("update sessions set verified_at = ? where id = ?", [now, tokenHash(existing)]);
+    return activateToken(existing, kept, theme);
+  }
   const token = randomBytes(32).toString("base64url");
-  await run("insert into sessions (id, user_id, expires_at, created_at, user_agent) values (?, ?, ?, ?, ?)", [
+  await run("insert into sessions (id, user_id, expires_at, created_at, verified_at, user_agent) values (?, ?, ?, ?, ?, ?)", [
     tokenHash(token),
     userId,
-    Date.now() + 180 * DAY,
-    Date.now(),
+    now + 180 * DAY,
+    now,
+    now,
     (await headers()).get("user-agent"),
   ]);
   await activateToken(token, kept, theme);
