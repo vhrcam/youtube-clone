@@ -26,6 +26,7 @@ Runs locally as a resume project. It is not deployed. A public YouTube/Google lo
 - Small commits: build one piece, check it (types, lint, the page in a browser), commit it, then the next. Messages are short, verb-first and capitalized with no period ("Add the watch page player"). No Claude attribution anywhere.
 - Don't push. The lead creates the GitHub repo and pushes only when tot asks.
 - Create new files with the Write tool after checking the name is free, never with `cat >`.
+- Text people wrote gets `translate="no"` on its element, so the display language never changes it. Labels need nothing.
 - Headless Chrome ports: lead 9334/9337, watch side 9335/9336.
 - Test account: **tot@example.com / test1234** ("Riley Carter", channel @rileycarter). Every seeded person also uses test1234.
 
