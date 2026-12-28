@@ -878,6 +878,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
       {video.endscreen && !covered && !mini && !ad && !isLive && !held && !premiering && (
         <EndScreen
+          key={video.id}
           data={video.endscreen}
           time={time}
           size={size}

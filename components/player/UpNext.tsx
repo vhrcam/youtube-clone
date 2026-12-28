@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { formatDuration, formatViews } from "@/lib/format";
-import { PlayIcon } from "./icons";
+import { formatDuration } from "@/lib/format";
 import type { NextVideo } from "./store";
 
 const SECONDS = 8;
@@ -20,50 +19,35 @@ export default function UpNext({ next, onCancel, onPlay }: { next: NextVideo; on
     return () => clearTimeout(timer);
   }, [left]);
 
+  const pill = "h-9 flex-1 rounded-full text-sm font-medium uppercase";
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/80 p-6 text-white" onClick={(e) => e.stopPropagation()}>
-      <div className="flex w-[min(100%,420px)] flex-col items-center text-center">
-        <p className="text-sm leading-5 text-white/70">
-          Up next in <span className="font-medium text-white">{left}</span>
-        </p>
-        <button aria-label={`Play ${next.title}`} className="relative mt-3 block aspect-video w-[min(100%,320px)] overflow-hidden rounded-xl" onClick={onPlay}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={next.thumbnail} alt="" className="size-full object-cover" />
-          <span className="absolute inset-0 grid place-items-center bg-black/30">
-            <span className="relative grid size-16 place-items-center">
-              <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90" aria-hidden>
-                <circle cx="32" cy="32" r="29" fill="rgba(0,0,0,.5)" stroke="rgba(255,255,255,.3)" strokeWidth="4" />
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="29"
-                  fill="none"
-                  stroke="white"
-                  strokeWidth="4"
-                  pathLength={100}
-                  strokeDasharray="100"
-                  style={{ animation: `upnext ${SECONDS}s linear forwards` }}
-                />
-              </svg>
-              <PlayIcon className="relative size-8" />
-            </span>
-          </span>
-          <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1 text-xs leading-[18px] font-medium">{formatDuration(next.duration)}</span>
-        </button>
-        <p className="mt-3 line-clamp-2 text-base leading-[22px] font-medium">{next.title}</p>
-        <p className="mt-1 text-sm leading-5 text-white/70">
-          {next.channel} • {formatViews(next.views)}
-        </p>
-        <div className="mt-4 flex gap-3">
-          <button className="h-9 rounded-full bg-white/10 px-4 text-sm font-medium hover:bg-white/20" onClick={onCancel}>
-            Cancel
-          </button>
-          <button className="h-9 rounded-full bg-white px-4 text-sm font-medium text-[#0f0f0f] hover:bg-white/90" onClick={onPlay}>
-            Play now
-          </button>
+    <div className="@container absolute inset-0 z-10 bg-black text-white" onClick={(e) => e.stopPropagation()}>
+      <div className="flex h-full flex-col items-center justify-center pb-[39px]">
+        <div className="w-[360px] max-w-[calc(100%-32px)] @max-[640px]:w-[374px]">
+          <p className="text-[15px] leading-6 text-white/70 @max-[640px]:text-sm">
+            Up next in <span className="text-white">{left}</span>
+          </p>
+          <div className="mt-2.5 @max-[640px]:grid @max-[640px]:grid-cols-2 @max-[640px]:gap-2">
+            <button aria-label={`Play ${next.title}`} className="relative block aspect-video w-full overflow-hidden rounded-xl border border-[#4c4c4c]" onClick={onPlay}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={next.thumbnail} alt="" className="size-full object-cover" />
+              <span className="absolute right-1 bottom-1 rounded-xs bg-black/80 px-1 text-xs leading-4 font-medium tracking-[0.5px]">{formatDuration(next.duration)}</span>
+            </button>
+            <div>
+              <p className="mt-3 line-clamp-2 text-lg leading-6 @max-[640px]:mt-0 @max-[640px]:text-sm @max-[640px]:leading-[18px] @max-[640px]:font-medium">{next.title}</p>
+              <p className="mt-1 truncate text-sm leading-[21px] text-[#aaa]">{next.channel}</p>
+            </div>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <button className={`${pill} bg-white/10 hover:bg-white/20`} onClick={onCancel}>
+              Cancel
+            </button>
+            <button className={`${pill} bg-white/30 text-[#eee] hover:bg-white/40`} onClick={onPlay}>
+              Play Now
+            </button>
+          </div>
         </div>
       </div>
-      <style href="yt-upnext" precedence="default">{`@keyframes upnext{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}`}</style>
     </div>
   );
 }

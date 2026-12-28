@@ -14,3 +14,4 @@ export const saveToWatchLater = (videoId: string) => fire("yt:watch-later", { vi
 export const addToQueue = (videoId: string) => fire("yt:queue", { videoId });
 export const announceReaction = (videoId: string, value: -1 | 0 | 1) => fire("yt:reacted", { videoId, value });
 export const announceSaved = (videoId: string, saved: boolean) => fire("yt:saved", { videoId, saved });
+export const openCards = () => window.dispatchEvent(new Event("yt:cards"));

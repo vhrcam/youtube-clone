@@ -9,7 +9,7 @@ import type { Latency } from "@/lib/streamTypes";
 export type Storyboard = { url: string; cols: number; rows: number; width: number; height: number; interval: number; count: number };
 export type Caption = { lang: string; label: string; url: string; auto: boolean };
 
-export type NextVideo = { id: string; title: string; channel: string; thumbnail: string; views: number; duration: number };
+export type NextVideo = { id: string; title: string; channel: string; thumbnail: string; duration: number };
 
 export type QuickInfo = { reaction: Reaction; likes: number; showLikes: boolean; comments: boolean; chat: boolean; signedIn: boolean };
 

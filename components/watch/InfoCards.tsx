@@ -1,0 +1,40 @@
+import Link from "next/link";
+import Avatar from "@/components/Avatar";
+import { creditLine } from "@/lib/credits";
+import type { ShownCard } from "@/lib/endscreens";
+import { formatDuration, formatSubscribers } from "@/lib/format";
+
+function Card({ card: { video, playlist, channel, message }, owner }: { card: ShownCard; owner: string }) {
+  const media = video ?? playlist;
+  return (
+    <Link
+      href={channel ? `/@${channel.handle}` : video ? `/watch?v=${video.id}` : `/watch?v=${playlist!.firstVideo}&list=${playlist!.id}`}
+      className="flex h-16 gap-4"
+    >
+      <span className="relative flex w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black">
+        {channel && <Avatar src={channel.avatar} name={channel.name} size={64} />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {media?.thumbnail && <img src={media.thumbnail} alt="" className="size-full object-cover" />}
+        {media && (
+          <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 text-xs leading-[18px] font-medium text-white">
+            {video ? formatDuration(video.duration) : `${playlist!.count} videos`}
+          </span>
+        )}
+      </span>
+      <span className="min-w-0">
+        <span className="line-clamp-2 font-medium">{channel?.name ?? media!.title}</span>
+        <span className="block truncate text-xs leading-[18px] text-muted">{channel ? message || formatSubscribers(channel.subscribers) : `by ${video ? creditLine(video) : owner}`}</span>
+      </span>
+    </Link>
+  );
+}
+
+export default function InfoCards({ cards, owner }: { cards: ShownCard[]; owner: string }) {
+  return (
+    <div className="mt-4 space-y-3">
+      {cards.map((card) => (
+        <Card key={card.id} card={card} owner={owner} />
+      ))}
+    </div>
+  );
+}

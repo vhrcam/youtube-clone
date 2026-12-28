@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import Avatar from "@/components/Avatar";
+import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
 import { usePremiereClock } from "@/components/player/premiere";
 import { sprite } from "@/components/player/ProgressBar";
 import { liveStore, mediaTime, seekTo, type Storyboard } from "@/components/player/store";
 import TrackArt from "@/components/shorts/TrackArt";
 import { type Chapter, chapterAt } from "@/lib/chapters";
+import type { ShownCard } from "@/lib/endscreens";
 import { formatAgo, formatAgoShort, formatCount, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
 import type { HypeState } from "@/lib/hype";
 import { leave } from "@/lib/leave";
 import { AboutIcon, CalendarIcon, ChevronDownIcon, ChevronRightIcon, HypeIcon, InfoIcon, LikeIcon, SongIcon, VideosIcon } from "./icons";
+import InfoCards from "./InfoCards";
 import KidsPromo from "./KidsPromo";
 
 export type Made = "ai" | "dubbed" | null;
@@ -29,7 +33,8 @@ type Props = {
   chapters: Chapter[];
   storyboard: Storyboard | null;
   transcript: boolean;
-  channel: { handle: string; name: string; avatar: string | null; subscribers: number };
+  channel: { handle: string; name: string; avatar: string | null; subscribers: number; links: { title: string; url: string }[] };
+  cards: ShownCard[];
   live?: { state: "live" | "ended"; videoId: string; startedAt: number; watching: number };
   premiere?: { videoId: string; at: number | null; duration: number; watching: number; stream?: boolean };
   hype?: { videoId: string; state: HypeState } | null;
@@ -283,15 +288,25 @@ function Chapters({ chapters, storyboard }: { chapters: Chapter[]; storyboard: S
 
 export default function Description({ kids, ...props }: Props & { kids: boolean }) {
   const [open, setOpen] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const showCards = async () => {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      flushSync(() => setOpen(true));
+      section.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    };
+    window.addEventListener("yt:cards", showCards);
+    return () => window.removeEventListener("yt:cards", showCards);
+  }, []);
   return (
     <div className={`mt-3 flex flex-col gap-3 ${open ? "" : "@min-[812px]:flex-row"}`}>
-      <Box {...props} open={open} setOpen={setOpen} />
+      <Box {...props} open={open} setOpen={setOpen} section={section} />
       {kids && <KidsPromo below={open} />}
     </div>
   );
 }
 
-function Box({ open, setOpen, ...p }: Props & { open: boolean; setOpen: (open: boolean) => void }) {
+function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen: (open: boolean) => void; section: RefObject<HTMLElement | null> }) {
   const { now: clock, phase } = usePremiereClock(p.premiere?.at, p.premiere?.duration ?? 0, p.now, 60_000);
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const links = p.location
@@ -390,7 +405,7 @@ function Box({ open, setOpen, ...p }: Props & { open: boolean; setOpen: (open: b
               </section>
             )}
 
-            <section className="pt-4 pb-8">
+            <section ref={section} className="pt-4 pb-8">
               <Link href={`/@${p.channel.handle}`} className="flex h-11 items-center gap-3">
                 <Avatar src={p.channel.avatar} name={p.channel.name} size={36} />
                 <div className="min-w-0">
@@ -398,7 +413,7 @@ function Box({ open, setOpen, ...p }: Props & { open: boolean; setOpen: (open: b
                   <div className="text-xs leading-[18px] text-muted">{formatSubscribers(p.channel.subscribers)}</div>
                 </div>
               </Link>
-              <div className="mt-4 flex gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 <Link href={`/@${p.channel.handle}/videos`} className={`${PILL} hover:bg-chip-hover`}>
                   <VideosIcon className="mr-1.5 size-6" />
                   Videos
@@ -407,7 +422,14 @@ function Box({ open, setOpen, ...p }: Props & { open: boolean; setOpen: (open: b
                   <AboutIcon className="mr-1.5 size-6" />
                   About
                 </Link>
+                {p.channel.links.map((l) => (
+                  <a key={l.url} href={leave(l.url, "Watch_SD_EP")} target="_blank" rel="nofollow" className={`${PILL} hover:bg-chip-hover`}>
+                    <Icon name="link" className="mr-1.5" />
+                    {l.title}
+                  </a>
+                ))}
               </div>
+              {p.cards.length > 0 && <InfoCards cards={p.cards} owner={p.channel.name} />}
             </section>
 
             <section className="w-[318px] max-w-full">

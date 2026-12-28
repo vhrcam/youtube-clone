@@ -252,7 +252,6 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                 title: upNext.title,
                 channel: creditLine(upNext),
                 thumbnail: upNext.thumbnail,
-                views: upNext.views,
                 duration: upNext.duration,
               },
             }}
@@ -394,7 +393,8 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             chapters={chapters}
             storyboard={video.storyboard}
             transcript={video.captions.length > 0 && !gated}
-            channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers }}
+            channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers, links: info?.links ?? [] }}
+            cards={closed ? [] : cards}
             live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}
             premiere={
               stream
