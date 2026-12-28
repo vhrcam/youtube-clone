@@ -13,7 +13,7 @@ async function Account() {
   const me = await viewer();
   if (!me) return null;
   return (
-    <Link href="/account" title={`${GOOGLE} Account: ${me.name}\n(${me.email})`} className="grid size-12 place-items-center rounded-full hover:bg-[#444746]/[.08] dark:hover:bg-[#c4c7c5]/[.08]">
+    <Link href="/myaccount" title={`${GOOGLE} Account: ${me.name}\n(${me.email})`} className="grid size-12 place-items-center rounded-full hover:bg-[#444746]/[.08] dark:hover:bg-[#c4c7c5]/[.08]">
       <Avatar src={me.channel?.avatar ?? null} name={me.name} size={32} />
     </Link>
   );

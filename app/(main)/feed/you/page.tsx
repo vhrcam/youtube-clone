@@ -54,7 +54,7 @@ async function You() {
               <Icon name="switchAccount" size={20} />
               Switch account
             </Link>
-            <Link href="/account" className={chip}>
+            <Link href="/myaccount" className={chip}>
               <Icon name="account" size={20} />
               Google Account
             </Link>
