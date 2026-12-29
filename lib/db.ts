@@ -255,6 +255,13 @@ const TABLES = [
   `create index if not exists clips_channel on clips (channel_id, created_at)`,
   `create index if not exists clips_video on clips (video_id)`,
 
+  `create table if not exists blocked_people (
+    user_id text not null references users(id) on delete cascade, channel_id text not null references channels(id) on delete cascade,
+    created_at integer not null, primary key (user_id, channel_id))`,
+  `create table if not exists family_members (
+    owner_id text not null references users(id) on delete cascade, user_id text not null references users(id) on delete cascade,
+    invited_at integer not null, joined_at integer, primary key (owner_id, user_id))`,
+  `create index if not exists family_members_user on family_members (user_id)`,
   `create table if not exists reports (
     id text primary key, user_id text references users(id) on delete set null,
     video_id text references videos(id) on delete cascade,
@@ -458,6 +465,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "premiere_at", "integer"],
   ["videos", "premiere_notified", "integer not null default 0"],
   ["channels", "trailer_id", "text"],
+  ["reports", "chat_id", "text references live_chat(id) on delete cascade"],
   ["channels", "featured_id", "text"],
   ["channels", "sections", "text"],
   ["channels", "watermark_id", "text"],
