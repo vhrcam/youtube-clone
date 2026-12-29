@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import InlinePreview from "@/components/player/InlinePreview";
 import { useInlinePlayback } from "./inlinePlayback";
 
-export default function HoverPreview({ video, className = "", children }: { video: { id: string; duration: number; live?: string | null; membersOnly?: boolean; kids?: boolean }; className?: string; children: React.ReactNode }) {
+export default function HoverPreview({ video, className = "", children }: { video: { id: string; duration: number; live?: string | null; membersOnly?: boolean; paid?: boolean; kids?: boolean }; className?: string; children: React.ReactNode }) {
   const enabled = useInlinePlayback();
   const router = useRouter();
   const [playing, setPlaying] = useState(false);
@@ -22,7 +22,7 @@ export default function HoverPreview({ video, className = "", children }: { vide
       </div>
     );
   }
-  if (!enabled || video.live === "live" || video.membersOnly) return children;
+  if (!enabled || video.live === "live" || video.membersOnly || video.paid) return children;
   return (
     <div
       className={`relative ${className}`}

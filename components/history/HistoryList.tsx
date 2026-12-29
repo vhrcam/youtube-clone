@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { CollabNames } from "@/components/channel/Collaborators";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
+import AccessBadge from "@/components/video/AccessBadge";
 import { ShortsCard } from "@/components/video/VideoCard";
-import MembersOnly from "@/components/video/MembersOnly";
 import Thumbnail from "@/components/video/Thumbnail";
 import VideoMenu from "@/components/video/VideoMenu";
 import { loadHistory, removeHistoryItem } from "@/lib/actions/history";
@@ -48,7 +48,7 @@ function Row({ video, onRemove }: { video: HistoryItem; onRemove: () => void }) 
             {formatCount(video.views)}
           </span>
         </div>
-        {video.membersOnly && <MembersOnly className="mt-1" />}
+        <AccessBadge video={video} className="mt-1" />
         {video.description && <p translate="no" className="mt-2 line-clamp-2 text-xs leading-[18px] whitespace-pre-line text-muted">{video.description}</p>}
       </div>
       <div className="absolute -top-2 right-0 flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 has-[[data-open]]:opacity-100">

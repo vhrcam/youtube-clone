@@ -6,7 +6,7 @@ import Avatar from "@/components/Avatar";
 import { CollabNames } from "@/components/channel/Collaborators";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
-import MembersOnly from "@/components/video/MembersOnly";
+import AccessBadge from "@/components/video/AccessBadge";
 import Thumbnail from "@/components/video/Thumbnail";
 import VideoStats from "@/components/video/VideoStats";
 import { addToQueue, openSave, openShare, saveToWatchLater } from "@/components/watch/events";
@@ -261,7 +261,7 @@ export default function PlaylistEntries({
                   <CollabNames video={video} />
                   <VideoStats video={video} now={now} />
                   {video.badge && <p className="font-medium">{video.badge}</p>}
-                  {video.membersOnly && <MembersOnly className="mt-1" />}
+                  <AccessBadge video={video} className="mt-1" />
                 </div>
                 <div className="mt-1.5 flex items-center gap-3 empty:hidden">
                   {ranked && <Votes video={video} allowed={canVote} onVote={(value) => onVote(video.id, value)} />}

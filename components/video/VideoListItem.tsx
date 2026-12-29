@@ -2,8 +2,8 @@ import Link from "next/link";
 import { CollabAvatars, CollabNames } from "@/components/channel/Collaborators";
 import KeyMoments, { type Moment } from "@/components/search/KeyMoments";
 import type { VideoCard } from "@/lib/videos";
+import AccessBadge from "./AccessBadge";
 import HoverPreview from "./HoverPreview";
-import MembersOnly from "./MembersOnly";
 import NotifyMe from "./NotifyMe";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
@@ -51,9 +51,9 @@ export default function VideoListItem({
             </div>
           )}
           {description && <p className={`line-clamp-2 text-xs leading-[18px] text-muted ${showChannel ? "" : "mt-2"}`}>{description}</p>}
-          {(badges.length > 0 || video.membersOnly) && (
+          {(badges.length > 0 || video.membersOnly || video.paid) && (
             <div className="mt-2 flex gap-1">
-              {video.membersOnly && <MembersOnly />}
+              <AccessBadge video={video} />
               {badges.map((b) => (
                 <span key={b} className={`rounded px-1 text-xs leading-[18px] font-medium text-muted ${b === "New" ? "pl-0" : "bg-chip"}`}>
                   {b}

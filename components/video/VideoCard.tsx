@@ -2,8 +2,8 @@ import Link from "next/link";
 import { CollabAvatars, CollabNames } from "@/components/channel/Collaborators";
 import { formatAgoShort, formatViews } from "@/lib/format";
 import type { VideoCard as Card } from "@/lib/videos";
+import AccessBadge from "./AccessBadge";
 import HoverPreview from "./HoverPreview";
-import MembersOnly from "./MembersOnly";
 import NotifyMe from "./NotifyMe";
 import { premiereState } from "./premiere";
 import Removable from "./Removable";
@@ -33,7 +33,7 @@ export default function VideoCard({ video, now, signedIn, showChannel = true }: 
               {(showChannel || video.collaborators) && <CollabNames video={video} />}
               <VideoStats video={video} now={now} />
             </div>
-            {video.membersOnly && <MembersOnly className="mt-1" />}
+            <AccessBadge video={video} className="mt-1" />
             {signedIn && premiereState(video, now) === "upcoming" && <NotifyMe videoId={video.id} initial={Boolean(video.reminded)} className="mt-2" />}
           </div>
           <VideoMenu videoId={video.id} channelId={video.channel.id} signedIn={signedIn} kids={video.kids} className="relative -mt-1.5 -mr-2.5" />

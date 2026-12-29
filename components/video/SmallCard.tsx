@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { CollabNames } from "@/components/channel/Collaborators";
 import type { VideoCard } from "@/lib/videos";
+import AccessBadge from "./AccessBadge";
 import HoverPreview from "./HoverPreview";
-import MembersOnly from "./MembersOnly";
 import { premiereState } from "./premiere";
 import Removable from "./Removable";
 import Thumbnail from "./Thumbnail";
@@ -25,7 +25,7 @@ export default function SmallCard({ video, now, signedIn, showChannel = true, hr
           {(showChannel || video.collaborators) && <CollabNames video={video} />}
           <VideoStats video={video} now={now} />
         </div>
-        {video.membersOnly && <MembersOnly className="mt-1" />}
+        <AccessBadge video={video} className="mt-1" />
         <VideoMenu videoId={video.id} channelId={video.channel.id} signedIn={signedIn} kids={video.kids} className="absolute -top-1.5 -right-2" />
       </div>
     </Removable>
