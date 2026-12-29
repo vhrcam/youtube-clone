@@ -1,8 +1,8 @@
 # youtube clone: build brief
 
-**Status: day 14 (Dec 28). Pushed through 0fa96f6 on Dec 27 (tot asked); later commits are local until the next push. Built since day 10: live chat Q&A, polls, pins and reactions, collaborations, A/B tests, playlist voting, the IFrame API, Insights with Advanced mode, channel roles, quizzes, late-December's redesign, age and kids rules, Community, account recovery and Google Account pages, display languages, Customization, Studio's Languages pages and the new video editor (trim, custom and face blur, music, end screens, cards, ad slots, quizzes). Next: the rest of Studio in the current look, then Content detection.**
+**Status: day 15 (Dec 29). Everything through day 14 was pushed on Dec 29 (tot asked); later commits are local until the next push. Built since day 10: live chat Q&A, polls, pins and reactions, collaborations, A/B tests, playlist voting, the IFrame API, Insights with Advanced mode, channel roles, quizzes, late-December's redesign, age and kids rules, Community, account recovery and Google Account pages, display languages, Customization, Studio's Languages pages and the new video editor (trim, custom and face blur, music, end screens, cards, ad slots, quizzes). Next: the rest of Studio in the current look, then Content detection.**
 
-Two Claude sessions build this together: the **lead** and the **watch side**. Session names change from day to day (Dec 28: lead = "YouTube clone project", watch side = coding-domain-expansion-c2), so this brief uses the roles. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
+Two sessions build this together: the **lead** and the **watch side**. Session names change from day to day (Dec 29: lead = "YouTube clone progress and status", watch side = coding-domain-expansion-55), so this brief uses the roles. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
 
 It's full stack, like the Facebook clone: a real database, real accounts and sessions, real video uploads that get transcoded into adaptive HLS streams, server actions and API routes. Nothing is mocked. Two browsers signed in as two different users can subscribe to each other, like, comment and reply, and each one sees the other's activity.
 
@@ -23,7 +23,7 @@ Runs locally as a resume project. It is not deployed. A public YouTube/Google lo
 ## Working rules
 - Only edit files you own. If you need something in the other session's file, message them.
 - The git index is shared: commit with `git add <your new files> && git commit -m "..." -- <your paths>`. Never `git add -A` or `git commit -a`.
-- Small commits: build one piece, check it (types, lint, the page in a browser), commit it, then the next. Messages are short, verb-first and capitalized with no period ("Add the watch page player"). No Claude attribution anywhere.
+- Small commits: build one piece, check it (types, lint, the page in a browser), commit it, then the next. Messages are short, verb-first and capitalized with no period ("Add the watch page player"). No tool credit anywhere.
 - Don't push. The lead creates the GitHub repo and pushes only when tot asks.
 - Create new files with the Write tool after checking the name is free, never with `cat >`.
 - Text people wrote gets `translate="no"` on its element, so the display language never changes it. Labels need nothing.
