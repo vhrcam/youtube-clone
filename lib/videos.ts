@@ -95,8 +95,10 @@ export const COLLABS = `(select json_group_array(json_array(k.id, k.handle, k.na
     from video_collaborators x join channels k on k.id = x.channel_id
     where x.video_id = v.id and x.accepted_at is not null and k.hidden_at is null) collabs`;
 
+const PAID = "exists (select 1 from movies m where m.video_id = v.id and (m.rent is not null or m.buy is not null)) paid";
+
 export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at, v.live_scheduled_at, v.visibility, v.made_for_kids,
-  exists (select 1 from movies m where m.video_id = v.id and (m.rent is not null or m.buy is not null)) paid,
+  ${PAID},
   c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, ${COLLABS}`;
 
 export const progressColumn = (viewerId: string | null | undefined) =>
@@ -164,7 +166,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const { rows } = await run(
     `select v.*, ${progressColumn(viewerId)} position,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id,
-       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, c.clips_off, ${COLLABS}
+       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, c.clips_off, ${PAID}, ${COLLABS}
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
