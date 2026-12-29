@@ -30,8 +30,8 @@ async function me() {
   return (await signedIn()).id;
 }
 
-export async function loadHistory(query: string, before: number) {
-  return historyPage(await me(), { query: String(query).slice(0, 200), before: Number(before) || null, now: Date.now() });
+export async function loadHistory(query: string, type: string, before: number) {
+  return historyPage(await me(), { query: String(query).slice(0, 200), type: String(type), before: Number(before) || null, now: Date.now() });
 }
 
 export async function removeHistoryItem(videoId: string) {

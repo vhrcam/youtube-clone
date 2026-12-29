@@ -24,9 +24,21 @@ export function dayLabel(ms: number, now: number) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) });
 }
 
-export async function historyPage(userId: string, { query = "", before = null, now, limit = 40 }: { query?: string; before?: number | null; now: number; limit?: number }) {
+const TYPES = new Map([
+  ["Videos", "v.is_short = 0"],
+  ["Shorts", "v.is_short = 1"],
+  ["Podcasts", "v.id in (select i.video_id from playlist_items i join playlists p on p.id = i.playlist_id where p.format = 'podcast' and p.visibility = 'public')"],
+  ["Music", "v.category = 'Music'"],
+]);
+
+export const HISTORY_CHIPS = ["All", ...TYPES.keys()];
+
+type HistoryOptions = { query?: string; type?: string; before?: number | null; now: number; limit?: number };
+
+export async function historyPage(userId: string, { query = "", type = "All", before = null, now, limit = 40 }: HistoryOptions) {
   const args: (string | number)[] = [userId];
   let where = `h.user_id = (select id from me) and ${VISIBLE}`;
+  if (TYPES.has(type)) where += ` and ${TYPES.get(type)}`;
   if (query) {
     where += " and (instr(lower(v.title), lower(?)) > 0 or instr(lower(c.name), lower(?)) > 0)";
     args.push(query, query);

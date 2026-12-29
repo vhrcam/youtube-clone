@@ -99,7 +99,7 @@ function ShortsRow({ items }: { items: HistoryItem[] }) {
   );
 }
 
-export default function HistoryList({ query, initial, next: first }: { query: string; initial: HistoryItem[]; next: number | null }) {
+export default function HistoryList({ query, type, initial, next: first }: { query: string; type: string; initial: HistoryItem[]; next: number | null }) {
   const [items, setItems] = useState(initial);
   const [next, setNext] = useState(first);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -112,7 +112,7 @@ export default function HistoryList({ query, initial, next: first }: { query: st
       async ([entry]) => {
         if (!entry.isIntersecting || loading.current) return;
         loading.current = true;
-        const page = await loadHistory(query, next);
+        const page = await loadHistory(query, type, next);
         setItems((list) => [...list, ...page.items.filter((v) => !list.some((x) => x.id === v.id))]);
         setNext(page.next);
         loading.current = false;
@@ -121,7 +121,7 @@ export default function HistoryList({ query, initial, next: first }: { query: st
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [next, query]);
+  }, [next, query, type]);
 
   const remove = async (id: string) => {
     setItems((list) => list.filter((v) => v.id !== id));

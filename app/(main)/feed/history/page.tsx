@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import HistoryList from "@/components/history/HistoryList";
 import HistorySide from "@/components/history/HistorySide";
+import Chips from "@/components/home/Chips";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
-import { historyPage } from "@/lib/history";
+import { HISTORY_CHIPS, historyPage } from "@/lib/history";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 
@@ -31,12 +32,18 @@ async function History({ searchParams }: { searchParams: PageProps<"/feed/histor
   if (!me) return <SignedOutPrompt icon="history" title="Keep track of what you watch" text="Watch history isn't viewable when signed out." next="/feed/history" />;
   const now = await requestTime();
   const query = typeof params.query === "string" ? params.query.trim().slice(0, 200) : "";
-  const page = await historyPage(me.id, { query, now });
+  const chip = HISTORY_CHIPS.find((c) => c === params.chip) ?? "All";
+  const page = await historyPage(me.id, { query, type: chip, now });
   return (
     <div className="mx-auto flex max-w-[1070px] flex-col-reverse min-[1000px]:flex-row min-[1600px]:max-w-[1284px]">
       <div className="min-w-0 flex-1 px-6">
         <h1 className="pt-6 pb-4 text-4xl leading-[50px] font-bold">Watch history</h1>
-        <HistoryList key={`${query}:${now}`} query={query} initial={page.items} next={page.next} />
+        {(chip !== "All" || page.items.length > 0) && (
+          <div className="pb-4">
+            <Chips chips={HISTORY_CHIPS} active={chip} />
+          </div>
+        )}
+        <HistoryList key={`${query}:${now}`} query={query} type={chip} initial={page.items} next={page.next} />
       </div>
       <aside className="px-6 pt-4 min-[1000px]:sticky min-[1000px]:top-14 min-[1000px]:w-[441px] min-[1000px]:shrink-0 min-[1000px]:self-start min-[1000px]:px-7 min-[1000px]:pt-2">
         <HistorySide paused={me.historyPaused} query={query} account={{ name: me.name, email: me.email }} />
