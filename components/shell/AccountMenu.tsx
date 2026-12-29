@@ -7,9 +7,8 @@ import Avatar from "@/components/Avatar";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
-import { toast } from "@/components/Toast";
 import { useDisplayLanguage } from "@/components/Translate";
-import { setLocation, setRestrictedMode, setTheme, signOut, switchAccount } from "@/lib/actions/account";
+import { setLocation, setRestrictedMode, setTheme, signOut } from "@/lib/actions/account";
 import { setLanguage } from "@/lib/actions/language";
 import { DISPLAY_LANGUAGES, displayName } from "@/lib/displayLanguages";
 import { formatSubscribers } from "@/lib/format";
@@ -20,6 +19,7 @@ import { useLocationCode } from "./CountryCode";
 import { openFeedback } from "./FeedbackPanel";
 import { openHelp } from "./HelpPanel";
 import { openShortcuts } from "./ShortcutsDialog";
+import useSwitchAccount from "./useSwitchAccount";
 
 type Me = { name: string; avatar: string | null; handle: string | null; studio: string | null; theme: "device" | "dark" | "light" };
 
@@ -75,14 +75,11 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
     location.assign("/");
   };
 
+  const switchAccount = useSwitchAccount();
   const switchTo = async (account: SignedInAccount, channel?: AccountChannel) => {
     const handle = channel?.handle ?? null;
     if (account.active && handle === me?.handle && handle === me?.studio) return close();
-    const result = await switchAccount(account.id, channel && channel.role !== "owner" ? channel.id : null);
-    if ("error" in result) return toast(result.error ?? "Something went wrong");
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the other channel's pages kept in memory
-    if (result.studio || pathname.startsWith("/studio")) location.assign("/studio");
-    else location.reload();
+    await switchAccount(account.id, channel);
   };
 
   const choose = (t: Me["theme"]) => {
@@ -319,7 +316,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
             <div key={a.id} className="pt-3">
               <p className="truncate px-4 text-base leading-[22px]">{a.name}</p>
               <p className="truncate px-4 pb-1 text-sm leading-5 text-muted">{a.email}</p>
-              {a.channels[0]?.role !== "owner" && <AccountRow name={a.name} detail="No channel" avatar={null} active={a.active && !me?.handle} onClick={() => switchTo(a)} />}
+              {!a.channels.some((c) => c.home) && <AccountRow name={a.name} detail="No channel" avatar={null} active={a.active && !me?.handle} onClick={() => switchTo(a)} />}
               {a.channels.map((c) => (
                 <AccountRow
                   key={c.id}
@@ -332,6 +329,9 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
               ))}
             </div>
           ))}
+          <Link href="/channel_switcher" onClick={close} className="block px-4 pt-2 pb-3 text-sm leading-5 text-blue">
+            View all channels
+          </Link>
           <MenuDivider />
           <MenuItem href={`/signin?add=1&next=${encodeURIComponent(pathname)}`} icon={<Icon name="add" />}>
             Add account

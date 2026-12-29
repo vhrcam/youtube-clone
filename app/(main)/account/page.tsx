@@ -35,6 +35,9 @@ async function Account() {
               <Link href="/studio/customization" className={`${link} block`}>
                 Edit your channel
               </Link>
+              <Link href="/channel_switcher" className={`${link} block`}>
+                Add or manage your channel(s)
+              </Link>
               <Link href="/account_advanced" className={`${link} block`}>
                 View advanced settings
               </Link>

@@ -6,10 +6,10 @@ import Avatar from "@/components/Avatar";
 import { checkHandle, createChannel, suggestChannel } from "@/lib/actions/channel";
 import type { ChannelRef } from "@/lib/session";
 
-type Resolve = (channel: ChannelRef | null) => void;
+type Request = { extra: boolean; resolve: (channel: ChannelRef | null) => void };
 
-export function openCreateChannel(): Promise<ChannelRef | null> {
-  return new Promise((resolve) => window.dispatchEvent(new CustomEvent<Resolve>("yt:create-channel", { detail: resolve })));
+export function openCreateChannel(extra = false): Promise<ChannelRef | null> {
+  return new Promise((resolve) => window.dispatchEvent(new CustomEvent<Request>("yt:create-channel", { detail: { extra, resolve } })));
 }
 
 function Field({ label, value, onChange, prefix, error }: { label: string; value: string; onChange: (v: string) => void; prefix?: string; error?: string | null }) {
@@ -33,7 +33,7 @@ function Field({ label, value, onChange, prefix, error }: { label: string; value
   );
 }
 
-function Dialog({ onDone }: { onDone: (channel: ChannelRef | null) => void }) {
+function Dialog({ extra, onDone }: { extra: boolean; onDone: (channel: ChannelRef | null) => void }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
@@ -44,18 +44,19 @@ function Dialog({ onDone }: { onDone: (channel: ChannelRef | null) => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (extra) return;
     suggestChannel().then((s) => {
       if (!s) return;
       setName(s.name);
       setHandle(s.handle);
     });
-  }, []);
+  }, [extra]);
 
   useEffect(() => {
     if (!handle) return;
-    const timer = setTimeout(() => checkHandle(handle).then(setHandleError), 300);
+    const timer = setTimeout(() => checkHandle(handle, extra).then(setHandleError), 300);
     return () => clearTimeout(timer);
-  }, [handle]);
+  }, [handle, extra]);
 
   const submit = () =>
     start(async () => {
@@ -63,8 +64,10 @@ function Dialog({ onDone }: { onDone: (channel: ChannelRef | null) => void }) {
       form.set("name", name);
       form.set("handle", handle);
       if (picture) form.set("avatar", picture.file);
-      const result = await createChannel(form);
+      const result = await createChannel(form, extra);
       if ("error" in result) return setError(result.error);
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the other channel's pages kept in memory
+      if (extra) return location.assign(`/@${result.channel.handle}`);
       router.refresh();
       onDone(result.channel);
     });
@@ -73,6 +76,7 @@ function Dialog({ onDone }: { onDone: (channel: ChannelRef | null) => void }) {
     <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={() => onDone(null)}>
       <div role="dialog" aria-label="How you'll appear" className="w-[600px] max-w-full rounded-xl bg-menu" onClick={(e) => e.stopPropagation()}>
         <h2 className="px-6 pt-6 text-xl leading-7 font-bold">How you&apos;ll appear</h2>
+        {extra && <p className="px-6 pt-1 text-sm text-muted">This channel keeps its own subscriptions, history and settings.</p>}
         <div className="flex flex-col items-center px-6 pt-6">
           <Avatar src={picture?.url ?? null} name={name || "?"} size={120} />
           <button type="button" onClick={() => fileInput.current?.click()} className="mt-3 h-9 rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
@@ -120,20 +124,21 @@ function Dialog({ onDone }: { onDone: (channel: ChannelRef | null) => void }) {
 }
 
 export default function CreateChannelHost() {
-  const [resolve, setResolve] = useState<Resolve | null>(null);
+  const [request, setRequest] = useState<Request | null>(null);
 
   useEffect(() => {
-    const open = (e: Event) => setResolve(() => (e as CustomEvent<Resolve>).detail);
+    const open = (e: Event) => setRequest((e as CustomEvent<Request>).detail);
     window.addEventListener("yt:create-channel", open);
     return () => window.removeEventListener("yt:create-channel", open);
   }, []);
 
-  if (!resolve) return null;
+  if (!request) return null;
   return (
     <Dialog
+      extra={request.extra}
       onDone={(channel) => {
-        resolve(channel);
-        setResolve(null);
+        request.resolve(channel);
+        setRequest(null);
       }}
     />
   );
