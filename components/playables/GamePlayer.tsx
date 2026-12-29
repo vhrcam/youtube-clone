@@ -14,10 +14,11 @@ import { deletePlayable, savePlayable, startPlayable } from "@/lib/actions/playa
 import type { Playable } from "@/lib/playables";
 import { type Game, H, type Make, makeSound } from "./engine";
 import GameInfo from "./GameInfo";
+import { goldenCrust } from "./games/goldenCrust";
 import { lanternTide } from "./games/lanternTide";
 import { levelBest } from "./games/levelBest";
 
-const GAMES: Record<string, Make> = { "lantern-tide": lanternTide, "level-best": levelBest };
+const GAMES: Record<string, Make> = { "golden-crust": goldenCrust, "lantern-tide": lanternTide, "level-best": levelBest };
 const PLAY_KEYS = /^(Space|Enter|Arrow\w+|Digit[1-9])$/;
 const round = "grid size-10 place-items-center rounded-full bg-chip hover:bg-chip-hover";
 

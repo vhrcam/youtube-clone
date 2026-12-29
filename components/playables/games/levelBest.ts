@@ -18,6 +18,7 @@ export const levelBest: Make = ({ score, over, sound }) => {
   let shipped = 0;
   let points = 0;
   let time = 0;
+  let started = false;
   let slots: (Crate | null)[] = REACH.map(() => null);
   const queue = [next(), next(), next()];
   let cursor = 4;
@@ -229,6 +230,7 @@ export const levelBest: Make = ({ score, over, sound }) => {
     },
     frame(ctx, dt, w, playing) {
       time += dt;
+      started ||= playing;
       slotW = clamp((w - 36) / 8.9, 38, 96);
       mid = w / 2;
       hook = lerp(hook || mid, playing ? mid + slotX(cursor) : mid + 60 * Math.sin(time * 0.6), Math.min(1, dt * 11));
@@ -296,7 +298,7 @@ export const levelBest: Make = ({ score, over, sound }) => {
       else if (!tipped) crateAt(ctx, hanging, hook, hung);
       for (const f of flying) crateAt(ctx, f, f.x, f.y, f.spin, tipped ? 1 : clamp((f.y + 100) / 300, 0, 1));
 
-      if (playing) {
+      if (started) {
         ctx.fillStyle = "rgba(34,48,62,.75)";
         ctx.font = "700 14px Roboto, Arial, sans-serif";
         ctx.textAlign = "right";

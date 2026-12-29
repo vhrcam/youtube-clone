@@ -6,6 +6,15 @@ export type Playable = { id: string; title: string; genre: string; how: string; 
 
 const GAMES: Omit<Playable, "plays">[] = [
   {
+    id: "golden-crust",
+    title: "Golden Crust",
+    genre: "Casual",
+    how: "Tap a loaf when it turns golden and starts to steam, or press 1, 2 or 3. Three spoiled loaves end your shift.",
+    description: "Run a small bakery with up to three ovens. Every loaf bakes at its own speed, so watch the color and take each one out at the right moment.",
+    published: Date.UTC(2026, 11, 28, 12),
+    color: "#7a3b1c",
+  },
+  {
     id: "lantern-tide",
     title: "Lantern Tide",
     genre: "Arcade",
