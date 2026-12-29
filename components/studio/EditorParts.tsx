@@ -80,7 +80,7 @@ function VideoRow({ video, selected, onPick }: { video: PickVideo; selected: boo
   );
 }
 
-export function VideoPicker({ options, value, own = false, onPick }: { options: EditorOptions | null; value?: string; own?: boolean; onPick: (v: PickVideo) => void }) {
+export function VideoPicker({ options, value, own = false, onPick }: { options: Pick<EditorOptions, "videos"> | null; value?: string; own?: boolean; onPick: (v: PickVideo) => void }) {
   const [tab, setTab] = useState<"yours" | "search">("yours");
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PickVideo[]>([]);
