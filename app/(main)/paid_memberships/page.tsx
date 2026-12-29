@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
@@ -9,11 +10,15 @@ import Avatar from "@/components/Avatar";
 import { setMembershipRenewal } from "@/lib/actions/memberships";
 import { setPremiumRenewal } from "@/lib/actions/premium";
 import { BRAND } from "@/lib/brand";
+import { formatDate } from "@/lib/format";
 import { userMemberships } from "@/lib/memberships";
+import { moviePurchases } from "@/lib/movies";
+import { timeLeft } from "@/lib/movieTypes";
 import { PREMIUM_PLANS } from "@/lib/premium";
 import { premiumState } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
 import { formatMoney } from "@/lib/supers";
+import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Purchases and memberships" };
 
@@ -32,7 +37,7 @@ function Empty({ icon, title, text }: { icon: IconName; title: string; text: str
 async function Purchases() {
   const [me] = await Promise.all([viewer(), connection()]);
   if (!me) return <SignedOutPrompt icon="purchases" title="See your purchases and memberships" text="Sign in to see the memberships and content you've bought" next="/paid_memberships" />;
-  const [premium, channels] = await Promise.all([premiumState(me.id), userMemberships(me.id)]);
+  const [premium, channels, bought, now] = await Promise.all([premiumState(me.id), userMemberships(me.id), moviePurchases(me.id), requestTime()]);
   const memberships: (MembershipView & { channelId?: string })[] = [];
   if (premium?.active) {
     const info = PREMIUM_PLANS[premium.plan];
@@ -75,7 +80,25 @@ async function Purchases() {
       </div>
       <h2 className="mt-10 text-xl">Purchases</h2>
       <div className="mt-4">
-        <Empty icon="purchases" title="No purchases" text="Movies, shows and other content you buy on YouTube show up here." />
+        {bought.length ? (
+          <ul className="divide-y divide-divider rounded-xl border border-divider">
+            {bought.map((p) => (
+              <li key={p.id}>
+                <Link href={`/watch?v=${p.videoId}`} className="flex items-center gap-4 px-6 py-4 hover:bg-hover">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.thumbnail} alt="" className="aspect-video w-28 shrink-0 rounded-lg object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <p translate="no" className="truncate text-sm font-medium">{p.title}</p>
+                    <p className="mt-0.5 text-sm text-muted">{`${p.kind === "buy" ? "Bought" : "Rented"} ${formatDate(p.at)}${p.kind === "rent" ? ` • ${p.owned?.until ? timeLeft(p.owned.until, now) : "Expired"}` : ""}`}</p>
+                  </div>
+                  <span className="shrink-0 text-sm">{formatMoney(p.amount)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty icon="purchases" title="No purchases" text="Movies you buy or rent show up here." />
+        )}
       </div>
     </div>
   );
