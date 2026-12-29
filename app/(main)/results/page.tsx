@@ -10,6 +10,7 @@ import PlaylistResult from "@/components/search/PlaylistResult";
 import SearchFilters from "@/components/search/SearchFilters";
 import { ShortsCard } from "@/components/video/VideoCard";
 import VideoListItem from "@/components/video/VideoListItem";
+import TopicPanel from "@/components/watch/TopicPanel";
 import { feedAds } from "@/lib/ads";
 import { relatedVideos } from "@/lib/feed";
 import { searchPlaylists } from "@/lib/playlists";
@@ -125,6 +126,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
           </Link>
         </p>
       )}
+      {q && chip === "All" && <TopicPanel text={showing ?? q} />}
       {empty ? (
         <NoResults />
       ) : (
