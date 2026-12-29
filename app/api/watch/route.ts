@@ -24,8 +24,8 @@ export async function POST(request: Request) {
   }
   if (body.type === "beat" && typeof body.view === "string") {
     const buckets = Array.isArray(body.buckets) ? body.buckets.slice(0, 100).map(Number) : [];
-    await trackView(body.view, body.v, who, { position: Number(body.t) || 0, watched: Number(body.watched) || 0, buckets });
-    return new Response(null, { status: 204 });
+    const finished = await trackView(body.view, body.v, who, { position: Number(body.t) || 0, watched: Number(body.watched) || 0, buckets });
+    return Response.json({ finished });
   }
   return new Response(null, { status: 400 });
 }

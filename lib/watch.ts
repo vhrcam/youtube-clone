@@ -19,10 +19,10 @@ export type Watcher = { userId: string | null; viewer: string | null; record: bo
 
 const countsAfter = (duration: number, isShort: boolean) => (isShort ? 0 : duration > 0 ? Math.min(30, duration * 0.9) : 30);
 
-const history = (userId: string, videoId: string, position: number, at?: number): InStatement => ({
-  sql: `insert into watch_history (user_id, video_id, position, watched_at) values (?, ?, ?, ?)
-        on conflict (user_id, video_id) do update set position = excluded.position${at ? ", watched_at = excluded.watched_at" : ""}`,
-  args: [userId, videoId, position, at ?? Date.now()],
+const history = (userId: string, videoId: string, position: number, finished: boolean, at?: number): InStatement => ({
+  sql: `insert into watch_history (user_id, video_id, position, finished, watched_at) values (?, ?, ?, ?, ?)
+        on conflict (user_id, video_id) do update set position = excluded.position, finished = max(finished, excluded.finished)${at ? ", watched_at = excluded.watched_at" : ""}`,
+  args: [userId, videoId, position, Number(finished), at ?? Date.now()],
 });
 
 async function viewList(list: string | null, videoId: string, userId: string | null) {
@@ -43,7 +43,7 @@ export async function startView(videoId: string, who: Watcher, source: string, p
     await newView({ id, videoId, userId: who.userId, viewer: who.userId ? null : who.viewer, source: SOURCES.includes(source) ? source : "direct", listId, at: now }),
   ];
   if (rows[0].is_short) statements.push({ sql: "update videos set views = views + 1 where id = ?", args: [videoId] });
-  if (who.userId && who.record) statements.push(history(who.userId, videoId, position, now));
+  if (who.userId && who.record) statements.push(history(who.userId, videoId, position, false, now));
   await batch(statements);
   return id;
 }
@@ -55,7 +55,7 @@ export async function trackView(viewId: string, videoId: string, who: Watcher, b
     [viewId, videoId, who.userId, who.viewer],
   );
   const row = rows[0];
-  if (!row) return;
+  if (!row) return false;
   const before = Number(row.watch_seconds);
   const after = before + Math.min(30, Math.max(0, beat.watched));
   const threshold = countsAfter(Number(row.duration), Boolean(row.is_short));
@@ -68,8 +68,11 @@ export async function trackView(viewId: string, videoId: string, who: Watcher, b
       args: [videoId, bucket],
     });
   }
-  if (who.userId && who.record) statements.push(history(who.userId, videoId, row.live === "live" ? 0 : Math.max(0, beat.position)));
+  const position = row.live === "live" ? 0 : Math.max(0, beat.position);
+  const finished = position > 0 && position >= Number(row.duration) * 0.9;
+  if (who.userId && who.record) statements.push(history(who.userId, videoId, position, finished));
   await batch(statements);
+  return who.record && finished;
 }
 
 export type Heat = { values: number[]; peak: number | null };

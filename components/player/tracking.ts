@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect } from "react";
+import { markFinished } from "./finished";
 
 type Nav = { entries(): { url: string | null }[]; currentEntry: { index: number } | null };
 
@@ -65,7 +66,10 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
       const buckets = [...fresh];
       for (const b of buckets) sent.add(b);
       fresh.clear();
-      void post({ type: "beat", view, v: videoId, t: el.currentTime, watched, buckets, anon }, beacon);
+      post({ type: "beat", view, v: videoId, t: el.currentTime, watched, buckets, anon }, beacon)
+        ?.then((r) => (r.ok ? r.json() : null))
+        .then((d: { finished: boolean } | null) => d?.finished && markFinished(videoId))
+        .catch(() => {});
       watched = 0;
     };
 
@@ -106,7 +110,7 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
     el.addEventListener("seeked", onSeeked);
     document.addEventListener("visibilitychange", onHide);
     return () => {
-      beat(true);
+      beat();
       clearInterval(timer);
       el.removeEventListener("playing", onPlaying);
       el.removeEventListener("pause", onPause);
