@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { GoogleLogo } from "@/components/Logo";
+import { outside } from "./cards";
 import { Symbol, type SymbolName } from "./icons";
 import SearchAccount from "./SearchAccount";
 
@@ -16,13 +17,13 @@ const NAV: [SymbolName, string, string, string][] = [
   ["home", "Home", HOME, "bg-[#a8c7fa] text-[#0842a0]"],
   ["badge", "Personal info", `${HOME}/personal-info`, "bg-[#6dd58c] text-[#0f5223]"],
   ["lock", "Security & sign-in", `${HOME}/security`, BLUE],
-  ["key", "Password Manager", "/unavailable", BLUE],
+  ["key", "Password Manager", "https://passwords.google.com/", BLUE],
   ["devices", "Your devices", `${HOME}/device-activity`, BLUE],
   ["toggle", "Data & privacy", `${HOME}/data-and-privacy`, "bg-[#d7baff] text-[#4a2380]"],
   ["group", "People & sharing", "/unavailable", PINK],
   ["family", "Family Group", "/unavailable", PINK],
   ["wallet", "Wallet & subscriptions", `${HOME}/payments-and-subscriptions`, ORANGE],
-  ["one", "Google One storage", "/unavailable", ORANGE],
+  ["one", "Google One storage", "https://one.google.com/storage", ORANGE],
 ];
 
 const PARENT: Record<string, string> = { name: "personal-info", birthday: "personal-info", gender: "personal-info", language: "personal-info", phone: "security", password: "security", "recovery-email": "security" };
@@ -55,6 +56,7 @@ export default function Shell({ account, children }: { account: ReactNode; child
               <Link
                 key={label}
                 href={href}
+                {...outside(href)}
                 aria-current={active === href ? "page" : undefined}
                 className={`flex h-14 shrink-0 items-center gap-2 rounded-full p-2 pr-4 text-sm leading-5 font-medium ${active === href ? "bg-white dark:bg-[#1e1f20]" : "hover:bg-white/60 dark:hover:bg-[#1e1f20]/60"}`}
               >

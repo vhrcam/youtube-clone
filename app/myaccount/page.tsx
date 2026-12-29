@@ -29,7 +29,7 @@ async function Home() {
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Chip href="/myaccount/password">My password</Chip>
         <Chip href="/myaccount/device-activity">Devices</Chip>
-        <Chip href="/unavailable">Password Manager</Chip>
+        <Chip href="https://passwords.google.com/">Password Manager</Chip>
         <Chip href="/myactivity/product/youtube">My Activity</Chip>
         <Chip href="/myaccount/personal-info">Email</Chip>
       </div>

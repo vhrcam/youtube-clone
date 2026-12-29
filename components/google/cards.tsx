@@ -69,9 +69,11 @@ export const State = ({ on }: { on: boolean }) => (
   </span>
 );
 
+export const outside = (href: string) => (href.startsWith("https:") ? { target: "_blank", rel: "noreferrer" } : {});
+
 export function Chip({ href, icon, children }: { href: string; icon?: SymbolName; children: ReactNode }) {
   return (
-    <Link href={href} className={`inline-flex h-8 items-center gap-2 rounded-lg border border-[#747775] pr-4 text-sm font-medium hover:bg-[#444746]/[.08] dark:border-[#8e918f] dark:hover:bg-[#c4c7c5]/[.08] ${icon ? "pl-2" : "pl-4"}`}>
+    <Link href={href} {...outside(href)} className={`inline-flex h-8 items-center gap-2 rounded-lg border border-[#747775] pr-4 text-sm font-medium hover:bg-[#444746]/[.08] dark:border-[#8e918f] dark:hover:bg-[#c4c7c5]/[.08] ${icon ? "pl-2" : "pl-4"}`}>
       {icon && <Symbol name={icon} className="size-[18px] text-[#0b57d0] dark:text-[#a8c7fa]" />}
       {children}
     </Link>
