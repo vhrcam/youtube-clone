@@ -11,7 +11,7 @@ import SkipNavigation from "./SkipNavigation";
 import VoiceSearch from "./VoiceSearch";
 import { MastheadStartClient } from "./MastheadStartClient";
 
-const END = "flex h-10 items-center justify-end gap-1 min-[500px]:gap-2 min-[1024px]:min-w-[225px]";
+const END = "flex h-10 items-center justify-end min-[420px]:gap-1 min-[500px]:gap-2 min-[1024px]:min-w-[225px]";
 
 async function End() {
   const me = await viewer();

@@ -20,17 +20,17 @@ async function Advanced() {
       <Section title="Manage YouTube channel">
         {me.channel ? (
           <div className="space-y-4 text-sm">
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
               <span className="w-40 shrink-0">Channel ID</span>
               <CopyText text={me.channel.id} />
             </div>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
               <span className="w-40 shrink-0">Handle</span>
               <CopyText text={`@${me.channel.handle}`} />
             </div>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
               <span className="w-40 shrink-0">Default channel URL</span>
-              <Link href={`/channel/${me.channel.id}`} className="text-blue hover:underline">
+              <Link href={`/channel/${me.channel.id}`} className="min-w-0 break-all text-blue hover:underline">
                 /channel/{me.channel.id}
               </Link>
             </div>

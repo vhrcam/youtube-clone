@@ -41,7 +41,7 @@ async function Copyright({ channel, params }: { channel: { id: string; name: str
   const requestId = typeof params.request === "string" ? params.request : undefined;
   return (
     <>
-      <div className="flex min-h-[84px] items-center justify-between gap-6 py-6">
+      <div className="flex min-h-[84px] items-center justify-between gap-x-6 gap-y-4 py-6 max-sm:flex-wrap">
         <p className="max-w-[640px] text-sm text-muted">
           {LISTS[list][1]} <LearnMore article={list === "requests" ? "removal" : "matches"} />
         </p>

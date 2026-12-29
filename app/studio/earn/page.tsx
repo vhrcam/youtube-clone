@@ -125,7 +125,7 @@ function Partner({ products, memberships, supers, revenue }: { products: number;
         </div>
       </section>
       <section className={`${card} px-6 py-5`}>
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 className="text-lg font-bold">Ways to earn</h2>
           <Link href="/studio/analytics?tab=revenue" className="text-sm text-muted hover:text-text">
             {formatMoney(revenue.total)} in the last 28 days
@@ -133,13 +133,13 @@ function Partner({ products, memberships, supers, revenue }: { products: number;
         </div>
         <ul className="mt-2 divide-y divide-studio-border">
           {ways.map(([icon, title, text, on, amount]) => (
-            <li key={title} className="flex items-center gap-4 py-3">
+            <li key={title} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
               <Icon name={icon} className="shrink-0 text-muted" />
-              <div className="flex-1">
+              <div className="flex-1 max-sm:basis-[calc(100%-40px)]">
                 <p className="text-base">{title}</p>
                 <p className="text-sm text-muted">{text}</p>
               </div>
-              <span className={`text-right text-sm ${on ? "font-medium" : "text-muted"}`}>{!on ? "Not set up" : amount == null ? "On" : formatMoney(amount)}</span>
+              <span className={`text-right text-sm max-sm:ml-10 ${on ? "font-medium" : "text-muted"}`}>{!on ? "Not set up" : amount == null ? "On" : formatMoney(amount)}</span>
               {MANAGE[title] && (
                 <Link href={MANAGE[title]} className={`${secondary} ml-2`}>
                   {on ? "Manage" : "Set up"}
