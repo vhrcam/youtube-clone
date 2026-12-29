@@ -20,13 +20,13 @@ const NAV: [SymbolName, string, string, string][] = [
   ["key", "Password Manager", "https://passwords.google.com/", BLUE],
   ["devices", "Your devices", `${HOME}/device-activity`, BLUE],
   ["toggle", "Data & privacy", `${HOME}/data-and-privacy`, "bg-[#d7baff] text-[#4a2380]"],
-  ["group", "People & sharing", "/unavailable", PINK],
+  ["group", "People & sharing", `${HOME}/people-and-sharing`, PINK],
   ["family", "Family Group", "/unavailable", PINK],
   ["wallet", "Wallet & subscriptions", `${HOME}/payments-and-subscriptions`, ORANGE],
   ["one", "Google One storage", "https://one.google.com/storage", ORANGE],
 ];
 
-const PARENT: Record<string, string> = { name: "personal-info", birthday: "personal-info", gender: "personal-info", language: "personal-info", phone: "security", password: "security", "recovery-email": "security" };
+const PARENT: Record<string, string> = { name: "personal-info", birthday: "personal-info", gender: "personal-info", language: "personal-info", phone: "security", password: "security", "recovery-email": "security", blocklist: "people-and-sharing" };
 
 const FOOTER = [
   ["Privacy", "https://policies.google.com/privacy"],

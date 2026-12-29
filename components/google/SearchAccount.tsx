@@ -20,6 +20,8 @@ const PLACES: [SymbolName, string, string, string][] = [
   ["history", "YouTube History", "data-and-privacy", "watch search history my activity"],
   ["download", "Download your data", "data-and-privacy", "takeout export copy"],
   ["remove", "Delete a Google service", "data-and-privacy", "remove youtube content channel"],
+  ["group", "People & sharing", "people-and-sharing", "contacts what others see family"],
+  ["block", "Blocked", "blocklist", "block unblock people users"],
   ["wallet", "Wallet & subscriptions", "payments-and-subscriptions", "purchases memberships premium payments"],
 ];
 

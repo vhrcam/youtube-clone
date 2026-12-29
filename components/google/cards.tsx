@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { Symbol, type SymbolName } from "./icons";
 
 export const soft = "text-[#444746] dark:text-[#c4c7c5]";
@@ -37,12 +37,12 @@ export const Cards = ({ children }: { children: ReactNode }) => (
   <div className="space-y-0.5 *:rounded *:bg-white *:first:rounded-t-[20px] *:last:rounded-b-[20px] *:dark:bg-[#1e1f20]">{children}</div>
 );
 
-export function Row({ icon, title, children, end, href, download = false }: { icon: SymbolName; title: string; children?: ReactNode; end?: ReactNode; href?: string; download?: boolean }) {
+export function Row({ icon, title, children, end, href, download = false }: { icon: SymbolName | ReactElement; title: string; children?: ReactNode; end?: ReactNode; href?: string; download?: boolean }) {
   const cls = "flex min-h-[68px] w-full items-center gap-5 px-6 py-3 text-left";
   const hover = "hover:bg-[#f8fafd] dark:hover:bg-[#282a2c]";
   const inside = (
     <>
-      <Symbol name={icon} />
+      {typeof icon === "string" ? <Symbol name={icon} /> : icon}
       <span className="min-w-0 flex-1">
         <span className="block text-base leading-6 font-medium">{title}</span>
         {children && <span className={`block text-sm leading-5 [overflow-wrap:anywhere] ${soft}`}>{children}</span>}
