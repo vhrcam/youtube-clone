@@ -9,10 +9,10 @@ import { localizeChannels } from "./translations";
 import { CARD_COLUMNS, LISTED, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
 
 export type SearchFilters = {
-  type?: "video" | "short" | "channel";
+  type?: "video" | "short" | "channel" | "playlist" | "movie";
   date?: "today" | "week" | "month" | "year";
   duration?: "short" | "medium" | "long";
-  features?: ("live" | "hd" | "4k" | "cc" | "creativecommons" | "location")[];
+  features?: ("live" | "hd" | "4k" | "cc" | "creativecommons" | "location" | "purchased")[];
   sort?: "relevance" | "popularity";
 };
 
@@ -57,7 +57,12 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
     if (f === "creativecommons") where.push("v.license = 'cc'");
     if (f === "live") where.push("v.live is not null");
     if (f === "location") where.push("v.location is not null");
+    if (f === "purchased") {
+      where.push("exists (select 1 from movie_rights mr where mr.video_id = v.id and mr.user_id = ?)");
+      args.push(viewerId ?? "");
+    }
   }
+  if (filters.type === "movie") where.push("exists (select 1 from movies m where m.video_id = v.id)");
   const order = filters.sort === "popularity" ? "v.views desc" : "bm25(videos_fts, 0, 10, 2, 4, 3) - log(v.views + 10) * 0.15";
   const select = (terms: string) =>
     run(

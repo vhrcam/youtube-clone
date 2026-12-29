@@ -6,11 +6,13 @@ import Chips from "@/components/home/Chips";
 import { Icon } from "@/components/icons";
 import ChannelResult from "@/components/search/ChannelResult";
 import AlsoWatched from "@/components/search/AlsoWatched";
+import PlaylistResult from "@/components/search/PlaylistResult";
 import SearchFilters from "@/components/search/SearchFilters";
 import { ShortsCard } from "@/components/video/VideoCard";
 import VideoListItem from "@/components/video/VideoListItem";
 import { feedAds } from "@/lib/ads";
 import { relatedVideos } from "@/lib/feed";
+import { searchPlaylists } from "@/lib/playlists";
 import { searchChannels, searchVideos, spellCorrect, type SearchFilters as Filters } from "@/lib/search";
 import { viewer } from "@/lib/session";
 import { subscription } from "@/lib/subscriptions";
@@ -31,14 +33,14 @@ const hasFilters = (f: Filters) => Boolean(f.type || f.date || f.duration || f.f
 function filtersFrom(params: Params): Filters & { unsupported: boolean } {
   const type = one(params.type);
   const features = one(params.features).split(",").filter(Boolean);
-  const known = ["live", "hd", "4k", "cc", "creativecommons", "location"];
+  const known = ["live", "hd", "4k", "cc", "creativecommons", "location", "purchased"];
   return {
-    type: (["video", "short", "channel"].includes(type) ? type : undefined) as Filters["type"],
+    type: (["video", "short", "channel", "playlist", "movie"].includes(type) ? type : undefined) as Filters["type"],
     date: (["today", "week", "month", "year"].includes(one(params.date)) ? one(params.date) : undefined) as Filters["date"],
     duration: (["short", "medium", "long"].includes(one(params.duration)) ? one(params.duration) : undefined) as Filters["duration"],
     features: features.filter((f) => known.includes(f)) as Filters["features"],
     sort: one(params.sort) === "popularity" ? "popularity" : "relevance",
-    unsupported: ["playlist", "movie"].includes(type) || features.some((f) => !known.includes(f)),
+    unsupported: features.some((f) => !known.includes(f)),
   };
 }
 
@@ -64,7 +66,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
   if (chip === "Recently uploaded") filters.date = filters.date ?? "month";
   const signedIn = Boolean(me);
   const run = (query: string) =>
-    Promise.all([filters.type === "channel" ? { videos: [], shorts: [] } : searchVideos(query, me?.id ?? null, filters, now), chip === "All" ? searchChannels(query) : []]);
+    Promise.all([filters.type === "channel" || filters.type === "playlist" ? { videos: [], shorts: [] } : searchVideos(query, me?.id ?? null, filters, now), chip === "All" ? searchChannels(query) : []]);
   let [found, channels] = filters.unsupported || !q ? [{ videos: [], shorts: [] }, []] : await run(q);
   const fix = q && !filters.unsupported && one(params.spell) !== "0" && found.videos.length < 3 ? await spellCorrect(q) : null;
   const corrected = fix ? await run(fix) : null;
@@ -76,7 +78,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
   const shownChannels = filters.type === "channel" || chip === "All" ? (filters.type === "channel" ? await searchChannels(q) : channels) : [];
   const notifies = await Promise.all(shownChannels.map((c) => subscription(me?.id, c.id)));
   const shorts = chip === "All" || chip === "Shorts" ? found.shorts : [];
-  const empty = !videos.length && !shorts.length && !shownChannels.length;
+  const lists = !q || (filters.type !== "playlist" && (chip !== "All" || hasFilters(filters))) ? [] : await searchPlaylists(q, me?.id ?? null, filters.type === "playlist" ? 20 : 1);
+  const empty = !videos.length && !shorts.length && !shownChannels.length && !lists.length;
 
   const shelf = shorts.length > 0 && (
     <section key="shorts" className="py-2">
@@ -97,6 +100,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
   const also = chip === "All" && !hasFilters(filters) && videos[0] ? (await relatedVideos(videos[0].id, me?.id ?? null, { limit: 16 })).items.filter((v) => !shown.has(v.id) && !v.isShort).slice(0, 8) : [];
   const item = (v: (typeof also)[number]) => <VideoListItem key={v.id} video={v} now={now} signedIn={signedIn} />;
   if (also.length >= 3) rows.splice(Math.min(5, rows.length), 0, <AlsoWatched key="also" first={also.slice(0, 4).map(item)} rest={also.length > 4 ? also.slice(4).map(item) : null} />);
+  rows.splice(Math.min(4, rows.length), 0, ...lists.map((l) => <PlaylistResult key={l.playlist.id} {...l} />));
   if (shelf) rows.splice(Math.min(3, rows.length), 0, shelf);
   const [ad] = q && chip === "All" && !hasFilters(filters) && videos[0] ? await feedAds("search", 1, videos[0].id) : [];
 

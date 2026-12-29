@@ -109,6 +109,24 @@ export async function channelPlaylists(channelId: string, viewerId: string | nul
   return rows.map(toPlaylistCard).filter((p) => p.count > 0);
 }
 
+export async function searchPlaylists(q: string, viewerId: string | null, limit: number) {
+  const words = q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (!words.length) return [];
+  const matches = words.map(() => "(lower(p.title) like ? or lower(p.description) like ?)").join(" and ");
+  const { rows } = await run(`${CARD_SQL(`p.kind = 'custom' and p.visibility = 'public' and ${SHOWN} and ${matches}`, "p.updated_at desc")} limit ?`, [
+    viewerId,
+    ...words.flatMap((w) => [`%${w}%`, `%${w}%`]),
+    limit,
+  ]);
+  const found = rows.map(toPlaylistCard).filter((p) => p.count > 0);
+  return Promise.all(
+    found.map(async (playlist) => ({
+      playlist,
+      videos: (await playlistEntries({ kind: "custom", dbId: playlist.id }, viewerId, 2)).map((v) => ({ id: v.id, title: v.title, duration: v.duration })),
+    })),
+  );
+}
+
 export async function savedPlaylists(userId: string, viewerId: string | null, { publicOnly = false }: { publicOnly?: boolean } = {}) {
   const shown = publicOnly ? "p.visibility = 'public'" : "(p.visibility != 'private' or p.user_id = (select id from me))";
   const { rows } = await run(
