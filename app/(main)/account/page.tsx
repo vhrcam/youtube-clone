@@ -5,6 +5,7 @@ import Avatar from "@/components/Avatar";
 import CreateChannelButton from "@/components/settings/CreateChannelButton";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
+import { PREMIUM_PLANS } from "@/lib/premium";
 import { viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Account settings" };
@@ -54,9 +55,9 @@ async function Account() {
           <div className="flex gap-6">
             <span className="w-40 shrink-0">Membership</span>
             <span>
-              No membership |{" "}
-              <Link href="/premium" className={link}>
-                Get YouTube Premium
+              {me.premiumPlan ? `YouTube ${PREMIUM_PLANS[me.premiumPlan].name}` : "No membership"} |{" "}
+              <Link href={me.premiumPlan ? "/paid_memberships" : "/premium"} className={link}>
+                {me.premiumPlan ? "Manage membership" : "Get YouTube Premium"}
               </Link>
             </span>
           </div>
