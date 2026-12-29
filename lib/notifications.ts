@@ -1,4 +1,5 @@
 import "server-only";
+import { blockedBetween } from "./blocks";
 import { placeholders, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
@@ -8,6 +9,7 @@ import { thumbnailUrl } from "./videos";
 export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_mention" | "post_mention" | "video_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "copyright_restored" | "copyright_blocked" | "copyright_match" | "copyright_message" | "copyright_counter" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift" | "channel_invite" | "private_video";
 
 const MENTIONS = "notify_mentions and allow_mentions";
+const FROM_PEOPLE: NotificationType[] = ["comment_reply", "comment_heart", "comment_mention", "post_mention", "video_mention", "video_comment"];
 
 export async function notify({
   userId,
@@ -38,6 +40,7 @@ export async function notify({
     const { rows: prefs } = await run(`select ${setting} on_ from users where id = ?`, [userId]);
     if (prefs[0] && !prefs[0].on_) return;
   }
+  if (actorChannelId && FROM_PEOPLE.includes(type) && (await blockedBetween(userId, actorChannelId))) return;
   await run(
     "insert into notifications (id, user_id, type, actor_channel_id, video_id, comment_id, post_id, invite_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     [newId(), userId, type, actorChannelId, videoId, commentId, postId, inviteId, at],
