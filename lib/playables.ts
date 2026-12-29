@@ -1,4 +1,5 @@
 import "server-only";
+import { connection } from "next/server";
 import { run } from "./db";
 import { visitor } from "./visitor";
 
@@ -43,6 +44,7 @@ export async function playables(): Promise<Playable[]> {
 }
 
 export async function bestScore(game: string) {
+  await connection();
   const { owner } = await visitor();
   const { rows } = await run("select best from playable_plays where viewer = ? and game = ?", [owner, game]);
   return Number(rows[0]?.best ?? 0);
