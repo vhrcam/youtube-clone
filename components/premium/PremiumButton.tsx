@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { openCheckout } from "@/components/purchase/Checkout";
 import { toast } from "@/components/Toast";
-import { startPremium } from "@/lib/actions/premium";
+import { premiumTerms, startPremium } from "@/lib/actions/premium";
 import { BRAND } from "@/lib/brand";
 import { formatDate } from "@/lib/format";
 import { addMonths, PREMIUM_PLANS, type PremiumPlanId } from "@/lib/premium";
 
-export type PremiumAccess = "signedOut" | "trial" | "paid" | "member";
+export type PremiumAccess = "signedOut" | "trial" | "paid" | "member" | "switch";
 
 const SOLID = "bg-[#065fd4] text-white hover:bg-[#0556bf] dark:bg-[#3ea6ff] dark:text-[#0f0f0f]";
 const LIGHT = "bg-[#def1ff] text-[#065fd4] hover:bg-[#cbe7ff] dark:bg-[#263850] dark:text-[#3ea6ff]";
@@ -22,8 +22,13 @@ export function usePremiumCheckout(access: PremiumAccess) {
     if (access === "signedOut") return router.push("/signin?next=%2Fpremium");
     if (busy) return;
     const info = PREMIUM_PLANS[plan];
-    const trial = access === "trial" && info.trial;
     setBusy(true);
+    const terms = await premiumTerms(plan);
+    if ("error" in terms) {
+      setBusy(false);
+      return toast(terms.error);
+    }
+    const { trial, credit } = terms;
     const ok = await openCheckout({
       title: `${BRAND} ${info.name}`,
       detail: info.label,
@@ -31,22 +36,23 @@ export function usePremiumCheckout(access: PremiumAccess) {
       recurring: info.recurring,
       trial: trial ? "1-month" : undefined,
       startsAt: trial ? formatDate(addMonths(Date.now(), 1)) : undefined,
+      credit,
     });
     const res = ok ? await startPremium(plan) : null;
     setBusy(false);
     if (!res) return;
     if ("error" in res) return toast(res.error);
-    toast(`Welcome to ${BRAND} ${info.name}`);
+    toast(res.on ? `Your family plan is on ${res.on}. Switch to that channel to use it.` : `Welcome to ${BRAND} ${info.name}`);
   };
   return { buy, busy };
 }
 
 export const ctaLabel = (access: PremiumAccess, plan: PremiumPlanId) =>
-  access === "member" ? "Manage membership" : access !== "paid" && PREMIUM_PLANS[plan].trial ? "Try 1 month for $0" : `Get ${BRAND} ${PREMIUM_PLANS[plan].name}`;
+  access === "member" ? "Manage membership" : access === "switch" ? "Switch to this plan" : access !== "paid" && PREMIUM_PLANS[plan].trial ? "Try 1 month for $0" : `Get ${BRAND} ${PREMIUM_PLANS[plan].name}`;
 
 export default function PremiumButton({ plan, access, light = false, wide = false, link = false }: { plan: PremiumPlanId; access: PremiumAccess; light?: boolean; wide?: boolean; link?: boolean }) {
   const { buy, busy } = usePremiumCheckout(access);
-  const text = link && access !== "member" && access !== "paid" ? "1 month for $0" : ctaLabel(access, plan);
+  const text = link && (access === "trial" || access === "signedOut") ? "1 month for $0" : ctaLabel(access, plan);
   const look = link
     ? "mt-3 inline-block text-sm font-medium text-[#065fd4] dark:text-[#3ea6ff]"
     : `flex h-12 items-center justify-center rounded-full px-5 text-lg font-medium ${wide ? "w-full" : "w-fit"} ${light ? LIGHT : SOLID}`;

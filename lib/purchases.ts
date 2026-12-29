@@ -69,3 +69,11 @@ export async function premiumState(userId: string): Promise<PremiumState | null>
   const { rows: paid } = await run("select count(*) n from purchases where user_id = ? and kind = 'premium' and amount > 0", [userId]);
   return { plan, until, renews, trial: Number(paid[0].n) === 0, active: renews || until > now, trialUsed };
 }
+
+export async function familyManager(userId: string) {
+  const { rows } = await run(
+    "select trim(p.first_name || ' ' || coalesce(p.last_name, '')) name from family_members f join users p on p.id = f.owner_id where f.user_id = ? and f.joined_at is not null",
+    [userId],
+  );
+  return (rows[0]?.name as string | undefined) ?? null;
+}

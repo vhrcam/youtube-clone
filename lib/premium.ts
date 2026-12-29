@@ -10,8 +10,15 @@ export const PREMIUM_PLANS: Record<PremiumPlanId, PremiumPlanInfo> = {
   lite: { name: "Premium Lite", label: "Premium Lite monthly membership", price: 899, recurring: "month", trial: true, months: 1 },
 };
 
+export const SWITCHES: Partial<Record<PremiumPlanId, PremiumPlanId[]>> = { lite: ["individual", "annual", "family", "student"], individual: ["family"], student: ["family"] };
+
 export const addMonths = (ms: number, months: number) => {
   const d = new Date(ms);
   d.setMonth(d.getMonth() + months);
   return d.getTime();
 };
+
+export function unusedCredit(plan: PremiumPlanId, until: number, now: number) {
+  const { price, months } = PREMIUM_PLANS[plan];
+  return Math.round((price * Math.max(0, until - now)) / (until - addMonths(until, -months)));
+}

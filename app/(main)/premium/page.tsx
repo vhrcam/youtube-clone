@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Roboto_Condensed } from "next/font/google";
+import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { Icon } from "@/components/icons";
 import Logo from "@/components/Logo";
 import PremiumButton, { IndividualChoice, type PremiumAccess } from "@/components/premium/PremiumButton";
 import { BRAND } from "@/lib/brand";
-import type { PremiumPlanId } from "@/lib/premium";
+import { SWITCHES, type PremiumPlanId } from "@/lib/premium";
 import { premiumState } from "@/lib/purchases";
-import { viewer } from "@/lib/session";
+import { loginViewer, viewer } from "@/lib/session";
 
 const condensed = Roboto_Condensed({ subsets: ["latin"], weight: ["700"] });
 
@@ -32,15 +33,17 @@ const STUDENT = svg("M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4
 const CHECK = svg("M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z");
 const CROSS = svg("M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z");
 
-const access = cache(async (): Promise<PremiumAccess> => {
-  const me = await viewer();
+const access = cache(async (plan: PremiumPlanId): Promise<PremiumAccess> => {
+  const [me] = await Promise.all([plan === "family" ? loginViewer() : viewer(), connection()]);
   if (!me) return "signedOut";
+  const state = await premiumState(me.id);
+  if (state?.active && SWITCHES[state.plan]?.includes(plan)) return "switch";
   if (me.premium) return "member";
-  return (await premiumState(me.id))?.trialUsed ? "paid" : "trial";
+  return state?.trialUsed ? "paid" : "trial";
 });
 
 async function Access({ plan, light, wide, link }: { plan: PremiumPlanId; light?: boolean; wide?: boolean; link?: boolean }) {
-  return <PremiumButton plan={plan} access={await access()} light={light} wide={wide} link={link} />;
+  return <PremiumButton plan={plan} access={await access(plan)} light={light} wide={wide} link={link} />;
 }
 
 function Cta({ plan = "individual", light = false, wide = false, link = false }: { plan?: PremiumPlanId; light?: boolean; wide?: boolean; link?: boolean }) {
@@ -52,7 +55,7 @@ function Cta({ plan = "individual", light = false, wide = false, link = false }:
 }
 
 async function Individual({ monthly, annual }: { monthly: React.ReactNode; annual: React.ReactNode }) {
-  return <IndividualChoice access={await access()} monthly={monthly} annual={annual} />;
+  return <IndividualChoice access={await access("individual")} monthly={monthly} annual={annual} />;
 }
 
 function Plan({ icon, name, children }: { icon: React.ReactNode; name: string; children: React.ReactNode }) {

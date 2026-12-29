@@ -12,6 +12,7 @@ export type CheckoutItem = {
   recurring?: "month" | "year";
   trial?: string;
   startsAt?: string;
+  credit?: number;
   button?: string;
 };
 
@@ -103,6 +104,10 @@ export default function CheckoutHost({ email }: { email: string | null }) {
                 <p className="mt-3 text-sm text-[#5f6368] dark:text-[#bdc1c6]">
                   {item.trial} free trial. Starting {item.startsAt}: {formatMoney(item.price)}
                   {per}
+                </p>
+              ) : item.credit ? (
+                <p className="mt-3 text-sm text-[#5f6368] dark:text-[#bdc1c6]">
+                  {formatMoney(item.price - item.credit)} today, after a {formatMoney(item.credit)} credit for the rest of your current plan
                 </p>
               ) : item.recurring ? (
                 <p className="mt-3 text-sm text-[#5f6368] dark:text-[#bdc1c6]">Recurring payment. Starting today</p>
