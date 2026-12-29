@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import Shell from "@/components/google/Shell";
 import { Toaster } from "@/components/Toast";
-import { viewer } from "@/lib/session";
+import { loginViewer as viewer } from "@/lib/session";
 
 const sans = Google_Sans({ subsets: ["latin"], weight: ["400", "500"] });
 

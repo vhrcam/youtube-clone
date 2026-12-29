@@ -28,14 +28,14 @@ const toAccount = (r: Record<string, unknown>): Account => ({
 });
 
 export async function accountFor(login: string) {
-  const { rows } = await run(`${USER} where u.email = ? or u.phone = ? order by u.email = ? desc limit 1`, [normalizeEmail(login), normalizePhone(login), normalizeEmail(login)]);
+  const { rows } = await run(`${USER} where (u.email = ? or u.phone = ?) and u.brand_of is null order by u.email = ? desc limit 1`, [normalizeEmail(login), normalizePhone(login), normalizeEmail(login)]);
   return rows[0] ? toAccount(rows[0]) : null;
 }
 
 export async function accountsNamed(contact: string, first: string, last: string) {
   const email = normalizeEmail(contact);
   const { rows } = await run(
-    `${USER} where (u.email = ? or u.recovery_email = ? or u.phone = ?) and lower(u.first_name) = lower(?) and lower(u.last_name) = lower(?) order by u.created_at limit 10`,
+    `${USER} where (u.email = ? or u.recovery_email = ? or u.phone = ?) and lower(u.first_name) = lower(?) and lower(u.last_name) = lower(?) and u.brand_of is null order by u.created_at limit 10`,
     [email, email, normalizePhone(contact), first.trim(), last.trim()],
   );
   return rows.map(toAccount);

@@ -6,16 +6,16 @@ import RemoveContent from "@/components/auth/RemoveContent";
 import { run } from "@/lib/db";
 import { removalSummary } from "@/lib/removal";
 import { can } from "@/lib/roles";
-import { viewer } from "@/lib/session";
+import { loginViewer, viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: { absolute: "Remove YouTube content" } };
 
 async function Flow() {
-  const me = await viewer();
+  const [me, login] = await Promise.all([viewer(), loginViewer()]);
   if (!me) redirect("/signin?next=/remove_content");
   if (!me.channel || !can(me.role, "own")) redirect("/account_advanced");
   const [summary, { rows }] = await Promise.all([removalSummary(me.channel.id, me.id), run("select hidden_at from channels where id = ?", [me.channel.id])]);
-  return <RemoveContent email={me.email} firstName={me.firstName} channel={me.channel} hidden={Boolean(rows[0]?.hidden_at)} summary={summary} />;
+  return <RemoveContent email={me.email} firstName={login!.firstName} channel={me.channel} hidden={Boolean(rows[0]?.hidden_at)} summary={summary} />;
 }
 
 export default function RemoveContentPage() {

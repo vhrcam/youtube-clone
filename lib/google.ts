@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { hashPassword, SESSION_COOKIE, tokenHash } from "./auth";
 import { batch, run } from "./db";
 import { deviceOf } from "./device";
-import { viewer } from "./session";
+import { loginViewer as viewer } from "./session";
 
 const VERIFIED_FOR = 15 * 60_000;
 

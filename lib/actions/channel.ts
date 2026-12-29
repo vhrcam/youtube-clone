@@ -1,8 +1,10 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { access, DENIED } from "../access";
+import { actAs } from "../auth";
 import { run } from "../db";
-import { channelId } from "../ids";
+import { channelId, newId } from "../ids";
 import { saveUpload } from "../media";
 import { MAX_PRONOUNS, PRONOUNS } from "../pronouns";
 import { viewer, type ChannelRef } from "../session";
@@ -10,6 +12,7 @@ import { saveChannelTexts } from "../translations";
 import { indexVideo } from "../videos";
 
 const HOLD = 14 * 86_400_000;
+const MAX_CHANNELS = 100;
 const RESERVED = new Set(["youtube", "studio", "shorts", "watch", "feed", "results", "channel", "playlist", "signin", "signup", "admin", "help"]);
 
 function handleProblem(handle: string) {
@@ -34,8 +37,8 @@ async function changedTwice(channelId: string, field: "name" | "handle") {
   return Number(rows[0].n) >= 2;
 }
 
-export async function checkHandle(handle: string) {
-  const own = (await viewer())?.channel?.id;
+export async function checkHandle(handle: string, fresh = false) {
+  const own = fresh ? undefined : (await viewer())?.channel?.id;
   const problem = handleProblem(handle) ?? ((await taken(handle, own)) ? "This handle isn't available" : null);
   return problem ?? (own && (await changedTwice(own, "handle")) ? "You can change your handle twice within a 14-day period" : null);
 }
@@ -55,20 +58,37 @@ export async function suggestChannel() {
   return { name: me.name, handle };
 }
 
-export async function createChannel(form: FormData): Promise<{ error: string } | { channel: ChannelRef }> {
+async function addChannelUser(loginId: string, name: string) {
+  const id = randomUUID();
+  await run(
+    `insert into users (id, email, password_hash, first_name, birthday, gender, theme, languages, created_at, brand_of)
+     select ?, ?, '', ?, birthday, gender, theme, languages, ?, id from users where id = ?`,
+    [id, `${id}@channel.invalid`, name, Date.now(), loginId],
+  );
+  return id;
+}
+
+export async function createChannel(form: FormData, extra = false): Promise<{ error: string } | { channel: ChannelRef }> {
   const me = await viewer();
   if (!me) return { error: "Sign in to create a channel" };
-  if (me.channel) return { channel: me.channel };
+  if (me.channel && !extra) return { channel: me.channel };
   const name = String(form.get("name") ?? "").trim();
   const handle = String(form.get("handle") ?? "").trim().replace(/^@/, "");
   if (!name) return { error: "Enter a name" };
   if (name.length > 50) return { error: "Name must be 50 characters or fewer" };
-  const problem = await checkHandle(handle);
+  const problem = await checkHandle(handle, extra);
   if (problem) return { error: problem };
+  if (extra && Number((await run("select count(*) n from users where brand_of = ?", [me.loginId])).rows[0].n) >= MAX_CHANNELS) return { error: `You can have up to ${MAX_CHANNELS} channels` };
+  const owner = extra ? await addChannelUser(me.loginId, name) : me.id;
   const file = form.get("avatar");
-  const avatar = file instanceof File && file.size ? await saveUpload(file, me.id, { width: 800, height: 800, cover: true }) : null;
+  const avatar = file instanceof File && file.size ? await saveUpload(file, owner, { width: 800, height: 800, cover: true }) : null;
   const id = channelId();
-  await run("insert into channels (id, user_id, handle, name, avatar_id, created_at) values (?, ?, ?, ?, ?, ?)", [id, me.id, handle, name, avatar?.id ?? null, Date.now()]);
+  await run("insert into channels (id, user_id, handle, name, avatar_id, created_at) values (?, ?, ?, ?, ?, ?)", [id, owner, handle, name, avatar?.id ?? null, Date.now()]);
+  if (extra) {
+    const now = Date.now();
+    await run("insert into channel_members (id, channel_id, email, user_id, role, created_at, accepted_at) values (?, ?, ?, ?, 'owner', ?, ?)", [newId(), id, me.email, me.loginId, now, now]);
+    await actAs(id);
+  }
   return { channel: { id, handle, name, avatar: avatar?.url ?? null, verified: false } };
 }
 

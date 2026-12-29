@@ -52,7 +52,7 @@ const iso = (ms: unknown) => (ms == null ? null : new Date(Number(ms)).toISOStri
 const url = (id: unknown) => `/watch?v=${id}`;
 
 export async function takeout(userId: string) {
-  const user = (await run("select first_name, last_name, email, birthday, gender, created_at from users where id = ?", [userId])).rows[0];
+  const user = (await run("select u.first_name, u.last_name, coalesce(login.email, u.email) email, u.birthday, u.gender, u.created_at from users u left join users login on login.id = u.brand_of where u.id = ?", [userId])).rows[0];
   const channel = (await run("select id, handle, name, description, links, country, created_at from channels where user_id = ?", [userId])).rows[0];
   const ch = (channel?.id as string | undefined) ?? "";
   const [subs, lists, items, likes, comments, history, searches, uploads, posts, chat] = await Promise.all([

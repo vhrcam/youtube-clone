@@ -10,7 +10,7 @@ export async function loadPermissions() {
   const me = await viewer();
   if (!me?.studio) return null;
   const { channel, role } = me.studio;
-  return { role, channel: channel.name, members: can(role, "manage") ? await channelMembers(channel.id, me.id, Date.now()) : null };
+  return { role, channel: channel.name, members: can(role, "manage") ? await channelMembers(channel.id, me.loginId, Date.now()) : null };
 }
 
 export async function sendInvite(email: string, role: Role) {
@@ -30,12 +30,12 @@ export async function removeAccess(id: string) {
 
 export async function leaveStudioChannel() {
   const me = await viewer();
-  if (me?.studio) await leaveChannel(me.studio.channel.id, me.id);
+  if (me?.studio && me.studio.role !== "owner") await leaveChannel(me.studio.channel.id, me.id);
 }
 
 export async function answerChannelInvite(id: string, accept: boolean) {
   const me = await viewer();
-  const channel = me && (await answerInvite(String(id), me, Boolean(accept)));
+  const channel = me && (await answerInvite(String(id), { id: me.loginId, email: me.email }, Boolean(accept)));
   if (!channel) return { error: "This invitation isn't available anymore" };
   if (accept) await actAs(channel.id);
   return { ok: true as const };

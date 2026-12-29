@@ -7,7 +7,7 @@ import { currentSession, recentlyVerified, setPassword } from "../google";
 import { ownPath } from "../leave";
 import { normalizePhone } from "../phone";
 import { sendCode, spendTicket, ticketOwner } from "../recovery";
-import { viewer } from "../session";
+import { loginViewer as viewer } from "../session";
 
 const HOME = "/myaccount";
 
@@ -40,7 +40,7 @@ export async function saveBirthday(year: number, month: number, day: number) {
   const me = await account();
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || year < 1900 || date.getTime() > Date.now()) return { error: "Enter a valid birthday" };
-  await run("update users set birthday = ? where id = ?", [date.toISOString().slice(0, 10), me.id]);
+  await run("update users set birthday = ?1 where ?2 in (id, brand_of)", [date.toISOString().slice(0, 10), me.id]);
   redirect(`${HOME}/personal-info`);
 }
 
@@ -48,7 +48,7 @@ export async function saveGender(gender: string) {
   const me = await account();
   const text = gender.trim().slice(0, 40);
   if (!text) return { error: "Please select your gender" };
-  await run("update users set gender = ? where id = ?", [text, me.id]);
+  await run("update users set gender = ?1 where ?2 in (id, brand_of)", [text, me.id]);
   redirect(`${HOME}/personal-info`);
 }
 

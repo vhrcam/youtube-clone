@@ -16,11 +16,11 @@ const daysLeft = (sentAt: unknown, now: number) => Math.max(0, Math.ceil((Number
 
 export async function channelMembers(channelId: string, viewerId: string, now: number): Promise<Member[]> {
   const [owner, members] = await Promise.all([
-    run("select u.id, u.email, u.first_name, u.last_name, c.name channel_name, c.avatar_id from channels c join users u on u.id = c.user_id where c.id = ?", [channelId]),
+    run("select o.id, o.email, u.first_name, u.last_name, c.name channel_name, c.avatar_id from channels c join users u on u.id = c.user_id join users o on o.id = coalesce(u.brand_of, u.id) where c.id = ?", [channelId]),
     run(
       `select m.id, m.email, m.role, m.created_at, m.accepted_at, u.id user_id, u.first_name, u.last_name, c.name channel_name, c.avatar_id
        from channel_members m left join users u on u.id = m.user_id left join channels c on c.user_id = u.id
-       where m.channel_id = ? order by m.accepted_at is null, m.created_at`,
+       where m.channel_id = ? and m.role != 'owner' order by m.accepted_at is null, m.created_at`,
       [channelId],
     ),
   ]);
