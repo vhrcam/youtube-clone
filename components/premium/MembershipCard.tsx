@@ -36,9 +36,9 @@ export default function MembershipCard({ m, setRenewal }: { m: MembershipView; s
   };
   return (
     <div className="rounded-xl border border-divider">
-      <div className="flex items-center gap-4 px-6 py-5">
+      <div className="flex items-center gap-x-4 gap-y-2 px-6 py-5 max-sm:flex-wrap">
         <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full">{m.art}</div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-64px)]">
           {m.href ? (
             <Link translate="no" href={m.href} className="text-base font-medium hover:underline">
               {m.name}
@@ -51,7 +51,7 @@ export default function MembershipCard({ m, setRenewal }: { m: MembershipView; s
             {status} • {m.price}
           </p>
         </div>
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="h-9 shrink-0 rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="h-9 shrink-0 rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover max-sm:ml-12">
           Manage membership
         </button>
       </div>

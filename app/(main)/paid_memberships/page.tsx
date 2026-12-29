@@ -75,18 +75,18 @@ async function Purchases() {
       <h2 className="mt-8 text-xl">Memberships</h2>
       <div className="mt-4 space-y-3">
         {sharedBy && (
-          <div className="flex items-center gap-4 rounded-xl border border-divider px-6 py-5">
+          <div className="flex items-center gap-x-4 gap-y-2 rounded-xl border border-divider px-6 py-5 max-sm:flex-wrap">
             <div className="flex size-12 shrink-0 items-center justify-center">
               <PlayMark className="w-8" />
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-64px)]">
               <Link href="/premium" className="text-base font-medium hover:underline">{`${BRAND} ${PREMIUM_PLANS.family.name}`}</Link>
               <p className="text-sm text-muted">{PREMIUM_PLANS.family.label}</p>
               <p className="mt-1 text-sm">
                 Shared by <span translate="no">{sharedBy}</span>
               </p>
             </div>
-            <Link href="/myaccount/family" className="flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
+            <Link href="/myaccount/family" className="flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover max-sm:ml-12">
               Family group
             </Link>
           </div>

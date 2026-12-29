@@ -84,7 +84,7 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
             {sponsor}
           </div>
           <p translate="no" className="mt-2 line-clamp-2 text-xs leading-[18px] text-muted">{ad.text}</p>
-          <Buttons ad={ad} onHit={hit} onWatch={open} className="mt-3 max-w-[320px]" />
+          <Buttons ad={ad} onHit={hit} onWatch={open} className="mt-3 max-w-[320px] max-sm:grid" />
           <div className="absolute -top-2 right-0">{info}</div>
         </div>
       </div>

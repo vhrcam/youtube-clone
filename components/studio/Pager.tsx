@@ -18,7 +18,7 @@ export default function usePages<T>(items: T[]) {
     </button>
   );
   const pager = (
-    <div className="flex h-14 items-center justify-end gap-6 text-xs">
+    <div className="flex min-h-14 flex-wrap items-center justify-end gap-x-6 text-xs whitespace-nowrap max-sm:gap-x-3">
       <span className="flex items-center gap-2 text-muted">
         Rows per page:
         <button type="button" popoverTarget={id} aria-label="Rows per page" style={{ anchorName: `--${id}` }} className="flex h-8 items-center gap-1 rounded-lg pr-1 pl-2 text-text hover:bg-hover">

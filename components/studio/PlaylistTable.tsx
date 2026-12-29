@@ -47,7 +47,7 @@ export default function PlaylistTable({ playlists, podcasts = false }: { playlis
               const vis = VISIBILITY[p.visibility] ?? VISIBILITY.private;
               return (
                 <tr key={p.id} className="h-[92px] border-b border-studio-border hover:bg-chip/50">
-                  <td className="py-3 pl-8">
+                  <td className="py-3 pr-4 pl-8">
                     <Link href={`/playlist?list=${p.id}`} className="flex items-center gap-4">
                       <span className="relative h-[68px] w-[120px] shrink-0 overflow-hidden rounded bg-black">
                         {p.thumbnail && (
