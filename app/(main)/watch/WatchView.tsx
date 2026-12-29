@@ -277,7 +277,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         ) : liveNow || recording ? (
           <LiveChat key={video.id} videoId={video.id} owner={channel} ended={recording} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} supers={chatSupers} emojiSet={emojiSet} membership={chatMembership} />
         ) : replayChat ? (
-          <ChatReplay key={video.id} videoId={video.id} owner={channel} emojiSet={emojiSet} />
+          <ChatReplay key={video.id} videoId={video.id} owner={channel} me={{ signedIn: Boolean(me), channel: me?.channel ?? null }} emojiSet={emojiSet} />
         ) : undefined
       }
       panel={

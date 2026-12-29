@@ -393,7 +393,7 @@ function upTo(messages: ChatMessage[], t: number) {
   return lo;
 }
 
-export function ChatReplay({ videoId, owner, emojiSet }: Pick<ChatProps, "videoId" | "owner" | "emojiSet">) {
+export function ChatReplay({ videoId, owner, me, emojiSet }: Pick<ChatProps, "videoId" | "owner" | "me" | "emojiSet">) {
   const [hidden, setHidden] = useChatHidden();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sessions, setSessions] = useState<QnaReplay[]>([]);
@@ -430,6 +430,7 @@ export function ChatReplay({ videoId, owner, emojiSet }: Pick<ChatProps, "videoI
       <ChatPanel
         messages={messages.slice(Math.max(0, end - 200), end)}
         ownerId={owner.id}
+        me={me.channel}
         replay
         onClose={() => setHidden(true)}
         banner={qna && <QnaBanner key={qna.id} prompt={qna.prompt} question={qna.questions.findLast(during) ?? null} channel={owner} />}
@@ -440,5 +441,5 @@ export function ChatReplay({ videoId, owner, emojiSet }: Pick<ChatProps, "videoI
 
 export function PremiereChat({ at, duration, now, ...chat }: ChatProps & { at: number; duration: number; now: number }) {
   const { phase } = usePremiereClock(at, duration, now, 5000);
-  return phase ? <LiveChat {...chat} ended={false} /> : <ChatReplay videoId={chat.videoId} owner={chat.owner} emojiSet={chat.emojiSet} />;
+  return phase ? <LiveChat {...chat} ended={false} /> : <ChatReplay videoId={chat.videoId} owner={chat.owner} me={chat.me} emojiSet={chat.emojiSet} />;
 }
