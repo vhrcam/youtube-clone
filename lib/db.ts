@@ -584,6 +584,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "pronouns_who", "text not null default 'everyone'"],
   ["channels", "copyright_school", "integer"],
   ["users", "brand_of", "text references users(id) on delete cascade"],
+  ["watch_history", "finished", "integer not null default 0"],
   ["videos", "blocked_by", "text references removal_requests(id) on delete set null"],
 ];
 
