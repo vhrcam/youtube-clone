@@ -3,6 +3,7 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import JoinButton from "@/components/channel/JoinButton";
 import SubscribeButton from "@/components/channel/SubscribeButton";
+import MovieOffer, { MovieGate, MovieStart } from "@/components/movies/MovieOffer";
 import Interstitial, { type Screen } from "@/components/player/Interstitial";
 import PlayerSlot from "@/components/player/PlayerSlot";
 import Actions from "@/components/watch/Actions";
@@ -37,6 +38,8 @@ import { hypeState } from "@/lib/hype";
 import { channelEmoji, channelLevels, joinState, membership } from "@/lib/memberships";
 import { hasReminder } from "@/lib/premieres";
 import { isMix, mixCard, mixVideos } from "@/lib/mixes";
+import { movieFor } from "@/lib/movies";
+import { fromPrice } from "@/lib/movieTypes";
 import { getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
 import { channelSupers } from "@/lib/purchases";
 import { formatSubscribers } from "@/lib/format";
@@ -138,7 +141,11 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const kids = video.madeForKids;
   const own = me?.channel?.id === video.channel.id;
   const gated = video.ageRestricted && !me?.adult && !own;
-  const closed = video.locked || gated;
+  const film = await movieFor(video.id, me?.id);
+  const unpaid = Boolean(film && fromPrice(film.movie) != null && !film.owned?.started && !own);
+  const closed = video.locked || gated || unpaid;
+  const trailer = unpaid && !gated && !film!.owned && film!.movie.trailer ? await getVideo(film!.movie.trailer, me?.id) : null;
+  const shown = trailer ?? video;
   const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList, sideAds, quizzes] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
@@ -200,24 +207,28 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
           </div>
         ) : video.locked ? (
           <MembersGate thumbnail={video.thumbnail} channel={{ name: channel.name, avatar: channel.avatar }} />
+        ) : unpaid && film!.owned ? (
+          <MovieStart id={video.id} title={video.title} poster={video.thumbnail} until={film!.owned.until!} now={now} />
+        ) : unpaid && !trailer ? (
+          <MovieGate poster={video.thumbnail} />
         ) : recording ? (
           <div className="w-slot grid place-items-center px-6 text-center text-lg leading-[26px] text-white">This live event has ended.</div>
         ) : (
           <PlayerSlot
             className="w-slot"
             video={{
-              id: video.id,
-              title: video.title,
-              hls: video.hls,
-              duration: video.duration,
-              poster: video.thumbnail,
-              channel: { name: creditLine(video), handle: channel.handle },
-              storyboard: video.storyboard,
-              captions: video.captions,
-              audioLang: video.audioLang,
-              chapters,
-              heat,
-              start,
+              id: shown.id,
+              title: shown.title,
+              hls: shown.hls,
+              duration: shown.duration,
+              poster: shown.thumbnail,
+              channel: { name: creditLine(shown), handle: channel.handle },
+              storyboard: shown.storyboard,
+              captions: shown.captions,
+              audioLang: shown.audioLang,
+              chapters: trailer ? [] : chapters,
+              heat: trailer ? null : heat,
+              start: trailer ? 0 : start,
               offline: offline ?? undefined,
               premium: me && video.height === 1080 && !video.isShort && downloadable ? (me.premium ? "on" : "upsell") : undefined,
               jump: Boolean(me?.premium) && !video.isShort && downloadable && video.category !== "Music",
@@ -247,7 +258,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                 endElements.length || cards.length
                   ? { elements: endElements, cards, notify, signedIn: Boolean(me), own }
                   : undefined,
-              next: liveNow || !upNext ? null : {
+              next: liveNow || trailer || !upNext ? null : {
                 id: upNext.id,
                 title: upNext.title,
                 channel: creditLine(upNext),
@@ -301,6 +312,9 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         <div className="@container">
           <h1 translate="no" className="mt-3 text-xl leading-7 font-bold break-words">{video.title}</h1>
           {video.membersOnly && <MembersOnly className="mt-1" />}
+          {film && (
+            <MovieOffer key={video.id} id={video.id} title={video.title} length={`${Math.max(1, Math.round(video.duration / 60))} min`} movie={film.movie} owned={film.owned} signedIn={Boolean(me)} now={now} />
+          )}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <div className="flex min-w-0 items-center @max-[480px]:w-full @max-[480px]:flex-wrap @max-[480px]:gap-y-3">
               <div className="flex min-w-0 items-center @max-[480px]:grow @max-[480px]:basis-[180px]">
@@ -356,7 +370,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
                 share={!gated}
                 saved={saved}
                 signedIn={Boolean(me)}
-                transcript={video.captions.length > 0 && !gated}
+                transcript={video.captions.length > 0 && !closed}
                 clip={Boolean(me) && clippable}
                 channel={channel.name}
                 hype={hype}
@@ -392,7 +406,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             location={video.location}
             chapters={chapters}
             storyboard={video.storyboard}
-            transcript={video.captions.length > 0 && !gated}
+            transcript={video.captions.length > 0 && !closed}
             channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers, links: info?.links ?? [] }}
             cards={closed ? [] : cards}
             live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}

@@ -17,6 +17,7 @@ const SCREENS = {
   embedGone: ["Video unavailable", "This video is unavailable"],
   embedPrivate: ["This video is private", "If the owner of this video has granted you access, please sign in.", "signin"],
   embedMembers: ["Video unavailable", "Join this channel to get access to members-only content like this video, and other exclusive perks.", "watch"],
+  embedPaid: ["Video unavailable", "This video requires payment to watch", "watch"],
   embedOff: ["Video unavailable", "Playback on other websites has been disabled by the video owner", "watch"],
   embedAge: ["Sorry, this content is age-restricted", "This video is age-restricted and only available on YouTube", "watch", "learn"],
 } satisfies Record<string, [title: string, text: string, ...actions: Action[]]>;

@@ -21,6 +21,7 @@ export async function getEmbed(id: string, userId: string | null): Promise<Embed
   if (!video || (video.status !== "ready" && !live && !video.replay && !video.waiting)) return { id, error: 100, screen: "embedGone" };
   if (video.ageRestricted) return { id, error: 150, screen: "embedAge" };
   if (video.locked) return { id, error: 150, screen: "embedMembers" };
+  if (video.paid) return { id, error: 150, screen: "embedPaid" };
   if (!video.embeddable) return { id, error: 150, screen: "embedOff" };
   const now = await requestTime();
   const stream = video.waiting || video.liveAt != null;
