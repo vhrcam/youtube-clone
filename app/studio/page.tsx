@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import Strikes from "@/components/studio/copyright/Strikes";
 import Actions from "@/components/studio/dashboard/Actions";
 import Card, { compact, Counts, Row } from "@/components/studio/dashboard/Card";
 import Ideas from "@/components/studio/dashboard/Ideas";
@@ -13,6 +14,7 @@ import NoAccess from "@/components/studio/NoAccess";
 import { secondary } from "@/components/studio/styles";
 import UploadButton from "@/components/studio/UploadButton";
 import { access } from "@/lib/access";
+import { strikes } from "@/lib/copyright";
 import { dashboard, type Trend } from "@/lib/dashboard";
 import { formatAgo } from "@/lib/format";
 import { channelRevenue } from "@/lib/revenue";
@@ -31,7 +33,7 @@ async function Dashboard() {
   const [me, now] = await Promise.all([access("view"), requestTime()]);
   if (!me) return <NoAccess />;
   const { id, handle } = me.channel;
-  const [d, partner] = await Promise.all([dashboard(id, handle, me.ownerId, now), isPartner(id)]);
+  const [d, partner, violations] = await Promise.all([dashboard(id, handle, me.ownerId, now), isPartner(id), strikes(id, now)]);
   const [revenue, earlier] = partner && can(me.role, "revenue") ? await Promise.all([channelRevenue(id, now - MONTH, now), channelRevenue(id, now - 2 * MONTH, now - MONTH)]) : [];
   const revenueTrend: Trend = !revenue || !earlier || revenue.total === earlier.total ? "same" : revenue.total > earlier.total ? "up" : "down";
   const { summary, achievement, post } = d;
@@ -43,6 +45,7 @@ async function Dashboard() {
       </div>
       <div className="mt-6 grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
         <div className={column}>
+          {violations.length > 0 && <Strikes strikes={violations} />}
           {d.latest ? (
             <LatestCard video={d.latest} />
           ) : (
@@ -169,7 +172,7 @@ async function Dashboard() {
               <ul className="mt-2 divide-y divide-studio-border">
                 {d.notices.map((n) => (
                   <li key={n.id}>
-                    <Link href="/studio/copyright" className="block py-3 text-sm leading-5 hover:underline">
+                    <Link href={n.href} className="block py-3 text-sm leading-5 hover:underline">
                       {n.text}
                       <span className="mt-1 block text-xs text-muted">{formatAgo(n.at, now)}</span>
                     </Link>

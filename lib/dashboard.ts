@@ -1,4 +1,5 @@
 import "server-only";
+import { NEWS, newsLink } from "./copyrightTypes";
 import { run } from "./db";
 import { formatDuration } from "./format";
 import type { IconName } from "@/components/icons";
@@ -159,8 +160,8 @@ export async function dashboard(channelId: string, handle: string, ownerId: stri
     recentSubscribers(channelId, month),
     run("select id, text, images, image_id, poll, likes, comment_count, created_at from posts where channel_id = ? and community_id is null and scheduled_at is null order by created_at desc limit 1", [channelId]),
     run(
-      `select n.id, n.type, n.created_at, v.title, a.name from notifications n join videos v on v.id = n.video_id left join channels a on a.id = n.actor_channel_id
-       where n.user_id = ? and n.type in ('copyright_notice', 'copyright_removed') and n.created_at >= ? order by n.created_at desc limit 3`,
+      `select n.id, n.type, n.created_at, v.id video_id, v.title, a.name from notifications n join videos v on v.id = n.video_id left join channels a on a.id = n.actor_channel_id
+       where n.user_id = ? and n.type like 'copyright_%' and n.created_at >= ? order by n.created_at desc limit 3`,
       [ownerId, month],
     ),
     ideas(channelId, handle, now),
@@ -210,7 +211,8 @@ export async function dashboard(channelId: string, handle: string, ownerId: stri
     notices: notices.rows.map((n) => ({
       id: n.id as string,
       at: Number(n.created_at),
-      text: n.type === "copyright_notice" ? `${n.name} asked to remove your video "${n.title}" for copyright` : `Your video "${n.title}" was removed because of a copyright removal request from ${n.name}`,
+      text: NEWS[n.type as string](n.name as string, n.title as string),
+      href: newsLink(n.type as string, n.video_id as string),
     })),
     achievement: achievement([
       ["subscribers", Number(c.subscriber_count), Number(c.gained)],
