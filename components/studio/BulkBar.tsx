@@ -10,8 +10,10 @@ import { type BulkChange, TAG_MODES, TEXT_MODES } from "@/lib/bulkTypes";
 import { CATEGORIES } from "@/lib/categories";
 import { LANGUAGES } from "@/lib/languages";
 import { CERTIFICATES, REMIXES } from "@/lib/videoOptions";
+import ActionMenu from "./ActionMenu";
 import { PlaylistPicker, type PlaylistRow } from "./PlaylistsField";
 import Select from "./Select";
+import SelectionBar from "./SelectionBar";
 import StudioDialog from "./StudioDialog";
 import { input, primary, secondary } from "./styles";
 import TagsInput from "./TagsInput";
@@ -48,28 +50,6 @@ const LABELS: Record<string, string> = { title: "Title", description: "Descripti
 const FIELDS = ["title", "description", "tags", "visibility", "monetization", "ads", "audience", "certificate", "category", "comments", "embedding", "license", "date", "sampling", "ratings", "language"];
 
 const drop = "flex h-9 shrink-0 items-center gap-1 rounded-full pr-2 pl-4 text-sm font-medium hover:bg-hover";
-
-function Menu({ label, children }: { label: string; children: React.ReactNode }) {
-  const id = `bulk${useId().replace(/\W/g, "")}`;
-  return (
-    <>
-      <button type="button" popoverTarget={id} style={{ anchorName: `--${id}` }} className={drop}>
-        {label}
-        <Icon name="chevronDown" size={20} />
-      </button>
-      <div
-        id={id}
-        popover="auto"
-        role="menu"
-        onClick={(e) => e.currentTarget.hidePopover()}
-        style={{ positionAnchor: `--${id}`, positionArea: "bottom span-right", positionTryFallbacks: "flip-block" }}
-        className="m-0 my-1 max-h-[min(480px,60vh)] w-[220px] overflow-y-auto rounded-lg bg-menu py-2 text-text shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]"
-      >
-        {children}
-      </div>
-    </>
-  );
-}
 
 function Editor({ field, ids, onCancel, onSaved }: { field: string; ids: string[]; onCancel: () => void; onSaved: () => void }) {
   const [mode, setMode] = useState(field === "tags" ? "add" : "replace");
@@ -176,45 +156,38 @@ export default function BulkBar({ ids, partner, canDelete, onDelete, onClear, on
     loadVideoPlaylists("").then(setRows, () => {});
   }, []);
   return (
-    <div className="-mx-8 bg-chip px-8">
-      <div className="flex h-14 items-center gap-1 text-sm">
-        <span className="mr-3 shrink-0 font-medium">{`${ids.length} selected`}</span>
-        <Menu label="Edit">
-          {FIELDS.filter((key) => partner || (key !== "monetization" && key !== "ads")).map((key) => (
-            <MenuItem key={key} onClick={() => setField(key)}>
-              {LABELS[key]}
-            </MenuItem>
-          ))}
-        </Menu>
-        <button type="button" disabled={!rows} popoverTarget={lists} style={{ anchorName: `--${lists}` }} className={drop}>
-          Add to playlist
-          <Icon name="chevronDown" size={20} />
-        </button>
-        <PlaylistPicker
-          id={lists}
-          rows={rows}
-          picked={picked}
-          onChange={setPicked}
-          onMade={(row) => setRows([row, ...(rows ?? [])])}
-          onDone={async () => {
-            if (!picked.length) return;
-            await bulkPlaylists(ids, picked);
-            toast(`Added to ${picked.length === 1 ? rows?.find((r) => r.id === picked[0])?.title : `${picked.length} playlists`}`);
-            onSaved();
-          }}
-        />
-        {canDelete && (
-          <Menu label="More actions">
-            <MenuItem icon={<Icon name="trash" />} onClick={onDelete}>
-              Delete forever
-            </MenuItem>
-          </Menu>
-        )}
-        <button type="button" aria-label="Clear selection" title="Clear selection" onClick={onClear} className="-mr-2 ml-auto flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
-          <Icon name="close" />
-        </button>
-      </div>
-      {field && <Editor key={field} field={field} ids={ids} onCancel={() => setField(null)} onSaved={onSaved} />}
-    </div>
+    <SelectionBar count={ids.length} onClear={onClear} below={field && <Editor key={field} field={field} ids={ids} onCancel={() => setField(null)} onSaved={onSaved} />}>
+      <ActionMenu label="Edit" className={drop}>
+        {FIELDS.filter((key) => partner || (key !== "monetization" && key !== "ads")).map((key) => (
+          <MenuItem key={key} onClick={() => setField(key)}>
+            {LABELS[key]}
+          </MenuItem>
+        ))}
+      </ActionMenu>
+      <button type="button" disabled={!rows} popoverTarget={lists} style={{ anchorName: `--${lists}` }} className={drop}>
+        Add to playlist
+        <Icon name="chevronDown" size={20} />
+      </button>
+      <PlaylistPicker
+        id={lists}
+        rows={rows}
+        picked={picked}
+        onChange={setPicked}
+        onMade={(row) => setRows([row, ...(rows ?? [])])}
+        onDone={async () => {
+          if (!picked.length) return;
+          await bulkPlaylists(ids, picked);
+          toast(`Added to ${picked.length === 1 ? rows?.find((r) => r.id === picked[0])?.title : `${picked.length} playlists`}`);
+          onSaved();
+        }}
+      />
+      {canDelete && (
+        <ActionMenu label="More actions" className={drop}>
+          <MenuItem icon={<Icon name="trash" />} onClick={onDelete}>
+            Delete forever
+          </MenuItem>
+        </ActionMenu>
+      )}
+    </SelectionBar>
   );
 }
