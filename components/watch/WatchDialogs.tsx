@@ -9,7 +9,7 @@ import { announceSaved, kidsOff } from "./events";
 import SaveDialog from "./SaveDialog";
 import ShareDialog from "./ShareDialog";
 
-type Share = { videoId?: string; start?: number; short?: boolean; playlist?: { id: string; title: string; thumbnail: string | null; invite?: () => void }; clip?: { id: string; title: string } };
+type Share = Omit<React.ComponentProps<typeof ShareDialog>, "onClose">;
 
 async function watchLater(videoId: string, on: boolean, showSignIn: () => void) {
   const result = await setWatchLater(videoId, on);
@@ -48,17 +48,7 @@ export default function WatchDialogs() {
 
   return (
     <>
-      {share && (
-        <ShareDialog
-          key={share.clip?.id ?? share.videoId ?? share.playlist?.id}
-          videoId={share.videoId}
-          short={share.short}
-          playlist={share.playlist}
-          clip={share.clip}
-          start={share.start}
-          onClose={closeShare}
-        />
-      )}
+      {share && <ShareDialog key={share.clip?.id ?? share.videoId ?? share.playlist?.id ?? share.playable?.id} {...share} onClose={closeShare} />}
       {save && <SaveDialog key={save} videoId={save} onClose={closeSave} />}
       {signIn && <SignInCard title="Want to watch this again later?" text="Sign in to add this video to a playlist." onClose={closeSignIn} />}
     </>
