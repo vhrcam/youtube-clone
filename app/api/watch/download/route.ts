@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
-import path from "node:path";
 import { premiereState } from "@/components/video/premiere";
 import { videoDir } from "@/lib/media";
+import path from "@/lib/path";
 import { viewer } from "@/lib/session";
 import { downloadQuality } from "@/lib/settings";
 import { getVideo } from "@/lib/videos";

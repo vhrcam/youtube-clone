@@ -1,8 +1,8 @@
 import "server-only";
 import { readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { type Face, MAX_BLURS, type Moves } from "./editTypes";
 import { videoDir } from "./media";
+import path from "./path";
 import { follower, grayFrames, type Size, smallSize, smallStream } from "./tracking";
 import { exec, FFMPEG } from "./transcode";
 
@@ -21,7 +21,7 @@ const g = globalThis as typeof globalThis & { __ytFaces?: Map<string, { progress
 
 // The pico detector (lib/facefinder) is a list of small trees that compare the brightness of two pixels at a time.
 async function loadFinder({ width, height }: Size) {
-  const bytes = await readFile(path.join(process.cwd(), "lib", "facefinder", "cascade"));
+  const bytes = await readFile(`${process.cwd()}/lib/facefinder/cascade`);
   const [depth, trees] = [bytes.readInt32LE(8), bytes.readInt32LE(12)];
   const leaves = 2 ** depth;
   const tests = new Int8Array(trees * leaves * 4);

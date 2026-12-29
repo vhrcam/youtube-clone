@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebStream } from "node:stream/web";
 import { addDub, dubPreview } from "@/lib/audioTracks";
 import { isLanguage } from "@/lib/languages";
+import path from "@/lib/path";
 import { studioVideo } from "@/lib/studio";
 
 const MAX = 2 * 1024 * 1024 * 1024;

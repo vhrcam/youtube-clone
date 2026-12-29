@@ -1,8 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { placeholders, run } from "./db";
+import path from "./path";
 
 export const UPLOADS = path.join(process.cwd(), "uploads");
 export const VIDEOS = path.join(UPLOADS, "videos");

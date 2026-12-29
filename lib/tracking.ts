@@ -1,9 +1,9 @@
 import "server-only";
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import type { Blur, Moves } from "./editTypes";
 import { videoDir } from "./media";
+import path from "./path";
 import { FFMPEG } from "./transcode";
 
 const FPS = 10;

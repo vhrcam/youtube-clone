@@ -2,13 +2,13 @@ import "server-only";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { promisify } from "node:util";
 import { run } from "./db";
 import type { Range } from "./editTypes";
 import { formatDuration } from "./format";
 import { languageName } from "./languages";
 import { videoDir } from "./media";
+import path from "./path";
 import { FFMPEG, firstFrame } from "./transcode";
 
 // hls.js can't swap the audio inside combined segments, so a dubbed video gets video-only copies, its own audio and one playlist per dub,

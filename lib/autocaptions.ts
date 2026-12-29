@@ -1,11 +1,11 @@
 import "server-only";
 import { execFile } from "node:child_process";
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { promisify } from "node:util";
 import { run } from "./db";
 import { newId } from "./ids";
 import { UPLOADS, videoDir } from "./media";
+import path from "./path";
 
 const exec = promisify(execFile);
 const MODEL = process.env.WHISPER_MODEL ?? path.join(process.cwd(), "models", "ggml-base.en.bin");
@@ -55,7 +55,7 @@ export async function autoCaptions(id: string) {
   } finally {
     await rm(wav, { force: true });
   }
-  const cues = tidy(await readFile(`${out}.vtt`, "utf8").catch(() => ""));
+  const cues = tidy(await readFile(/*turbopackIgnore: true*/ `${out}.vtt`, "utf8").catch(() => ""));
   if (!cues.length) {
     await rm(`${out}.vtt`, { force: true });
     return false;

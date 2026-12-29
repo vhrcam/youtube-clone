@@ -1,9 +1,9 @@
 import { execFile } from "node:child_process";
-import path from "node:path";
 import { promisify } from "node:util";
 import { evenBreaks, type VideoAds } from "./adTypes";
 import { run } from "./db";
 import { videoDir } from "./media";
+import path from "./path";
 
 const exec = promisify(execFile);
 const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";

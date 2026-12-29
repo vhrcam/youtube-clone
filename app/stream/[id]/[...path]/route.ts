@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { dubbedMaster } from "@/lib/audioTracks";
 import { liveFile } from "@/lib/livehls";
 import { videoDir } from "@/lib/media";
+import path from "@/lib/path";
 import { streamAccess } from "@/lib/stream";
 
 const FOLDERS = new Set(["sb", "captions", "tracks"]);

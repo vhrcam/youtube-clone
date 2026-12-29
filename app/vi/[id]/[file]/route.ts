@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { testThumb } from "@/lib/abTests";
 import { videoDir } from "@/lib/media";
+import path from "@/lib/path";
 import { streamAccess } from "@/lib/stream";
 import { translatedThumb } from "@/lib/translations";
 

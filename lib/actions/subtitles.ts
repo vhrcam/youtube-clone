@@ -2,13 +2,13 @@
 
 import { refresh } from "next/cache";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { DENIED } from "../access";
 import { type Cue, parseCues, writeCues } from "../cues";
 import { batch, run } from "../db";
 import { editorVideo } from "../editorData";
 import { isLanguage, languageName } from "../languages";
 import { UPLOADS, videoDir } from "../media";
+import path from "../path";
 import { studioVideo } from "../studio";
 
 async function find(videoId: string, lang: string) {

@@ -1,10 +1,10 @@
 import "server-only";
 import { copyFile } from "node:fs/promises";
-import path from "node:path";
 import { type AbKind, type AbOption, type AbResult, optionFile, type Test, toTest } from "./abTests";
 import { run } from "./db";
 import { newId } from "./ids";
 import { videoDir } from "./media";
+import path from "./path";
 import { indexVideo } from "./videos";
 
 export type AbTest = Omit<Test, "videoId" | "options"> & {

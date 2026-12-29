@@ -1,10 +1,10 @@
 import { createWriteStream } from "node:fs";
 import { mkdir, readdir, rm } from "node:fs/promises";
-import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebStream } from "node:stream/web";
 import { run } from "@/lib/db";
+import path from "@/lib/path";
 import { publishIfReady, startScheduler, studioVideo } from "@/lib/studio";
 import { enqueue, videoDir } from "@/lib/transcode";
 import { thumbnailUrl } from "@/lib/videos";

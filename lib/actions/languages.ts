@@ -2,12 +2,12 @@
 
 import { refresh } from "next/cache";
 import { rm } from "node:fs/promises";
-import path from "node:path";
 import { DENIED } from "../access";
 import { removeDub } from "../audioTracks";
 import { run } from "../db";
 import { isLanguage, languageName } from "../languages";
 import { videoDir } from "../media";
+import path from "../path";
 import { studioVideo } from "../studio";
 import { writeThumbnail } from "../transcode";
 import { translatedThumb } from "../translations";

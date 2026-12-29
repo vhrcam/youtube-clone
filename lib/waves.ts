@@ -1,8 +1,8 @@
 import "server-only";
 import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { audioFile, videoDir } from "./media";
+import path from "./path";
 import { FFMPEG } from "./transcode";
 
 const RATE = 4000;

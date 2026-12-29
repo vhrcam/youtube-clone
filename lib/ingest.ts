@@ -1,11 +1,11 @@
 import "server-only";
 import { type ChildProcessByStdio, spawn } from "node:child_process";
 import { createWriteStream, mkdirSync, rmSync, writeFileSync, type WriteStream } from "node:fs";
-import path from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { AUDIO, flvHeader, flvTag, readTag, type Tag, VIDEO } from "./flv";
 import { publish } from "./live";
 import { videoDir } from "./media";
+import path from "./path";
 import type { Metadata, Publisher } from "./rtmp";
 import { findIssues, type Health, LATENCIES, type Latency, NO_DATA, STARVED } from "./streamTypes";
 import { FFMPEG, LADDER } from "./transcode";

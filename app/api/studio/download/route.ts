@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { Readable } from "node:stream";
+import path from "@/lib/path";
 import { studioVideo } from "@/lib/studio";
 import { FFMPEG, videoDir } from "@/lib/transcode";
 

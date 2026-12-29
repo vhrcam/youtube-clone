@@ -1,11 +1,11 @@
 import "server-only";
-import path from "node:path";
 import { withTests } from "./abTests";
 import { channelsOf } from "./access";
 import { chartList } from "./charts";
 import { batch, run } from "./db";
 import { newId, playlistId } from "./ids";
 import { mediaUrl, videoDir } from "./media";
+import path from "./path";
 import { CARD_COLUMNS, progressColumn, thumbnailUrl, toCard, type VideoCard } from "./videos";
 
 // The person, and the owner of the channel they act as. Custom playlists belong to the channel; Watch later, Liked, saves and votes stay with the person.

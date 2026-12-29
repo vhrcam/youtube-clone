@@ -1,9 +1,9 @@
 import "server-only";
 import { rm } from "node:fs/promises";
-import path from "node:path";
 import { COMMUNITY, syncOwnComments } from "./community";
 import { batch, placeholders, run } from "./db";
 import { UPLOADS, videoDir } from "./media";
+import path from "./path";
 
 export type Removal = { videos: number; playlists: number; posts: number; comments: number; messages: number };
 

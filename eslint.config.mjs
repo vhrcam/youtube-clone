@@ -5,6 +5,11 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["app/**", "lib/**"],
+    ignores: ["lib/path.ts"],
+    rules: { "no-restricted-imports": ["error", { name: "node:path", message: "Import path from lib/path instead, or the build pulls in every upload." }] },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

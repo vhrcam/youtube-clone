@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { readdir } from "node:fs/promises";
-import path from "node:path";
 import { Suspense } from "react";
 import { ReadOnly } from "@/components/studio/Access";
 import EditVideo from "@/components/studio/EditVideo";
@@ -12,6 +11,7 @@ import { access } from "@/lib/access";
 import { adState } from "@/lib/adTypes";
 import type { ClaimState } from "@/lib/copyrightTypes";
 import { noticesFor } from "@/lib/notices";
+import path from "@/lib/path";
 import { channelProducts, videoProducts } from "@/lib/shopping";
 import { optionsVideo, studioVideo, videoDetails, videoLevels } from "@/lib/studio";
 import { videoDir } from "@/lib/media";

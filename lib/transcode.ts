@@ -1,12 +1,12 @@
 import { execFile, spawn } from "node:child_process";
 import { mkdir, readdir, rm } from "node:fs/promises";
-import path from "node:path";
 import { promisify } from "node:util";
 import { placeBreaks } from "./adBreaks";
 import { autoCaptions } from "./autocaptions";
 import { scanCopyright } from "./copyright";
 import { run } from "./db";
 import { videoDir, VIDEOS } from "./media";
+import path from "./path";
 
 export const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH ?? "ffprobe";
@@ -117,7 +117,7 @@ function encodeArgs(source: string, dir: string, p: Probe) {
 
 export function ffmpeg(args: string[], duration: number, onProgress: (fraction: number) => void) {
   return new Promise<void>((resolve, reject) => {
-    const child = spawn(FFMPEG, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(/*turbopackIgnore: true*/ FFMPEG, args, { stdio: ["ignore", "pipe", "pipe"] });
     let errors = "";
     let buffer = "";
     child.stdout.on("data", (chunk: Buffer) => {

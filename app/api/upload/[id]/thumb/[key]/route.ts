@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import path from "node:path";
+import path from "@/lib/path";
 import { studioVideo } from "@/lib/studio";
 import { videoDir } from "@/lib/media";
 
