@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import type { LiveGoal } from "@/lib/goals";
 import type { LiveQna } from "@/lib/qna";
 import { useLiveEvents } from "./useLiveEvents";
 
@@ -60,6 +61,8 @@ export function useLiveChat(videoId: string, enabled = true) {
   const [poll, setPoll] = useState<LivePoll | null>(null);
   const [qna, setQna] = useState<LiveQna | null>(null);
   const [pinned, setPinned] = useState<LiveChatMessage | null>(null);
+  const [goal, setGoal] = useState<LiveGoal | null>(null);
+  const [goals, setGoals] = useState(false);
   const [tickers, setTickers] = useState<LiveChatMessage[]>([]);
   const [ended, setEnded] = useState(false);
   const [moderator, setModerator] = useState(false);
@@ -72,13 +75,14 @@ export function useLiveChat(videoId: string, enabled = true) {
     setPoll(null);
     setQna(null);
     setPinned(null);
+    setGoal(null);
     setEnded(false);
   }
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/live/${videoId}/chat`).catch(() => null);
     if (!res?.ok) return;
-    const d = (await res.json()) as { messages: LiveChatMessage[]; tickers: LiveChatMessage[]; settings: LiveChatSettings; poll: LivePoll | null; qna: LiveQna | null; pinned: LiveChatMessage | null; moderator: boolean };
+    const d = (await res.json()) as { messages: LiveChatMessage[]; tickers: LiveChatMessage[]; settings: LiveChatSettings; poll: LivePoll | null; qna: LiveQna | null; pinned: LiveChatMessage | null; goal: LiveGoal | null; goals: boolean; moderator: boolean };
     const newest = d.messages.at(-1)?.createdAt ?? 0;
     setMessages((m) => [...d.messages, ...m.filter((x) => x.createdAt > newest && !d.messages.some((y) => y.id === x.id))]);
     setTickers(d.tickers);
@@ -86,6 +90,8 @@ export function useLiveChat(videoId: string, enabled = true) {
     setPoll(d.poll);
     setQna(d.qna);
     setPinned(d.pinned);
+    setGoal(d.goal);
+    setGoals(d.goals);
     setModerator(d.moderator);
   }, [videoId]);
 
@@ -107,6 +113,7 @@ export function useLiveChat(videoId: string, enabled = true) {
       else if (event === "ended") setEnded(true);
       else if (event === "qna") setQna(data as LiveQna | null);
       else if (event === "pinned") setPinned(data as LiveChatMessage | null);
+      else if (event === "goal") setGoal(data as LiveGoal | null);
       else if (event === "poll") {
         const next = data as LivePoll;
         setPoll((p) => (next.ended ? null : { ...next, mine: p?.id === next.id ? p.mine : null }));
@@ -155,6 +162,6 @@ export function useLiveChat(videoId: string, enabled = true) {
     [videoId],
   );
 
-  return { messages, send, settings, poll, vote, tickers, gift, qna, ask, pinned, ended };
+  return { messages, send, settings, poll, vote, tickers, gift, qna, ask, pinned, goal, goals, ended };
 }
 

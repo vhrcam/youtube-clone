@@ -1,6 +1,7 @@
 import { heard, heardEvent, mutedFor } from "@/lib/blocks";
 import { isModerator, screenChat, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
+import { currentGoal, endGoal, shareGoal, startGoal } from "@/lib/goals";
 import {
   addChat,
   chatBlock,
@@ -30,6 +31,9 @@ import { viewer } from "@/lib/session";
 import { streamAccess } from "@/lib/stream";
 import { formatMoney, SUPER_MAX, SUPER_MIN, superTier } from "@/lib/supers";
 
+const GOAL_MIN = 100;
+const GOAL_MAX = 10_000_000;
+
 const bad = (message: string, status = 400) => Response.json({ error: message }, { status });
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[action]">) {
@@ -38,6 +42,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
   const video = await liveVideo(id);
   if (!video || !(await streamAccess(id, true))) return bad("Not found", 404);
   const me = await viewer();
+  const own = me?.channel?.id === video.channel_id;
   const [moderator, muted] = await Promise.all([isModerator(video.channel_id as string, me?.channel?.id), mutedFor({ userId: me?.id ?? null, channelId: me?.channel?.id ?? null })]);
   return Response.json({
     messages: heard(muted, [...(await recentChat(id)), ...(moderator ? await heldChat(id) : [])]).sort((a, b) => a.createdAt - b.createdAt),
@@ -47,6 +52,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     poll: await currentPoll(id, me?.id),
     qna: heardEvent(muted, "qna", await currentQna(id)),
     pinned: heardEvent(muted, "pinned", await pinnedChat(id, video.chat_pinned)),
+    goal: await currentGoal(id),
+    goals: own && Object.values(await channelSupers(video.channel_id as string)).some(Boolean),
   });
 }
 
@@ -109,7 +116,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     if (amount == null) return Response.json({ message: await addChat(id, me.channel, text) });
     const kind = sticker ? "super_sticker" : "super_chat";
     await recordPurchase({ userId: me.id, kind, item: sticker ? "Super Sticker" : "Super Chat", amount, channelId: owner, videoId: id });
-    return Response.json({ message: await addChat(id, me.channel, text, { kind, amount, sticker }) });
+    const message = await addChat(id, me.channel, text, { kind, amount, sticker });
+    await shareGoal(id);
+    return Response.json({ message });
   }
 
   if (action === "gift") {
@@ -140,6 +149,23 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     if (!question) return bad("Ask a question");
     if (options.length < 2) return bad("Add at least 2 options");
     return Response.json({ poll: await startPoll(id, question, options) });
+  }
+
+  if (action === "goal") {
+    const me = await viewer();
+    if (!me?.channel || me.channel.id !== video.channel_id) return bad("Only the channel can set a goal", 403);
+    if (body.end) {
+      await endGoal(id);
+      return Response.json({ ok: true });
+    }
+    const supers = await channelSupers(me.channel.id);
+    const target = Math.round(Number(body.amount));
+    const label = String(body.text ?? "").trim().slice(0, 100);
+    if (!supers.chat && !supers.stickers) return bad("Turn on Super Chat or Super Stickers to set a goal", 403);
+    if (!(target >= GOAL_MIN && target <= GOAL_MAX)) return bad(`Choose a goal from ${formatMoney(GOAL_MIN)} to ${formatMoney(GOAL_MAX)}`);
+    if (!label) return bad("Add what you'll do when you reach your goal");
+    await startGoal(id, target, label);
+    return Response.json({ ok: true });
   }
 
   if (action === "moderate" || action === "settings") {

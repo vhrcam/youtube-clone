@@ -3,9 +3,10 @@
 import { type ReactNode, useCallback, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { SuperChatIcon } from "@/components/watch/icons";
 import { liveAction } from "./Banners";
 
-export type Adding = "poll" | "qna";
+export type Adding = "poll" | "qna" | "goal";
 
 const primary = "h-9 rounded-full bg-[#065fd4] px-4 text-sm font-medium text-white hover:bg-[#0556bf] disabled:opacity-50 dark:bg-[#3ea6ff] dark:text-[#0f0f0f] dark:hover:bg-[#65b8ff]";
 const field = "block w-full border-b border-divider bg-transparent py-1.5 text-sm leading-5 outline-none placeholder:text-muted focus:border-current";
@@ -38,7 +39,7 @@ export function ChatPanelForm({ title, action, disabled, onClose, onSubmit, chil
   );
 }
 
-export function AddMenu({ polling, asking, onPick }: { polling: boolean; asking: boolean; onPick: (what: Adding) => void }) {
+export function AddMenu({ polling, asking, goals, onPick }: { polling: boolean; asking: boolean; goals: boolean; onPick: (what: Adding) => void }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
@@ -46,7 +47,7 @@ export function AddMenu({ polling, asking, onPick }: { polling: boolean; asking:
     close();
     onPick(what);
   };
-  if (polling && asking) return null;
+  if (polling && asking && !goals) return null;
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-label="Add" title="Add" aria-expanded={open} className={`grid size-10 place-items-center rounded-full hover:bg-chip-hover ${open ? "text-blue" : "text-muted"}`} onClick={() => setOpen(!open)}>
@@ -62,6 +63,11 @@ export function AddMenu({ polling, asking, onPick }: { polling: boolean; asking:
           {!asking && (
             <MenuItem icon={<Icon name="help" />} onClick={pick("qna")}>
               Start a Q&amp;A
+            </MenuItem>
+          )}
+          {goals && (
+            <MenuItem icon={<SuperChatIcon className="size-6" />} onClick={pick("goal")}>
+              Set a Super Chat goal
             </MenuItem>
           )}
         </MenuPanel>
@@ -111,6 +117,28 @@ export function QnaForm({ videoId, onClose }: { videoId: string; onClose: () => 
       <input autoFocus aria-label="Prompt" value={prompt} maxLength={200} placeholder="Add a prompt" className={field} onChange={(e) => setPrompt(e.target.value)} />
       <p className="mt-1 text-right text-xs text-muted tabular-nums">{prompt.length}/200</p>
       <p className="text-xs leading-[18px] text-muted">Your prompt is pinned to the top of chat. Questions from viewers come to a list that only you can see.</p>
+    </ChatPanelForm>
+  );
+}
+
+export function GoalForm({ videoId, onClose }: { videoId: string; onClose: () => void }) {
+  const [amount, setAmount] = useState("");
+  const [text, setText] = useState("");
+  return (
+    <ChatPanelForm
+      title="Super Chat goal"
+      action="Start goal"
+      disabled={!Number(amount) || !text.trim()}
+      onClose={onClose}
+      onSubmit={() => liveAction(videoId, "goal", { amount: Math.round(Number(amount) * 100), text })}
+    >
+      <div className="flex items-baseline gap-1">
+        <span className="text-sm text-muted">$</span>
+        <input autoFocus aria-label="Goal amount" inputMode="decimal" value={amount} placeholder="100" className={field} onChange={(e) => /^\d{0,6}(\.\d{0,2})?$/.test(e.target.value) && setAmount(e.target.value)} />
+      </div>
+      <input aria-label="When you reach it" value={text} maxLength={100} placeholder="What will you do when you reach it?" className={`${field} mt-2`} onChange={(e) => setText(e.target.value)} />
+      <p className="mt-1 text-right text-xs text-muted tabular-nums">{text.length}/100</p>
+      <p className="text-xs leading-[18px] text-muted">Everyone in chat sees your progress. Super Chats and Super Stickers sent from now on count.</p>
     </ChatPanelForm>
   );
 }

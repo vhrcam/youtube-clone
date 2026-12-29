@@ -235,6 +235,10 @@ const TABLES = [
     channel_id text not null references channels(id) on delete cascade,
     text text not null, created_at integer not null, selected_at integer, closed_at integer)`,
   "create index if not exists live_questions_qna on live_questions (qna_id, created_at)",
+  `create table if not exists live_goals (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    target integer not null, label text not null, created_at integer not null, ended_at integer)`,
+  "create index if not exists live_goals_video on live_goals (video_id, created_at)",
 
   `create table if not exists live_chat (
     id text primary key, video_id text not null references videos(id) on delete cascade,

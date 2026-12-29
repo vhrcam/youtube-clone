@@ -6,11 +6,13 @@ import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { EmojiText } from "@/components/watch/emoji";
-import { DeleteIcon, MoreVertIcon, PinIcon } from "@/components/watch/icons";
+import { DeleteIcon, MoreVertIcon, PinIcon, SuperChatIcon } from "@/components/watch/icons";
+import type { LiveGoal } from "@/lib/goals";
 import type { LiveQuestion } from "@/lib/qna";
+import { formatMoney } from "@/lib/supers";
 import type { LiveChatMessage, LivePoll } from "./useLiveViewer";
 
-export async function liveAction(videoId: string, action: "poll" | "qna" | "moderate" | "settings", body: unknown) {
+export async function liveAction(videoId: string, action: "poll" | "qna" | "goal" | "moderate" | "settings", body: unknown) {
   const res = await fetch(`/api/live/${videoId}/${action}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const { error } = (await res?.json().catch(() => ({}))) ?? { error: "Something went wrong. Try again later." };
   if (error) toast(error as string);
@@ -130,6 +132,35 @@ export function PollBanner({ poll, owner, onVote, onEnd }: { poll: LivePoll; own
           </div>
         </>
       )}
+    </Banner>
+  );
+}
+
+export function GoalBanner({ goal, owner, crowded, onEnd }: { goal: LiveGoal; owner: boolean; crowded: boolean; onEnd: () => void }) {
+  const [choice, setOpen] = useState<boolean | null>(null);
+  const open = choice ?? !crowded;
+  const reached = goal.raised >= goal.target;
+  return (
+    <Banner
+      icon={<SuperChatIcon className="size-5 shrink-0" />}
+      label={reached ? "Super Chat goal • Reached" : "Super Chat goal"}
+      open={open}
+      onToggle={() => setOpen(!open)}
+      end={
+        owner && (
+          <button className={link} onClick={onEnd}>
+            End goal
+          </button>
+        )
+      }
+    >
+      {open && <p translate="no" className="mt-1 text-sm leading-5 font-medium break-words">{goal.label}</p>}
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-chip">
+        <div className="h-full rounded-full bg-[#00bfa5] transition-[width] duration-500" style={{ width: `${Math.min(100, (goal.raised / goal.target) * 100)}%` }} />
+      </div>
+      <p className="mt-1 text-xs leading-[18px] text-muted tabular-nums">
+        {formatMoney(goal.raised)} of {formatMoney(goal.target)}
+      </p>
     </Banner>
   );
 }

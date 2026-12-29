@@ -7,8 +7,8 @@ import Avatar from "@/components/Avatar";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import JoinButton from "@/components/channel/JoinButton";
 import { Icon } from "@/components/icons";
-import { liveAction, PinnedBanner, PollBanner, QnaBanner } from "@/components/live/Banners";
-import { AddMenu, type Adding, AskForm, PollForm, QnaForm } from "@/components/live/ChatAdd";
+import { GoalBanner, liveAction, PinnedBanner, PollBanner, QnaBanner } from "@/components/live/Banners";
+import { AddMenu, type Adding, AskForm, GoalForm, PollForm, QnaForm } from "@/components/live/ChatAdd";
 import ChatPanel, { type ChatMessage, type Moderate } from "@/components/live/ChatPanel";
 import { matchPeople, MentionList, mentionQuery } from "@/components/live/Mentions";
 import Questions from "@/components/live/Questions";
@@ -53,7 +53,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const endedHere = live?.id === videoId && live.status === "ended";
   const chat = useLiveChat(videoId, !endedHere);
-  const { send, settings, poll, vote, gift, qna, ask, pinned } = chat;
+  const { send, settings, poll, vote, gift, qna, ask, pinned, goal } = chat;
   const { heard, viewing, dialog } = useBlocks(me.signedIn);
   const messages = heard(chat.messages);
   const tickers = heard(chat.tickers);
@@ -228,6 +228,8 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
     <PollForm videoId={videoId} onClose={() => setForm(null)} />
   ) : form === "qna" ? (
     <QnaForm videoId={videoId} onClose={() => setForm(null)} />
+  ) : form === "goal" ? (
+    <GoalForm videoId={videoId} onClose={() => setForm(null)} />
   ) : form === "ask" && qna ? (
     <AskForm
       prompt={qna.prompt}
@@ -310,6 +312,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
           <AddMenu
             polling={poll !== null}
             asking={qna !== null}
+            goals={chat.goals && goal === null}
             onPick={(what) => {
               setEmoji(false);
               setForm(what);
@@ -370,6 +373,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
                   onAction={(body) => void liveAction(videoId, "qna", body)}
                 />
               )}
+              {goal && <GoalBanner key={goal.id} goal={goal} owner={own} crowded={poll !== null || qna !== null} onEnd={() => void liveAction(videoId, "goal", { end: true })} />}
               {pinned && heard([pinned]).length > 0 && <PinnedBanner key={pinned.id} message={pinned} owner={own} handle={owner.handle} crowded={poll !== null || qna !== null} onUnpin={() => void liveAction(videoId, "moderate", { op: "unpin" })} />}
             </>
           )
