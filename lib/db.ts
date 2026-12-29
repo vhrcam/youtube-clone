@@ -269,13 +269,28 @@ const TABLES = [
     channel_id text references channels(id) on delete cascade,
     reason text not null, created_at integer not null)`,
 
+  `create table if not exists removal_requests (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    uploader_id text not null references channels(id) on delete cascade,
+    video_id text references videos(id) on delete set null, original_id text references videos(id) on delete set null,
+    title text not null, work text not null, contact text not null, status text not null default 'scheduled',
+    prev_visibility text, prevent integer not null default 0, prevented integer not null default 0, fingerprint text,
+    removal_at integer not null, counter text, created_at integer not null)`,
+  `create index if not exists removal_requests_channel on removal_requests (channel_id, created_at)`,
+  `create index if not exists removal_requests_uploader on removal_requests (uploader_id, status)`,
+  `create index if not exists removal_requests_video on removal_requests (video_id, status)`,
   `create table if not exists copyright_matches (
-    id text primary key, original_id text not null references videos(id) on delete cascade,
-    match_id text not null references videos(id) on delete cascade,
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    original_id text not null references videos(id) on delete cascade, match_id text not null references videos(id) on delete cascade,
+    request_id text references removal_requests(id) on delete cascade,
     seconds integer not null, original_start integer not null, match_start integer not null,
-    status text not null default 'new', prev_visibility text, removal_at integer, requested_at integer,
-    created_at integer not null, unique (original_id, match_id))`,
+    status text not null default 'new', created_at integer not null, unique (channel_id, match_id))`,
   `create index if not exists copyright_matches_match on copyright_matches (match_id)`,
+  `create table if not exists copyright_messages (
+    id text primary key, channel_id text not null references channels(id) on delete cascade,
+    video_id text not null references videos(id) on delete cascade, text text not null, created_at integer not null)`,
+  `create index if not exists copyright_messages_channel on copyright_messages (channel_id, created_at)`,
+  `create index if not exists copyright_messages_video on copyright_messages (video_id, created_at)`,
 
   `create table if not exists audio_tracks (
     id text primary key, kind text not null, title text not null, artist text, genre text, mood text, category text,
@@ -450,6 +465,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["sessions", "channel_id", "text references channels(id) on delete set null"],
   ["sessions", "user_agent", "text"],
   ["reports", "post_id", "text references posts(id) on delete cascade"],
+  ["reports", "chat_id", "text references live_chat(id) on delete cascade"],
   ["videos", "live", "text"],
   ["videos", "live_started_at", "integer"],
   ["videos", "live_ended_at", "integer"],
@@ -465,7 +481,6 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["videos", "premiere_at", "integer"],
   ["videos", "premiere_notified", "integer not null default 0"],
   ["channels", "trailer_id", "text"],
-  ["reports", "chat_id", "text references live_chat(id) on delete cascade"],
   ["channels", "featured_id", "text"],
   ["channels", "sections", "text"],
   ["channels", "watermark_id", "text"],
@@ -556,6 +571,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "home_off", "integer not null default 0"],
   ["channels", "pronouns", "text"],
   ["channels", "pronouns_who", "text not null default 'everyone'"],
+  ["channels", "copyright_school", "integer"],
+  ["videos", "blocked_by", "text references removal_requests(id) on delete set null"],
 ];
 
 async function addMissingColumns() {
