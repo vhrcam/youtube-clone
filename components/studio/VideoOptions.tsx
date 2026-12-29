@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/icons";
-import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { MenuItem } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { deleteVideo } from "@/lib/actions/studio";
 import { formatDate, formatDuration, formatViews } from "@/lib/format";
 import { useCan } from "./Access";
+import ActionMenu from "./ActionMenu";
 import StudioDialog from "./StudioDialog";
 import { primary, secondary } from "./styles";
 
@@ -76,55 +77,43 @@ export function DeleteVideos({ videos, onClose, onDeleted }: { videos: OptionsVi
 }
 
 export default function VideoOptions({ video, edit = false, side = "left", onDeleted }: { video: OptionsVideo; edit?: boolean; side?: "left" | "right"; onDeleted: () => void }) {
-  const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const canEdit = useCan("edit");
   const canDelete = useCanDelete();
-  const close = useCallback(() => setOpen(false), []);
-  const ref = useDismiss<HTMLDivElement>(open, close);
-  const run = (action: () => void) => () => {
-    close();
-    action();
-  };
   return (
-    <div ref={ref} className="relative">
-      <button type="button" aria-label="Options" title="Options" onClick={() => setOpen(!open)} className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
-        <Icon name="more" />
-      </button>
-      {open && (
-        <MenuPanel className={`top-9 w-max min-w-[200px] ${side === "left" ? "left-0" : "right-0"}`}>
-          {edit && canEdit && (
-            <MenuItem href={`/studio/video/${video.id}/edit`} icon={<Icon name="edit" />}>
-              Edit title and description
-            </MenuItem>
-          )}
-          <MenuItem
-            icon={<Icon name="link" />}
-            onClick={run(() => {
-              navigator.clipboard?.writeText(`${location.origin}/watch?v=${video.id}`);
-              toast("Link copied to clipboard");
-            })}
-          >
-            Get shareable link
+    <>
+      <ActionMenu label="Options" trigger={<Icon name="more" />} align={side} className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
+        {edit && canEdit && (
+          <MenuItem href={`/studio/video/${video.id}/edit`} icon={<Icon name="edit" />}>
+            Edit title and description
           </MenuItem>
-          {canEdit && video.status === "ready" && (video.visibility === "public" || video.visibility === "unlisted") && video.duration >= 10 && (
-            <MenuItem href={`/studio/content?tab=promotions&promote=${video.id}`} icon={<Icon name="trending" />}>
-              Promote
-            </MenuItem>
-          )}
-          {canEdit && video.status === "ready" && video.live !== "live" && video.live !== "upcoming" && (
-            <MenuItem icon={<Icon name="download" />} href={`/api/studio/download?v=${video.id}`}>
-              Download
-            </MenuItem>
-          )}
-          {canDelete(video) && (
-            <MenuItem icon={<Icon name="trash" />} onClick={run(() => setDeleting(true))}>
-              Delete forever
-            </MenuItem>
-          )}
-        </MenuPanel>
-      )}
+        )}
+        <MenuItem
+          icon={<Icon name="link" />}
+          onClick={() => {
+            navigator.clipboard?.writeText(`${location.origin}/watch?v=${video.id}`);
+            toast("Link copied to clipboard");
+          }}
+        >
+          Get shareable link
+        </MenuItem>
+        {canEdit && video.status === "ready" && (video.visibility === "public" || video.visibility === "unlisted") && video.duration >= 10 && (
+          <MenuItem href={`/studio/content?tab=promotions&promote=${video.id}`} icon={<Icon name="trending" />}>
+            Promote
+          </MenuItem>
+        )}
+        {canEdit && video.status === "ready" && video.live !== "live" && video.live !== "upcoming" && (
+          <MenuItem icon={<Icon name="download" />} href={`/api/studio/download?v=${video.id}`}>
+            Download
+          </MenuItem>
+        )}
+        {canDelete(video) && (
+          <MenuItem icon={<Icon name="trash" />} onClick={() => setDeleting(true)}>
+            Delete forever
+          </MenuItem>
+        )}
+      </ActionMenu>
       {deleting && <DeleteVideos videos={[video]} onClose={() => setDeleting(false)} onDeleted={onDeleted} />}
-    </div>
+    </>
   );
 }

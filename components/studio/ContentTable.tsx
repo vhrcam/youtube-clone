@@ -198,7 +198,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                         <Open video={v} draft={draft} className="line-clamp-1 text-left text-sm hover:underline">
                           {v.title}
                         </Open>
-                        <div className="text-xs text-muted group-hover:hidden">
+                        <div className="text-xs text-muted group-hover:hidden group-has-[[role=dialog]]:hidden group-has-[[role=menu]:popover-open]:hidden">
                           {processing ? (
                             <p>{v.status === "uploading" ? "Uploading ..." : `Processing ${Math.round(v.progress)}% ...`}</p>
                           ) : v.status === "failed" ? (
@@ -207,7 +207,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                             <p className="line-clamp-2">{v.description || "Add description"}</p>
                           )}
                         </div>
-                        <div className="-ml-2 hidden items-center group-hover:flex">
+                        <div className="-ml-2 hidden items-center group-hover:flex group-has-[[role=dialog]]:flex group-has-[[role=menu]:popover-open]:flex">
                           {(
                             [
                               ["edit", "Details", `/studio/video/${v.id}/edit`],
