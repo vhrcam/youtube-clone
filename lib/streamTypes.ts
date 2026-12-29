@@ -18,6 +18,7 @@ export type StreamSettings = {
   unlist: boolean;
   from: { run: number; at: number } | null;
   aired?: StreamVisibility;
+  redirect?: string | null;
 };
 
 export const NEW_STREAM: StreamSettings = { source: "encoder", key: null, latency: "normal", dvr: true, autoStart: true, autoStop: true, unlist: false, from: null };
@@ -27,7 +28,7 @@ export function streamSettings(json: unknown): StreamSettings | null {
 }
 
 export type ChatWho = "anyone" | "subscribers" | "members";
-export type StreamForm = { title: string; description: string; category: string; visibility: StreamVisibility; at: number | null; who: ChatWho; slow: number; reactions: boolean };
+export type StreamForm = { title: string; description: string; category: string; visibility: StreamVisibility; at: number | null; who: ChatWho; slow: number; reactions: boolean; redirect: string | null };
 
 export type RoomStream = StreamForm & {
   id: string;

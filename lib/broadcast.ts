@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { run } from "./db";
+import { endGoal } from "./goals";
 import { newId, videoId } from "./ids";
 import { autoStarts, type Camera, cameraChunk, chosenFor, closeBroadcast, connectCamera, connected, connectEncoder, EncoderFeed, encoderFor, goLive, type Hooks, liveDir } from "./ingest";
 import { clearViewers, publish, viewerCount } from "./live";
@@ -14,6 +15,7 @@ import { UPLOADS, videoDir } from "./media";
 import { canWatchMembersOnly } from "./memberships";
 import { notify } from "./notifications";
 import { endQna } from "./qna";
+import { redirectTarget } from "./redirects";
 import { startRtmp } from "./rtmp";
 import { NEW_STREAM, type StreamKey, type StreamSettings, streamSettings, type StreamVisibility } from "./streamTypes";
 import { enqueue, ffmpeg, grabFrame, writeThumbnail } from "./transcode";
@@ -224,8 +226,8 @@ export async function finishBroadcast(id: string) {
       [now, await liveSeconds(id, video.settings.from), video.settings.unlist ? 1 : 0, watching, now, id],
     );
     clearViewers(id);
-    await Promise.all([endQna(id), endPoll(id)]);
-    publish(`live:${id}`, "ended", {});
+    const [redirect] = await Promise.all([redirectTarget(video.settings.redirect), endQna(id), endPoll(id), endGoal(id)]);
+    publish(`live:${id}`, "ended", { redirect });
     if (!(await archive(id))) await run("update videos set status = 'failed', error = 'This live stream recording is not available.', updated_at = ? where id = ?", [Date.now(), id]);
   } finally {
     closing.busy.delete(id);

@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
-import { createStream, editStream } from "@/lib/actions/broadcast";
+import { createStream, editStream, redirectChoices } from "@/lib/actions/broadcast";
 import { uploadThumbnail } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
 import type { ChatWho, RoomStream, StreamForm, StreamSettings, StreamVisibility } from "@/lib/streamTypes";
@@ -43,9 +43,9 @@ export const SLOW = [
   [300, "5 minutes"],
 ] as const;
 
-export const blankStream = (title = ""): StreamForm => ({ title, description: "", category: "People & Blogs", visibility: "public", at: null, who: "anyone", slow: 0, reactions: true });
+export const blankStream = (title = ""): StreamForm => ({ title, description: "", category: "People & Blogs", visibility: "public", at: null, who: "anyone", slow: 0, reactions: true, redirect: null });
 
-const formOf = ({ title, description, category, visibility, at, who, slow, reactions }: StreamForm): StreamForm => ({ title, description, category, visibility, at, who, slow, reactions });
+const formOf = ({ title, description, category, visibility, at, who, slow, reactions, redirect }: StreamForm): StreamForm => ({ title, description, category, visibility, at, who, slow, reactions, redirect });
 
 function Reuse({ recent, onPick }: { recent: RoomStream[]; onPick: (s: RoomStream) => void }) {
   const [open, setOpen] = useState(false);
@@ -115,6 +115,7 @@ export default function StreamDialog({
   const [picked, setPicked] = useState<{ file: File; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [targets, setTargets] = useState<Awaited<ReturnType<typeof redirectChoices>>>([]);
   const file = useRef<HTMLInputElement>(null);
   const at = STEPS.indexOf(step);
   const editing = Boolean(id);
@@ -123,6 +124,7 @@ export default function StreamDialog({
   const shown = picked?.url ?? thumbnail;
 
   useEscape(onClose);
+  useEffect(() => void redirectChoices(id).then(setTargets), [id]);
 
   const save = async () => {
     setBusy(true);
@@ -151,7 +153,7 @@ export default function StreamDialog({
             <Reuse
               recent={recent}
               onPick={(s) => {
-                setForm({ ...formOf(s), at: form.at });
+                setForm({ ...formOf(s), at: form.at, redirect: null });
                 if (schedule) setKind(s.settings.source);
               }}
             />
@@ -236,6 +238,20 @@ export default function StreamDialog({
               <section>
                 <h3 className="text-base font-medium">Reactions</h3>
                 <Check checked={form.reactions} onChange={(on) => set("reactions", on)} label="Live reactions" help="Viewers can react to moments in your stream. Reactions are anonymous" />
+              </section>
+              <section>
+                <h3 className="text-base font-medium">Redirect</h3>
+                <p className="mt-1 mb-3 text-sm text-muted">Send viewers to another live stream or Premiere when your stream ends</p>
+                {targets.length ? (
+                  <Select
+                    label="Send viewers to"
+                    value={targets.some((t) => t.id === form.redirect) ? form.redirect! : ""}
+                    options={[["", "None"], ...targets.map((t) => [t.id, `${t.title} • ${t.channel}`] as [string, string])]}
+                    onChange={(value) => set("redirect", value || null)}
+                  />
+                ) : (
+                  <p className="text-sm">Live streams and Premieres from you and the channels you&apos;re subscribed to show up here.</p>
+                )}
               </section>
             </>
           )}

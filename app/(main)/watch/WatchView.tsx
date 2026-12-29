@@ -18,6 +18,7 @@ import MembersGate from "@/components/watch/MembersGate";
 import MembersOnly from "@/components/video/MembersOnly";
 import { premiereState } from "@/components/video/premiere";
 import LiveChat, { ChatReplay, PremiereChat } from "@/components/watch/LiveChat";
+import LiveRedirect from "@/components/watch/LiveRedirect";
 import PlaylistPanel, { type PanelList } from "@/components/watch/PlaylistPanel";
 import ProductsPanel from "@/components/watch/ProductsPanel";
 import QueuePanel from "@/components/watch/QueuePanel";
@@ -310,6 +311,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
       info={
         <div className="@container">
+          {!own && !closed && (liveNow || video.live === "ended") && <LiveRedirect key={`redirect-${video.id}`} videoId={video.id} live={liveNow} />}
           <h1 translate="no" className="mt-3 text-xl leading-7 font-bold break-words">{video.title}</h1>
           {video.membersOnly && <MembersOnly className="mt-1" />}
           {film && (

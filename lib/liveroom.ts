@@ -28,6 +28,7 @@ const toRoom = (r: Record<string, unknown>): RoomStream => ({
   who: r.chat_members ? "members" : r.chat_subscribers ? "subscribers" : "anyone",
   slow: Number(r.chat_slow),
   reactions: Boolean(r.chat_reactions),
+  redirect: streamSettings(r.stream)!.redirect ?? null,
   settings: streamSettings(r.stream)!,
 });
 

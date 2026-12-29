@@ -11,6 +11,7 @@ import { currentStream, lastStream, liveStats, roomStream } from "../liveroom";
 import { setChatSettings, SLOW_OPTIONS } from "../livestream";
 import { videoDir } from "../media";
 import { membershipsOpen } from "../memberships";
+import { redirectTargets } from "../redirects";
 import type { Ability } from "../roles";
 import { LATENCIES, type StreamForm, type StreamSettings, type StreamVisibility } from "../streamTypes";
 import { indexVideo } from "../videos";
@@ -22,23 +23,34 @@ async function mine(id: string, ability: Ability = "edit") {
   return { channelId: me.channel.id, stream };
 }
 
-async function check(channelId: string, form: StreamForm): Promise<StreamForm | { error: string }> {
+async function choices(channelId: string, id: string) {
+  const { rows } = await run("select user_id from channels where id = ?", [channelId]);
+  return redirectTargets(channelId, rows[0].user_id as string, id);
+}
+
+export async function redirectChoices(id = "") {
+  const me = await access("edit");
+  return me ? choices(me.channel.id, String(id)) : [];
+}
+
+async function check(channelId: string, form: StreamForm, id = ""): Promise<StreamForm | { error: string }> {
   const title = String(form.title ?? "").trim().slice(0, 100);
   if (!title) return { error: "Add a title for your stream" };
   const at = form.at == null ? null : Number(form.at);
   if (at !== null && (!Number.isFinite(at) || at < Date.now() + 60_000)) return { error: "Pick a time in the future" };
   if (at !== null && at > Date.now() + 365 * 86_400_000) return { error: "Pick a time within the next year" };
   const members = form.visibility === "members" && (await membershipsOpen(channelId));
-  const choices: StreamVisibility[] = ["public", "unlisted", "private", ...(members ? (["members"] as const) : [])];
+  const visibilities: StreamVisibility[] = ["public", "unlisted", "private", ...(members ? (["members"] as const) : [])];
   return {
     title,
     description: String(form.description ?? "").slice(0, 5000),
     category: CATEGORIES.includes(form.category) ? form.category : "People & Blogs",
-    visibility: choices.includes(form.visibility) ? form.visibility : "private",
+    visibility: visibilities.includes(form.visibility) ? form.visibility : "private",
     at,
     who: form.who === "subscribers" || form.who === "members" ? form.who : "anyone",
     slow: SLOW_OPTIONS.includes(form.slow) ? form.slow : 0,
     reactions: form.reactions !== false,
+    redirect: (await choices(channelId, id)).find((t) => t.id === form.redirect)?.id ?? null,
   };
 }
 
@@ -51,7 +63,7 @@ export async function createStream(source: StreamSettings["source"], input: Stre
   const form = await check(me.channel.id, input);
   if ("error" in form) return form;
   const webcam = source === "webcam";
-  const id = await createBroadcast(me.channel.id, { ...form, settings: { source: webcam ? "webcam" : "encoder", latency: webcam ? "low" : "normal", autoStart: webcam || !form.at, autoStop: webcam || !form.at } });
+  const id = await createBroadcast(me.channel.id, { ...form, settings: { source: webcam ? "webcam" : "encoder", latency: webcam ? "low" : "normal", autoStart: webcam || !form.at, autoStop: webcam || !form.at, redirect: form.redirect } });
   await saveChat(id, form);
   return { id };
 }
@@ -61,14 +73,14 @@ export async function reuseStream(source: StreamSettings["source"]) {
   if (!me) return null;
   const [current, last] = await Promise.all([currentStream(me.channel.id, source), lastStream(me.channel.id, source)]);
   if (current || !last) return current?.id ?? null;
-  const id = await createBroadcast(me.channel.id, { ...last, at: null });
+  const id = await createBroadcast(me.channel.id, { ...last, at: null, settings: { ...last.settings, redirect: null } });
   await saveChat(id, last);
   return id;
 }
 
 export async function editStream(id: string, input: StreamForm): Promise<{ ok: true } | { error: string }> {
   const { channelId, stream } = await mine(id);
-  const form = await check(channelId, stream.at && stream.live === "upcoming" ? input : { ...input, at: null });
+  const form = await check(channelId, stream.at && stream.live === "upcoming" ? input : { ...input, at: null }, id);
   if ("error" in form) return form;
   const now = Date.now();
   const listed = (form.visibility === "public" || form.visibility === "members") && (stream.live !== "upcoming" || form.at !== null);
@@ -78,6 +90,7 @@ export async function editStream(id: string, input: StreamForm): Promise<{ ok: t
     [form.title, form.description, form.category, form.visibility, form.visibility === "members" ? 1 : 0, form.at, listed ? 1 : 0, now, now, id],
   );
   await saveChat(id, form);
+  await saveStream(id, { redirect: form.redirect });
   await indexVideo(id);
   return { ok: true };
 }
