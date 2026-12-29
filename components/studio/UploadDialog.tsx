@@ -84,8 +84,10 @@ export default function UploadDialog({ levels, partner }: { levels: { id: string
         }
       >
         <div className="flex gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={published.thumbnail} alt="" className="aspect-video w-40 shrink-0 rounded-lg bg-black object-contain" />
+          <span className="aspect-video w-40 shrink-0 overflow-hidden rounded-lg bg-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {published.thumbnail && <img src={published.thumbnail} alt="" className="size-full object-contain" />}
+          </span>
           <p className="line-clamp-3 text-base font-medium">{published.title}</p>
         </div>
         <h3 className="mt-6 mb-3 text-base font-medium">Share a link</h3>
