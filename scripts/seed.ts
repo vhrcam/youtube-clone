@@ -21,6 +21,7 @@ import { seedAnalytics } from "./seed/analytics";
 import { seedAutoCaptions } from "./seed/captions";
 import { seedCommunity } from "./seed/community";
 import { seedMemberships } from "./seed/memberships";
+import { seedMovies } from "./seed/movies";
 import { seedPodcasts } from "./seed/podcasts";
 import { seedPosts } from "./seed/posts";
 import { seedPromotions } from "./seed/promotions";
@@ -29,7 +30,7 @@ import { seedSearches } from "./seed/searches";
 import { seedViewers } from "./seed/viewers";
 import { seedWatermarks } from "./seed/watermarks";
 import { poster, sticker, tee } from "./seed/merch";
-import { CHANNELS, type Frame, PASSWORD, PEOPLE, PLAYLISTS, VIDEOS, type SeedVideo, type Source } from "./seed/catalog";
+import { CHANNELS, type Frame, PASSWORD, PEOPLE, PLAYLISTS, VIDEOS, type SeedChannel, type SeedVideo, type Source } from "./seed/catalog";
 
 const exec = promisify(execFile);
 const SOURCES = path.join(UPLOADS, "seed");
@@ -161,6 +162,21 @@ async function makeShort(src: string, v: SeedVideo) {
   return out;
 }
 
+async function makeTrailer(src: string, v: SeedVideo) {
+  const out = path.join(SOURCES, `trailer-${v.id}.mp4`);
+  if (await exists(out)) return out;
+  const cuts = v.cuts!;
+  const parts = cuts.map(([, length], i) => `[${i}:v]setsar=1,fps=24[v${i}];[${i}:a]afade=t=in:d=0.3,afade=t=out:st=${length - 0.3}:d=0.3[a${i}]`);
+  await exec("ffmpeg", [
+    "-v", "error", "-y", ...cuts.flatMap(([start, length]) => ["-ss", String(start), "-t", String(length), "-i", src]),
+    "-filter_complex", `${parts.join(";")};${cuts.map((_, i) => `[v${i}][a${i}]`).join("")}concat=n=${cuts.length}:v=1:a=1[v][a]`,
+    "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", `${out}.part.mp4`,
+  ]);
+  await rename(`${out}.part.mp4`, out);
+  return out;
+}
+
 async function ensureUser(email: string, first: string, last: string, created: number, hash: string) {
   const { rows } = await run("select id from users where email = ?", [email]);
   if (rows[0]) return rows[0].id as string;
@@ -186,7 +202,7 @@ async function ensureChannel(c: { id: string; userId: string; handle: string; na
 
 async function seedVideo(v: SeedVideo, channelIds: Map<string, string>) {
   const { video, srt } = await fetchSource(v.source);
-  const src = v.short ? await makeShort(video, v) : video;
+  const src = v.short ? await makeShort(video, v) : v.cuts ? await makeTrailer(video, v) : video;
   const now = Date.now();
   await run(
     `insert into videos (id, channel_id, title, description, visibility, status, category, tags, license, views, likes, dislikes,
@@ -231,6 +247,7 @@ async function seedVideo(v: SeedVideo, channelIds: Map<string, string>) {
 const TOPIC_ICONS = {
   music: ["0 0 24 24", "M11 2.766v10.99a4.5 4.5 0 101.994 3.976L13 17.5V9.2l5.485 3.292A1 1 0 0020 11.634V6.966a1 1 0 00-.485-.857l-7-4.2A1 1 0 0011 2.766Zm2 4.102V4.533l5 3v2.335l-5-3ZM8.5 15a2.5 2.5 0 110 5.001A2.5 2.5 0 018.5 15Z"],
   sports: ["0 -960 960 960", "M280-120v-80h160v-124q-49-11-87.5-41.5T296-442q-75-9-125.5-65.5T120-640v-40q0-33 23.5-56.5T200-760h80v-80h400v80h80q33 0 56.5 23.5T840-680v40q0 76-50.5 132.5T664-442q-18 46-56.5 76.5T520-324v124h160v80H280Zm0-408v-152h-80v40q0 38 22 68.5t58 43.5Zm285 93q35-35 35-85v-240H360v240q0 50 35 85t85 35q50 0 85-35Zm115-93q36-13 58-43.5t22-68.5v-40h-80v152Zm-200-52Z"],
+  movies: ["0 0 24 24", "M20 3H4a3 3 0 00-3 3v12a3 3 0 003 3h16a3 3 0 003-3V6a3 3 0 00-3-3ZM4 5h1.986l2 2-2 2H3V6a1 1 0 011-1Zm13.315 2-2-2H20a1 1 0 011 1v3h-5.685l2-2Zm-6.5 0L8.814 5h3.672l2 2-2 2H8.815l2-2ZM3 18v-7h18v7a1 1 0 01-1 1H4a1 1 0 01-1-1Z"],
   shopping: ["0 -960 960 960", "M240-80q-33 0-56.5-23.5T160-160v-480q0-33 23.5-56.5T240-720h80q0-66 47-113t113-47q66 0 113 47t47 113h80q33 0 56.5 23.5T800-640v480q0 33-23.5 56.5T720-80H240Zm0-80h480v-480h-80v80q0 17-11.5 28.5T600-520q-17 0-28.5-11.5T560-560v-80H400v80q0 17-11.5 28.5T360-520q-17 0-28.5-11.5T320-560v-80h-80v480Zm160-560h160q0-33-23.5-56.5T480-800q-33 0-56.5 23.5T400-720ZM240-160v-480 480Z"],
 };
 
@@ -239,8 +256,8 @@ const topicAvatar = ([viewBox, d]: string[]) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#ff0033"/><svg x="220" y="220" width="360" height="360" viewBox="${viewBox}"><path fill="#ffffff" d="${d}"/></svg></svg>`,
   );
 
-async function channelArt() {
-  for (const c of CHANNELS) {
+async function channelArt(channels = CHANNELS) {
+  for (const c of channels) {
     const { rows } = await run("select user_id, avatar_id, banner_id from channels where id = ?", [c.id]);
     const r = rows[0];
     if (c.icon && !r.avatar_id) {
@@ -380,20 +397,34 @@ async function seedAudio() {
   console.log(`audio library: ${jobs.length - failed} tracks`);
 }
 
+async function addChannel(c: SeedChannel, hash: string) {
+  const created = Date.parse(c.created);
+  const userId = await ensureUser(c.email, c.first, c.last, created, hash);
+  await ensureChannel({
+    id: c.id, userId, handle: c.handle, name: c.name, description: c.description, verified: Boolean(c.verified),
+    subscribers: c.subscribers, created, country: c.country ?? null, links: JSON.stringify(c.links ?? []),
+  });
+  return c.id;
+}
+
+async function seedChannel(handle: string) {
+  const channel = CHANNELS.find((c) => c.handle === handle);
+  if (!channel) throw new Error(`No channel called ${handle} in the catalog`);
+  const ids = new Map([[handle, await addChannel(channel, await hashPassword(PASSWORD))]]);
+  for (const v of VIDEOS.filter((v) => v.channel === handle)) await seedVideo(v, ids);
+  await channelArt([channel]);
+  await seedMovies();
+}
+
 async function main() {
+  // "seed.ts <handle>" adds one channel and its videos to an existing database.
+  const only = process.argv[2];
+  if (only) return seedChannel(only);
   const fresh = VIDEOS.filter((v) => v.fresh != null).map((v) => v.id);
   for (const r of (await run(`select id, published_at from videos where id in (${placeholders(fresh.length)})`, fresh)).rows) freshDates.set(r.id as string, Number(r.published_at));
   const hash = await hashPassword(PASSWORD);
   const channelIds = new Map<string, string>();
-  for (const c of CHANNELS) {
-    const created = Date.parse(c.created);
-    const userId = await ensureUser(c.email, c.first, c.last, created, hash);
-    await ensureChannel({
-      id: c.id, userId, handle: c.handle, name: c.name, description: c.description, verified: Boolean(c.verified),
-      subscribers: c.subscribers, created, country: c.country ?? null, links: JSON.stringify(c.links ?? []),
-    });
-    channelIds.set(c.handle, c.id);
-  }
+  for (const c of CHANNELS) channelIds.set(c.handle, await addChannel(c, hash));
   const people: string[] = [];
   for (const [i, p] of PEOPLE.entries()) {
     const created = Date.parse("2016-01-01") + i * 97 * 86_400_000;
@@ -484,6 +515,7 @@ async function main() {
   await seedPodcasts();
   await seedAutoCaptions();
   await seedPromotions();
+  await seedMovies();
   if (skipped.length) console.log(`skipped ${skipped.length} videos, run the seed again later to add them`);
 }
 

@@ -15,7 +15,7 @@ export type SeedChannel = {
   links?: { title: string; url: string }[];
   avatar?: { video: string; at: number };
   banner?: { video: string; at: number };
-  icon?: "music" | "sports" | "shopping";
+  icon?: "music" | "sports" | "shopping" | "movies";
 };
 
 export type SeedVideo = {
@@ -33,6 +33,7 @@ export type SeedVideo = {
   dislikes: number;
   captions?: boolean;
   short?: { start: number; length: number };
+  cuts?: [start: number, length: number][];
   thumb?: 1 | 2 | 3;
   license?: "cc";
   live?: boolean;
@@ -245,6 +246,19 @@ export const CHANNELS: SeedChannel[] = [
     banner: { video: "ROFMgl8ycCp", at: 60 },
   },
   {
+    id: "UClgRkhTL3_hImCAmdLfDE4g",
+    handle: "moviesandtv",
+    name: "Movies & TV",
+    email: "movies@topics.example.com",
+    first: "Movies",
+    last: "",
+    description: "Classic films to buy, rent or watch free with ads.",
+    verified: true,
+    subscribers: 1_840_000,
+    created: "2015-03-17",
+    icon: "movies",
+  },
+  {
     id: "UC-9-kyTW8ZkZNDHQJ6FgpwQ",
     handle: "music",
     name: "Music",
@@ -321,6 +335,9 @@ const X59 = { nasa: "AFRC-2026-14579-X-59_Flight2_B-Roll_V2_3-20-26", size: "lar
 const ARTEMIS_3_CORE = { nasa: "KSC-20260428-RV-FMX01_Artemis_III_Core_Stage_Arrival_at_VAB_Timelapse-WON_M20626_1", size: "large" } as const;
 const COSMOS = { archive: "CosmosLaundromatFirstCycle", file: "Cosmos Laundromat - First Cycle (1080p).mp4" } as const;
 const CAMINANDES = { archive: "Caminandes2GranDillama", file: "02_gran_dillama_1080p.mp4" } as const;
+const SHERLOCK_JR = { archive: "sherlockjr1924_201909", file: "Sherlock Jr. - Buster Keaton (1924) HD [720p].mp4" } as const;
+const TRIP_TO_THE_MOON = { archive: "ATripToTheMoon20Fps", file: "TripToTheMoon20Fps.mp4" } as const;
+const TRAIN_ROBBERY = { archive: "TheGreatTrainRobbery1903", file: "TheGreatTrainRobbery1903.mp4" } as const;
 const SPRING = { archive: "spring_blenderopenmovie", file: "Spring - Blender Open Movie - YouTube.mkv" } as const;
 
 const POLYGOON = "Footage: Polygoon Hollands Nieuws newsreel, Netherlands Institute for Sound & Vision, via Wikimedia Commons (public domain).";
@@ -351,6 +368,80 @@ const CARVAN = { commons: "Modeshow van het Franse huis Carvan in het Victoria H
 const JEWELRY = { commons: "SHOW VAN ANTIEKE- EN MODERNE SIERADEN-PGM4011952.webm" } as const;
 
 export const VIDEOS: SeedVideo[] = [
+  {
+    id: "qT8sKf3WzJU",
+    channel: "moviesandtv",
+    source: SHERLOCK_JR,
+    title: "Sherlock Jr.",
+    description: `A shy projectionist studies to be a detective, falls asleep at work and walks straight into the film he's showing.
+
+Directed by and starring Buster Keaton, with Kathryn McGuire and Joe Keaton. Released in 1924 and now in the public domain in the United States.`,
+    tags: ["sherlock jr", "buster keaton", "silent film", "comedy", "classic film", "movie"],
+    category: "Film & Animation",
+    published: "2026-11-20T17:00:00Z",
+    views: 214_307,
+    likes: 9_842,
+    dislikes: 61,
+  },
+  {
+    id: "bL5nYc9RxPo",
+    channel: "moviesandtv",
+    source: SHERLOCK_JR,
+    cuts: [[895, 8], [1112, 8], [1652, 6], [2202, 10], [2414, 8]],
+    title: "Sherlock Jr. (1924) - Trailer",
+    description: "Buster Keaton dreams himself into the movies. Buy or rent Sherlock Jr. on YouTube.",
+    tags: ["sherlock jr", "buster keaton", "trailer", "silent film"],
+    category: "Film & Animation",
+    published: "2026-11-13T17:00:00Z",
+    views: 88_512,
+    likes: 3_190,
+    dislikes: 18,
+  },
+  {
+    id: "e7HdMv2GkZs",
+    channel: "moviesandtv",
+    source: TRIP_TO_THE_MOON,
+    title: "A Trip to the Moon",
+    description: `Six astronomers climb into a shell, get fired from a giant cannon and land right in the Moon's eye.
+
+Directed by Georges Méliès in 1902 and shown here tinted, at 20 frames per second.
+Print: archive.org/details/ATripToTheMoon20Fps, Creative Commons Attribution 3.0.`,
+    tags: ["a trip to the moon", "georges melies", "silent film", "science fiction", "classic film", "movie"],
+    category: "Film & Animation",
+    published: "2026-12-11T17:00:00Z",
+    views: 131_076,
+    likes: 6_204,
+    dislikes: 27,
+  },
+  {
+    id: "Wf4tJq6NaXi",
+    channel: "moviesandtv",
+    source: TRIP_TO_THE_MOON,
+    cuts: [[262, 7], [342, 8], [398, 7], [470, 7], [576, 7]],
+    title: "A Trip to the Moon (1902) - Trailer",
+    description: "The film that put a rocket in the Moon's eye. Buy or rent A Trip to the Moon on YouTube.",
+    tags: ["a trip to the moon", "georges melies", "trailer", "silent film"],
+    category: "Film & Animation",
+    published: "2026-12-04T17:00:00Z",
+    views: 52_940,
+    likes: 2_377,
+    dislikes: 9,
+  },
+  {
+    id: "u3PzRk8LsBc",
+    channel: "moviesandtv",
+    source: TRAIN_ROBBERY,
+    title: "The Great Train Robbery",
+    description: `Four bandits hold up a train, and a posse rides out after them.
+
+Directed by Edwin S. Porter in 1903 and now in the public domain.`,
+    tags: ["the great train robbery", "edwin s porter", "western", "silent film", "classic film", "movie"],
+    category: "Film & Animation",
+    published: "2026-10-02T16:00:00Z",
+    views: 97_455,
+    likes: 3_018,
+    dislikes: 35,
+  },
   {
     id: "ZSXkXAGHHEs",
     channel: "orbitdaily",
