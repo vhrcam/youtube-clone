@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import LibraryCard from "@/components/playlist/LibraryCard";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
-import PlaylistCard from "@/components/video/PlaylistCard";
 import SmallCard from "@/components/video/SmallCard";
 import CreateChannelButton from "@/components/you/CreateChannelButton";
 import Shelf from "@/components/you/Shelf";
@@ -70,7 +70,7 @@ async function You() {
       )}
       <Shelf title="Playlists" href="/feed/playlists">
         {playlists.map((p) => (
-          <PlaylistCard key={p.id} playlist={p} showOwner={library.saved.includes(p)} />
+          <LibraryCard key={p.id} card={p} showOwner={library.saved.includes(p)} />
         ))}
       </Shelf>
       {later.length > 0 && (

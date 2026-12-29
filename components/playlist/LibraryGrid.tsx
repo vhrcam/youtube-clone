@@ -3,8 +3,8 @@
 import { useCallback, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
-import PlaylistCard from "@/components/video/PlaylistCard";
 import type { PlaylistCard as Card } from "@/lib/playlists";
+import LibraryCard from "./LibraryCard";
 
 type Entry = { card: Card; saved: boolean };
 type Filter = "owned" | "saved" | null;
@@ -64,7 +64,7 @@ export default function LibraryGrid({ entries }: { entries: Entry[] }) {
       {shown.length ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-x-4 gap-y-8 pb-10">
           {shown.map((e) => (
-            <PlaylistCard key={e.card.id} playlist={e.card} showOwner={e.saved} />
+            <LibraryCard key={e.card.id} card={e.card} showOwner={e.saved} />
           ))}
         </div>
       ) : (
