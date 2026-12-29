@@ -3,6 +3,7 @@ import { premiereState } from "@/components/video/premiere";
 import { channelsOf } from "./access";
 import { parseChapters } from "./chapters";
 import { getChannel } from "./channels";
+import { removedBy } from "./copyright";
 import { creditLine } from "./credits";
 import { run } from "./db";
 import { getPlaylist, playlistEntries } from "./playlists";
@@ -17,6 +18,8 @@ export async function getEmbed(id: string, userId: string | null): Promise<Embed
   if (!/^[\w-]{11}$/.test(id)) return { id, error: 2, screen: "embedGone" };
   const video = await getVideo(id, userId);
   const live = video?.live === "live";
+  const claimedBy = !video || video.visibility === "private" ? await removedBy(id) : null;
+  if (claimedBy) return { id, error: 100, screen: "embedCopyright", by: claimedBy };
   if (video ? video.visibility === "private" : await isPrivate(id)) return { id, error: 100, screen: "embedPrivate" };
   if (!video || (video.status !== "ready" && !live && !video.replay && !video.waiting)) return { id, error: 100, screen: "embedGone" };
   if (video.ageRestricted) return { id, error: 150, screen: "embedAge" };

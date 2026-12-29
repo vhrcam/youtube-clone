@@ -25,6 +25,7 @@ import QueuePanel from "@/components/watch/QueuePanel";
 import WatchComments from "@/components/watch/WatchComments";
 import Related from "@/components/watch/Related";
 import SideAd from "@/components/watch/SideAd";
+import TopicPanel from "@/components/watch/TopicPanel";
 import WatchLayout from "@/components/watch/WatchLayout";
 import { feedAds } from "@/lib/ads";
 import { getChannel } from "@/lib/channels";
@@ -32,6 +33,7 @@ import type { Clip } from "@/lib/clips";
 import { parseChapters } from "@/lib/chapters";
 import { chartList, isChart } from "@/lib/charts";
 import { commentMode, takesComments } from "@/lib/comments";
+import { removedBy } from "@/lib/copyright";
 import { creditLine } from "@/lib/credits";
 import { cardsFor, endScreenFor } from "@/lib/endscreens";
 import { nextUp, relatedVideos } from "@/lib/feed";
@@ -86,13 +88,13 @@ export function WatchSkeleton() {
   );
 }
 
-export function Blocked({ wide, screen, path }: { wide: boolean; screen: Screen; path: string }) {
+export function Blocked({ wide, screen, path, by }: { wide: boolean; screen: Screen; path: string; by?: string }) {
   return (
     <WatchLayout
       wide={wide}
       player={
         <div className="w-slot">
-          <Interstitial screen={screen} path={path} />
+          <Interstitial screen={screen} path={path} by={by} />
         </div>
       }
       info={null}
@@ -126,8 +128,11 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const wide = jar.get("wide")?.value === "1";
   const video = id ? await getVideo(id, me?.id) : null;
   const path = `/watch?v=${id}`;
-  const blocked = (screen: Screen) => <Blocked wide={wide} screen={screen} path={path} />;
-  if (!video) return blocked(!(await isPrivate(id)) ? "gone" : me ? "closed" : "private");
+  const blocked = (screen: Screen, by?: string) => <Blocked wide={wide} screen={screen} path={path} by={by} />;
+  if (!video) {
+    const claimedBy = await removedBy(id);
+    return claimedBy ? blocked("copyright", claimedBy) : blocked(!(await isPrivate(id)) ? "gone" : me ? "closed" : "private");
+  }
   const liveNow = video.live === "live";
   const over = video.live === "ended" && video.status !== "ready";
   const recording = over && !video.replay;
@@ -312,6 +317,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       info={
         <div className="@container">
           {!own && !closed && (liveNow || video.live === "ended") && <LiveRedirect key={`redirect-${video.id}`} videoId={video.id} live={liveNow} />}
+          <TopicPanel text={`${video.title} ${video.description}`} />
           <h1 translate="no" className="mt-3 text-xl leading-7 font-bold break-words">{video.title}</h1>
           {video.membersOnly && <MembersOnly className="mt-1" />}
           {film && (

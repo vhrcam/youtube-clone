@@ -3,7 +3,7 @@ import type { EmbedChannel } from "./EmbedTitle";
 import type { Screen } from "./Interstitial";
 import { currentMedia, stored, type PlayerVideo } from "./store";
 
-export type EmbedResult = { id: string; video: PlayerVideo; channel: EmbedChannel } | { id: string; error: number; screen: Screen };
+export type EmbedResult = { id: string; video: PlayerVideo; channel: EmbedChannel } | { id: string; error: number; screen: Screen; by?: string };
 export type EmbedSetup = { ids: string[]; index: number; listId: string | null; autoplay: boolean; muted: boolean; loop: boolean; end: number | null };
 export type EmbedControl = ReturnType<typeof createEmbed>;
 

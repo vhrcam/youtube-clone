@@ -50,7 +50,7 @@ export default function EmbedPlayer({ page, setup, controls, keyboard, fullscree
   }, [embed, started, take, hls]);
 
   if (!shown) return <div className="fixed inset-0 bg-black" />;
-  if (!playable) return <Interstitial embed screen={"screen" in shown ? shown.screen : "embedGone"} path={`/watch?v=${encodeURIComponent(shown.id)}`} />;
+  if (!playable) return <Interstitial embed screen={"screen" in shown ? shown.screen : "embedGone"} by={"by" in shown ? shown.by : undefined} path={`/watch?v=${encodeURIComponent(shown.id)}`} />;
   const { video, channel } = playable;
   const list = ids.length > 1;
 
