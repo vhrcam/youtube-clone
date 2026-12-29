@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { submitReport } from "@/lib/actions/report";
 
-type Target = { videoId?: string; channelId?: string; commentId?: string; postId?: string };
+type Target = { videoId?: string; channelId?: string; commentId?: string; postId?: string; chatId?: string };
 
 export const openReport = (...targets: Target[]) => window.dispatchEvent(new CustomEvent<Target[]>("yt:report", { detail: targets }));
 
@@ -76,7 +76,7 @@ export default function ReportDialog({ signedIn }: { signedIn: boolean }) {
   const [target] = targets;
   if (!target) return null;
   const reasons = target.videoId ? VIDEO_REASONS : OTHER_REASONS;
-  const kind = target.videoId ? "video" : target.commentId ? "comment" : target.postId ? "post" : "user";
+  const kind = target.videoId ? "video" : target.commentId ? "comment" : target.postId ? "post" : target.chatId ? "message" : "user";
   const title = `Report ${targets.length > 1 ? `${targets.length} ${kind}s` : kind}`;
   const close = () => setTargets([]);
   if (step === "signin") return <SignInToReport close={close} />;
