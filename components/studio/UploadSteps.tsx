@@ -130,10 +130,10 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
   }, [id, uploaded]);
 
   useEffect(() => {
-    if (kept === details || !details.title.trim()) return;
+    if (saving || kept === details || !details.title.trim()) return;
     const timer = setTimeout(() => saveDetails(id, details, true).then((r) => "ok" in r && setKept(details)), 1000);
     return () => clearTimeout(timer);
-  }, [id, details, kept]);
+  }, [id, details, kept, saving]);
 
   const close = async () => {
     if (kept !== details && details.title.trim()) await saveDetails(id, details, true);
@@ -147,11 +147,11 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
     setSaving(true);
     if (partner) await saveVideoAds(id, ads);
     const result = await saveDetails(id, details);
-    setSaving(false);
     if ("error" in result) {
       setStep(0);
       return toast(result.error ?? "Couldn't save");
     }
+      setSaving(false);
     router.refresh();
     if (details.scheduledAt || details.visibility === "private") {
       toast(details.scheduledAt ? "Video scheduled" : "Video saved as private");
