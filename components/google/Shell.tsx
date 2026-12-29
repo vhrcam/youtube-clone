@@ -21,7 +21,7 @@ const NAV: [SymbolName, string, string, string][] = [
   ["devices", "Your devices", `${HOME}/device-activity`, BLUE],
   ["toggle", "Data & privacy", `${HOME}/data-and-privacy`, "bg-[#d7baff] text-[#4a2380]"],
   ["group", "People & sharing", `${HOME}/people-and-sharing`, PINK],
-  ["family", "Family Group", "/unavailable", PINK],
+  ["family", "Family Group", `${HOME}/family`, PINK],
   ["wallet", "Wallet & subscriptions", `${HOME}/payments-and-subscriptions`, ORANGE],
   ["one", "Google One storage", "https://one.google.com/storage", ORANGE],
 ];

@@ -4,6 +4,7 @@ import { Symbol, type SymbolName } from "./icons";
 
 export const soft = "text-[#444746] dark:text-[#c4c7c5]";
 export const inline = "text-[#0b57d0] underline dark:text-[#a8c7fa]";
+export const iconButton = "-mr-2 grid size-10 shrink-0 place-items-center rounded-full hover:bg-[#444746]/[.08] disabled:opacity-40 dark:hover:bg-[#c4c7c5]/[.08]";
 
 export function Title({ children, text, back }: { children: ReactNode; text?: ReactNode; back?: string }) {
   return (

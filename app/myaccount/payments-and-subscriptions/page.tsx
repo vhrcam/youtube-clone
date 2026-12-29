@@ -12,8 +12,9 @@ export const metadata: Metadata = { title: "Wallet & subscriptions" };
 
 async function Subscriptions() {
   const me = await accountOwner("/myaccount/payments-and-subscriptions");
-  const [premium, memberships, purchases] = await Promise.all([premiumState(me.id), userMemberships(me.id), userPurchases(me.id)]);
-  const subscriptions = [...(premium?.active ? [`YouTube ${PREMIUM_PLANS[premium.plan].name}`] : []), ...memberships.map((m) => m.channel.name)];
+  await premiumState(me.id);
+  const [memberships, purchases] = await Promise.all([userMemberships(me.id), userPurchases(me.id)]);
+  const subscriptions = [...(me.premiumPlan ? [`YouTube ${PREMIUM_PLANS[me.premiumPlan].name}`] : []), ...memberships.map((m) => m.channel.name)];
   return (
     <>
       <Title text="Your payment info, transactions, recurring payments, and reservations">Wallet &amp; subscriptions</Title>

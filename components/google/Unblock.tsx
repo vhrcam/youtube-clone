@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "@/components/Toast";
 import { blockPerson } from "@/lib/actions/blocks";
+import { iconButton } from "./cards";
 import { Symbol } from "./icons";
 
 export default function Unblock({ id, name }: { id: string; name: string }) {
@@ -21,7 +22,7 @@ export default function Unblock({ id, name }: { id: string; name: string }) {
       title="Unblock"
       disabled={pending}
       onClick={() => set(false)}
-      className="-mr-2 grid size-10 shrink-0 place-items-center rounded-full hover:bg-[#444746]/[.08] disabled:opacity-40 dark:hover:bg-[#c4c7c5]/[.08]"
+      className={iconButton}
     >
       <Symbol name="close" />
     </button>
