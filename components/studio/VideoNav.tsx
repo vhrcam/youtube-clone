@@ -18,7 +18,7 @@ export default function VideoNav({ video, partner, shared = false }: { video: { 
     { label: "Comments", href: `/studio/comments?video=${video.id}`, icon: "comment" },
     { label: "Languages", href: `${base}/translations`, icon: "subtitles" },
     ...(partner ? [{ label: "Earn", href: `${base}/monetization`, icon: "purchases" as const }] : []),
-    { label: "Claims", href: "/studio/copyright", icon: "claims" },
+    { label: "Claims", href: `${base}/copyright`, icon: "claims" },
   ];
   const only = shared ? "Insights" : canView ? null : "Languages";
   const [back, home] = shared ? ["Collaborations", "/studio/content?tab=collaborations"] : canView ? ["Channel content", "/studio/content"] : ["Channel languages", "/studio/subtitles"];

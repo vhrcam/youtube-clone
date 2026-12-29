@@ -12,7 +12,7 @@ const TONES: Record<Notice["tone"], [IconName, string]> = {
   gray: ["info", "text-muted"],
 };
 
-const Mark = ({ tone }: { tone: Notice["tone"] }) => <Icon name={TONES[tone][0]} size={20} className={`shrink-0 ${TONES[tone][1]}`} />;
+export const Mark = ({ tone }: { tone: Notice["tone"] }) => <Icon name={TONES[tone][0]} size={20} className={`shrink-0 ${TONES[tone][1]}`} />;
 
 export default function Notices({ notices, checking = false }: { notices: Notice[]; checking?: boolean }) {
   const id = `notices${useId().replace(/\W/g, "")}`;
@@ -52,9 +52,9 @@ export default function Notices({ notices, checking = false }: { notices: Notice
                 <p className="font-medium">{n.label}</p>
                 <p className="mt-0.5 text-muted">{n.impact}</p>
                 <p className="mt-1 text-xs text-muted">{`Cause: ${n.cause}`}</p>
-                {n.href && (
-                  <Link href={n.href} className={`${secondary} mt-2`}>
-                    Review
+                {n.link && (
+                  <Link href={n.link[0]} className={`${secondary} mt-2`}>
+                    {n.link[1]}
                   </Link>
                 )}
               </div>
