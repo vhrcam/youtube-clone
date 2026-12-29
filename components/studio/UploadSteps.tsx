@@ -20,7 +20,7 @@ import { useUploads } from "./uploads";
 import VisibilityPick from "./VisibilityPick";
 
 type Draft = NonNullable<Awaited<ReturnType<typeof loadDraft>>>;
-type Status = { status: string; progress: number; duration: number; isShort: boolean; preview: string; thumbnails: { key: string; url: string }[] };
+type Status = { status: string; checked: boolean; blocked: boolean; progress: number; duration: number; isShort: boolean; preview: string; thumbnails: { key: string; url: string }[] };
 
 const STEPS = ["Details", "Video elements", "Checks", "Visibility"];
 const PARTNER_STEPS = ["Details", "Monetization", "Ad suitability", "Video elements", "Checks", "Visibility"];
@@ -106,6 +106,9 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
   const [saving, setSaving] = useState(false);
   const [reusing, setReusing] = useState(false);
   const ready = status?.status === "ready";
+  const checked = ready && status.checked;
+  const blocked = Boolean(status?.blocked);
+  const result = blocked ? "This is a copy of a video that was removed for copyright, so it can't be published." : "No issues found";
   const failed = upload?.error ?? (status?.status === "failed" ? "Processing abandoned. The video could not be processed." : null);
   const steps = partner ? PARTNER_STEPS : STEPS;
   const current = steps[step];
@@ -120,7 +123,7 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
       const next = res?.ok ? ((await res.json()) as Status) : null;
       if (stop) return;
       if (next) setStatus(next);
-      if (next?.status !== "ready" && next?.status !== "failed") timer = setTimeout(poll, 1500);
+      if (next?.status !== "failed" && !(next?.status === "ready" && next.checked)) timer = setTimeout(poll, 1500);
     };
     poll();
     return () => {
@@ -148,20 +151,20 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
     if (partner) await saveVideoAds(id, ads);
     const result = await saveDetails(id, details);
     if ("error" in result) {
+      setSaving(false);
       setStep(0);
       return toast(result.error ?? "Couldn't save");
     }
-      setSaving(false);
     router.refresh();
-    if (details.scheduledAt || details.visibility === "private") {
-      toast(details.scheduledAt ? "Video scheduled" : "Video saved as private");
+    if (blocked || details.scheduledAt || details.visibility === "private") {
+      toast(details.scheduledAt && !blocked ? "Video scheduled" : "Video saved as private");
       return onClose();
     }
     onPublished({ id, title: details.title, thumbnail: status?.preview ?? "", short: Boolean(status?.isShort) });
   };
 
   const go = (by: number) => setStep(step + (steps[step + by] === skip ? by * 2 : by));
-  const line = failed ?? (!uploaded ? `Uploading ${upload?.sent ?? 0}% ...` : ready ? "Checks complete. No issues found." : `Upload complete ... Processing ${Math.round(status?.progress ?? 0)}%`);
+  const line = failed ?? (!uploaded ? `Uploading ${upload?.sent ?? 0}% ...` : checked ? `Checks complete. ${result}${blocked ? "" : "."}` : ready ? "Processing complete ... Checking for issues" : `Upload complete ... Processing ${Math.round(status?.progress ?? 0)}%`);
   const heading = "text-2xl font-bold";
 
   return (
@@ -254,11 +257,11 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
               <p className="mt-1 text-sm text-muted">
                 We&apos;ll check your video for issues that may restrict its visibility and then you will have the opportunity to fix issues before publishing your video. <LearnMore article="upload" />
               </p>
-              <div className="mt-6 flex items-center justify-between rounded-lg border border-studio-border px-4 py-4">
+              <div className="mt-6 flex items-center justify-between gap-6 rounded-lg border border-studio-border px-4 py-4">
                 <span className="text-base font-medium">Copyright</span>
-                <span className="flex items-center gap-2 text-sm text-muted">
-                  {ready ? "No issues found" : "Checking ..."}
-                  {ready && <Icon name="check" className="text-[#2ba640]" />}
+                <span className="flex items-center gap-2 text-right text-sm text-muted">
+                  {checked ? result : "Checking ..."}
+                  {checked && <Icon name={blocked ? "blocked" : "check"} className={`shrink-0 ${blocked ? "text-[#ba0c2f] dark:text-[#ff4e45]" : "text-[#2ba640]"}`} />}
                 </span>
               </div>
               <p className="mt-4 text-sm text-muted">Remember: These check results aren&apos;t final. Issues may come up in the future that impact your video.</p>
@@ -268,7 +271,7 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
             <>
               <h3 className={heading}>Visibility</h3>
               <p className="mt-1 mb-4 text-sm text-muted">Choose when to publish and who can see your video</p>
-              <VisibilityPick videoId={id} value={details} levels={levels} onChange={setDetails} />
+              {blocked ? <p className="rounded-lg border border-studio-border px-4 py-4 text-sm">{`${result} It stays private.`}</p> : <VisibilityPick videoId={id} value={details} levels={levels} onChange={setDetails} />}
             </>
           )}
         </div>
@@ -292,7 +295,7 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
       <div className="flex h-16 shrink-0 items-center gap-3 border-t border-studio-border px-6">
         <Stage icon="upload" done={uploaded} label="Upload" />
         <Stage icon="hd" done={ready} label="Processing" />
-        <Stage icon="verified" done={ready} label="Checks" />
+        <Stage icon="verified" done={checked} label="Checks" />
         <span className={`min-w-0 flex-1 truncate text-sm ${failed ? "text-[#ff4e45]" : "text-muted"}`}>{line}</span>
         {step > 0 && (
           <button type="button" onClick={() => go(-1)} className={secondary}>
@@ -305,7 +308,7 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
           </button>
         ) : (
           <button type="button" disabled={!uploaded || saving || !details.title.trim()} onClick={save} className={primary}>
-            {details.scheduledAt ? "Schedule" : details.visibility === "public" ? "Publish" : "Save"}
+            {blocked ? "Save" : details.scheduledAt ? "Schedule" : details.visibility === "public" ? "Publish" : "Save"}
           </button>
         )}
       </div>

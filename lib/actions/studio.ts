@@ -113,7 +113,7 @@ export async function saveDetails(id: string, d: Details, draft = false) {
   const levels = wanted === "members" && (await membershipsOpen(video.channel_id as string)) ? await channelLevels(video.channel_id as string) : null;
   const visibility = wanted === "members" && !levels ? "private" : wanted;
   const memberLevels = levels && d.memberLevel && levels.some((l) => l.id === d.memberLevel) ? JSON.stringify([d.memberLevel]) : null;
-  const scheduled = !draft && !premiereAt && visibility === "private" && d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : null;
+  const scheduled = !draft && !removed && !premiereAt && visibility === "private" && d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : null;
   if (premiereAt) await run("update videos set premiere_at = ?, premiere_notified = 0, reminder_sent = 0 where id = ?", [premiereAt, id]);
   else if (d.premiere === false && Number(video.premiere_at ?? 0) > now) await run("update videos set premiere_at = null where id = ?", [id]);
   await run(
