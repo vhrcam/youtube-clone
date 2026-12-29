@@ -15,7 +15,7 @@ import { userMemberships } from "@/lib/memberships";
 import { moviePurchases } from "@/lib/movies";
 import { timeLeft } from "@/lib/movieTypes";
 import { PREMIUM_PLANS } from "@/lib/premium";
-import { premiumState } from "@/lib/purchases";
+import { familyManager, premiumState } from "@/lib/purchases";
 import { viewer } from "@/lib/session";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
@@ -38,6 +38,7 @@ async function Purchases() {
   const [me] = await Promise.all([viewer(), connection()]);
   if (!me) return <SignedOutPrompt icon="purchases" title="See your purchases and memberships" text="Sign in to see the memberships and content you've bought" next="/paid_memberships" />;
   const [premium, channels, bought, now] = await Promise.all([premiumState(me.id), userMemberships(me.id), moviePurchases(me.id), requestTime()]);
+  const sharedBy = me.premium && !premium?.active ? await familyManager(me.id) : null;
   const memberships: (MembershipView & { channelId?: string })[] = [];
   if (premium?.active) {
     const info = PREMIUM_PLANS[premium.plan];
@@ -51,6 +52,7 @@ async function Purchases() {
       trial: premium.trial,
       fixed: !info.recurring,
       href: "/premium",
+      family: premium.plan === "family",
     });
   }
   for (const m of channels) {
@@ -72,9 +74,26 @@ async function Purchases() {
       <h1 className="text-[28px] leading-9">Purchases and memberships</h1>
       <h2 className="mt-8 text-xl">Memberships</h2>
       <div className="mt-4 space-y-3">
+        {sharedBy && (
+          <div className="flex items-center gap-4 rounded-xl border border-divider px-6 py-5">
+            <div className="flex size-12 shrink-0 items-center justify-center">
+              <PlayMark className="w-8" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Link href="/premium" className="text-base font-medium hover:underline">{`${BRAND} ${PREMIUM_PLANS.family.name}`}</Link>
+              <p className="text-sm text-muted">{PREMIUM_PLANS.family.label}</p>
+              <p className="mt-1 text-sm">
+                Shared by <span translate="no">{sharedBy}</span>
+              </p>
+            </div>
+            <Link href="/myaccount/family" className="flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover">
+              Family group
+            </Link>
+          </div>
+        )}
         {memberships.length ? (
           memberships.map((m) => <MembershipCard key={m.channelId ?? "premium"} m={m} setRenewal={m.channelId ? setMembershipRenewal.bind(null, m.channelId) : setPremiumRenewal} />)
-        ) : (
+        ) : sharedBy ? null : (
           <Empty icon="community" title="No memberships" text="Channel memberships you join show up here, with their perks and renewal dates." />
         )}
       </div>

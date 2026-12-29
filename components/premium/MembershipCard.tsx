@@ -16,6 +16,7 @@ export type MembershipView = {
   trial: boolean;
   fixed: boolean;
   href?: string;
+  family?: boolean;
 };
 
 export default function MembershipCard({ m, setRenewal }: { m: MembershipView; setRenewal: (renews: boolean) => Promise<unknown> }) {
@@ -56,7 +57,12 @@ export default function MembershipCard({ m, setRenewal }: { m: MembershipView; s
       </div>
       {open && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider px-6 py-4">
-          <p className="text-sm text-muted">Billed with Test card, always approves</p>
+          <p className="flex-1 text-sm text-muted">Billed with Test card, always approves</p>
+          {m.family && (
+            <Link href="/myaccount/family" className="flex h-9 items-center rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
+              Manage family group
+            </Link>
+          )}
           {m.fixed ? null : m.renews ? (
             <button onClick={() => setCancel(true)} className="h-9 rounded-full bg-chip px-4 text-sm font-medium hover:bg-chip-hover">
               Deactivate
