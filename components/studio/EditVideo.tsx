@@ -57,6 +57,7 @@ export default function EditVideo({
   qualities,
   stream,
   notices,
+  removed,
   extras,
   shopping,
   levels = null,
@@ -72,6 +73,7 @@ export default function EditVideo({
   qualities: number[];
   stream: string;
   notices: Notice[];
+  removed: boolean;
   extras?: React.ReactNode;
   shopping?: React.ReactNode;
   levels?: { id: string; name: string }[] | null;
@@ -88,7 +90,7 @@ export default function EditVideo({
   if (test.saved !== saved) setTest({ saved, now: saved });
   const panel = useRef<HTMLDivElement>(null);
   const dirty = JSON.stringify(details) !== JSON.stringify(initial);
-  const [icon, label] = VISIBILITY[details.scheduledAt ? "scheduled" : (details.visibility ?? "private")];
+  const [icon, label] = VISIBILITY[removed ? "removed" : details.scheduledAt ? "scheduled" : (details.visibility ?? "private")];
 
   const save = async () => {
     setSaving(true);
@@ -168,7 +170,7 @@ export default function EditVideo({
             </div>
           </div>
           <div>
-            <button type="button" popoverTarget="visibility" onClick={() => setDraft(details)} style={{ anchorName: "--visibility" }} className={`${boxed} flex w-full items-center text-left hover:bg-hover`}>
+            <button type="button" disabled={removed} popoverTarget="visibility" onClick={() => setDraft(details)} style={{ anchorName: "--visibility" }} className={`${boxed} flex w-full items-center text-left enabled:hover:bg-hover`}>
               <span className="min-w-0 flex-1">
                 <span className={`block ${field}`}>Visibility</span>
                 <span className="mt-0.5 flex items-center gap-2 text-base">
@@ -177,7 +179,7 @@ export default function EditVideo({
                 </span>
                 {details.scheduledAt && <span className="block pl-8 text-xs text-muted">{`${formatDate(details.scheduledAt)}, ${new Date(details.scheduledAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`}</span>}
               </span>
-              <Icon name="chevronDown" />
+              {!removed && <Icon name="chevronDown" />}
             </button>
             <div
               ref={panel}

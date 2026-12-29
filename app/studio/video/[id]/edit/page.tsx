@@ -10,11 +10,12 @@ import VideoProducts from "@/components/studio/VideoProducts";
 import { abReport, cantTest } from "@/lib/abStudio";
 import { access } from "@/lib/access";
 import { adState } from "@/lib/adTypes";
+import type { ClaimState } from "@/lib/copyrightTypes";
 import { noticesFor } from "@/lib/notices";
 import { channelProducts, videoProducts } from "@/lib/shopping";
-import { studioVideo, videoDetails, videoLevels } from "@/lib/studio";
+import { optionsVideo, studioVideo, videoDetails, videoLevels } from "@/lib/studio";
 import { videoDir } from "@/lib/media";
-import { thumbnailUrl, videoFiles } from "@/lib/videos";
+import { videoFiles } from "@/lib/videos";
 
 export const metadata: Metadata = { title: "Video details" };
 
@@ -31,19 +32,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
   return (
     <ReadOnly>
       <EditVideo
-        video={{
-          id,
-          title: v.title as string,
-          thumbnail: thumbnailUrl(id, v.updated_at),
-          duration: Number(v.duration),
-          views: Number(v.views),
-          createdAt: Number(v.created_at),
-          publishedAt: v.published_at == null ? null : Number(v.published_at),
-          scheduledAt: v.scheduled_at == null ? null : Number(v.scheduled_at),
-          live: v.live as string | null,
-          status: v.status as string,
-          visibility: v.visibility as string,
-        }}
+        video={optionsVideo(v)}
         initial={videoDetails(v)}
         thumbnails={thumbs}
         customThumb={files.includes("custom.jpg") ? `/api/upload/${id}/thumb/custom?v=${v.updated_at}` : null}
@@ -54,13 +43,14 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
         notices={noticesFor(
           {
             id,
-            copyright: v.copyright as "scheduled" | "removed" | null,
+            copyright: v.copyright as ClaimState,
             ageRestricted: Boolean(v.age_restricted),
             madeForKids: Boolean(v.made_for_kids),
             ads: adState(Boolean(v.ads_on), v.ad_rating ? (JSON.parse(v.ad_rating as string) as string[]) : null, Boolean(v.age_restricted)),
           },
           partner,
         )}
+        removed={v.copyright === "removed" || v.copyright === "blocked"}
         levels={levels}
         test={await abReport(id)}
         canTest={!cantTest(v)}

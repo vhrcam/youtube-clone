@@ -9,15 +9,37 @@ import { noticesFor } from "@/lib/notices";
 import type { StudioVideo } from "@/lib/studio";
 import { useCan } from "./Access";
 import BulkBar from "./BulkBar";
-import ContentFilters, { matches, type Filter } from "./ContentFilters";
 import { openUpload } from "./events";
+import FilterBar, { type Filter, type FilterKind, passes } from "./FilterBar";
 import Notices from "./Notices";
 import usePages from "./Pager";
 import { primary } from "./styles";
+import useSort from "./useSort";
 import VideoOptions, { DeleteVideos, useCanDelete } from "./VideoOptions";
 import { VISIBILITY } from "./VisibilityPick";
 
 const TWO_DAYS = 2 * 86400000;
+
+const removed = (v: StudioVideo) => v.copyright === "removed" || v.copyright === "blocked";
+
+const kindsFor = (now: number, partner: boolean): FilterKind<StudioVideo>[] => [
+  {
+    key: "visibility",
+    label: "Visibility",
+    options: Object.entries({ public: "Public", unlisted: "Unlisted", private: "Private", scheduled: "Scheduled", removed: "Removed" }),
+    get: (v) => [removed(v) ? "removed" : !v.scheduledAt && v.visibility, Boolean(v.scheduledAt || v.liveAt || (v.premiereAt && v.premiereAt > now)) && "scheduled"],
+  },
+  ...(partner ? [{ key: "monetization", label: "Monetization", options: Object.entries({ on: "On", limited: "Limited", off: "Off" }), get: (v: StudioVideo) => v.ads }] : []),
+  {
+    key: "restrictions",
+    label: "Restrictions",
+    options: Object.entries({ copyright: "Copyright", kids: "Made for kids", age: "Age restriction" }),
+    get: (v) => [v.copyright && "copyright", v.madeForKids && "kids", v.ageRestricted && "age"],
+  },
+  { key: "title", label: "Title", get: (v) => v.title },
+  { key: "description", label: "Description", get: (v) => v.description },
+  { key: "views", label: "Views", number: true, get: (v) => v.views },
+];
 
 function dateFor(v: StudioVideo, now: number): [number, string] {
   if (v.scheduledAt) return [v.scheduledAt, "Scheduled"];
@@ -60,11 +82,12 @@ export default function ContentTable({ videos: all, now, live = false, partner =
   const canEdit = useCan("edit");
   const canDelete = useCanDelete();
   const [filters, setFilters] = useState<Filter[]>([]);
-  const [sort, setSort] = useState<{ by: "date" | "views"; up: boolean }>({ by: "date", up: false });
+  const { by, sign, heading } = useSort<"date" | "views">("date");
   const [confirm, setConfirm] = useState<StudioVideo[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const rank = (v: StudioVideo) => (sort.by === "views" ? v.views : dateFor(v, now)[0]);
-  const videos = all.filter((v) => filters.every((f) => matches(v, f, now))).sort((a, b) => (rank(b) - rank(a)) * (sort.up ? -1 : 1));
+  const kinds = kindsFor(now, partner);
+  const rank = (v: StudioVideo) => (by === "views" ? v.views : dateFor(v, now)[0]);
+  const videos = all.filter((v) => passes(v, kinds, filters)).sort((a, b) => (rank(b) - rank(a)) * sign);
   const { shown, pager } = usePages(videos);
   const chosen = videos.filter((v) => selected.has(v.id));
   const busy = all.some((v) => v.status === "uploading" || v.status === "processing");
@@ -103,12 +126,6 @@ export default function ContentTable({ videos: all, now, live = false, partner =
     );
   }
 
-  const sortable = (by: "date" | "views", label: string) => (
-    <button type="button" onClick={() => setSort({ by, up: sort.by === by && !sort.up })} className={`inline-flex items-center gap-1 font-medium ${sort.by === by ? "text-text" : "hover:text-text"}`}>
-      {label}
-      {sort.by === by && <Icon name="arrowDown" size={16} className={sort.up ? "rotate-180" : ""} />}
-    </button>
-  );
   const right = "pt-3 pl-3 text-right align-top";
 
   return (
@@ -116,8 +133,8 @@ export default function ContentTable({ videos: all, now, live = false, partner =
       {chosen.length > 0 ? (
         <BulkBar ids={chosen.map((v) => v.id)} partner={partner} canDelete={chosen.every(canDelete)} onDelete={() => setConfirm(chosen)} onClear={clear} onSaved={saved} />
       ) : (
-        <ContentFilters
-          partner={partner}
+        <FilterBar
+          kinds={kinds}
           filters={filters}
           onChange={(f) => {
             setFilters(f);
@@ -143,8 +160,8 @@ export default function ContentTable({ videos: all, now, live = false, partner =
               <th className="font-medium">Video</th>
               <th className="w-[136px] pl-3 font-medium">Notices</th>
               <th className="w-[116px] pl-3 font-medium">Visibility</th>
-              <th className="w-[108px] pl-3">{sortable("date", "Date")}</th>
-              <th className="w-[88px] pl-3 text-right">{sortable("views", "Views")}</th>
+              <th className="w-[108px] pl-3">{heading("date", "Date")}</th>
+              <th className="w-[88px] pl-3 text-right">{heading("views", "Views")}</th>
               {revenue && <th className="w-[88px] pl-3 text-right font-medium">Estimated revenue</th>}
               <th className="w-[84px] pl-3 text-right font-medium">Comments</th>
               <th className="w-[142px] pr-8 pl-3 text-right font-medium">Likes (vs. dislikes)</th>
@@ -152,7 +169,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
           </thead>
           <tbody>
             {shown.map((v) => {
-              const vis = VISIBILITY[v.scheduledAt ? "scheduled" : v.visibility];
+              const vis = VISIBILITY[removed(v) ? "removed" : v.scheduledAt ? "scheduled" : v.visibility];
               const total = v.likes + v.dislikes;
               const processing = v.status === "uploading" || v.status === "processing";
               const draft = v.draft && canEdit;

@@ -19,6 +19,7 @@ export const VISIBILITY: Record<string, [IconName, string]> = {
   private: ["lock", "Private"],
   members: ["community", "Members only"],
   scheduled: ["scheduled", "Scheduled"],
+  removed: ["blocked", "Removed"],
 };
 
 function ShareDialog({ videoId, saved, onClose }: { videoId: string; saved: string[]; onClose: () => void }) {
