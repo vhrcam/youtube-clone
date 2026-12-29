@@ -10,6 +10,7 @@ import { hideNotification, markAllSeen, markRead } from "@/lib/actions/notificat
 import { NEWS, newsLink } from "@/lib/copyrightTypes";
 import { formatAgo } from "@/lib/format";
 import type { NotificationItem } from "@/lib/notifications";
+import useTitleCount from "./useTitleCount";
 
 function message(n: NotificationItem) {
   const who = n.actor?.name ?? "Someone";
@@ -105,6 +106,7 @@ export default function Notifications({ initial }: { initial: number }) {
   const [data, setData] = useState<{ items: NotificationItem[]; now: number } | null>(null);
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
+  useTitleCount(count);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -144,7 +146,11 @@ export default function Notifications({ initial }: { initial: number }) {
             </Link>
           </div>
           {!data ? (
-            <div className="h-40" />
+            <div className="flex h-40 items-center justify-center">
+              <svg viewBox="0 0 32 32" className="size-8 animate-spin text-muted [animation-duration:1.2s]" aria-label="Loading">
+                <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="60 100" />
+              </svg>
+            </div>
           ) : data.items.length ? (
             <div className="py-2">
               {data.items.map((n) => (
