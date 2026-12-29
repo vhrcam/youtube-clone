@@ -5,7 +5,7 @@ import { mediaUrl } from "./media";
 import { handlesIn } from "./mentions";
 import { thumbnailUrl } from "./videos";
 
-export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_mention" | "post_mention" | "video_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift" | "channel_invite" | "private_video";
+export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_mention" | "post_mention" | "video_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "copyright_restored" | "copyright_blocked" | "copyright_match" | "copyright_message" | "copyright_counter" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift" | "channel_invite" | "private_video";
 
 const MENTIONS = "notify_mentions and allow_mentions";
 
