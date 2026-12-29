@@ -386,6 +386,13 @@ const TABLES = [
   "create index if not exists purchases_user on purchases (user_id, created_at)",
   "create index if not exists purchases_channel on purchases (channel_id, created_at)",
 
+  `create table if not exists movies (
+    video_id text primary key references videos(id) on delete cascade, year integer not null, rating text not null, genre text not null,
+    rent integer, buy integer, trailer_id text references videos(id) on delete set null)`,
+  `create table if not exists movie_rights (
+    user_id text not null references users(id) on delete cascade, video_id text not null references videos(id) on delete cascade,
+    kind text not null, bought_at integer not null, started_at integer, primary key (user_id, video_id))`,
+
   `create table if not exists membership_levels (
     id text primary key, channel_id text not null references channels(id) on delete cascade,
     name text not null, price integer not null, perks text not null default '[]',
@@ -572,6 +579,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "pronouns", "text"],
   ["channels", "pronouns_who", "text not null default 'everyone'"],
   ["channels", "copyright_school", "integer"],
+  ["users", "brand_of", "text references users(id) on delete cascade"],
   ["videos", "blocked_by", "text references removal_requests(id) on delete set null"],
 ];
 
