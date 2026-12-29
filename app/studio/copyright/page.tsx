@@ -1,51 +1,101 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import CopyrightTable from "@/components/studio/CopyrightTable";
+import { Icon } from "@/components/icons";
+import { Only } from "@/components/studio/Access";
+import Matches from "@/components/studio/copyright/Matches";
+import Messages from "@/components/studio/copyright/Messages";
+import Requests from "@/components/studio/copyright/Requests";
+import { LearnMore } from "@/components/studio/Hint";
 import NoAccess from "@/components/studio/NoAccess";
-import { tab as tabStyle, tabs } from "@/components/studio/styles";
+import { chip, primary, tab as tabStyle, tabs } from "@/components/studio/styles";
 import { access } from "@/lib/access";
-import { channelMatches, newMatchCount } from "@/lib/copyright";
+import { channelMatches, hasMatchTool, removalRequests, sentMessages } from "@/lib/copyright";
 
-export const metadata: Metadata = { title: "Channel copyright" };
+export const metadata: Metadata = { title: "Content detection" };
 
-const TABS = [
-  ["requests", "Removal requests"],
-  ["matches", "Matches"],
-  ["archive", "Archive"],
-] as const;
+const LISTS = {
+  matches: ["Matches", "Videos on other channels that match yours. A match isn't always a copyright problem, so review each one before you act."],
+  requests: ["Removal requests", "Videos you asked YouTube to remove because they use your copyrighted work."],
+  messages: ["Messages", "Messages you sent to channels about matching videos."],
+  archive: ["Archive", "Matches you decided not to act on. The videos themselves aren't affected."],
+} as const;
 
-async function Copyright({ searchParams }: { searchParams: PageProps<"/studio/copyright">["searchParams"] }) {
-  const [me, params] = await Promise.all([access("view"), searchParams]);
-  if (!me) return <NoAccess />;
-  const tab = TABS.find(([key]) => key === params.tab)?.[0] ?? "requests";
-  const [rows, fresh] = await Promise.all([channelMatches(me.channel.id, tab), newMatchCount(me.channel.id)]);
+function Likeness() {
   return (
-    <div className="px-8 pt-6 pb-10">
-      <h1 className="text-[32px] leading-10 font-bold">Channel copyright</h1>
-      <div className={`${tabs} mt-4`}>
-        {TABS.map(([key, label]) => (
-          <Link
-            key={key}
-            href={key === "requests" ? "/studio/copyright" : `/studio/copyright?tab=${key}`}
-            className={tabStyle(tab === key)}
-          >
-            {label}
-            {key === "matches" && fresh > 0 && <span className="rounded-full bg-[#cc0000] px-1.5 text-xs leading-[18px] font-medium text-white">{fresh}</span>}
-          </Link>
-        ))}
-      </div>
-      <div className="overflow-x-auto">
-        <CopyrightTable list={tab} rows={rows} />
-      </div>
+    <div className="flex flex-col items-center py-20 text-center">
+      <Icon name="account" size={96} className="text-muted" />
+      <h2 className="mt-6 text-2xl font-bold">Find videos that use your likeness</h2>
+      <p className="mt-2 max-w-[520px] text-sm text-muted">
+        Likeness detection looks for videos where your face may have been altered or made with AI, so you can review them and ask for their removal. <LearnMore article="likeness" />
+      </p>
+      <p className="mt-6 text-sm">Likeness detection isn&apos;t available in your country or region yet.</p>
     </div>
   );
 }
 
-export default function StudioCopyright(props: PageProps<"/studio/copyright">) {
+async function Copyright({ channel, params }: { channel: { id: string; name: string }; params: Record<string, string | string[] | undefined> }) {
+  const { id, name } = channel;
+  const keys = (await hasMatchTool(id)) ? (Object.keys(LISTS) as (keyof typeof LISTS)[]) : (["requests"] as const);
+  const list = keys.find((key) => key === params.list) ?? keys[0];
+  const requestId = typeof params.request === "string" ? params.request : undefined;
+  return (
+    <>
+      <div className="flex min-h-[84px] items-center justify-between gap-6 py-6">
+        <p className="max-w-[640px] text-sm text-muted">
+          {LISTS[list][1]} <LearnMore article={list === "requests" ? "removal" : "matches"} />
+        </p>
+        <Only>
+          <Link href="/studio/copyright/new" className={primary}>
+            New removal request
+          </Link>
+        </Only>
+      </div>
+      {keys.length > 1 && (
+        <div className="flex gap-3 overflow-x-auto pb-4">
+          {keys.map((key) => (
+            <Link key={key} href={`/studio/copyright?list=${key}`} className={chip(key === list)}>
+              {LISTS[key][0]}
+            </Link>
+          ))}
+        </div>
+      )}
+      {list === "requests" ? (
+        <Requests rows={await removalRequests(id)} />
+      ) : list === "messages" ? (
+        <Messages rows={await sentMessages(id)} />
+      ) : (
+        <Matches key={list} archived={list === "archive"} channel={name} rows={await channelMatches(id, list === "archive" ? "archived" : "new", { requestId: list === "matches" ? requestId : undefined })} />
+      )}
+    </>
+  );
+}
+
+async function Detection({ searchParams }: { searchParams: PageProps<"/studio/copyright">["searchParams"] }) {
+  const [me, params] = await Promise.all([access("view"), searchParams]);
+  if (!me) return <NoAccess />;
+  const likeness = params.tab === "likeness";
+  return (
+    <div className="px-8 pt-6 pb-10">
+      <h1 className="text-[32px] leading-10 font-bold">Content detection</h1>
+      <div className={`${tabs} mt-4`}>
+        <Link href="/studio/copyright" className={tabStyle(!likeness)}>
+          Copyright
+        </Link>
+        <Link href="/studio/copyright?tab=likeness" className={tabStyle(likeness)}>
+          Likeness
+          <span className="rounded border border-current px-1 text-xs leading-[18px]">Beta</span>
+        </Link>
+      </div>
+      {likeness ? <Likeness /> : <Copyright channel={me.channel} params={params} />}
+    </div>
+  );
+}
+
+export default function ContentDetection(props: PageProps<"/studio/copyright">) {
   return (
     <Suspense>
-      <Copyright searchParams={props.searchParams} />
+      <Detection searchParams={props.searchParams} />
     </Suspense>
   );
 }
