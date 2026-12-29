@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { hideNotification, markAllSeen, markRead } from "@/lib/actions/notifications";
+import { NEWS, newsLink } from "@/lib/copyrightTypes";
 import { formatAgo } from "@/lib/format";
 import type { NotificationItem } from "@/lib/notifications";
 
@@ -39,10 +40,6 @@ function message(n: NotificationItem) {
       return `${handle} mentioned you in a post: ${n.post?.text ?? ""}`;
     case "video_mention":
       return `${handle} mentioned you in a video: ${n.video?.title ?? ""}`;
-    case "copyright_notice":
-      return `${who} asked to remove your video "${n.video?.title ?? ""}" for copyright. It will be taken down in 7 days unless you delete it first.`;
-    case "copyright_removed":
-      return `Your video "${n.video?.title ?? ""}" was removed because of a copyright removal request from ${who}.`;
     case "membership_gift":
       return `${who} gifted you a channel membership. Enjoy your member perks for 1 month!`;
     case "channel_invite":
@@ -52,7 +49,7 @@ function message(n: NotificationItem) {
     case "video_comment":
       return n.post ? `${handle} commented on your post: ${quote}` : `${handle} commented: ${quote}`;
     default:
-      return `${handle} commented: ${quote}`;
+      return n.type in NEWS ? NEWS[n.type](who, n.video?.title ?? "") : `${handle} commented: ${quote}`;
   }
 }
 
@@ -159,7 +156,7 @@ export default function Notifications({ initial }: { initial: number }) {
                     close();
                     markRead(n.id);
                     if (n.inviteId) router.push(`/channel_invite/${n.inviteId}`);
-                    else if (n.type.startsWith("copyright_") && n.video) router.push(`/studio/video/${n.video.id}/edit`);
+                    else if (n.type in NEWS && n.video) router.push(newsLink(n.type, n.video.id));
                     else if (n.post) router.push(`/post/${n.post.id}${n.comment ? `?lc=${n.comment.id}` : ""}`);
                     else if (n.video) router.push(n.video.isShort && !n.comment ? `/shorts/${n.video.id}` : `/watch?v=${n.video.id}${n.comment ? `&lc=${n.comment.id}` : ""}`);
                   }}
