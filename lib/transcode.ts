@@ -222,17 +222,25 @@ export async function processVideo(id: string, source = path.join(videoDir(id), 
     await run("update videos set status = 'failed', error = ?, updated_at = ? where id = ?", [String((e as Error).message).slice(0, 500), Date.now(), id]);
     throw e;
   }
+  await step(id, "copyright scan", checkCopyright(id));
   await onReady?.(id);
   await finishVideo(id);
+}
+
+const step = (id: string, name: string, work: Promise<unknown>) => work.catch((e) => console.error(`${name} ${id} failed:`, (e as Error).message));
+
+async function checkCopyright(id: string) {
+  const { rows } = await run("select qualities from videos where id = ?", [id]);
+  await fingerprint(id, Math.min(...(JSON.parse(rows[0].qualities as string) as number[])));
+  await scanCopyright(id);
 }
 
 export async function finishVideo(id: string) {
   const { rows } = await run("select * from videos where id = ?", [id]);
   if (!rows[0]) return;
-  const step = (name: string, work: Promise<unknown>) => work.catch((e) => console.error(`${name} ${id} failed:`, (e as Error).message));
-  await step("copyright scan", fingerprint(id, Math.min(...(JSON.parse(rows[0].qualities as string) as number[]))).then(() => scanCopyright(id)));
-  await step("auto captions", autoCaptions(id));
-  await step("ad breaks", placeBreaks(id));
+  if (!rows[0].fingerprint) await step(id, "copyright scan", checkCopyright(id));
+  await step(id, "auto captions", autoCaptions(id));
+  await step(id, "ad breaks", placeBreaks(id));
   await run("update videos set finishing = 0 where id = ?", [id]);
 }
 

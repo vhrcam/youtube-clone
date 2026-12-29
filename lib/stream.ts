@@ -18,5 +18,7 @@ export async function streamAccess(id: string, media = false) {
   if (adultsOnly && !me?.adult && !team) return null;
   if (!locked) return { thumb, private: true };
   const open = r.visibility === "members" ? await canWatchMembersOnly(id, me?.id) : team || (await sharedWith(id, me?.id));
-  return open || (me?.channel && (await mayPreview(id, me.channel.id))) ? { thumb, private: true } : null;
+  if (open || (me?.channel && (await mayPreview(id, me.channel.id)))) return { thumb, private: true };
+  const claimed = !media && me?.channel && (await run("select 1 from removal_requests where video_id = ? and channel_id = ?", [id, me.channel.id])).rows[0];
+  return claimed ? { thumb, private: true } : null;
 }

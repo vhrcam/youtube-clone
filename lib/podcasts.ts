@@ -111,7 +111,7 @@ export async function resumeEpisodes() {
 }
 
 async function publishEpisode(playlistId: string, e: Episode, id: string) {
-  const { rows } = await run("update videos set visibility = 'public', published_at = ?, updated_at = ? where id = ? and status = 'ready' and published_at is null returning id", [
+  const { rows } = await run("update videos set visibility = 'public', published_at = ?, updated_at = ? where id = ? and status = 'ready' and published_at is null and blocked_by is null returning id", [
     Math.min(e.published, Date.now()),
     Date.now(),
     id,

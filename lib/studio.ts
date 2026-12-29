@@ -7,7 +7,8 @@ import { access } from "./access";
 import type { Details } from "./actions/studio";
 import { archive, sweepLiveFolders } from "./broadcast";
 import { communityFor, type Community } from "./community";
-import { takeDownDue } from "./copyright";
+import { CLAIM, settleRemovals, tellMatches } from "./copyright";
+import type { ClaimState } from "./copyrightTypes";
 import { run } from "./db";
 import { resumeEpisodes, syncFeeds } from "./podcasts";
 import { INSTANT_COUNTDOWN, remindSoon, startPremieres } from "./premieres";
@@ -32,6 +33,7 @@ export async function publishIfReady(id: string) {
   if (!rows.length) return;
   await run("update videos set premiere_at = max(premiere_at, ?) where id = ? and premiere_at is not null", [now + INSTANT_COUNTDOWN, id]);
   await notifySubscribers(id);
+  await tellMatches(id);
   await startTest(id);
 }
 
@@ -61,7 +63,7 @@ const g = globalThis as typeof globalThis & { __ytScheduler?: ReturnType<typeof 
 export function startScheduler() {
   g.__ytScheduler ??= setInterval(() => {
     publishScheduled().catch(() => {});
-    takeDownDue().catch(() => {});
+    settleRemovals().catch(() => {});
     startPremieres().catch(() => {});
     remindSoon().catch(() => {});
     syncFeeds().catch(() => {});
@@ -93,7 +95,7 @@ export type StudioVideo = {
   live: "upcoming" | "live" | "ended" | null;
   room: string | null;
   draft: boolean;
-  copyright: "scheduled" | "removed" | null;
+  copyright: ClaimState;
   premiereAt: number | null;
   liveAt: number | null;
   madeForKids: boolean;
@@ -107,14 +109,11 @@ const TAB_FILTER = {
   live: "live is not null",
 };
 
-const COPYRIGHT = `(select status from copyright_matches m where m.match_id = v.id and m.status in ('scheduled', 'removed')
-  order by m.status = 'removed' desc limit 1) copyright`;
-
 const controlRoom = (id: string, stream: unknown) => `/studio/live/${streamSettings(stream)?.source === "webcam" ? "webcam" : "stream"}?v=${id}`;
 
 export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILTER): Promise<StudioVideo[]> {
   const { rows } = await run(
-    `select v.*, ${COPYRIGHT} from videos v where channel_id = ? and ${TAB_FILTER[tab]} order by created_at desc`,
+    `select v.*, ${CLAIM} copyright from videos v where channel_id = ? and ${TAB_FILTER[tab]} order by created_at desc`,
     [channelId],
   );
   return rows.map((r) => ({
@@ -138,7 +137,7 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
       live: (r.live as StudioVideo["live"]) ?? null,
       room: r.live === "live" || r.live === "upcoming" ? controlRoom(r.id as string, r.stream) : null,
       draft: Boolean(r.draft),
-      copyright: r.copyright === "scheduled" || r.copyright === "removed" ? r.copyright : null,
+      copyright: r.copyright as ClaimState,
       premiereAt: r.premiere_at == null ? null : Number(r.premiere_at),
       liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
       madeForKids: Boolean(r.made_for_kids),
@@ -150,9 +149,23 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
 export async function studioVideo(id: string, ability: Ability = "edit") {
   const me = await access(ability);
   if (!me) return null;
-  const { rows } = await run(`select v.*, c.partner, ${COPYRIGHT} from videos v join channels c on c.id = v.channel_id where v.id = ? and v.channel_id = ?`, [id, me.channel.id]);
+  const { rows } = await run(`select v.*, c.partner, ${CLAIM} copyright from videos v join channels c on c.id = v.channel_id where v.id = ? and v.channel_id = ?`, [id, me.channel.id]);
   return rows[0] ?? null;
 }
+
+export const optionsVideo = (v: Record<string, unknown>) => ({
+  id: v.id as string,
+  title: v.title as string,
+  thumbnail: thumbnailUrl(v.id as string, v.updated_at),
+  duration: Number(v.duration),
+  views: Number(v.views),
+  createdAt: Number(v.created_at),
+  publishedAt: v.published_at == null ? null : Number(v.published_at),
+  scheduledAt: v.scheduled_at == null ? null : Number(v.scheduled_at),
+  live: v.live as string | null,
+  status: v.status as string,
+  visibility: v.visibility as string,
+});
 
 export type StudioPlaylist = PlaylistCard & { format: "podcast" | "course" | null };
 
