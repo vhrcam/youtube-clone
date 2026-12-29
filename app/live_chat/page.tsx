@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import CreateChannelHost from "@/components/channel/CreateChannel";
 import JoinDialogHost from "@/components/channel/JoinDialog";
 import CheckoutHost from "@/components/purchase/Checkout";
+import ReportDialog from "@/components/shell/ReportDialog";
 import { Toaster } from "@/components/Toast";
 import LiveChat from "@/components/watch/LiveChat";
 import { chatOpen, liveVideo } from "@/lib/livestream";
@@ -56,6 +57,7 @@ async function Chat({ searchParams }: Pick<PageProps<"/live_chat">, "searchParam
       </div>
       <CreateChannelHost />
       <JoinDialogHost />
+      <ReportDialog signedIn={Boolean(me)} />
       <CheckoutHost email={me?.email ?? null} />
     </>
   );

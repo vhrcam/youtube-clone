@@ -1,3 +1,4 @@
+import { heard, heardEvent, mutedFor } from "@/lib/blocks";
 import { isModerator, screenChat, setPerson } from "@/lib/community";
 import { run } from "@/lib/db";
 import {
@@ -37,15 +38,15 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[id]/[acti
   const video = await liveVideo(id);
   if (!video || !(await streamAccess(id, true))) return bad("Not found", 404);
   const me = await viewer();
-  const moderator = await isModerator(video.channel_id as string, me?.channel?.id);
+  const [moderator, muted] = await Promise.all([isModerator(video.channel_id as string, me?.channel?.id), mutedFor({ userId: me?.id ?? null, channelId: me?.channel?.id ?? null })]);
   return Response.json({
-    messages: [...(await recentChat(id)), ...(moderator ? await heldChat(id) : [])].sort((a, b) => a.createdAt - b.createdAt),
+    messages: heard(muted, [...(await recentChat(id)), ...(moderator ? await heldChat(id) : [])]).sort((a, b) => a.createdAt - b.createdAt),
     moderator,
-    tickers: await chatTickers(id),
+    tickers: heard(muted, await chatTickers(id)),
     settings: { slow: Number(video.chat_slow), subscribersOnly: Boolean(video.chat_subscribers), membersOnly: Boolean(video.chat_members), reactions: Boolean(video.chat_reactions) },
     poll: await currentPoll(id, me?.id),
-    qna: await currentQna(id),
-    pinned: await pinnedChat(id, video.chat_pinned),
+    qna: heardEvent(muted, "qna", await currentQna(id)),
+    pinned: heardEvent(muted, "pinned", await pinnedChat(id, video.chat_pinned)),
   });
 }
 

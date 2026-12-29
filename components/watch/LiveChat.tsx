@@ -13,6 +13,7 @@ import ChatPanel, { type ChatMessage, type Moderate } from "@/components/live/Ch
 import { matchPeople, MentionList, mentionQuery } from "@/components/live/Mentions";
 import Questions from "@/components/live/Questions";
 import Reactions from "@/components/live/Reactions";
+import { useBlocks } from "@/components/live/useBlocks";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveChat } from "@/components/live/useLiveViewer";
 import { usePremiereClock } from "@/components/player/premiere";
@@ -52,7 +53,10 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
   const live = useSyncExternalStore(liveStore.subscribe, liveStore.get, () => null);
   const endedHere = live?.id === videoId && live.status === "ended";
   const chat = useLiveChat(videoId, !endedHere);
-  const { messages, send, settings, poll, vote, tickers, gift, qna, ask, pinned } = chat;
+  const { send, settings, poll, vote, gift, qna, ask, pinned } = chat;
+  const { heard, viewing, dialog } = useBlocks(me.signedIn);
+  const messages = heard(chat.messages);
+  const tickers = heard(chat.tickers);
   const over = ended || endedHere || (popout && chat.ended);
   const [paying, setPaying] = useState(false);
   const [milestone, setMilestone] = useState(false);
@@ -336,6 +340,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
         onClose={popout ? undefined : () => setHidden(true)}
         onPopout={popout || over ? undefined : popOut}
         moderate={moderator && !over ? moderate : undefined}
+        viewing={viewing}
         ticker={!over && <Tickers items={tickers} now={now} />}
         banner={
           !over && (
@@ -357,7 +362,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
                 <QnaBanner
                   key={qna.id}
                   prompt={qna.prompt}
-                  question={qna.question}
+                  question={qna.question && (heard([qna.question])[0] ?? null)}
                   channel={owner}
                   owner={own}
                   crowded={poll !== null}
@@ -365,7 +370,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
                   onAction={(body) => void liveAction(videoId, "qna", body)}
                 />
               )}
-              {pinned && <PinnedBanner key={pinned.id} message={pinned} owner={own} handle={owner.handle} crowded={poll !== null || qna !== null} onUnpin={() => void liveAction(videoId, "moderate", { op: "unpin" })} />}
+              {pinned && heard([pinned]).length > 0 && <PinnedBanner key={pinned.id} message={pinned} owner={own} handle={owner.handle} crowded={poll !== null || qna !== null} onUnpin={() => void liveAction(videoId, "moderate", { op: "unpin" })} />}
             </>
           )
         }
@@ -378,6 +383,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
           </>
         }
       />
+      {dialog}
     </EmojiContext>
   );
 }
@@ -395,6 +401,7 @@ function upTo(messages: ChatMessage[], t: number) {
 
 export function ChatReplay({ videoId, owner, me, emojiSet }: Pick<ChatProps, "videoId" | "owner" | "me" | "emojiSet">) {
   const [hidden, setHidden] = useChatHidden();
+  const { heard, viewing, dialog } = useBlocks(me.signedIn);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sessions, setSessions] = useState<QnaReplay[]>([]);
   const [t, setT] = useState(0);
@@ -428,13 +435,15 @@ export function ChatReplay({ videoId, owner, me, emojiSet }: Pick<ChatProps, "vi
   return (
     <EmojiContext value={emojiSet ?? null}>
       <ChatPanel
-        messages={messages.slice(Math.max(0, end - 200), end)}
+        messages={heard(messages.slice(Math.max(0, end - 200), end))}
         ownerId={owner.id}
         me={me.channel}
+        viewing={viewing}
         replay
         onClose={() => setHidden(true)}
         banner={qna && <QnaBanner key={qna.id} prompt={qna.prompt} question={qna.questions.findLast(during) ?? null} channel={owner} />}
       />
+      {dialog}
     </EmojiContext>
   );
 }

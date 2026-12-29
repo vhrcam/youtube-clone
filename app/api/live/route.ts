@@ -1,4 +1,5 @@
 import { access } from "@/lib/access";
+import { heardEvent, mutedFor } from "@/lib/blocks";
 import { isModerator } from "@/lib/community";
 import { run } from "@/lib/db";
 import { liveHealth } from "@/lib/ingest";
@@ -26,6 +27,8 @@ export async function GET(req: Request) {
   const found = (await Promise.all(asked.map((t) => find(t, studio?.channel.id, me?.channel?.id)))).filter((t) => t !== null);
   if (!found.length) return new Response("No topics", { status: 400 });
 
+  const person = { userId: me?.id ?? null, channelId: me?.channel?.id ?? null };
+  let muted = await mutedFor(person);
   const cleanup: (() => void)[] = [];
   const close = () => {
     for (const run of cleanup.splice(0)) run();
@@ -44,8 +47,14 @@ export async function GET(req: Request) {
       cleanup.push(
         subscribe(
           found.map((t) => t.topic),
-          send,
+          (topic, event, data, id) => {
+            const heard = heardEvent(muted, event, data);
+            if (heard !== undefined) send(topic, event, heard, id);
+          },
         ),
+        subscribe(me ? [`blocks:${me.id}`] : [], async () => {
+          muted = await mutedFor(person);
+        }),
       );
       for (const { topic, kind, id, video } of found) {
         if (kind === "mods") continue;
