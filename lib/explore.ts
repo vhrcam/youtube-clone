@@ -2,6 +2,7 @@ import "server-only";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import type { Destination, Tab } from "./destinations";
+import { type MovieCard, movies } from "./movies";
 import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import { categoryPosts, type Post } from "./posts";
 import { shoppableVideos, trendingProducts, type Product } from "./shopping";
@@ -97,7 +98,8 @@ export type ExploreShelf =
   | { kind: "shorts"; title: string; items: VideoCard[] }
   | { kind: "posts"; title: string; items: Post[] }
   | { kind: "playlists"; title: string; items: PlaylistCard[]; format: Format }
-  | { kind: "products"; title: string; items: Product[] };
+  | { kind: "products"; title: string; items: Product[] }
+  | { kind: "movies"; title: string; items: MovieCard[] };
 
 export type ExplorePage = { hero: VideoCard[]; shelves: ExploreShelf[] };
 
@@ -211,10 +213,22 @@ async function shoppingShelves(viewerId: string | null, limit: number): Promise<
   ];
 }
 
+async function movieShelves(viewerId: string | null, limit: number): Promise<ExploreShelf[]> {
+  const [sale, free] = await Promise.all([movies(viewerId, "sale", limit), movies(viewerId, "free", limit)]);
+  return [
+    { kind: "movies", title: "Buy or rent", items: sale },
+    { kind: "movies", title: "Free with ads", items: free },
+  ];
+}
+
 export async function explorePage(d: Destination, tabSlug: string | null, viewerId: string | null, now: number): Promise<ExplorePage> {
   if (d.key === "shopping") {
     const [hero, shelves] = await Promise.all([shoppableVideos(viewerId, 5), shoppingShelves(viewerId, 12)]);
     return { hero, shelves: shelves.filter((s) => s.items.length) };
+  }
+  if (d.key === "movies" && tabSlug === "purchased") {
+    const items = viewerId ? await movies(viewerId, "owned", 60) : [];
+    return { hero: [], shelves: items.length ? [{ kind: "movies", title: "Purchased", items }] : [] };
   }
   const tab = d.tabs ? (d.tabs.find((t) => t.slug === tabSlug) ?? d.tabs[0]) : null;
   const p = plan(d, tab);
@@ -224,8 +238,8 @@ export async function explorePage(d: Destination, tabSlug: string | null, viewer
     p.posts ? categoryPosts(tab?.categories ?? d.categories, viewerId, 6) : [],
   ]);
   if (!hero.length && d.key === "live") hero.push(...(await videos(viewerId, { live: "ended", sort: "recent", limit: 5 }, now)));
-  const used = new Set<string>();
-  const shelves: ExploreShelf[] = [];
+  const shelves: ExploreShelf[] = d.key === "movies" ? (await movieShelves(viewerId, 12)).filter((s) => s.items.length) : [];
+  const used = new Set(shelves.flatMap((s) => s.items.map((i) => i.id)));
   p.shelves.forEach((s, i) => {
     const dedupe = "playlists" in s || s.dedupe;
     const items = (dedupe ? lists[i].filter((v) => !used.has(v.id)) : lists[i]).slice(0, 12);
@@ -242,6 +256,10 @@ export async function explorePage(d: Destination, tabSlug: string | null, viewer
 export async function exploreShelf(d: Destination, tabSlug: string | null, slug: string, viewerId: string | null, now: number): Promise<ExploreShelf | null> {
   if (d.key === "shopping") return (await shoppingShelves(viewerId, 60)).find((s) => shelfSlug(s.title) === slug) ?? null;
   const tab = d.tabs ? (d.tabs.find((t) => t.slug === tabSlug) ?? d.tabs[0]) : null;
+  if (d.key === "movies") {
+    const own = (await movieShelves(viewerId, 60)).find((x) => shelfSlug(x.title) === slug);
+    if (own) return own;
+  }
   const s = plan(d, tab).shelves.find((x) => shelfSlug(x.title) === slug);
   if (!s) return null;
   if ("playlists" in s) return { kind: "playlists", title: s.title, items: await formatPlaylists(s.playlists, { sort: s.sort, now }), format: s.playlists };

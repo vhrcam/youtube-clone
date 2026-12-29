@@ -1,6 +1,7 @@
 import Link from "next/link";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import { Icon } from "@/components/icons";
+import MovieCard from "@/components/movies/MovieCard";
 import PostTile from "@/components/posts/PostTile";
 import ProductCard from "@/components/shopping/ProductCard";
 import PlaylistCard from "@/components/video/PlaylistCard";
@@ -126,6 +127,15 @@ export default async function ExploreView({ d, tab, shelf = null }: { d: Destina
               icon={<Icon name="shorts" size={24} className="text-[#ff0033]" />}
               items={s.items.map((v) => <ShortsCard key={v.id} video={v} signedIn={signedIn} />)}
             />
+          ) : s.kind === "movies" ? (
+            <RichShelf
+              key={s.title}
+              title={s.title}
+              kind="movies"
+              full={Boolean(full) || tab === "purchased"}
+              href={full || tab === "purchased" ? undefined : viewAll(s.title)}
+              items={s.items.map((m) => <MovieCard key={m.id} movie={m} now={now} />)}
+            />
           ) : s.kind === "products" ? (
             <RichShelf
               key={s.title}
@@ -147,7 +157,7 @@ export default async function ExploreView({ d, tab, shelf = null }: { d: Destina
             <RichShelf key={s.title} title={s.title} kind="posts" items={s.items.map((p) => <PostTile key={p.id} post={p} ago={formatAgo(p.createdAt, now)} />)} />
           ),
         )}
-        {!shelves.length && !hero.length && <p className="py-20 text-center text-base text-muted">There&apos;s nothing here yet.</p>}
+        {!shelves.length && !hero.length && <p className="py-20 text-center text-base text-muted">{tab === "purchased" ? "Movies you buy or rent show up here." : "There's nothing here yet."}</p>}
       </div>
     </div>
   );

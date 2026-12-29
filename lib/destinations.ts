@@ -26,10 +26,15 @@ const NEWS_TABS: Tab[] = [
   { slug: "health", label: "Health", tags: ["health", "medicine", "fitness"] },
 ];
 
+const MOVIE_TABS: Tab[] = [
+  { slug: "browse", label: "Browse", categories: ["Film & Animation"] },
+  { slug: "purchased", label: "Purchased" },
+];
+
 export const DESTINATIONS: Destination[] = [
   { key: "shopping", name: "Shopping", path: "/channel/UCkYQyvc_i9hXEo4xic9Hh2g", icon: "shopping", channelId: "UCkYQyvc_i9hXEo4xic9Hh2g", header: "icon", categories: [] },
   { key: "music", name: "Music", path: "/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ", icon: "music", channelId: "UC-9-kyTW8ZkZNDHQJ6FgpwQ", header: "topic", categories: ["Music"] },
-  { key: "movies", name: "Movies & TV", path: "/feed/storefront", icon: "movies", header: "title", categories: ["Film & Animation"] },
+  { key: "movies", name: "Movies & TV", path: "/feed/storefront", icon: "movies", header: "title", categories: ["Film & Animation"], tabs: MOVIE_TABS },
   { key: "live", name: "Live", path: "/channel/UC4R8DWoMoI7CAwX8_LjQHig", icon: "live", header: "icon", categories: [] },
   { key: "gaming", name: "Gaming", path: "/gaming", icon: "gaming", header: "icon", categories: ["Gaming"] },
   { key: "news", name: "News", path: "/channel/UCYfdidRxbB8Qhf0Nx7ioOYw", icon: "news", header: "title", categories: ["News & Politics"], tabs: NEWS_TABS },
