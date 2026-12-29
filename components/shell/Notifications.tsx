@@ -45,6 +45,10 @@ function message(n: NotificationItem) {
       return `${who} gifted you a channel membership. Enjoy your member perks for 1 month!`;
     case "channel_invite":
       return `${who} invited you to help manage their channel`;
+    case "family_invite":
+      return `${who} invited you to join their family group`;
+    case "family_joined":
+      return `${who} joined your family group`;
     case "private_video":
       return `${who} shared a private video with you: ${n.video?.title ?? ""}`;
     case "video_comment":
@@ -162,6 +166,7 @@ export default function Notifications({ initial }: { initial: number }) {
                     close();
                     markRead(n.id);
                     if (n.inviteId) router.push(`/channel_invite/${n.inviteId}`);
+                    else if (n.type === "family_invite" || n.type === "family_joined") router.push("/myaccount/family");
                     else if (n.type in NEWS && n.video) router.push(newsLink(n.type, n.video.id));
                     else if (n.post) router.push(`/post/${n.post.id}${n.comment ? `?lc=${n.comment.id}` : ""}`);
                     else if (n.video) router.push(n.video.isShort && !n.comment ? `/shorts/${n.video.id}` : `/watch?v=${n.video.id}${n.comment ? `&lc=${n.comment.id}` : ""}`);
