@@ -65,7 +65,9 @@ const COLUMNS = `c.id, c.parent_id, c.text, c.likes, c.reply_count, c.status, c.
   ch.id channel_id, ch.handle, ch.name channel_name, ch.avatar_id, ch.verified,
   (select r.value from comment_reactions r where r.comment_id = c.id and r.user_id = ?) reaction`;
 
-const VISIBLE = "(c.status = 'published' or (c.status in ('held', 'hidden') and c.channel_id = ?))";
+const VISIBLE = `(c.status = 'published' or (c.status in ('held', 'hidden') and c.channel_id = ?))
+  and not exists (select 1 from blocked_people b where (b.user_id = ? and b.channel_id = c.channel_id) or (b.user_id = ch.user_id and b.channel_id = ?))`;
+const shownTo = (reader: Reader) => [reader.channelId, reader.userId, reader.channelId];
 
 function toItem(r: Row): CommentItem {
   return {
@@ -118,7 +120,7 @@ export async function threadComments(target: Target, reader: Reader, { sort = "t
     `select ${COLUMNS} from comments c join channels ch on ch.id = c.channel_id
      where c.${column(target)} = ? and c.parent_id is null and ${VISIBLE}
      order by c.pinned_at is not null desc, ${order} limit ? offset ?`,
-    [reader.userId, target.id, reader.channelId, PAGE + 1, start],
+    [reader.userId, target.id, ...shownTo(reader), PAGE + 1, start],
   );
   return page(rows, PAGE, start);
 }
@@ -128,7 +130,7 @@ export async function commentReplies(commentId: string, reader: Reader, cursor: 
   const { rows } = await run(
     `select ${COLUMNS} from comments c join channels ch on ch.id = c.channel_id
      where c.parent_id = ? and ${VISIBLE} order by c.created_at limit ? offset ?`,
-    [reader.userId, commentId, reader.channelId, REPLY_PAGE + 1, start],
+    [reader.userId, commentId, ...shownTo(reader), REPLY_PAGE + 1, start],
   );
   return page(rows, REPLY_PAGE, start);
 }
@@ -139,7 +141,7 @@ export async function commentPath(target: Target, linked: string, reader: Reader
   while (id && path.length < 3) {
     const { rows } = await run(
       `select ${COLUMNS} from comments c join channels ch on ch.id = c.channel_id where c.id = ? and c.${column(target)} = ? and ${VISIBLE}`,
-      [reader.userId, id, target.id, reader.channelId],
+      [reader.userId, id, target.id, ...shownTo(reader)],
     );
     if (!rows[0]) return [];
     const item = toItem(rows[0]);
