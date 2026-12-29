@@ -43,12 +43,15 @@ const toChannel = (r: Record<string, unknown>, table: string): ChannelRef | null
       }
     : null;
 
+const paying = (table: string) => `${table}.premium_plan is not null and (${table}.premium_renews = 1 or ${table}.premium_until > strftime('%s', 'now') * 1000)`;
+
 export const viewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const { rows } = await run(
     `select u.id, u.email, u.first_name, u.last_name, u.theme, u.history_paused, u.autoplay, u.birthday <= date('now', '-18 years') adult,
-       case when u.premium_plan is not null and (u.premium_renews = 1 or u.premium_until > strftime('%s', 'now') * 1000) then u.premium_plan end premium_plan,
+       coalesce(case when ${paying("u")} then u.premium_plan end, (select p.premium_plan from family_members f join users p on p.id = f.owner_id
+         where f.user_id = u.id and f.joined_at is not null and p.premium_plan = 'family' and ${paying("p")} limit 1)) premium_plan,
        ${channelColumns("own")}, ${channelColumns("helped")}, m.role
      from sessions s join users u on u.id = s.user_id left join channels own on own.user_id = u.id
      left join channel_members m on m.channel_id = s.channel_id and m.user_id = u.id and m.accepted_at is not null
