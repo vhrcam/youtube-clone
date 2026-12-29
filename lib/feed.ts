@@ -183,6 +183,6 @@ export async function relatedVideos(
 
 export async function nextUp(videoId: string, viewerId: string | null) {
   const { items } = await relatedVideos(videoId, viewerId, { limit: 10 });
-  const playable = items.filter((v) => v.live !== "live" && v.liveAt == null && !(v.premiereAt && v.premiereAt > Date.now()));
+  const playable = items.filter((v) => v.live !== "live" && !v.paid && v.liveAt == null && !(v.premiereAt && v.premiereAt > Date.now()));
   return playable.find((v) => (v.progress ?? 0) < 0.9) ?? playable[0] ?? null;
 }

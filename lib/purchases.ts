@@ -4,7 +4,7 @@ import { BRAND } from "./brand";
 import { newId } from "./ids";
 import { addMonths, PREMIUM_PLANS, type PremiumPlanId } from "./premium";
 
-export type PurchaseKind = "premium" | "membership" | "gift" | "super_chat" | "super_sticker" | "super_thanks" | "promotion";
+export type PurchaseKind = "premium" | "membership" | "gift" | "super_chat" | "super_sticker" | "super_thanks" | "promotion" | "movie_rent" | "movie_buy";
 
 export type Purchase = { id: string; kind: PurchaseKind; item: string; amount: number; currency: string; channelId: string | null; videoId: string | null; createdAt: number };
 
