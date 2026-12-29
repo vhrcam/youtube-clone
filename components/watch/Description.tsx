@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
@@ -125,7 +125,7 @@ function Snippet({ text }: { text: string }) {
   const more = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ x: number; y: number; cut: boolean } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = box.current!;
     const observer = new ResizeObserver(() => {
       const frame = el.getBoundingClientRect();
