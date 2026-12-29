@@ -27,7 +27,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
 
 export function Content({ children }: { children: React.ReactNode }) {
   return (
-    <div id="content" className="has-guide pt-14">
+    <div id="content" tabIndex={-1} className="has-guide pt-14 outline-none">
       {children}
     </div>
   );

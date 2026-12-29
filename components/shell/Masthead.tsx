@@ -7,6 +7,7 @@ import MobileSearch from "./MobileSearch";
 import Notifications from "./Notifications";
 import SearchBox from "./SearchBox";
 import SignInLink from "./SignInLink";
+import SkipNavigation from "./SkipNavigation";
 import VoiceSearch from "./VoiceSearch";
 import { MastheadStartClient } from "./MastheadStartClient";
 
@@ -46,6 +47,7 @@ export default function Masthead() {
       <Suspense fallback={<MastheadStartClient />}>
         <Start />
       </Suspense>
+      <SkipNavigation />
       <div className="hidden min-w-0 flex-[0_1_732px] items-center min-[657px]:flex min-[1024px]:pl-11">
         <Suspense fallback={<div className="ml-8 h-10 flex-1 rounded-full border border-input-border" />}>
           <SearchBox />
