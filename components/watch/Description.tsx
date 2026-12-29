@@ -12,9 +12,11 @@ import { liveStore, mediaTime, seekTo, type Storyboard } from "@/components/play
 import TrackArt from "@/components/shorts/TrackArt";
 import { type Chapter, chapterAt } from "@/lib/chapters";
 import type { ShownCard } from "@/lib/endscreens";
+import type { Course } from "@/lib/playlists";
 import { formatAgo, formatAgoShort, formatCount, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
 import type { HypeState } from "@/lib/hype";
 import { leave } from "@/lib/leave";
+import CourseSection from "./CourseSection";
 import { AboutIcon, CalendarIcon, ChevronDownIcon, ChevronRightIcon, HypeIcon, InfoIcon, LikeIcon, SongIcon, VideosIcon } from "./icons";
 import InfoCards from "./InfoCards";
 import KidsPromo from "./KidsPromo";
@@ -22,6 +24,7 @@ import KidsPromo from "./KidsPromo";
 export type Made = "ai" | "dubbed" | null;
 
 type Props = {
+  videoId: string;
   views: number;
   likes: number | null;
   publishedAt: number;
@@ -33,6 +36,7 @@ type Props = {
   chapters: Chapter[];
   storyboard: Storyboard | null;
   transcript: boolean;
+  course: Course | null;
   channel: { handle: string; name: string; avatar: string | null; subscribers: number; links: { title: string; url: string }[] };
   cards: ShownCard[];
   live?: { state: "live" | "ended"; videoId: string; startedAt: number; watching: number };
@@ -381,6 +385,8 @@ function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen:
 
           <div className="mt-4">
             {p.chapters.length > 0 && <Chapters chapters={p.chapters} storyboard={p.storyboard} />}
+
+            {p.course && <CourseSection course={p.course} videoId={p.videoId} now={p.now} />}
 
             {p.music && p.music.length > 0 && (
               <section className="py-4">

@@ -43,7 +43,7 @@ import { hasReminder } from "@/lib/premieres";
 import { isMix, mixCard, mixVideos } from "@/lib/mixes";
 import { movieFor } from "@/lib/movies";
 import { fromPrice } from "@/lib/movieTypes";
-import { getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
+import { courseFor, getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
 import { channelSupers } from "@/lib/purchases";
 import { formatSubscribers } from "@/lib/format";
 import { videoReaction } from "@/lib/reactions";
@@ -152,7 +152,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const closed = video.locked || gated || unpaid;
   const trailer = unpaid && !gated && !film!.owned && film!.movie.trailer ? await getVideo(film!.movie.trailer, me?.id) : null;
   const shown = trailer ?? video;
-  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList, sideAds, quizzes] = await Promise.all([
+  const [info, reaction, notify, saved, related, upNext, replayChat, products, reminder, panel, mix, endElements, cards, heat, hype, supers, join, emojiList, sideAds, quizzes, course] = await Promise.all([
     getChannel(video.channel.id),
     videoReaction(me?.id, video.id),
     subscription(me?.id, video.channel.id),
@@ -173,6 +173,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     channelEmoji(video.channel.id),
     closed ? [] : feedAds("watch", 1, video.id),
     closed || video.isShort || clip || liveNow ? [] : quizzesFor(video.id, me?.id ?? null),
+    courseFor(video.id, me?.id ?? null, list),
   ]);
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
@@ -404,6 +405,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             </div>
           </div>
           <Description
+            videoId={video.id}
             kids={kids}
             views={video.views}
             likes={video.showLikes ? video.likes : null}
@@ -415,6 +417,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             chapters={chapters}
             storyboard={video.storyboard}
             transcript={video.captions.length > 0 && !closed}
+            course={course}
             channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers, links: info?.links ?? [] }}
             cards={closed ? [] : cards}
             live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}
@@ -435,7 +438,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
       }
       side={
         <>
-          {panel && <PlaylistPanel key={panel.id} list={panel} videoId={video.id} index={current} signedIn={Boolean(me)} />}
+          {panel && <PlaylistPanel key={panel.id} list={panel} videoId={video.id} index={current} finished={course?.id === panel.id ? course.done : undefined} now={now} signedIn={Boolean(me)} />}
           <QueuePanel />
           <SideAd key={`ad-${video.id}`} videoId={video.id} ad={sideAds[0] ?? null} waits={Boolean(adBreaks) && !offline} />
           <Related key={video.id} videoId={video.id} channelName={channel.name} initial={related} now={now} signedIn={Boolean(me)} mix={mix} />

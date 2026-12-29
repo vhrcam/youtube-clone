@@ -4,7 +4,7 @@ import PlaylistView from "@/components/playlist/PlaylistView";
 import { BRAND } from "@/lib/brand";
 import { chartList, isChart } from "@/lib/charts";
 import { isMix } from "@/lib/mixes";
-import { chartPlaylist, getPlaylist, playlistEntries } from "@/lib/playlists";
+import { chartPlaylist, finishedLessons, getPlaylist, playlistEntries } from "@/lib/playlists";
 import { viewer } from "@/lib/session";
 import { shareTags } from "@/lib/share";
 import { requestTime } from "@/lib/time";
@@ -67,8 +67,12 @@ async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">
       </div>
     );
   }
-  const [entries, now] = await Promise.all([playlistEntries(playlist, me?.id ?? null), requestTime()]);
-  return <PlaylistView key={`${playlist.id}:${now}`} playlist={playlist} entries={entries} now={now} signedIn={Boolean(me)} />;
+  const [entries, now, finished] = await Promise.all([
+    playlistEntries(playlist, me?.id ?? null),
+    requestTime(),
+    playlist.format === "course" ? finishedLessons(playlist.dbId, me?.id ?? null) : undefined,
+  ]);
+  return <PlaylistView key={`${playlist.id}:${now}`} playlist={playlist} entries={entries} finished={finished} now={now} signedIn={Boolean(me)} />;
 }
 
 export default function PlaylistPage({ searchParams }: PageProps<"/playlist">) {

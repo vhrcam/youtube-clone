@@ -15,6 +15,7 @@ import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { editPlaylist, joinCollaboration, playlistColor, removePlaylist, removeWatchedVideos, setPlaylistSaved } from "@/lib/actions/playlists";
 import { formatFullViews } from "@/lib/format";
 import type { PlaylistDetail, Visibility } from "@/lib/playlists";
+import AboutCourse from "./AboutCourse";
 import AddVideosDialog from "./AddVideosDialog";
 import CollaborateDialog from "./CollaborateDialog";
 import { PlaylistIcon } from "./icons";
@@ -28,12 +29,14 @@ export default function PlaylistHeader({
   count,
   first,
   ids,
+  course,
   signedIn,
 }: {
   playlist: PlaylistDetail;
   count: number;
   first: { id: string; thumbnail: string } | null;
   ids: string[];
+  course: { done: number; next?: string; started: boolean; seconds: number } | null;
   signedIn: boolean;
 }) {
   const router = useRouter();
@@ -49,7 +52,7 @@ export default function PlaylistHeader({
   const [clamped, setClamped] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
   const [menu, setMenu] = useState<"more" | "visibility" | null>(null);
-  const [dialog, setDialog] = useState<"add" | "delete" | "watched" | "signin" | "collab" | "join" | "joinSignIn" | "leave" | null>(
+  const [dialog, setDialog] = useState<"about" | "add" | "delete" | "watched" | "signin" | "collab" | "join" | "joinSignIn" | "leave" | null>(
     playlist.collab.invite === "valid" ? (signedIn ? "join" : "joinSignIn") : null,
   );
   const closeMenu = useCallback(() => setMenu(null), []);
@@ -78,7 +81,8 @@ export default function PlaylistHeader({
 
   const custom = playlist.kind === "custom";
   const editable = playlist.own && custom;
-  const play = first ? `/watch?v=${first.id}&list=${playlist.id}` : null;
+  const play = first ? `/watch?v=${course?.next ?? first.id}&list=${playlist.id}` : null;
+  const playLabel = !course ? "Play all" : course.started && course.next ? "Continue" : "Play";
   const shuffle = () => {
     if (!ids.length) return;
     router.push(`/watch?v=${ids[Math.floor(Math.random() * ids.length)]}&list=${playlist.id}&shuffle=1`);
@@ -128,7 +132,7 @@ export default function PlaylistHeader({
   const views = playlist.views ? formatFullViews(playlist.views) : "No views";
   const meta = chart
     ? [videos, views, "Updated today"]
-    : ["Playlist", ...(editable || (custom && visibility === "public") ? [] : [VIS[visibility].label]), videos, ...(custom ? [views] : [])];
+    : [course ? "Course" : "Playlist", ...(editable || (custom && visibility === "public") ? [] : [VIS[visibility].label]), videos, ...(custom ? [views] : [])];
 
   return (
     <>
@@ -150,7 +154,7 @@ export default function PlaylistHeader({
               <img src={first.thumbnail} alt="" className="absolute inset-0 size-full object-cover" />
               <span className="absolute inset-0 hidden items-center justify-center gap-2 bg-black/60 text-sm font-medium group-hover:flex">
                 <PlayTriangleIcon className="size-5" />
-                Play all
+                {playLabel}
               </span>
             </Link>
           ) : (
@@ -224,7 +228,7 @@ export default function PlaylistHeader({
                 )}
               </div>
             )}
-            {description && (
+            {(description || course) && (
               <div className="relative mt-3 text-xs leading-[18px] text-white/70">
                 <p
                   ref={descRef}
@@ -237,8 +241,8 @@ export default function PlaylistHeader({
                     Show less
                   </button>
                 ) : (
-                  clamped && (
-                    <button onClick={() => setExpanded(true)} className="absolute right-0 bottom-0 font-medium text-white">
+                  (clamped || course) && (
+                    <button onClick={() => (course ? setDialog("about") : setExpanded(true))} className={`font-medium text-white ${clamped ? "absolute right-0 bottom-0" : ""}`}>
                       ...more
                     </button>
                   )
@@ -256,17 +260,17 @@ export default function PlaylistHeader({
               {play ? (
                 <Link href={play} className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-medium text-black hover:bg-white/90 ${chart ? "flex-1" : "max-[840px]:flex-1 min-[840px]:max-[1096px]:px-4 min-[1096px]:w-[168px]"}`}>
                   <PlaylistIcon name="play" />
-                  Play all
+                  {playLabel}
                 </Link>
               ) : (
                 <span className="flex h-10 items-center justify-center max-[840px]:flex-1 min-[840px]:max-[1096px]:px-4 min-[1096px]:w-[168px] gap-1.5 rounded-full bg-white/30 text-sm font-medium text-white/70">
                   <PlaylistIcon name="play" />
-                  Play all
+                  {playLabel}
                 </span>
               )}
               {!playlist.own && custom && (
                 <button
-                  aria-label={saved ? "Remove from library" : "Save playlist"}
+                  aria-label={saved ? `Remove from ${course ? "Your courses" : "library"}` : `Save ${course ? "course" : "playlist"}`}
                   aria-pressed={saved}
                   onClick={() => (saved && playlist.collab.member ? setDialog("leave") : toggleSaved())}
                   className={round}
@@ -358,6 +362,16 @@ export default function PlaylistHeader({
           </div>
         </div>
       </header>
+      {dialog === "about" && course && (
+        <AboutCourse
+          description={description}
+          createdAt={playlist.createdAt ?? playlist.updatedAt}
+          seconds={course.seconds}
+          done={course.done}
+          total={count}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog === "add" && (
         <AddVideosDialog
           list={playlist.dbId}

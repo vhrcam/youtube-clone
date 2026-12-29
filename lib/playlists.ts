@@ -16,6 +16,7 @@ export type Visibility = "public" | "unlisted" | "private";
 export type SaveOption = { id: string; title: string; visibility: Visibility; watchLater: boolean; saved: boolean; thumbnail: string | null };
 
 export type PlaylistKind = "custom" | "watch_later" | "liked" | "chart";
+export type PlaylistFormat = "podcast" | "course";
 
 export type PlaylistCard = {
   id: string;
@@ -27,6 +28,8 @@ export type PlaylistCard = {
   firstVideo: string | null;
   updatedAt: number;
   owner: { name: string; handle: string | null };
+  format?: PlaylistFormat | null;
+  completed?: boolean;
 };
 
 export const VISIBILITIES: Visibility[] = ["public", "unlisted", "private"];
@@ -70,7 +73,7 @@ const writer = (by: Actor) => [...own(by), by.id];
 
 const CARD_SQL = (where: string, order: string, join = "") => `
   with me (id) as (select ?)
-  select p.id, p.title, p.visibility, p.kind, p.updated_at, c.id channel_id, c.hidden_at, p.collab_token, p.collab_open,
+  select p.id, p.title, p.visibility, p.kind, p.format, p.updated_at, c.id channel_id, c.hidden_at, p.collab_token, p.collab_open,
     (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${VISIBLE}) count,
     (select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
       where i.playlist_id = p.id and ${VISIBLE} order by ${PLAYLIST_ORDER} limit 1) first,
@@ -98,6 +101,7 @@ function toPlaylistCard(r: Record<string, unknown>): PlaylistCard {
     ...cardThumb(r.first),
     updatedAt: Number(r.updated_at),
     owner: { name: ownerName(r), handle: (r.handle as string | null) ?? null },
+    format: r.format as PlaylistFormat | null,
   };
 }
 
@@ -160,14 +164,37 @@ export async function likedCard(userId: string): Promise<PlaylistCard> {
   };
 }
 
+export async function finishedLessons(id: string, viewerId: string | null) {
+  if (!viewerId) return [];
+  const { rows } = await run(
+    `with me (id) as (select ?)
+     select v.id from playlist_items i join videos v on v.id = i.video_id join watch_history h on h.video_id = v.id and h.user_id = (select id from me)
+     where i.playlist_id = ? and ${VISIBLE} and (h.finished = 1 or (v.duration > 0 and h.position >= v.duration * 0.9))`,
+    [viewerId, id],
+  );
+  return rows.map((r) => r.id as string);
+}
+
+export type Course = { id: string; title: string; owner: string; thumbnail: string | null; count: number; done: string[] };
+
+export async function courseFor(videoId: string, viewerId: string | null, list = ""): Promise<Course | null> {
+  const linked = `p.id = ? and (p.visibility = 'unlisted' or c.id in ${CHANNELS})`;
+  const where = `p.format = 'course' and (p.visibility = 'public' or (${linked})) and ${SHOWN} and p.id in (select i.playlist_id from playlist_items i where i.video_id = ?)`;
+  const { rows } = await run(`${CARD_SQL(where, "p.id = ? desc, p.created_at desc")} limit 1`, [viewerId, list, videoId, list]);
+  if (!rows[0]) return null;
+  const { id, title, owner, thumbnail, count } = toPlaylistCard(rows[0]);
+  return { id, title, owner: owner.name, thumbnail, count, done: await finishedLessons(id, viewerId) };
+}
+
 export async function libraryPlaylists(by: Actor) {
   await watchLaterId(by.id);
-  const [liked, mine, saved] = await Promise.all([
+  const badges = (list: PlaylistCard[]) =>
+    Promise.all(list.map(async (p) => (p.format === "course" && p.count ? { ...p, completed: (await finishedLessons(p.id, by.id)).length === p.count } : p)));
+  const [liked, cards, saved] = await Promise.all([
     likedCard(by.id),
-    run(CARD_SQL(OWN, "p.kind = 'watch_later' desc, p.updated_at desc"), [by.id, ...own(by)]),
-    savedPlaylists(by.id, by.id),
+    run(CARD_SQL(OWN, "p.kind = 'watch_later' desc, p.updated_at desc"), [by.id, ...own(by)]).then(({ rows }) => badges(rows.map(toPlaylistCard))),
+    savedPlaylists(by.id, by.id).then(badges),
   ]);
-  const cards = mine.rows.map(toPlaylistCard);
   const owned = cards.filter((p) => p.kind === "custom");
   return { liked, watchLater: cards.find((p) => p.kind === "watch_later")!, owned, saved: saved.filter((p) => !owned.some((o) => o.id === p.id)) };
 }
@@ -292,6 +319,7 @@ export type PlaylistDetail = Omit<PlaylistCard, "owner"> & {
   canVote: boolean;
   collab: Collab;
   views: number;
+  createdAt?: number;
 };
 
 export type Person = { userId: string; name: string; handle: string | null; avatar: string | null };
@@ -420,6 +448,7 @@ export async function getPlaylist(list: string, viewerId: string | null, { owner
     ranked: Boolean(r.ranked),
     canVote: Boolean(r.ranked) && (own || member || r.voting === "everyone"),
     views,
+    createdAt: Number(r.created_at),
     collab: {
       on,
       open,

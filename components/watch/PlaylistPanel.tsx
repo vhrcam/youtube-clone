@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { useFinished } from "@/components/player/finished";
 import { LoopIcon } from "@/components/player/icons";
 import { setListNav } from "@/components/player/list";
 import { PlaylistIcon } from "@/components/playlist/icons";
@@ -15,7 +16,7 @@ import { MoreVertIcon, SaveIcon } from "./icons";
 export type PanelItem = { id: string; title: string; channel: string; thumbnail: string; duration: number; live: boolean };
 export type PanelList = { id: string; title: string; mix: boolean; owner: string | null; thumbnail: string | null; items: PanelItem[] };
 
-type Props = { list: PanelList; videoId: string; index: number; signedIn: boolean };
+type Props = { list: PanelList; videoId: string; index: number; finished?: string[]; now: number; signedIn: boolean };
 
 function More({ children, className = "relative" }: { children: (close: () => void) => React.ReactNode; className?: string }) {
   const [open, setOpen] = useState(false);
@@ -47,7 +48,8 @@ const shuffled = (count: number, first: number) => {
   return first >= 0 ? [first, ...rest] : rest;
 };
 
-export default function PlaylistPanel({ list, videoId, index, signedIn }: Props) {
+export default function PlaylistPanel({ list, videoId, index, finished, now, signedIn }: Props) {
+  const done = useFinished(finished ?? [], now);
   const [collapsed, setCollapsed] = useState(false);
   const [loop, setLoop] = useState(false);
   const [order, setOrder] = useState<number[] | null>(null);
@@ -165,7 +167,17 @@ export default function PlaylistPanel({ list, videoId, index, signedIn }: Props)
           return (
             <div key={`${item.id}:${i}`} ref={playing ? current : undefined} className={`group relative ${playing ? "bg-[rgba(221,226,235,0.95)] dark:bg-white/10" : "hover:bg-chip"}`}>
               <Link href={href(i)} className="flex h-[70px] items-center py-1 pr-12">
-                <span className="w-6 shrink-0 text-center text-xs leading-[18px] text-muted">{playing ? "▶" : list.mix ? "" : i + 1}</span>
+                <span className="w-6 shrink-0 text-center text-xs leading-[18px] text-muted">
+                  {playing ? (
+                    "▶"
+                  ) : finished && done.has(item.id) ? (
+                    <span role="img" aria-label="Complete">
+                      <PlaylistIcon name="done" className="mx-auto size-4 text-text" />
+                    </span>
+                  ) : (
+                    !list.mix && i + 1
+                  )}
+                </span>
                 <span className="relative h-14 w-[100px] shrink-0 overflow-hidden rounded-lg bg-skeleton">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={item.thumbnail} alt="" loading="lazy" className="size-full object-cover" />

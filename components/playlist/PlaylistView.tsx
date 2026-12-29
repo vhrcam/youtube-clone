@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useFinished } from "@/components/player/finished";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { movePlaylistEntry, removePlaylistEntry, setPlaylistSort, votePlaylistEntry } from "@/lib/actions/playlists";
@@ -11,11 +12,21 @@ import PlaylistHeader from "./PlaylistHeader";
 
 const numbered = (items: PlaylistEntry[]) => items.map((v, position) => ({ ...v, position }));
 
-export default function PlaylistView({ playlist, entries, now, signedIn }: { playlist: PlaylistDetail; entries: PlaylistEntry[]; now: number; signedIn: boolean }) {
+type Props = { playlist: PlaylistDetail; entries: PlaylistEntry[]; finished?: string[]; now: number; signedIn: boolean };
+
+export default function PlaylistView({ playlist, entries, finished, now, signedIn }: Props) {
   const [items, setItems] = useState(entries);
   const [sort, setSort] = useState(playlist.sort);
   const [signIn, setSignIn] = useState(false);
   const rows = useRef<HTMLDivElement>(null);
+  const seen = useFinished(finished ?? [], now);
+  const done = finished ? seen : null;
+  const course = done && {
+    done: items.filter((v) => done.has(v.id)).length,
+    next: items.find((v) => !done.has(v.id))?.id,
+    started: items.some((v) => v.progress || done.has(v.id)),
+    seconds: items.reduce((total, v) => total + v.duration, 0),
+  };
 
   const remove = async (id: string) => {
     const before = items;
@@ -89,6 +100,7 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
         count={items.length}
         first={items[0] ? { id: items[0].id, thumbnail: items[0].thumbnail } : null}
         ids={items.map((v) => v.id)}
+        course={course}
         signedIn={signedIn}
       />
       <PlaylistEntries
@@ -103,6 +115,7 @@ export default function PlaylistView({ playlist, entries, now, signedIn }: { pla
         ranked={playlist.ranked}
         canVote={playlist.canVote}
         hidden={playlist.hidden}
+        done={done}
         now={now}
         signedIn={signedIn}
         sort={sort}

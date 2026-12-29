@@ -144,6 +144,7 @@ export default function PlaylistEntries({
   ranked,
   canVote,
   hidden,
+  done,
   now,
   signedIn,
   sort,
@@ -165,6 +166,7 @@ export default function PlaylistEntries({
   ranked: boolean;
   canVote: boolean;
   hidden: number;
+  done: ReadonlySet<string> | null;
   now: number;
   signedIn: boolean;
   sort: PlaylistSort;
@@ -262,6 +264,12 @@ export default function PlaylistEntries({
                   <VideoStats video={video} now={now} />
                   {video.badge && <p className="font-medium">{video.badge}</p>}
                   <AccessBadge video={video} className="mt-1" />
+                  {done?.has(video.id) && (
+                    <p className="mt-1 flex items-center gap-1 font-medium text-text">
+                      <PlaylistIcon name="done" className="size-4" />
+                      Complete
+                    </p>
+                  )}
                 </div>
                 <div className="mt-1.5 flex items-center gap-3 empty:hidden">
                   {ranked && <Votes video={video} allowed={canVote} onVote={(value) => onVote(video.id, value)} />}
