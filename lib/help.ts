@@ -150,6 +150,51 @@ export const HELP: HelpArticle[] = [
     notes: ["K or Space: play and pause", "J and L: back and forward 10 seconds", "F: full screen", "T: theater mode", "I: miniplayer", "C: captions"],
   },
   {
+    id: "matches",
+    title: "Use the Copyright Match Tool",
+    intro: "The Copyright Match Tool finds videos on other channels that match yours. It's open to channels in the YouTube Partner Program and to channels that submitted a removal request.",
+    steps: ["Go to YouTube Studio, then Content detection.", "Under Matches, check the boxes next to up to 50 videos.", "Select Archive, Request removal or Contact channel."],
+    notes: [
+      "Only videos uploaded after yours can match, and short clips might not show up.",
+      "A match doesn't always break copyright. Think about fair use before you act.",
+      "Archiving a match doesn't affect the video. You can find it under Archive.",
+    ],
+  },
+  {
+    id: "removal",
+    title: "Submit a copyright removal request",
+    intro: "If someone uploaded your copyrighted work without permission, you can ask YouTube to remove it.",
+    steps: [
+      "Go to YouTube Studio, then Content detection.",
+      "Select New removal request and add the videos.",
+      "Enter your contact info and choose your removal options.",
+      "Agree to the statements, sign with your full legal name and select Submit.",
+    ],
+    notes: [
+      "A scheduled request gives the uploader 7 days to delete the video before it's removed.",
+      "Prevent Copies blocks new uploads of the removed video. You can only choose it when you submit.",
+      "To take a request back, open it under Removal requests and select Retract.",
+    ],
+  },
+  {
+    id: "strikes",
+    title: "Understand copyright strikes",
+    intro: "You get a copyright strike when one of your videos is removed because of a valid copyright removal request. With 3 active strikes, your channel can be terminated.",
+    steps: ["Go to YouTube Studio, then Content.", "Find the video with the Removed status and select its notice.", "Select See details, then Take action."],
+    notes: [
+      "Finish Copyright School and wait 90 days, and the strike expires.",
+      "You can ask the claimant to retract the claim.",
+      "If the video was removed by mistake, submit a counter notification. The claimant has 10 business days to respond.",
+      "Deleting a removed video doesn't clear its strike.",
+    ],
+  },
+  {
+    id: "likeness",
+    title: "Likeness detection",
+    intro: "Likeness detection finds videos where your face may have been altered or made with AI, so you can review them and ask for their removal.",
+    notes: ["It's an experimental feature and isn't available in some countries.", "You need to be over 18 and an owner or manager of the channel to set it up."],
+  },
+  {
     id: "report",
     title: "Report inappropriate content",
     intro: "Report videos, comments, posts and channels that break the Community Guidelines.",
