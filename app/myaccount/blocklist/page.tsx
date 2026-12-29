@@ -5,12 +5,13 @@ import { Cards, inline, Row, Title } from "@/components/google/cards";
 import Unblock from "@/components/google/Unblock";
 import { blockedPeople } from "@/lib/blocks";
 import { accountOwner } from "@/lib/google";
+import { viewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Blocked" };
 
 async function List() {
-  const me = await accountOwner("/myaccount/blocklist");
-  const people = await blockedPeople(me.id);
+  await accountOwner("/myaccount/blocklist");
+  const people = await blockedPeople((await viewer())!.id);
   return (
     <>
       <Title
