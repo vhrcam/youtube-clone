@@ -17,7 +17,7 @@ async function Results({ params, searchParams }: PageProps<"/[handle]/search">) 
   return (
     <div className="max-w-[1096px] space-y-4 pt-6">
       {results.map((v) => (
-        <VideoListItem key={v.id} video={v} now={now} signedIn={Boolean(me)} description={v.description} showChannel={false} thumbClass="w-[246px]" />
+        <VideoListItem key={v.id} video={v} now={now} signedIn={Boolean(me)} description={v.description} showChannel={false} thumbClass="w-[246px] max-w-[45%]" />
       ))}
     </div>
   );

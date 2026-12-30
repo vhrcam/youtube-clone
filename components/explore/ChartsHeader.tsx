@@ -5,7 +5,7 @@ const TABS = [
   { label: "Hype", href: "/feed/hype" },
 ];
 
-export const chartsWidth = "mx-auto w-[round(down,calc(100%_-_32px),214px)]";
+export const chartsWidth = "mx-auto w-[calc(100%-48px)] sm:w-[round(down,calc(100%_-_32px),214px)]";
 
 export default function ChartsHeader({ active }: { active: "/feed/charts" | "/feed/hype" }) {
   return (

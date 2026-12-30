@@ -29,7 +29,7 @@ async function You() {
   ]);
   const videos = history.items.filter((v) => !v.isShort);
   const playlists = [library.liked, library.watchLater, ...library.owned, ...library.saved];
-  const chip = "flex h-8 items-center gap-1.5 rounded-full bg-chip pr-3 pl-2 text-xs font-medium hover:bg-chip-hover";
+  const chip = "flex h-8 items-center gap-1.5 rounded-full bg-chip pr-3 pl-2 text-xs font-medium whitespace-nowrap hover:bg-chip-hover";
 
   return (
     <div className="mx-auto max-w-[1284px] px-6 pb-10">
@@ -49,7 +49,7 @@ async function You() {
               <CreateChannelButton />
             )}
           </div>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/signin" className={chip}>
               <Icon name="switchAccount" size={20} />
               Switch account

@@ -21,15 +21,15 @@ async function Advanced() {
         {me.channel ? (
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-              <span className="w-40 shrink-0">Channel ID</span>
+              <span className="w-40 shrink-0 max-sm:w-full">Channel ID</span>
               <CopyText text={me.channel.id} />
             </div>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-              <span className="w-40 shrink-0">Handle</span>
+              <span className="w-40 shrink-0 max-sm:w-full">Handle</span>
               <CopyText text={`@${me.channel.handle}`} />
             </div>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-              <span className="w-40 shrink-0">Default channel URL</span>
+              <span className="w-40 shrink-0 max-sm:w-full">Default channel URL</span>
               <Link href={`/channel/${me.channel.id}`} className="min-w-0 break-all text-blue hover:underline">
                 /channel/{me.channel.id}
               </Link>

@@ -16,7 +16,7 @@ export default function ShortsShelf({ items }: { items: React.ReactNode[] }) {
           <Icon name="close" />
         </button>
       </div>
-      <div className={`grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-4 ${more ? "gap-y-6" : "auto-rows-[0] grid-rows-[auto] overflow-hidden"}`}>
+      <div className={`grid grid-cols-[repeat(auto-fill,minmax(min(190px,calc(50%-8px)),1fr))] gap-x-4 ${more ? "gap-y-6" : "auto-rows-[0] grid-rows-[auto] overflow-hidden"}`}>
         {items}
       </div>
       {items.length > 4 && (
