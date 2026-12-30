@@ -332,7 +332,7 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
 
         {active && (
           <div
-            className={`absolute inset-x-4 top-4 flex items-start justify-between transition-opacity duration-200 has-[[role=menu]]:pointer-events-auto has-[[role=menu]]:opacity-100 ${controls ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            className={`absolute inset-x-4 top-4 flex items-start justify-between transition-opacity duration-200 has-[[data-open]]:pointer-events-auto has-[[data-open]]:opacity-100 ${controls ? "opacity-100" : "pointer-events-none opacity-0"}`}
           >
             <div className="flex items-center gap-2">
               <button aria-label={playing ? "Pause (k)" : "Play (k)"} className="grid size-12 place-items-center rounded-full bg-black/30" onClick={toggle}>
