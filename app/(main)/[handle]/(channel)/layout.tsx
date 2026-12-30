@@ -43,10 +43,10 @@ function HeaderSkeleton() {
     <div className={COLUMN}>
       <div className="aspect-[6.2/1] rounded-2xl bg-skeleton" />
       <div className="mt-4 flex items-center gap-4">
-        <div className="size-40 rounded-full bg-skeleton" />
-        <div className="flex-1 space-y-3">
-          <div className="h-9 w-72 rounded bg-skeleton" />
-          <div className="h-5 w-96 rounded bg-skeleton" />
+        <div className="size-20 shrink-0 rounded-full bg-skeleton sm:size-40" />
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="h-9 w-72 max-w-full rounded bg-skeleton" />
+          <div className="h-5 w-96 max-w-full rounded bg-skeleton" />
         </div>
       </div>
     </div>
