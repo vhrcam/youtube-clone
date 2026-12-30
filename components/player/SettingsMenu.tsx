@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { AudioLanguage } from "./audio";
 import { CAPTION_OPTIONS, type CaptionStyle } from "./captionStyle";
 import * as I from "./icons";
@@ -59,20 +59,58 @@ function Quality({ level }: { level: Level }) {
   );
 }
 
+export function moveFocus(e: KeyboardEvent<HTMLElement>) {
+  if (e.defaultPrevented || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+  e.preventDefault();
+  const items = [...e.currentTarget.querySelectorAll<HTMLElement>("[role^=menuitem], button")];
+  const at = items.indexOf(e.target as HTMLElement);
+  items.at(e.key === "ArrowDown" ? (at + 1) % items.length : Math.max(at, 0) - 1)?.focus();
+}
+
 export default function SettingsMenu(p: Props) {
+  const menu = useRef<HTMLDivElement>(null);
+  const byKey = useRef(false);
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
   const picked = p.levels.find((l) => l.index === p.level);
   const close = () => p.setPanel(null);
   const back = () => p.setPanel("main");
   const option = CAPTION_OPTIONS.find((o) => o.key === p.panel);
   const [now, setNow] = useState(Date.now);
   const videoLeft = Math.ceil(p.left / 60);
+  useEffect(
+    () => () => {
+      if (byKey.current) opener?.focus({ preventScroll: true });
+    },
+    [opener],
+  );
+
+  useEffect(() => {
+    const first = ["[aria-checked=true]", "[role^=menuitem]", "button"].map((s) => menu.current!.querySelector<HTMLElement>(s)).find(Boolean);
+    first?.focus({ preventScroll: true });
+  }, [p.panel]);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    byKey.current = true;
+    moveFocus(e);
+    if (e.defaultPrevented) return;
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowLeft" && p.panel !== "main") menu.current!.querySelector("button")!.click();
+    else if ((e.key === "Enter" || e.key === " ") && target.matches("[role^=menuitem]")) target.click();
+    else return;
+    e.preventDefault();
+  };
+
   const sleepLeft = p.sleep === "end" ? videoLeft : p.sleep ? Math.round((p.sleep.end - now) / 60000) : null;
 
   return (
     <div
+      ref={menu}
       className="absolute right-3 bottom-[62px] z-[70] max-w-[calc(100%-24px)] overflow-x-hidden overflow-y-auto rounded-xl bg-black/60 text-sm leading-[18px] text-[#eee] no-scrollbar"
       style={{ maxHeight: p.maxHeight }}
       onClick={(e) => e.stopPropagation()}
+      onPointerDown={() => (byKey.current = false)}
+      onKeyDown={onKeyDown}
     >
       {p.panel === "main" && (
         <div className="grid w-max grid-cols-[56px_auto_auto] p-2">

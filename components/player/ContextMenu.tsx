@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
-import { Toggle } from "./SettingsMenu";
+import { moveFocus, Toggle } from "./SettingsMenu";
 
 export type ContextItem = { label: string; icon: ReactNode; checked?: boolean };
 
@@ -21,12 +21,16 @@ export default function ContextMenu({ x, y, width, height, items, onPick, onClos
     };
   }, [onClose]);
 
+  useEffect(() => ref.current!.focus({ preventScroll: true }), []);
+
   const h = 16 + items.length * 40;
   return (
     <div
       ref={ref}
       role="menu"
-      className="absolute z-[80] w-max rounded-xl bg-black/60 py-2 text-[13px] leading-4 font-medium text-[#eee]"
+      tabIndex={-1}
+      onKeyDown={moveFocus}
+      className="absolute z-[80] w-max rounded-xl bg-black/60 py-2 outline-none text-[13px] leading-4 font-medium text-[#eee]"
       style={{ left: Math.max(0, Math.min(x + 1, width - 310)), top: Math.max(0, Math.min(y + 1, height - h)) }}
     >
       {items.map((item) => (
