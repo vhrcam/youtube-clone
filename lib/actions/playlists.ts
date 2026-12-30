@@ -72,7 +72,7 @@ export async function setWatchLater(videoId: string, on: boolean) {
 export async function createPlaylistWith(videoId: string, title: string, visibility: Visibility) {
   const user = await me();
   const name = title.trim().slice(0, 150);
-  if (!name || !VISIBILITIES.includes(visibility)) return null;
+  if (!name || /[<>]/.test(name) || !VISIBILITIES.includes(visibility)) return null;
   if (visibility === "public" && !user.channel) return { needsChannel: true as const };
   const id = await createPlaylist(user.ownerId, name, visibility);
   if ((await playable(videoId, user.id)) === true) await addToPlaylist(user, id, videoId);
@@ -124,7 +124,7 @@ export async function editPlaylist(id: string, patch: PlaylistPatch) {
   const clean: PlaylistPatch = {};
   if (typeof patch.title === "string") {
     clean.title = patch.title.trim().slice(0, 150);
-    if (!clean.title) return null;
+    if (!clean.title || /[<>]/.test(clean.title)) return null;
   }
   if (typeof patch.description === "string") clean.description = patch.description.trim().slice(0, 5000);
   if (patch.visibility !== undefined) {

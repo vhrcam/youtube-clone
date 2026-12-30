@@ -7,7 +7,7 @@ import { ChevronDownIcon } from "@/components/watch/icons";
 import Modal from "@/components/watch/Modal";
 import type { Visibility, Voting } from "@/lib/playlists";
 import { PlaylistIcon } from "./icons";
-import { VIS } from "./visibility";
+import { titleError, VIS } from "./visibility";
 
 const VOTING: Record<Voting, string> = { everyone: "Everyone", collaborators: "Collaborators only", off: "Off" };
 const LABEL = "block text-xs leading-4 text-[#909090] group-focus-within:text-text dark:text-[#717171]";
@@ -144,6 +144,7 @@ export default function SettingsDialog({
         <label className="group mb-8 block">
           <span className={LABEL}>Title</span>
           <input value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} className={`${FIELD} text-base leading-6`} />
+          {titleError(title) && <span className="mt-1 block text-xs leading-[18px] text-[#d32f2f] dark:text-[#ff4e45]">{titleError(title)}</span>}
         </label>
         <label className="group mb-8 block">
           <span className={LABEL}>Description</span>
@@ -197,7 +198,7 @@ export default function SettingsDialog({
         </button>
       </div>
       <div className="flex justify-end px-6 pt-2 pb-4">
-        <button disabled={busy || !title.trim()} onClick={save} className="h-9 rounded-full bg-cta px-4 text-sm font-medium text-cta-text disabled:bg-chip disabled:text-muted">
+        <button disabled={busy || !title.trim() || titleError(title) !== null} onClick={save} className="h-9 rounded-full bg-cta px-4 text-sm font-medium text-cta-text disabled:bg-chip disabled:text-muted">
           Save
         </button>
       </div>

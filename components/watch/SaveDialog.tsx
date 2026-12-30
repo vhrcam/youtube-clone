@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
+import { titleError } from "@/components/playlist/visibility";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { createPlaylistWith, loadSaveOptions, setSaved } from "@/lib/actions/playlists";
@@ -101,6 +102,7 @@ function NewPlaylist({ videoId, onClose }: { videoId: string; onClose: () => voi
   const closeMenu = useCallback(() => setMenu(false), []);
   const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu);
   const name = title.trim();
+  const error = titleError(title);
 
   const create = () =>
     start(async () => {
@@ -130,10 +132,11 @@ function NewPlaylist({ videoId, onClose }: { videoId: string; onClose: () => voi
           maxLength={150}
           placeholder="Choose a title"
           onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && name && !pending && create()}
+          onKeyDown={(e) => e.key === "Enter" && name && !error && !pending && create()}
           className="mt-0.5 w-full bg-transparent text-base leading-6 outline-none placeholder:text-muted"
         />
       </label>
+      {error && <p className="mt-1 px-3 text-xs leading-[18px] text-[#d32f2f] dark:text-[#ff4e45]">{error}</p>}
       <div ref={menuRef} className="relative mt-4">
         <button
           aria-haspopup="menu"
@@ -172,7 +175,7 @@ function NewPlaylist({ videoId, onClose }: { videoId: string; onClose: () => voi
           Cancel
         </button>
         <button
-          disabled={!name || pending}
+          disabled={!name || error !== null || pending}
           className="h-9 rounded-full bg-cta px-4 text-sm font-medium text-cta-text disabled:bg-chip disabled:text-muted"
           onClick={create}
         >

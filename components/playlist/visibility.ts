@@ -5,3 +5,5 @@ export const VIS: Record<Visibility, { label: string; text: string; icon: "publi
   unlisted: { label: "Unlisted", text: "Anyone with the link can view", icon: "unlisted" },
   private: { label: "Private", text: "Only you can view", icon: "lock" },
 };
+
+export const titleError = (title: string) => (/[<>]/.test(title) ? "Playlist title cannot contain < or >" : null);
