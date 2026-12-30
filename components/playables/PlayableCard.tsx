@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Icon } from "@/components/icons";
-import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { MenuItem, PopMenu } from "@/components/Menu";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { sharePlayable } from "@/components/watch/events";
 import { MoreVertIcon, ShareIcon } from "@/components/watch/icons";
@@ -12,17 +12,10 @@ import type { Playable } from "@/lib/playables";
 import GameInfo from "./GameInfo";
 
 export default function PlayableCard({ game, play = false }: { game: Playable; play?: boolean }) {
-  const [menu, setMenu] = useState(false);
   const [info, setInfo] = useState(false);
-  const closeMenu = useCallback(() => setMenu(false), []);
   const closeInfo = useCallback(() => setInfo(false), []);
-  const box = useDismiss<HTMLDivElement>(menu, closeMenu);
   const href = `/playables/${game.id}`;
   const image = `/playables/${game.id}.jpg`;
-  const run = (fn: () => void) => () => {
-    closeMenu();
-    fn();
-  };
 
   return (
     <div>
@@ -42,24 +35,17 @@ export default function PlayableCard({ game, play = false }: { game: Playable; p
           <h3 className="truncate text-sm leading-5 font-medium">{game.title}</h3>
           <p className="text-xs leading-[18px] text-muted">{game.plays === 1 ? "1 play" : `${formatCount(game.plays)} plays`}</p>
         </Link>
-        <div ref={box} className="relative">
-          <button aria-label="More actions" aria-haspopup="menu" aria-expanded={menu} className="grid size-8 place-items-center rounded-full hover:bg-hover" onClick={() => setMenu(!menu)}>
-            <MoreVertIcon className="size-6" />
-          </button>
-          {menu && (
-            <MenuPanel className="top-full right-0 w-[200px]">
-              <MenuItem icon={<ShareIcon className="size-6" />} onClick={run(() => sharePlayable(game))}>
-                Share
-              </MenuItem>
-              <MenuItem icon={<Icon name="info" />} onClick={run(() => setInfo(true))}>
-                View game info
-              </MenuItem>
-              <MenuItem icon={<Icon name="feedback" />} onClick={run(openFeedback)}>
-                Send feedback
-              </MenuItem>
-            </MenuPanel>
-          )}
-        </div>
+        <PopMenu label="More actions" icon={<MoreVertIcon className="size-6" />} button="grid size-8 place-items-center rounded-full hover:bg-hover" menu="min-w-[200px]">
+          <MenuItem icon={<ShareIcon className="size-6" />} onClick={() => sharePlayable(game)}>
+            Share
+          </MenuItem>
+          <MenuItem icon={<Icon name="info" />} onClick={() => setInfo(true)}>
+            View game info
+          </MenuItem>
+          <MenuItem icon={<Icon name="feedback" />} onClick={openFeedback}>
+            Send feedback
+          </MenuItem>
+        </PopMenu>
       </div>
       {info && <GameInfo game={game} onClose={closeInfo} />}
     </div>
