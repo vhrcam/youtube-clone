@@ -1,7 +1,7 @@
 import "server-only";
 
 type Listener = (topic: string, event: string, data: unknown, id: number) => void;
-type Hub = { topics: Map<string, Set<Listener>>; viewers: Map<string, Map<string, number>>; reactions?: Map<string, number[]>; last: number };
+type Hub = { topics: Map<string, Set<Listener>>; viewers: Map<string, Map<string, number>>; reactions?: Map<string, number[]>; streams?: Set<() => void>; last: number };
 
 const LEAVE_MS = 5000;
 const REACTIONS_MS = 1000;
@@ -27,6 +27,14 @@ export function subscribe(topics: string[], listener: Listener) {
     }
   };
 }
+
+export function untilStop(leave: () => void) {
+  const streams = (hub.streams ??= new Set());
+  streams.add(leave);
+  return () => void streams.delete(leave);
+}
+
+export const closeStreams = () => hub.streams?.forEach((leave) => leave());
 
 export const viewerCount = (videoId: string) => hub.viewers.get(videoId)?.size ?? 0;
 

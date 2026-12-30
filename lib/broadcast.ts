@@ -5,8 +5,8 @@ import { readdir, rename, rm, writeFile } from "node:fs/promises";
 import { run } from "./db";
 import { endGoal } from "./goals";
 import { newId, videoId } from "./ids";
-import { autoStarts, type Camera, cameraChunk, chosenFor, closeBroadcast, connectCamera, connected, connectEncoder, EncoderFeed, encoderFor, goLive, type Hooks, liveDir } from "./ingest";
-import { clearViewers, publish, viewerCount } from "./live";
+import { autoStarts, type Camera, cameraChunk, chosenFor, closeBroadcast, connectCamera, connected, connectEncoder, dropEncoders, EncoderFeed, encoderFor, goLive, type Hooks, liveDir } from "./ingest";
+import { clearViewers, closeStreams, publish, viewerCount } from "./live";
 import { lastSegment, liveReady, liveSeconds } from "./livehls";
 import { startSampling } from "./liveroom";
 import { endPoll } from "./livestream";
@@ -16,7 +16,7 @@ import { notify } from "./notifications";
 import path from "./path";
 import { endQna } from "./qna";
 import { redirectTarget } from "./redirects";
-import { startRtmp } from "./rtmp";
+import { startRtmp, stopRtmp } from "./rtmp";
 import { NEW_STREAM, type StreamKey, type StreamSettings, streamSettings, type StreamVisibility } from "./streamTypes";
 import { enqueue, ffmpeg, grabFrame, writeThumbnail } from "./transcode";
 import { indexVideo } from "./videos";
@@ -25,8 +25,8 @@ const RECONNECT_MS = 60_000;
 const LETTERS = "abcdefghjkmnpqrstuvwxyz0123456789";
 const newKey = () => Array.from({ length: 5 }, () => Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join("")).join("-");
 
-const g = globalThis as typeof globalThis & { __ytClosing?: { busy: Set<string>; timers: Map<string, ReturnType<typeof setTimeout>> } };
-const closing = (g.__ytClosing ??= { busy: new Set(), timers: new Map() });
+const g = globalThis as typeof globalThis & { __ytClosing?: { busy: Set<string>; timers: Map<string, ReturnType<typeof setTimeout>>; stopped: boolean } };
+const closing = (g.__ytClosing ??= { busy: new Set(), timers: new Map(), stopped: false });
 
 export async function streamKeys(channelId: string): Promise<StreamKey[]> {
   const { rows } = await run("select id, name, key from stream_keys where channel_id = ? order by created_at", [channelId]);
@@ -87,6 +87,7 @@ export async function discardBroadcast(id: string) {
 
 function stopSoon(id: string) {
   clearTimeout(closing.timers.get(id));
+  if (closing.stopped) return;
   closing.timers.set(
     id,
     setTimeout(() => {
@@ -122,8 +123,17 @@ export async function receiveCamera(id: string, session: string, n: number, data
   return cameraChunk(id, session, n, data);
 }
 
+function stopIngest() {
+  closing.stopped = true;
+  closing.timers.forEach((timer) => clearTimeout(timer));
+  stopRtmp();
+  dropEncoders();
+  closeStreams();
+}
+
 export async function startIngest() {
   startRtmp(accept);
+  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, stopIngest);
   startSampling();
   const { rows } = await run("select id, stream from videos where live = 'live' and stream is not null");
   for (const r of rows) if (streamSettings(r.stream)!.autoStop) stopSoon(r.id as string);

@@ -285,6 +285,8 @@ export class EncoderFeed implements Publisher, Feed {
   }
 }
 
+export const dropEncoders = () => state.encoders.forEach((feed) => feed.drop());
+
 export const encoderFor = (key: string) => state.encoders.get(key);
 
 export const chosenFor = (key: string) => state.chosen.get(key) ?? "";

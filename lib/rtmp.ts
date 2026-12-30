@@ -278,4 +278,6 @@ export function startRtmp(accept: Accept) {
   g.__ytRtmp = server;
 }
 
+export const stopRtmp = () => g.__ytRtmp?.close();
+
 export const rtmpRunning = () => Boolean(g.__ytRtmp?.listening);

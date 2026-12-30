@@ -3,7 +3,7 @@ import { heardEvent, mutedFor } from "@/lib/blocks";
 import { isModerator } from "@/lib/community";
 import { run } from "@/lib/db";
 import { liveHealth } from "@/lib/ingest";
-import { subscribe, viewerCount, watch } from "@/lib/live";
+import { subscribe, untilStop, viewerCount, watch } from "@/lib/live";
 import { viewer } from "@/lib/session";
 import { streamAccess } from "@/lib/stream";
 
@@ -69,17 +69,17 @@ export async function GET(req: Request) {
         }
       }
       const ping = setInterval(() => write(": ping\n\n"), 25_000);
-      cleanup.push(() => clearInterval(ping));
       const leave = () => {
         close();
         try {
           controller.close();
         } catch {}
       };
+      cleanup.push(() => clearInterval(ping), untilStop(leave));
       if (req.signal.aborted) leave();
       else req.signal.addEventListener("abort", leave);
     },
     cancel: close,
   });
-  return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive" } });
+  return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "close" } });
 }
