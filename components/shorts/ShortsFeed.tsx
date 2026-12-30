@@ -18,7 +18,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "./icons";
 import ShortPlayer, { shortRatio } from "./ShortPlayer";
 import SoundPanel from "./SoundPanel";
 
-export type Me = { signedIn: boolean; name: string | null; channel: ChannelRef | null };
+export type Me = { signedIn: boolean; name: string | null; channel: ChannelRef | null; fast: boolean };
 export type Sound = { muted: boolean; volume: number };
 export type Panel = "comments" | "description" | "sound" | null;
 

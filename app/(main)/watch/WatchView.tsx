@@ -239,6 +239,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               start: trailer ? 0 : start,
               offline: offline ?? undefined,
               premium: me && video.height === 1080 && !video.isShort && downloadable ? (fullPremium(me) ? "on" : "upsell") : undefined,
+              fast: fullPremium(me),
               jump: fullPremium(me) && !video.isShort && downloadable && video.category !== "Music",
               paidPromotion: video.paidPromotion,
               embeddable: video.embeddable,

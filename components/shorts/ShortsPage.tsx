@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Unavailable from "@/components/Unavailable";
+import { fullPremium } from "@/lib/premium";
 import { restrictedMode } from "@/lib/restricted";
 import { viewer } from "@/lib/session";
 import { nextShorts, shortsStart } from "@/lib/shorts";
@@ -34,7 +35,7 @@ export default async function ShortsPage({ id }: { id: Promise<string | null> })
       initial={[...lead, ...items]}
       more={more}
       gate={first && "screen" in first ? { screen: first.screen, path: `/shorts/${start}` } : null}
-      me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null }}
+      me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null, fast: fullPremium(me) }}
       restricted={restricted}
     />
   );

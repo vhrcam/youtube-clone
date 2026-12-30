@@ -536,6 +536,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     else router.push("/");
   };
 
+  const offerPremium = (text: string) => toast(text, { action: { label: "Get Premium", onClick: () => router.push("/premium") } });
+
   const changeRate = (r: number) => {
     const el = media.current!;
     el.playbackRate = r;
@@ -606,7 +608,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     else if (/^[0-9]$/.test(k)) seek((end * Number(k)) / 10);
     else if ((k === "," || k === ".") && el.paused) seek(el.currentTime + (k === "," ? -1 / 30 : 1 / 30));
     else if (k === "<" || k === ">") {
-      const r = Math.min(2, Math.max(0.25, el.playbackRate + (k === ">" ? 0.25 : -0.25)));
+      const r = Math.min(video.fast ? 4 : 2, Math.max(0.25, el.playbackRate + (k === ">" ? 0.25 : -0.25)));
       changeRate(r);
       flash(undefined, `${r}x`);
     } else if (k === "m" || k === "M") toggleMute();
@@ -1195,6 +1197,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
         <SettingsMenu
           panel={panel}
           setPanel={setPanel}
+          width={size.w}
           maxHeight={Math.max(120, size.h - 74)}
           levels={ad ? [] : levels}
           level={level}
@@ -1208,7 +1211,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           enhanced={enhanced}
           setEnhanced={() => {
             if (video.premium !== "on") {
-              toast(`Get ${BRAND} Premium to watch in 1080p Premium`, { action: { label: "Get Premium", onClick: () => router.push("/premium") } });
+              offerPremium(`Get ${BRAND} Premium to watch in 1080p Premium`);
               return;
             }
             const top = levels.find((l) => l.height === 1080);
@@ -1219,6 +1222,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           }}
           rate={rate}
           setRate={changeRate}
+          faster={video.fast ? "on" : embed ? null : "upsell"}
+          onFaster={() => offerPremium(`Get ${BRAND} Premium to watch at up to 4x speed`)}
           live={(isLive && !rewind) || premiering || Boolean(ad)}
           languages={ad ? [] : languages}
           language={language}

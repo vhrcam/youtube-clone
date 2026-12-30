@@ -38,6 +38,7 @@ export type PlayerVideo = {
   watermark?: WatermarkData;
   offline?: string;
   premium?: "on" | "upsell";
+  fast?: boolean;
   jump?: boolean;
   paidPromotion?: boolean;
   kids?: boolean;

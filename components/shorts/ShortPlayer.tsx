@@ -352,6 +352,7 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
                 signedIn={me.signedIn}
                 disliked={disliked}
                 rate={rate}
+                fast={me.fast}
                 captions={short.captions}
                 caption={captionTrack?.lang ?? "off"}
                 onCaption={onCaption}

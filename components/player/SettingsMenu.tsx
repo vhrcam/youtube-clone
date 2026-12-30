@@ -14,6 +14,7 @@ export type Level = { height: number; fps: number; index: number };
 type Props = {
   panel: Panel;
   setPanel: (panel: Panel | null) => void;
+  width: number;
   maxHeight: number;
   levels: Level[];
   level: number;
@@ -21,6 +22,8 @@ type Props = {
   setLevel: (index: number) => void;
   rate: number;
   setRate: (rate: number) => void;
+  faster: "on" | "upsell" | null;
+  onFaster: () => void;
   languages: AudioLanguage[];
   language: string;
   setLanguage: (lang: string) => void;
@@ -44,7 +47,7 @@ type Props = {
   setEnhanced: (on: boolean) => void;
 };
 
-const SPEEDS = [1, 1.25, 1.5, 2];
+const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 3];
 const SLEEP = [10, 15, 20, 30, 45, 60];
 
 const qualityLabel = ({ height, fps }: Level) => `${height}p${fps > 30 ? fps : ""}`;
@@ -77,6 +80,8 @@ export default function SettingsMenu(p: Props) {
   const option = CAPTION_OPTIONS.find((o) => o.key === p.panel);
   const [now, setNow] = useState(Date.now);
   const videoLeft = Math.ceil(p.left / 60);
+  const fastest = p.faster === "on" ? 4 : 2;
+  const speeds = SPEEDS.filter((s) => (s !== 1.75 || p.width >= 1900) && (s !== 3 || (p.faster && p.width >= 680)));
   useEffect(
     () => () => {
       if (byKey.current) opener?.focus({ preventScroll: true });
@@ -158,10 +163,13 @@ export default function SettingsMenu(p: Props) {
       )}
 
       {p.panel === "speed" && (
-        <div className="w-[330px]">
+        <div className={speeds.length > 5 ? "w-[390px]" : "w-[330px]"}>
           <Header title="Playback speed" back={back} />
           <div className="px-4 pt-6 pb-4">
-            <div className="text-center text-base leading-[22px] font-medium">{p.rate.toFixed(2)}x</div>
+            <div className="relative mx-auto w-fit text-lg leading-[22px] font-black">
+              {p.rate > 2 && <I.PremiumIcon className="absolute right-full mr-2 h-[22px] w-6" />}
+              {p.rate.toFixed(2)}x
+            </div>
             <div className="mt-6 flex h-8 items-center gap-4">
               <Round label="Decrease playback speed 0.05" onClick={() => p.setRate(Math.max(0.25, round(p.rate - 0.05)))}>
                 -
@@ -169,23 +177,24 @@ export default function SettingsMenu(p: Props) {
               <Slider
                 label="Playback speed"
                 className="flex-1 text-white"
-                value={(p.rate - 0.25) / 1.75}
-                onChange={(v) => p.setRate(round(0.25 + v * 1.75))}
+                value={(p.rate - 0.25) / (fastest - 0.25)}
+                onChange={(v) => p.setRate(round(0.25 + v * (fastest - 0.25)))}
               />
-              <Round label="Increase playback speed 0.05" onClick={() => p.setRate(Math.min(2, round(p.rate + 0.05)))}>
+              <Round label="Increase playback speed 0.05" onClick={() => p.setRate(Math.min(fastest, round(p.rate + 0.05)))}>
                 +
               </Round>
             </div>
-            <div className="mt-6 flex justify-between">
-              {SPEEDS.map((s) => (
-                <div key={s} className="flex w-[64px] flex-col items-center gap-1">
+            <div className="mt-6 flex gap-2">
+              {speeds.map((s) => (
+                <div key={s} className="flex flex-1 flex-col items-center gap-1">
                   <button
-                    className={`h-8 w-full rounded-2xl font-medium ${p.rate === s ? "bg-white text-[#0f0f0f]" : "bg-white/10 hover:bg-white/20"}`}
-                    onClick={() => p.setRate(s)}
+                    className={`flex h-8 w-full items-center justify-center gap-1 rounded-2xl text-xs font-medium ${p.rate === s ? "bg-white text-[#0f0f0f]" : "bg-white/10 hover:bg-white/20"}`}
+                    onClick={() => (s > fastest ? p.onFaster() : p.setRate(s))}
                   >
+                    {s > fastest && <I.PremiumIcon className="size-3.5" />}
                     {s % 1 ? s : s.toFixed(1)}
                   </button>
-                  <span className="h-3.5 text-xs leading-[14px] text-white/70">{s === 1 ? "Normal" : ""}</span>
+                  <span className="h-3.5 text-[10px] leading-[14px] text-white/70">{s === 1 ? "Normal" : ""}</span>
                 </div>
               ))}
             </div>
