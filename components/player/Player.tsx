@@ -40,7 +40,7 @@ import SettingsMenu, { type Level, type Panel, type Sleep } from "./SettingsMenu
 import Slider from "./Slider";
 import StatsForNerds, { debugInfo, newCpn } from "./StatsForNerds";
 import ThanksBurst from "@/components/watch/ThanksBurst";
-import { closeMini, keep, openMini, playerStore, setAmbient, setLive, setMedia, setRepeat, setTheater, stored, type PlayerVideo } from "./store";
+import { askToClose, keep, openMini, playerStore, setAmbient, setLive, setMedia, setRepeat, setTheater, stored, type PlayerVideo } from "./store";
 import { fromAd, useViewTracking } from "./tracking";
 import UpNext from "./UpNext";
 
@@ -612,7 +612,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       const option = /^[oO]$/.test(k) ? "textOpacity" : /^[wW]$/.test(k) ? "windowOpacity" : "fontSizeIncrement";
       const value = stepOption(captionStyle, option, k === "-" || k === "_" ? -1 : 1, option !== "fontSizeIncrement");
       if (value !== undefined) styleCaptions({ [option]: value }, 1000);
-    } else if (k === "Escape" && mini && !document.querySelector(":popover-open")) closeMini();
+    } else if (k === "Escape" && mini && !document.querySelector(":popover-open")) askToClose();
     else handled = false;
     if (handled) {
       e.preventDefault();
@@ -1242,7 +1242,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
             <button aria-label="Expand (i)" className="absolute top-0 left-0 grid size-10 place-items-center" onClick={expand}>
               <I.ExpandIcon className="size-6" />
             </button>
-            <button aria-label="Close" className="absolute top-0 right-0 grid size-10 place-items-center" onClick={closeMini}>
+            <button aria-label="Close" className="absolute top-0 right-0 grid size-10 place-items-center" onClick={askToClose}>
               <I.CloseIcon className="size-6" />
             </button>
             <button
