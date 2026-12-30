@@ -29,7 +29,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/results">):
   return { title: q || "YouTube" };
 }
 
-const hasFilters = (f: Filters) => Boolean(f.type || f.date || f.duration || f.features?.length || f.sort === "popularity");
+const hasFilters = (f: Filters & { unsupported: boolean }) => Boolean(f.unsupported || f.type || f.date || f.duration || f.features?.length || f.sort === "popularity");
 
 function filtersFrom(params: Params): Filters & { unsupported: boolean } {
   const type = one(params.type);
