@@ -13,6 +13,7 @@ import ChatPanel, { type ChatMessage, type Moderate } from "@/components/live/Ch
 import { matchPeople, MentionList, mentionQuery } from "@/components/live/Mentions";
 import Questions from "@/components/live/Questions";
 import Reactions from "@/components/live/Reactions";
+import TimeoutDialog from "@/components/live/TimeoutDialog";
 import { useBlocks } from "@/components/live/useBlocks";
 import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveChat } from "@/components/live/useLiveViewer";
@@ -21,6 +22,7 @@ import { liveStore, mediaTime, playerStore, setChatHidden } from "@/components/p
 import { toast } from "@/components/Toast";
 import { canModerate } from "@/lib/actions/community";
 import type { QnaReplay } from "@/lib/qna";
+import { timeoutLabel } from "@/lib/timeouts";
 import { EmojiContext, EmojiPicker, type EmojiSet } from "./emoji";
 import { EmojiIcon, SendIcon, SuperChatIcon } from "./icons";
 import { MilestonePanel, milestoneLabel, SuperPanel, Tickers } from "./Supers";
@@ -70,6 +72,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
   const [caret, setCaret] = useState<number | null>(null);
   const [option, setOption] = useState(0);
   const [channel, setChannel] = useState(me.channel);
+  const [offender, setOffender] = useState<ChatMessage | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const own = channel?.id === owner.id;
 
@@ -92,9 +95,13 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
   }, [channel, owner.id]);
 
   const moderate: Moderate = async (op, m) => {
+    if (op === "timeout") return setOffender(m);
     if (!(await liveAction(videoId, "moderate", { op, messageId: m.id, channelId: m.author.id }))) return;
-    if (op === "timeout") toast(`@${m.author.handle} was put in timeout for 5 minutes`);
     if (op === "hide") toast("User hidden from channel");
+  };
+
+  const timeout = async (m: ChatMessage, seconds: number) => {
+    if (await liveAction(videoId, "moderate", { op: "timeout", messageId: m.id, channelId: m.author.id, seconds })) toast(`@${m.author.handle} was put in timeout for ${timeoutLabel(seconds)}`);
   };
 
   const modes = [settings.membersOnly && "Members-only mode", settings.subscribersOnly && "Subscribers-only mode", settings.slow > 0 && `Slow mode is on. Send a message every ${settings.slow} seconds.`].filter(Boolean) as string[];
@@ -387,6 +394,7 @@ export default function LiveChat({ videoId, owner, ended, me, supers, emojiSet, 
           </>
         }
       />
+      {offender && <TimeoutDialog handle={offender.author.handle} onPick={(seconds) => timeout(offender, seconds)} onClose={() => setOffender(null)} />}
       {dialog}
     </EmojiContext>
   );

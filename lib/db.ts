@@ -250,6 +250,9 @@ const TABLES = [
     channel_id text not null references channels(id) on delete cascade,
     text text not null, created_at integer not null)`,
   `create index if not exists held_chat_video on held_chat (video_id, created_at)`,
+  `create table if not exists chat_timeouts (
+    video_id text not null references videos(id) on delete cascade, channel_id text not null references channels(id) on delete cascade,
+    until integer not null, primary key (video_id, channel_id))`,
 
   `create table if not exists clips (
     id text primary key, video_id text not null references videos(id) on delete cascade,

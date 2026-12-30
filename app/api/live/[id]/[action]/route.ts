@@ -30,6 +30,7 @@ import { currentQna, deleteQuestions } from "@/lib/qna";
 import { viewer } from "@/lib/session";
 import { streamAccess } from "@/lib/stream";
 import { formatMoney, SUPER_MAX, SUPER_MIN, superTier } from "@/lib/supers";
+import { TIMEOUTS } from "@/lib/timeouts";
 
 const GOAL_MIN = 100;
 const GOAL_MAX = 10_000_000;
@@ -79,6 +80,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     sticker?: string;
     count?: number;
     milestone?: boolean;
+    seconds?: number;
   };
   if (action === "chat") {
     const me = await viewer();
@@ -187,7 +189,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     if ((body.op === "show" || body.op === "reject") && typeof body.messageId === "string") await reviewChat(id, body.messageId, body.op === "show");
     else if (body.op === "remove" && typeof body.messageId === "string") await removeChat(id, [body.messageId]);
     else if (body.op === "timeout" && target && target !== owner) {
-      timeoutUser(id, target);
+      const seconds = Number(body.seconds);
+      if (!TIMEOUTS.includes(seconds)) return bad("Choose how long the timeout lasts");
+      await timeoutUser(id, target, seconds);
       if (typeof body.messageId === "string") await removeChat(id, [body.messageId]);
     } else if (body.op === "hide" && target && target !== owner) {
       await setPerson(owner, target, "hidden", true);

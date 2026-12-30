@@ -7,6 +7,7 @@ import { mediaUrl } from "./media";
 import { memberBadges, membership } from "./memberships";
 import { premiereWindow } from "./premieres";
 import { superTier } from "./supers";
+import { timeoutLabel } from "./timeouts";
 
 export async function liveVideo(id: string) {
   const { rows } = await run(
@@ -24,8 +25,8 @@ export const chatOpen = (video: Video, now = Date.now()) => !video.made_for_kids
 export async function chatBlock(video: Video, userId: string, channelId: string): Promise<string | null> {
   const owner = video.channel_id as string;
   if (await isModerator(owner, channelId)) return null;
-  const wait = timedOutUntil(video.id as string, channelId);
-  if (wait) return `You've been put in a timeout. You can chat again in ${Math.ceil(wait / 60_000)} minute${wait > 60_000 ? "s" : ""}.`;
+  const left = await timeoutLeft(video.id as string, channelId);
+  if (left > 0) return `You've been put in a timeout. You can chat again in ${timeoutLabel(left)}.`;
   if (video.chat_members && !(await membership(userId, owner))) return "Members-only mode is on. Join this channel to chat.";
   if (!video.chat_subscribers) return null;
   const { rows } = await run("select 1 from subscriptions where user_id = ? and channel_id = ?", [userId, owner]);
@@ -90,11 +91,13 @@ export async function reviewChat(videoIdValue: string, id: string, show: boolean
 export type ChatSettings = { slow: number; subscribersOnly: boolean; membersOnly?: boolean; reactions?: boolean };
 export const SLOW_OPTIONS = [0, 5, 10, 30, 60, 120, 300];
 
-const g = globalThis as typeof globalThis & { __ytTimeouts?: Map<string, number> };
-const timeouts = (g.__ytTimeouts ??= new Map());
+export const timeoutUser = (videoIdValue: string, channelId: string, seconds: number) =>
+  run("insert into chat_timeouts (video_id, channel_id, until) values (?, ?, ?) on conflict (video_id, channel_id) do update set until = excluded.until", [videoIdValue, channelId, Date.now() + seconds * 1000]);
 
-export const timeoutUser = (videoId: string, channelId: string, ms = 300_000) => timeouts.set(`${videoId}:${channelId}`, Date.now() + ms);
-export const timedOutUntil = (videoId: string, channelId: string) => Math.max(0, (timeouts.get(`${videoId}:${channelId}`) ?? 0) - Date.now());
+async function timeoutLeft(videoIdValue: string, channelId: string) {
+  const { rows } = await run("select until from chat_timeouts where video_id = ? and channel_id = ?", [videoIdValue, channelId]);
+  return Math.ceil((Number(rows[0]?.until ?? 0) - Date.now()) / 1000);
+}
 
 export async function removeChat(videoIdValue: string, ids: string[]) {
   for (const id of ids) {
