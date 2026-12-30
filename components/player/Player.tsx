@@ -508,7 +508,6 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     const next = caption ? null : (video.captions.find((c) => c.lang === last) ?? firstCaption(video.captions, true)!).lang;
     if (caption) keep("player-captions-last", caption);
     chooseCaption(next);
-    flash(undefined, next ? `${video.captions.find((c) => c.lang === next)!.label}` : "Subtitles/closed captions off");
   };
 
   const styleCaptions = (patch: Partial<CaptionStyle> | null, preview: number) => {
@@ -619,8 +618,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     } else if (k === "i" || k === "I") {
       if (mini) expand();
       else goMini();
-    } else if (k === "c" || k === "C") toggleCaptions();
-    else if (/^[+=\-_oOwW]$/.test(k) && caption) {
+    } else if ((k === "c" || k === "C") && video.captions.length) {
+      toggleCaptions();
+      flash(<I.CaptionsIcon />);
+    } else if (/^[+=\-_oOwW]$/.test(k) && caption) {
       const option = /^[oO]$/.test(k) ? "textOpacity" : /^[wW]$/.test(k) ? "windowOpacity" : "fontSizeIncrement";
       const value = stepOption(captionStyle, option, k === "-" || k === "_" ? -1 : 1, option !== "fontSizeIncrement");
       if (value !== undefined) styleCaptions({ [option]: value }, 1000);

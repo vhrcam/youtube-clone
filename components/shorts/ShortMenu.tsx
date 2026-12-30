@@ -6,6 +6,7 @@ import type { AudioLanguage } from "@/components/player/audio";
 import { CheckIcon, PremiumIcon } from "@/components/player/icons";
 import Slider from "@/components/player/Slider";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
+import { toast } from "@/components/Toast";
 import { ChevronRightIcon, DislikeFilledIcon, DislikeIcon, MoreVertIcon } from "@/components/watch/icons";
 import { AudioTrackIcon, CaptionsIcon, DescriptionIcon, FeedbackIcon, FullscreenIcon, ReportIcon, SpeedIcon } from "./icons";
 
@@ -113,17 +114,25 @@ function Pages({ signedIn, disliked, rate, fast, captions, caption, onCaption, l
 
   if (page === "speed") return <Speed rate={rate} fast={fast} onRate={onRate} />;
   if (page === "audio") return <Choices title="Audio Track" options={tracks} value={language} onPick={onLanguage} />;
-  if (page === "captions") return <Choices title="Captions" options={subtitles} value={caption} onPick={onCaption} />;
+  if (page === "captions") {
+    const pick = (lang: string) => {
+      onCaption(lang);
+      toast(lang === "off" ? "Subtitles/CC turned off" : "Subtitles/CC turned on");
+    };
+    return <Choices title="Captions" options={subtitles} value={caption} onPick={pick} />;
+  }
   return (
     <>
       <Item icon={<DescriptionIcon />} onClick={onDescription}>
         Description
       </Item>
-      {captions.length > 0 && (
-        <Item icon={<CaptionsIcon />} value={labelOf(subtitles, caption)} onClick={() => setPage("captions")}>
-          Captions
-        </Item>
-      )}
+      <Item
+        icon={<CaptionsIcon />}
+        value={captions.length ? labelOf(subtitles, caption) : undefined}
+        onClick={() => (captions.length ? setPage("captions") : toast("No captions are available for this video"))}
+      >
+        Captions
+      </Item>
       {signedIn && (
         <Item icon={disliked ? <DislikeFilledIcon /> : <DislikeIcon />} onClick={onDislike}>
           Dislike
