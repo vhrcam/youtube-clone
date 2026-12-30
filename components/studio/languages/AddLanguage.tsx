@@ -30,7 +30,7 @@ export default function AddLanguage({ taken, onAdd }: { taken: string[]; onAdd: 
         role="listbox"
         aria-label="Add language"
         onKeyDown={onKey}
-        onToggle={(e) => e.newState === "open" && (list.current!.firstElementChild as HTMLElement).focus()}
+        onToggle={(e) => e.newState === "open" && (e.currentTarget.firstElementChild as HTMLElement).focus()}
         style={{ positionAnchor: `--${id}`, positionArea: "bottom span-right", positionTryFallbacks: "flip-block" }}
         className="m-0 my-1 max-h-[min(400px,50vh)] w-[280px] overflow-y-auto rounded-lg bg-menu py-2 text-text shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]"
       >

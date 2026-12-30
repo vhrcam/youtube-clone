@@ -52,7 +52,7 @@ export default function Select<T extends string | number>({
         role="listbox"
         aria-label={name}
         onKeyDown={onKey}
-        onToggle={(e) => e.newState === "open" && (list.current!.querySelector<HTMLElement>("[aria-selected=true]") ?? (list.current!.firstElementChild as HTMLElement))?.focus()}
+        onToggle={(e) => e.newState === "open" && (e.currentTarget.querySelector<HTMLElement>("[aria-selected=true]") ?? (e.currentTarget.firstElementChild as HTMLElement))?.focus()}
         style={{ positionAnchor: `--${id}`, positionArea: "bottom span-right", positionTryFallbacks: "flip-block" }}
         className="m-0 my-1 max-h-[min(400px,50vh)] w-max max-w-[min(520px,calc(100vw-32px))] min-w-[anchor-size(width)] overflow-y-auto rounded-lg bg-menu py-2 text-text shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]"
       >
