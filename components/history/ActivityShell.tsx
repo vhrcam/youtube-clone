@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { GoogleLogo } from "@/components/Logo";
+import { useEscape } from "@/components/useEscape";
 import { ACTIVITY, GOOGLE } from "@/lib/brand";
 import { muted, round } from "./activity";
 
@@ -25,11 +26,7 @@ function Brand() {
 
 function Drawer({ onClose }: { onClose: () => void }) {
   const path = usePathname();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <div className="fixed inset-0 z-40 bg-black/40" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>

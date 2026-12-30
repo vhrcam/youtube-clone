@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { setAllowGifts } from "@/lib/actions/memberships";
 
 export default function AllowGifts({ channel, signedIn, allowed }: { channel: { name: string; handle: string }; signedIn: boolean; allowed: boolean }) {
   const [open, setOpen] = useState(true);
+  useEscape(() => setOpen(false), open);
   if (!open) return null;
   const flat = "flex h-9 items-center rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover";
   return (

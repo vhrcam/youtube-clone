@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { saveTranslation } from "@/lib/actions/languages";
 import type { VideoLanguage } from "@/lib/languages";
 import type { LanguageVideo } from "@/lib/videoLanguages";
@@ -13,7 +14,6 @@ import Hint from "../Hint";
 import PreviewPlayer from "../PreviewPlayer";
 import Select from "../Select";
 import { primary, secondary } from "../styles";
-import { useEscape } from "../useEscape";
 import Options, { type Option } from "./Options";
 import { audioStatus, subtitleStatus } from "./status";
 

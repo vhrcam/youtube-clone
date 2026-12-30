@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { MenuDivider, MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { setNotify, subscribe, unsubscribe } from "@/lib/actions/subscriptions";
 import type { Notify } from "@/lib/subscriptions";
 
@@ -76,6 +77,8 @@ export default function SubscribeButton({
     setAsking(false);
     window.history.replaceState(null, "", location.pathname);
   };
+  useEscape(stopAsking, asking && ask != null);
+  useEscape(() => setConfirm(false), confirm);
 
   const choose = async (value: Notify) => {
     close();

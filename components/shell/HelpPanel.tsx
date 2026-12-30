@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { sendFeedback } from "@/lib/actions/feedback";
 import { HELP, type HelpArticle, POPULAR } from "@/lib/help";
 import { openFeedback } from "./FeedbackPanel";
@@ -68,6 +69,8 @@ export default function HelpPanel() {
     window.addEventListener("yt:help", show);
     return () => window.removeEventListener("yt:help", show);
   }, []);
+
+  useEscape(() => setOpen(false), open);
 
   if (!open) return null;
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);

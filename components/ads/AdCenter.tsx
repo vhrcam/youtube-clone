@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/icons";
 import { openReport } from "@/components/shell/ReportDialog";
+import { useEscape } from "@/components/useEscape";
 import { loadAdInfo, saveAdPreference, setPersonalizedAds } from "@/lib/actions/ads";
 import type { Ad } from "@/lib/adTypes";
 import { GOOGLE } from "@/lib/brand";
@@ -55,12 +56,7 @@ export default function AdCenter() {
     return () => window.removeEventListener("yt:adcenter", open);
   }, []);
 
-  useEffect(() => {
-    if (!ad) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [ad, close]);
+  useEscape(close, ad != null);
 
   if (!ad) return null;
 

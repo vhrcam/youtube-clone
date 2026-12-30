@@ -1,18 +1,11 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Icon } from "@/components/icons";
+import { useEscape } from "@/components/useEscape";
 
 export default function Modal({ label, onClose, className = "", scrim = "bg-scrim", children }: { label: string; onClose: () => void; className?: string; scrim?: string; children: ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <div className={`fixed inset-0 z-[2300] flex items-center justify-center p-4 ${scrim}`} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>

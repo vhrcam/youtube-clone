@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
+import { useEscape } from "@/components/useEscape";
 
 export const openShortcuts = () => window.dispatchEvent(new CustomEvent("yt:shortcuts"));
 
@@ -53,7 +54,6 @@ export default function ShortcutsDialog() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true]")) return;
       if (e.key === "?") setOpen(true);
-      if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("yt:shortcuts", show);
     window.addEventListener("keydown", onKey);
@@ -62,6 +62,8 @@ export default function ShortcutsDialog() {
       window.removeEventListener("keydown", onKey);
     };
   }, []);
+
+  useEscape(() => setOpen(false), open);
 
   if (!open) return null;
   const mod = /Mac/.test(navigator.platform) ? "OPTION" : "CONTROL";

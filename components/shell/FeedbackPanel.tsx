@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { sendFeedback } from "@/lib/actions/feedback";
 
 export const openFeedback = () => window.dispatchEvent(new CustomEvent("yt:feedback"));
@@ -20,6 +21,8 @@ export default function FeedbackPanel() {
     window.addEventListener("yt:feedback", show);
     return () => window.removeEventListener("yt:feedback", show);
   }, []);
+
+  useEscape(() => setOpen(false), open);
 
   if (!open) return null;
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useEscape } from "@/components/useEscape";
 
 const REASONS = ["It costs too much", "I don't use it enough", "I'm having technical issues", "I'm switching to a different membership", "Other"];
 
@@ -8,6 +9,7 @@ export default function CancelDialog({ name, ends, onCancel, onClose }: { name: 
   const [step, setStep] = useState(0);
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useEscape(onClose);
   const text = "text-sm leading-5 text-muted";
   const flat = "h-9 rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover disabled:opacity-40";
   return (

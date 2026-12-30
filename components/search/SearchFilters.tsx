@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
+import { useEscape } from "@/components/useEscape";
 
 const GROUPS: { title: string; key: string; multi?: boolean; options: [string, string][] }[] = [
   { title: "Type", key: "type", options: [["video", "Videos"], ["short", "Shorts"], ["channel", "Channels"], ["playlist", "Playlists"], ["movie", "Movies"]] },
@@ -21,6 +22,7 @@ export default function SearchFilters() {
   const router = useRouter();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
+  useEscape(() => setOpen(false), open);
 
   const toggle = (key: string, value: string, multi?: boolean) => {
     const next = new URLSearchParams(params.toString());

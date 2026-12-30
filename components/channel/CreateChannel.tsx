@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Avatar from "@/components/Avatar";
+import { useEscape } from "@/components/useEscape";
 import { checkHandle, createChannel, suggestChannel } from "@/lib/actions/channel";
 import type { ChannelRef } from "@/lib/session";
 
@@ -42,6 +43,7 @@ function Dialog({ extra, onDone }: { extra: boolean; onDone: (channel: ChannelRe
   const [picture, setPicture] = useState<{ file: File; url: string } | null>(null);
   const [pending, start] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
+  useEscape(() => onDone(null));
 
   useEffect(() => {
     if (extra) return;

@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useEscape } from "@/components/useEscape";
 
 type Props = { title: string; text: string; anchor?: HTMLElement | null; onClose: () => void; onSignIn?: () => void };
 
@@ -10,6 +11,7 @@ export default function SignInCard({ title, text, anchor = null, onClose, onSign
   const card = useRef<HTMLDivElement>(null);
   const [spot, setSpot] = useState<{ left: number; top: number } | null>(null);
   const close = useEffectEvent(onClose);
+  useEscape(onClose);
 
   useLayoutEffect(() => {
     const place = () => {
@@ -38,19 +40,12 @@ export default function SignInCard({ title, text, anchor = null, onClose, onSign
     const onDown = (e: PointerEvent) => {
       if (!layer.current!.contains(e.target as Node) && !anchor?.contains(e.target as Node)) close();
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      close();
-    };
     const hold = (e: Event) => e.preventDefault();
     document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey, true);
     document.addEventListener("wheel", hold, { passive: false });
     document.addEventListener("touchmove", hold, { passive: false });
     return () => {
       document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("wheel", hold);
       document.removeEventListener("touchmove", hold);
     };

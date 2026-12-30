@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { openCheckout } from "@/components/purchase/Checkout";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { joinChannel, membershipOffer, setAllowGifts } from "@/lib/actions/memberships";
 import { formatMoney } from "@/lib/supers";
 
@@ -49,15 +50,10 @@ export default function JoinDialogHost() {
     return () => window.removeEventListener("yt:join", open);
   }, []);
 
-  useEffect(() => {
-    if (!offer) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && !busy && setOffer(null);
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [offer, busy]);
+  const close = () => !busy && setOffer(null);
+  useEscape(close, offer != null);
 
   if (!offer) return null;
-  const close = () => !busy && setOffer(null);
 
   const join = async (levelId: string) => {
     if (!offer.signedIn) {

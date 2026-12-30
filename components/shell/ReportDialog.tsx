@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { submitReport } from "@/lib/actions/report";
 
 type Target = { videoId?: string; channelId?: string; commentId?: string; postId?: string; chatId?: string };
@@ -73,12 +74,14 @@ export default function ReportDialog({ signedIn }: { signedIn: boolean }) {
     return () => window.removeEventListener("yt:report", open);
   }, [signedIn]);
 
+  const close = () => setTargets([]);
+  useEscape(close, targets.length > 0);
+
   const [target] = targets;
   if (!target) return null;
   const reasons = target.videoId ? VIDEO_REASONS : OTHER_REASONS;
   const kind = target.videoId ? "video" : target.commentId ? "comment" : target.postId ? "post" : target.chatId ? "message" : "user";
   const title = `Report ${targets.length > 1 ? `${targets.length} ${kind}s` : kind}`;
-  const close = () => setTargets([]);
   if (step === "signin") return <SignInToReport close={close} />;
 
   const send = async () => {

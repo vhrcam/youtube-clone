@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import { openCheckout } from "@/components/purchase/Checkout";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { loadPromotionDays, promote, savePromotion } from "@/lib/actions/promotions";
 import { AGES, CTAS, GENDERS, type Goal, GOALS, HEADLINE_MAX, TEXT_MAX } from "@/lib/adTypes";
 import { CATEGORIES } from "@/lib/categories";
@@ -17,7 +18,6 @@ import MetricTabs from "./MetricTabs";
 import { AdPreview, MultiPick } from "./PromotionParts";
 import Select from "./Select";
 import { primary, secondary } from "./styles";
-import { useEscape } from "./useEscape";
 
 const DAY = 86_400_000;
 const BUDGETS = [10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000].map((d) => d * 100);

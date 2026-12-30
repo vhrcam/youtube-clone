@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { useEscape } from "@/components/useEscape";
 import { recordSearch } from "@/lib/actions/search";
 
 type Recognition = {
@@ -30,6 +31,7 @@ export default function VoiceSearch() {
     rec.current?.stop();
     setOpen(false);
   };
+  useEscape(stop, open);
 
   useEffect(() => {
     if (!open) return;

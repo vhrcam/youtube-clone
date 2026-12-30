@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import { useEscape } from "@/components/useEscape";
 import { formatPrice } from "@/lib/format";
 import { leave } from "@/lib/leave";
 import type { Product } from "@/lib/shopping";
@@ -14,14 +15,10 @@ export default function ProductDialog() {
   const [product, setProduct] = useState<Product | null>(null);
   useEffect(() => {
     const open = (e: Event) => setProduct((e as CustomEvent<Product>).detail);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setProduct(null);
     window.addEventListener("yt:product", open);
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("yt:product", open);
-      window.removeEventListener("keydown", key);
-    };
+    return () => window.removeEventListener("yt:product", open);
   }, []);
+  useEscape(() => setProduct(null), product != null);
   if (!product) return null;
   const store = `/@${product.store.handle}/store`;
   return (

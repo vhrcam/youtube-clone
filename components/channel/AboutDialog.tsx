@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { openReport } from "@/components/shell/ReportDialog";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { contactEmail } from "@/lib/actions/channel";
 import { leave } from "@/lib/leave";
 
@@ -66,6 +67,7 @@ function Email({ about }: { about: About }) {
 
 export default function AboutDialog({ about, children, className = "" }: { about: About; children: React.ReactNode; className?: string }) {
   const [open, setOpen] = useState(false);
+  useEscape(() => setOpen(false), open);
   const url = `${typeof location === "undefined" ? "" : location.origin}/@${about.handle}`;
   return (
     <>

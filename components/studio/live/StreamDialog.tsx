@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { createStream, editStream, redirectChoices } from "@/lib/actions/broadcast";
 import { uploadThumbnail } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
@@ -11,7 +12,6 @@ import type { ChatWho, RoomStream, StreamForm, StreamSettings, StreamVisibility 
 import { Box, Check, Radio } from "../DetailsForm";
 import Select from "../Select";
 import { primary, secondary, tab } from "../styles";
-import { useEscape } from "../useEscape";
 
 const STEPS = ["Details", "Customization", "Visibility"] as const;
 

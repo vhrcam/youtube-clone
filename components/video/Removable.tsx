@@ -2,10 +2,12 @@
 
 import { createContext, useContext, useState } from "react";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { notInterestedReason, undoHideChannel, undoNotInterested } from "@/lib/actions/feedback";
 
 function TellUsWhy({ videoId, onClose }: { videoId: string; onClose: () => void }) {
   const [reasons, setReasons] = useState<string[]>([]);
+  useEscape(onClose);
   const toggle = (r: string) => setReasons((list) => (list.includes(r) ? list.filter((x) => x !== r) : [...list, r]));
   return (
     <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={onClose}>

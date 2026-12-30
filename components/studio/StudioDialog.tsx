@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/icons";
-import { useEscape } from "./useEscape";
+import { useEscape } from "@/components/useEscape";
 
 export default function StudioDialog({
   title,

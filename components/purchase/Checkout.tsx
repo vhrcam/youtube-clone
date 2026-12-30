@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useEscape } from "@/components/studio/useEscape";
+import { useEscape } from "@/components/useEscape";
 import { GOOGLE } from "@/lib/brand";
 import { formatMoney } from "@/lib/supers";
 

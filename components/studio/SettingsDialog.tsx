@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
+import { useEscape } from "@/components/useEscape";
 import { loadSettings, saveSettings } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
 import { LANGUAGES } from "@/lib/languages";
@@ -170,6 +171,8 @@ export default function SettingsDialog() {
     window.addEventListener("studio:settings", show);
     return () => window.removeEventListener("studio:settings", show);
   }, [canView]);
+
+  useEscape(() => setOpen(false), open);
 
   if (!open) return null;
   const set = (patch: Partial<ChannelSettings>) => settings && setSettings({ ...settings, ...patch });
