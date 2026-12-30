@@ -12,6 +12,8 @@ export const PREMIUM_PLANS: Record<PremiumPlanId, PremiumPlanInfo> = {
 
 export const SWITCHES: Partial<Record<PremiumPlanId, PremiumPlanId[]>> = { lite: ["individual", "annual", "family", "student"], individual: ["family"], student: ["family"] };
 
+export const fullPremium = (me: { premium: boolean; premiumPlan: PremiumPlanId | null } | null) => Boolean(me?.premium && me.premiumPlan !== "lite");
+
 export const addMonths = (ms: number, months: number) => {
   const d = new Date(ms);
   d.setMonth(d.getMonth() + months);

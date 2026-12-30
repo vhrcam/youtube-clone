@@ -44,6 +44,7 @@ import { isMix, mixCard, mixVideos } from "@/lib/mixes";
 import { movieFor } from "@/lib/movies";
 import { fromPrice } from "@/lib/movieTypes";
 import { courseFor, getPlaylist, isSaved, playlistEntries } from "@/lib/playlists";
+import { fullPremium } from "@/lib/premium";
 import { channelSupers } from "@/lib/purchases";
 import { formatSubscribers } from "@/lib/format";
 import { videoReaction } from "@/lib/reactions";
@@ -237,8 +238,8 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
               heat: trailer ? null : heat,
               start: trailer ? 0 : start,
               offline: offline ?? undefined,
-              premium: me && video.height === 1080 && !video.isShort && downloadable ? (me.premium ? "on" : "upsell") : undefined,
-              jump: Boolean(me?.premium) && !video.isShort && downloadable && video.category !== "Music",
+              premium: me && video.height === 1080 && !video.isShort && downloadable ? (fullPremium(me) ? "on" : "upsell") : undefined,
+              jump: fullPremium(me) && !video.isShort && downloadable && video.category !== "Music",
               paidPromotion: video.paidPromotion,
               embeddable: video.embeddable,
               kids,
