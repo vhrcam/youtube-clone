@@ -5,7 +5,11 @@ import { Icon } from "@/components/icons";
 
 export default function Modal({ label, onClose, className = "", scrim = "bg-scrim", children }: { label: string; onClose: () => void; className?: string; scrim?: string; children: ReactNode }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      onClose();
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
