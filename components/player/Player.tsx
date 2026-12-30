@@ -612,7 +612,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       const option = /^[oO]$/.test(k) ? "textOpacity" : /^[wW]$/.test(k) ? "windowOpacity" : "fontSizeIncrement";
       const value = stepOption(captionStyle, option, k === "-" || k === "_" ? -1 : 1, option !== "fontSizeIncrement");
       if (value !== undefined) styleCaptions({ [option]: value }, 1000);
-    } else if (k === "Escape" && mini) closeMini();
+    } else if (k === "Escape" && mini && !document.querySelector(":popover-open")) closeMini();
     else handled = false;
     if (handled) {
       e.preventDefault();
