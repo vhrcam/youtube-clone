@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
-import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { MenuItem, PopMenu } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { ChannelName } from "@/components/video/VideoCard";
 import Thumbnail from "@/components/video/Thumbnail";
@@ -16,18 +15,13 @@ import { formatAgoShort } from "@/lib/format";
 
 export default function ClipCard({ clip, now }: { clip: Clip; now: number }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const ref = useDismiss<HTMLDivElement>(open, close);
   const href = `/clip/${clip.id}`;
 
   const share = async () => {
-    close();
     await navigator.clipboard.writeText(`${location.origin}${href}`).catch(() => {});
     toast("Link copied to clipboard");
   };
   const remove = async () => {
-    close();
     await deleteClip(clip.id);
     toast("Clip deleted");
     router.refresh();
@@ -51,21 +45,14 @@ export default function ClipCard({ clip, now }: { clip: Clip; now: number }) {
             <Stats views={clip.views} ago={formatAgoShort(clip.createdAt, now)} />
           </div>
         </div>
-        <div ref={ref} data-open={open || undefined} className="relative -mt-1.5 -mr-2.5">
-          <button aria-label="Action menu" onClick={() => setOpen((o) => !o)} className="flex size-10 items-center justify-center rounded-full hover:bg-chip">
-            <Icon name="more" />
-          </button>
-          {open && (
-            <MenuPanel className="top-10 right-0 w-[220px]">
-              <MenuItem icon={<Icon name="share" />} onClick={share}>
-                Share
-              </MenuItem>
-              <MenuItem icon={<Icon name="trash" />} onClick={remove}>
-                Delete
-              </MenuItem>
-            </MenuPanel>
-          )}
-        </div>
+        <PopMenu button="grid size-10 place-items-center rounded-full hover:bg-chip" className="relative -mt-1.5 -mr-2.5">
+          <MenuItem icon={<Icon name="share" />} onClick={share}>
+            Share
+          </MenuItem>
+          <MenuItem icon={<Icon name="trash" />} onClick={remove}>
+            Delete
+          </MenuItem>
+        </PopMenu>
       </div>
     </div>
   );

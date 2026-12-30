@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { CollabAvatars, CollabNames } from "@/components/channel/Collaborators";
 import { Icon } from "@/components/icons";
-import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { MenuItem, PopMenu } from "@/components/Menu";
 import { playInMini } from "@/components/player/store";
 import Thumbnail from "@/components/video/Thumbnail";
 import { Stats } from "@/components/video/VideoStats";
@@ -62,35 +62,21 @@ function useStoredThumb(rec: Download) {
 }
 
 function CardMenu({ rec, onRemove }: { rec: Download; onRemove: () => void }) {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const ref = useDismiss<HTMLDivElement>(open, close);
-  const run = (fn: () => void) => () => {
-    close();
-    fn();
-  };
   return (
-    <div ref={ref} data-open={open || undefined} className="relative -mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100">
-      <button aria-label="Action menu" onClick={() => setOpen(!open)} className="flex size-10 items-center justify-center rounded-full active:bg-press">
-        <Icon name="more" />
-      </button>
-      {open && (
-        <MenuPanel className="top-10 right-0 w-max min-w-[220px]">
-          <MenuItem icon={<Icon name="watchLater" />} onClick={run(() => saveToWatchLater(rec.id))}>
-            Save to Watch later
-          </MenuItem>
-          <MenuItem icon={<Icon name="playlists" />} onClick={run(() => openSave(rec.id))}>
-            Save to playlist
-          </MenuItem>
-          <MenuItem icon={<Icon name="upload" />} onClick={run(() => openShare(rec.id))}>
-            Share
-          </MenuItem>
-          <MenuItem icon={<Icon name="trash" />} onClick={run(onRemove)}>
-            Remove from downloads
-          </MenuItem>
-        </MenuPanel>
-      )}
-    </div>
+    <PopMenu className="relative -mt-2 -mr-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100">
+      <MenuItem icon={<Icon name="watchLater" />} onClick={() => saveToWatchLater(rec.id)}>
+        Save to Watch later
+      </MenuItem>
+      <MenuItem icon={<Icon name="playlists" />} onClick={() => openSave(rec.id)}>
+        Save to playlist
+      </MenuItem>
+      <MenuItem icon={<Icon name="upload" />} onClick={() => openShare(rec.id)}>
+        Share
+      </MenuItem>
+      <MenuItem icon={<Icon name="trash" />} onClick={onRemove}>
+        Remove from downloads
+      </MenuItem>
+    </PopMenu>
   );
 }
 

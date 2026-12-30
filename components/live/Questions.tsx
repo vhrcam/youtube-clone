@@ -3,39 +3,30 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
-import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { MenuItem, PopMenu } from "@/components/Menu";
 import { DeleteIcon, MoreVertIcon } from "@/components/watch/icons";
 import type { LiveQna, LiveQuestion } from "@/lib/qna";
 import { liveAction } from "./Banners";
 import { useLiveEvents } from "./useLiveEvents";
 
 function Actions({ onSelect, onDelete, onHide }: { onSelect: () => void; onDelete: () => void; onHide: () => void }) {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const ref = useDismiss<HTMLDivElement>(open, close);
-  const pick = (run: () => void) => () => {
-    close();
-    run();
-  };
   return (
-    <div ref={ref} className={`absolute top-1 right-2 ${open ? "" : "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100"}`}>
-      <button aria-label="Question actions" className="grid size-8 place-items-center rounded-full bg-bg hover:bg-chip-hover" onClick={() => setOpen(!open)}>
-        <MoreVertIcon className="size-5" />
-      </button>
-      {open && (
-        <MenuPanel className="top-8 right-0 w-max min-w-[220px]">
-          <MenuItem icon={<Icon name="check" />} onClick={pick(onSelect)}>
-            Select question
-          </MenuItem>
-          <MenuItem icon={<DeleteIcon className="size-6" />} onClick={pick(onDelete)}>
-            Delete
-          </MenuItem>
-          <MenuItem icon={<Icon name="personRemove" />} onClick={pick(onHide)}>
-            Hide user on this channel
-          </MenuItem>
-        </MenuPanel>
-      )}
-    </div>
+    <PopMenu
+      label="Question actions"
+      icon={<MoreVertIcon className="size-5" />}
+      button="grid size-8 place-items-center rounded-full bg-bg hover:bg-chip-hover"
+      className="absolute top-1 right-2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 data-[open]:opacity-100"
+    >
+      <MenuItem icon={<Icon name="check" />} onClick={onSelect}>
+        Select question
+      </MenuItem>
+      <MenuItem icon={<DeleteIcon className="size-6" />} onClick={onDelete}>
+        Delete
+      </MenuItem>
+      <MenuItem icon={<Icon name="personRemove" />} onClick={onHide}>
+        Hide user on this channel
+      </MenuItem>
+    </PopMenu>
   );
 }
 
