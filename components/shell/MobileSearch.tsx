@@ -1,14 +1,17 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import SearchBox from "./SearchBox";
+import { useSlash } from "./useSlash";
 
 export default function MobileSearch() {
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  useSlash(() => button.current?.checkVisibility() && setOpen(true));
   return (
     <>
-      <button aria-label="Search" onClick={() => setOpen(true)} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover min-[657px]:hidden">
+      <button ref={button} aria-label="Search" onClick={() => setOpen(true)} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover min-[657px]:hidden">
         <Icon name="search" />
       </button>
       {open && (

@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { recordSearch, removeSearch } from "@/lib/actions/search";
+import { useSlash } from "./useSlash";
 
 type Suggestion = { text: string; history: boolean };
 
@@ -16,6 +17,9 @@ export default function SearchBox({ autoFocus = false }: { autoFocus?: boolean }
   const [items, setItems] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
   const [version, setVersion] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+
+  useSlash(() => input.current?.focus());
 
   useEffect(() => {
     if (!focused) return;
@@ -71,6 +75,7 @@ export default function SearchBox({ autoFocus = false }: { autoFocus?: boolean }
       >
         {focused && <Icon name="search" size={20} className="mr-3 shrink-0" />}
         <input
+          ref={input}
           name="search_query"
           value={query}
           onChange={(e) => {
