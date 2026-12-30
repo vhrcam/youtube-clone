@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
-import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { MenuItem, PopMenu } from "@/components/Menu";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { sharePlaylist } from "@/components/watch/events";
@@ -51,13 +51,9 @@ export default function PlaylistHeader({
   const [expanded, setExpanded] = useState(false);
   const [clamped, setClamped] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
-  const [menu, setMenu] = useState<"more" | "visibility" | null>(null);
   const [dialog, setDialog] = useState<"about" | "add" | "delete" | "watched" | "signin" | "collab" | "join" | "joinSignIn" | "leave" | null>(
     playlist.collab.invite === "valid" ? (signedIn ? "join" : "joinSignIn") : null,
   );
-  const closeMenu = useCallback(() => setMenu(null), []);
-  const moreRef = useDismiss<HTMLDivElement>(menu === "more", closeMenu);
-  const visRef = useDismiss<HTMLDivElement>(menu === "visibility", closeMenu);
 
   useEffect(() => {
     const el = descRef.current;
@@ -198,35 +194,36 @@ export default function PlaylistHeader({
               <p className="mt-0.5 text-white/70 min-[600px]:max-[1096px]:mt-0">{meta.join(" • ")}</p>
             </div>
             {editable && (
-              <div ref={visRef} className="relative mt-3">
-                <button onClick={() => setMenu(menu === "visibility" ? null : "visibility")} className="flex h-8 items-center gap-1.5 rounded-lg bg-white/10 pr-2 pl-3 text-xs font-medium hover:bg-white/20">
-                  <Icon name={VIS[visibility].icon} size={16} />
-                  {VIS[visibility].label}
-                  <Icon name="chevronDown" size={18} />
-                </button>
-                {menu === "visibility" && (
-                  <MenuPanel className="top-9 left-0 w-[280px] text-text">
-                    {(Object.keys(VIS) as Visibility[]).map((v) => (
-                      <button
-                        key={v}
-                        role="menuitemradio"
-                        aria-checked={v === visibility}
-                        onClick={() => {
-                          setMenu(null);
-                          if (v !== visibility) void save({ visibility: v });
-                        }}
-                        className="flex w-full items-start gap-4 px-4 py-2 text-left hover:bg-hover"
-                      >
-                        <Icon name={VIS[v].icon} className="mt-0.5" />
-                        <span>
-                          <span className="block text-sm">{VIS[v].label}</span>
-                          <span className="block text-xs text-muted">{VIS[v].text}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </MenuPanel>
-                )}
-              </div>
+              <PopMenu
+                label={VIS[visibility].label}
+                icon={
+                  <>
+                    <Icon name={VIS[visibility].icon} size={16} />
+                    {VIS[visibility].label}
+                    <Icon name="chevronDown" size={18} />
+                  </>
+                }
+                button="flex h-8 items-center gap-1.5 rounded-lg bg-white/10 pr-2 pl-3 text-xs font-medium hover:bg-white/20"
+                align="left"
+                menu="my-1 max-w-[280px]"
+                className="relative mt-3"
+              >
+                {(Object.keys(VIS) as Visibility[]).map((v) => (
+                  <button
+                    key={v}
+                    role="menuitemradio"
+                    aria-checked={v === visibility}
+                    onClick={() => v !== visibility && void save({ visibility: v })}
+                    className="flex w-full items-start gap-4 px-4 py-2 text-left hover:bg-hover"
+                  >
+                    <Icon name={VIS[v].icon} className="mt-0.5" />
+                    <span>
+                      <span className="block text-sm">{VIS[v].label}</span>
+                      <span className="block text-xs text-muted">{VIS[v].text}</span>
+                    </span>
+                  </button>
+                ))}
+              </PopMenu>
             )}
             {(description || course) && (
               <div className="relative mt-3 text-xs leading-[18px] text-white/70">
@@ -294,70 +291,33 @@ export default function PlaylistHeader({
                   <ShareIcon className="size-6" />
                 </button>
               )}
-              <div ref={moreRef} className={chart ? "hidden" : "relative"}>
-                {!chart && (
-                  <button aria-label="More actions" onClick={() => setMenu(menu === "more" ? null : "more")} className={round}>
-                    <MoreVertIcon className="size-6" />
-                  </button>
-                )}
-                {menu === "more" && (
-                  <MenuPanel className="top-11 left-0 w-max min-w-[200px] text-text max-[840px]:right-0 max-[840px]:left-auto">
-                    {(editable || playlist.collab.member) && (
-                      <MenuItem
-                        icon={<PlaylistIcon name="add" />}
-                        onClick={() => {
-                          setMenu(null);
-                          setDialog("add");
-                        }}
-                      >
-                        Add videos
-                      </MenuItem>
-                    )}
-                    <MenuItem
-                      icon={<PlaylistIcon name="shuffle" />}
-                      onClick={() => {
-                        setMenu(null);
-                        shuffle();
-                      }}
-                    >
-                      Shuffle
+              {!chart && (
+                <PopMenu label="More actions" icon={<MoreVertIcon className="size-6" />} button={round} align="left" menu="min-w-[200px]">
+                  {(editable || playlist.collab.member) && (
+                    <MenuItem icon={<PlaylistIcon name="add" />} onClick={() => setDialog("add")}>
+                      Add videos
                     </MenuItem>
-                    {playlist.kind === "watch_later" && (
-                      <MenuItem
-                        icon={<PlaylistIcon name="removeWatched" />}
-                        onClick={() => {
-                          setMenu(null);
-                          setDialog("watched");
-                        }}
-                      >
-                        Remove watched videos
-                      </MenuItem>
-                    )}
-                    {editable && (
-                      <MenuItem
-                        icon={<PlaylistIcon name="personAdd" />}
-                        onClick={() => {
-                          setMenu(null);
-                          setDialog("collab");
-                        }}
-                      >
+                  )}
+                  <MenuItem icon={<PlaylistIcon name="shuffle" />} onClick={shuffle}>
+                    Shuffle
+                  </MenuItem>
+                  {playlist.kind === "watch_later" && (
+                    <MenuItem icon={<PlaylistIcon name="removeWatched" />} onClick={() => setDialog("watched")}>
+                      Remove watched videos
+                    </MenuItem>
+                  )}
+                  {editable && (
+                    <>
+                      <MenuItem icon={<PlaylistIcon name="personAdd" />} onClick={() => setDialog("collab")}>
                         Collaborate
                       </MenuItem>
-                    )}
-                    {editable && (
-                      <MenuItem
-                        icon={<Icon name="trash" />}
-                        onClick={() => {
-                          setMenu(null);
-                          setDialog("delete");
-                        }}
-                      >
+                      <MenuItem icon={<Icon name="trash" />} onClick={() => setDialog("delete")}>
                         Delete playlist
                       </MenuItem>
-                    )}
-                  </MenuPanel>
-                )}
-              </div>
+                    </>
+                  )}
+                </PopMenu>
+              )}
             </div>
           </div>
         </div>

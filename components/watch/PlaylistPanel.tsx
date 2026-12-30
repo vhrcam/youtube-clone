@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { MenuItem, PopMenu } from "@/components/Menu";
 import { useFinished } from "@/components/player/finished";
 import { LoopIcon } from "@/components/player/icons";
 import { setListNav } from "@/components/player/list";
@@ -18,26 +18,16 @@ export type PanelList = { id: string; title: string; mix: boolean; owner: string
 
 type Props = { list: PanelList; videoId: string; index: number; finished?: string[]; now: number; signedIn: boolean };
 
-function More({ children, className = "relative" }: { children: (close: () => void) => React.ReactNode; className?: string }) {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const ref = useDismiss<HTMLDivElement>(open, close);
-  return (
-    <div ref={ref} className={className}>
-      <button
-        aria-label="Action menu"
-        className="grid size-10 place-items-center rounded-full hover:bg-chip-hover active:bg-press"
-        onClick={(e) => {
-          e.preventDefault();
-          setOpen(!open);
-        }}
-      >
-        <MoreVertIcon className="size-6" />
-      </button>
-      {open && <MenuPanel className="top-10 right-0 w-max min-w-[180px]">{children(close)}</MenuPanel>}
-    </div>
-  );
-}
+const More = ({ className, children }: { className?: string; children: ReactNode }) => (
+  <PopMenu
+    icon={<MoreVertIcon className="size-6" />}
+    button="grid size-10 place-items-center rounded-full hover:bg-chip-hover active:bg-press"
+    menu="min-w-[180px]"
+    className={className}
+  >
+    {children}
+  </PopMenu>
+);
 
 const shuffled = (count: number, first: number) => {
   const rest = Array.from({ length: count }, (_, i) => i).filter((i) => i !== first);
@@ -86,14 +76,8 @@ export default function PlaylistPanel({ list, videoId, index, finished, now, sig
 
   const translate = list.mix || list.id === "WL" || list.id === "LL" ? undefined : "no";
   const share = () => (list.mix ? openShare(videoId) : sharePlaylist(list.id, list.title, list.thumbnail));
-  const headerMenu = (close: () => void) => (
-    <MenuItem
-      icon={<Icon name="share" />}
-      onClick={() => {
-        close();
-        share();
-      }}
-    >
+  const headerMenu = (
+    <MenuItem icon={<Icon name="share" />} onClick={share}>
       Share
     </MenuItem>
   );
@@ -190,30 +174,13 @@ export default function PlaylistPanel({ list, videoId, index, finished, now, sig
                   <span className="mt-1 block truncate text-xs leading-[18px] text-muted">{item.channel}</span>
                 </span>
               </Link>
-              <More className="absolute top-[15px] right-2 opacity-0 group-hover:opacity-100 has-[[role=menu]]:opacity-100">
-                {(close) => (
-                  <>
-                    <MenuItem
-                      icon={<SaveIcon className="size-6" />}
-                      onClick={() => {
-                        close();
-                        if (signedIn) openSave(item.id);
-                        else setSignIn(true);
-                      }}
-                    >
-                      Save to playlist
-                    </MenuItem>
-                    <MenuItem
-                      icon={<Icon name="share" />}
-                      onClick={() => {
-                        close();
-                        openShare(item.id);
-                      }}
-                    >
-                      Share
-                    </MenuItem>
-                  </>
-                )}
+              <More className="absolute top-[15px] right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-[open]:opacity-100">
+                <MenuItem icon={<SaveIcon className="size-6" />} onClick={() => (signedIn ? openSave(item.id) : setSignIn(true))}>
+                  Save to playlist
+                </MenuItem>
+                <MenuItem icon={<Icon name="share" />} onClick={() => openShare(item.id)}>
+                  Share
+                </MenuItem>
               </More>
             </div>
           );
