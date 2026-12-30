@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
+import KeepInView from "@/components/KeepInView";
 import Translate from "@/components/Translate";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-screen font-sans">
         {children}
+        <KeepInView />
         <Translate />
       </body>
     </html>

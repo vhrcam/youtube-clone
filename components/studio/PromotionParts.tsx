@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
-import { useDismiss } from "@/components/Menu";
+import { fit, useDismiss } from "@/components/Menu";
 import type { Goal } from "@/lib/adTypes";
 import { SITE } from "@/lib/brand";
 import { formatDuration } from "@/lib/format";
@@ -29,7 +29,7 @@ export function MultiPick({ label, all, options, value, onChange }: { label: str
         </span>
       </button>
       {open && (
-        <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-[280px] overflow-y-auto rounded-lg bg-menu py-2 shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
+        <div ref={fit} className="absolute inset-x-0 top-full z-10 mt-1 max-h-[280px] overflow-y-auto rounded-lg bg-menu py-2 shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
           {options.length > 12 && (
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full border-b border-studio-border bg-transparent px-4 pt-1 pb-3 text-sm outline-none placeholder:text-muted" />
           )}

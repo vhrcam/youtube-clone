@@ -21,9 +21,28 @@ export function useDismiss<T extends HTMLElement>(open: boolean, close: () => vo
   return ref;
 }
 
+export function fit(el: HTMLElement | null) {
+  if (!el) return;
+  let [top, right, bottom, left] = [0, document.documentElement.clientWidth, window.innerHeight, 0];
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (getComputedStyle(p).overflow === "visible") continue;
+    const r = p.getBoundingClientRect();
+    [top, right, bottom, left] = [Math.max(top, r.top), Math.min(right, r.right), Math.min(bottom, r.bottom), Math.max(left, r.left)];
+  }
+  const box = el.getBoundingClientRect();
+  const at = el.parentElement!.getBoundingClientRect();
+  if (box.bottom > bottom) {
+    const above = at.top - top;
+    if (above > bottom - at.bottom) Object.assign(el.style, { top: "auto", bottom: "100%" }, box.height > above && { maxHeight: `${above}px` });
+    else el.style.maxHeight = `${bottom - box.top}px`;
+  } else if (box.top < top) el.style.maxHeight = `${box.bottom - top}px`;
+  const shift = box.left < left ? left - box.left : Math.min(0, right - box.right);
+  if (shift) el.style.translate = `${shift}px`;
+}
+
 export function MenuPanel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div role="menu" className={`absolute z-[2100] overflow-y-auto rounded-xl bg-menu py-2 shadow-[0_4px_32px_0_rgba(0,0,0,0.1)] dark:shadow-none ${className}`}>
+    <div ref={fit} role="menu" className={`absolute z-[2100] overflow-y-auto rounded-xl bg-menu py-2 shadow-[0_4px_32px_0_rgba(0,0,0,0.1)] dark:shadow-none ${className}`}>
       {children}
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Icon } from "@/components/icons";
-import { useDismiss } from "@/components/Menu";
+import { fit, useDismiss } from "@/components/Menu";
 import { input, secondary } from "./styles";
 
 export type Filter = { kind: string } & ({ values: string[] } | { text: string } | { op: "gte" | "lte"; n: number });
@@ -84,7 +84,7 @@ export default function FilterBar<T>({ kinds, filters, onChange }: { kinds: Filt
         Filter
       </button>
       {open && (
-        <div className="absolute top-full left-0 z-20 mt-1 rounded-lg bg-menu shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
+        <div key={open} ref={fit} className="absolute top-full left-0 z-20 mt-1 overflow-y-auto rounded-lg bg-menu shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
           {editing ? (
             <Editor
               key={open}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import { fit } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { useOrigin } from "@/components/useOrigin";
 import { checkHandle } from "@/lib/actions/channel";
@@ -102,7 +103,7 @@ function Pronouns({ value, who, onChange }: { value: string[]; who: Profile["pro
           </div>
         </Box>
         {matches.length > 0 && (
-          <div className="absolute top-full left-0 z-10 mt-1 w-60 rounded-lg bg-menu py-2 shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
+          <div ref={fit} className="absolute top-full left-0 z-10 mt-1 w-60 overflow-y-auto rounded-lg bg-menu py-2 shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
             {matches.map((p) => (
               <button key={p} type="button" onClick={() => add(p)} className="flex h-10 w-full items-center px-4 text-sm hover:bg-hover">
                 {p}
