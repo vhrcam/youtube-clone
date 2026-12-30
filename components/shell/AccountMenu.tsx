@@ -118,7 +118,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
         </button>
       )}
       {open && page === "main" && (
-        <MenuPanel className="top-11 right-0 max-h-[calc(100vh-72px)] w-[300px]">
+        <MenuPanel className="top-11 right-0 max-sm:fixed max-sm:top-[52px] max-sm:right-2 max-h-[calc(100vh-72px)] w-[300px]">
           {me && (
             <>
               <div className="flex gap-4 px-4 pt-2 pb-2">
@@ -216,7 +216,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
         </MenuPanel>
       )}
       {open && page === "appearance" && (
-        <MenuPanel className="top-11 right-0 w-[300px] pt-0">
+        <MenuPanel className="top-11 right-0 max-sm:fixed max-sm:top-[52px] max-sm:right-2 w-[300px] pt-0">
           <div className="flex h-12 items-center gap-3 border-b border-divider px-2">
             <button aria-label="Back" onClick={() => setPage("main")} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
               <Icon name="back" />
@@ -232,7 +232,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
         </MenuPanel>
       )}
       {open && page === "language" && (
-        <MenuPanel className="top-11 right-0 max-h-[calc(100vh-72px)] w-[300px] pt-0">
+        <MenuPanel className="top-11 right-0 max-sm:fixed max-sm:top-[52px] max-sm:right-2 max-h-[calc(100vh-72px)] w-[300px] pt-0">
           <div className="sticky top-0 flex h-12 items-center gap-3 border-b border-divider bg-menu px-2">
             <button aria-label="Back" onClick={() => setPage("main")} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
               <Icon name="back" />
@@ -256,7 +256,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
         </MenuPanel>
       )}
       {open && page === "location" && (
-        <MenuPanel className="top-11 right-0 max-h-[calc(100vh-72px)] w-[300px] pt-0">
+        <MenuPanel className="top-11 right-0 max-sm:fixed max-sm:top-[52px] max-sm:right-2 max-h-[calc(100vh-72px)] w-[300px] pt-0">
           <div className="sticky top-0 flex h-12 items-center gap-3 border-b border-divider bg-menu px-2">
             <button aria-label="Back" onClick={() => setPage("main")} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
               <Icon name="back" />
@@ -278,7 +278,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
         </MenuPanel>
       )}
       {open && page === "restricted" && (
-        <MenuPanel className="top-11 right-0 w-[300px] pt-0">
+        <MenuPanel className="top-11 right-0 max-sm:fixed max-sm:top-[52px] max-sm:right-2 w-[300px] pt-0">
           <div className="flex h-12 items-center gap-3 border-b border-divider px-2">
             <button aria-label="Back" onClick={() => setPage("main")} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
               <Icon name="back" />
@@ -305,7 +305,7 @@ export default function AccountMenu({ me, accounts = [] }: { me: Me | null; acco
         </MenuPanel>
       )}
       {open && page === "accounts" && (
-        <MenuPanel className="top-11 right-0 max-h-[calc(100vh-72px)] w-[300px] pt-0">
+        <MenuPanel className="top-11 right-0 max-sm:fixed max-sm:top-[52px] max-sm:right-2 max-h-[calc(100vh-72px)] w-[300px] pt-0">
           <div className="flex h-12 items-center gap-3 border-b border-divider px-2">
             <button aria-label="Back" onClick={() => setPage("main")} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
               <Icon name="back" />
