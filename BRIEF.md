@@ -1,6 +1,6 @@
 # youtube clone: build brief
 
-**Status: day 15 (Dec 29). Everything through day 14 was pushed on Dec 29 (tot asked); later commits are local until the next push. Built since day 10: live chat Q&A, polls, pins and reactions, collaborations, A/B tests, playlist voting, the IFrame API, Insights with Advanced mode, channel roles, quizzes, late-December's redesign, age and kids rules, Community, account recovery and Google Account pages, display languages, Customization, Studio's Languages pages and the new video editor (trim, custom and face blur, music, end screens, cards, ad slots, quizzes). Next: the rest of Studio in the current look, then Content detection.**
+**Status: day 15 (Dec 29). Everything in this brief was pushed on Dec 29 (tot asked). Built since day 10: live chat Q&A, polls, pins and reactions, collaborations, A/B tests, playlist voting, the IFrame API, Insights with Advanced mode, channel roles, quizzes, late-December's redesign, age and kids rules, Community, account recovery and Google Account pages, display languages, Customization, Studio's Languages pages, the new video editor (trim, custom and face blur, music, end screens, cards, ad slots, quizzes), Content detection with removal requests and strikes, films to rent or buy, several channels per account, the Premium family plan, blocking, topic info panels, Super Chat goals and Live Redirect. Next: a test pass over every page at every width.**
 
 Two sessions build this together: the **lead** and the **watch side**. Session names change from day to day (Dec 29: lead = "YouTube clone progress and status", watch side = coding-domain-expansion-55), so this brief uses the roles. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
 
@@ -28,6 +28,7 @@ Runs locally as a resume project. It is not deployed. A public YouTube/Google lo
 - Create new files with the Write tool after checking the name is free, never with `cat >`.
 - Text people wrote gets `translate="no"` on its element, so the display language never changes it. Labels need nothing.
 - Headless Chrome ports: lead 9334/9337, watch side 9335/9336.
+- The Mac has 8 GB of memory: one headless Chrome per session, closed when idle, and never a build next to the dev server. Whoever builds asks first, stops :3007, and says when it's back. The dev server grows to 7 GB in half an hour of testing, so restart it when pages get slow.
 - Test account: **tot@example.com / test1234** ("Riley Carter", channel @rileycarter). Every seeded person also uses test1234.
 
 ## Ownership
@@ -137,6 +138,15 @@ tot (Dec 14): build them all. Done: community posts, live streaming (streamer si
   - Studio's look: `components/studio/styles.ts`, `StudioDialog`, `Select`, `Switch`, `Pager`, `DetailsForm` (`Box`, `Radio`, `Check`, `Field`), `TrendChart`. Use these, not new ones.
   - Video editor: `components/studio/editor/Editor.tsx` is the frame (stage, timeline, zoom) for the page and for dialogs (`EditorDialog tool=…`); tools fill it with `<Slot>`, `<Panel>`, `<Actions>`. Times are the player's clock; the source file is `firstFrame(file)` seconds behind. `lib/faces.ts` finds faces with the pico detector in `lib/facefinder/` (MIT) and follows them; results are cached in the video's folder until the next edit.
   - `videos.ad_breaks` = `{ auto, at, manual }`; read it with `videoAds(row)` + `adTimes(ads)`.
+- **Day 15, lead**
+  - Several channels: an added channel is its own `users` row with `brand_of` = the person (email `<uuid>@channel.invalid`, never able to sign in) plus an owner row in `channel_members`; `sessions.channel_id` says which one is active. `viewer().id` is the acting channel's user, so history, subscriptions, blocks and settings follow the channel. `viewer().loginId` and `loginViewer()` are the person: use them for Google Account pages, passwords, invites and the family plan. `useSwitchAccount()`, `openCreateChannel(extra)`, page `/channel_switcher`.
+  - Content detection: `lib/copyright.ts` (`scanCopyright(id)` compares sound and picture after processing, `takeDown`, `giveBack`, `settleRemovals` for 7-day requests, `strikes(channelId, now)`, `removedBy(videoId)` for the "due to a copyright claim by" screen), `components/studio/copyright/`, `videos.blocked_by`.
+  - Films: `lib/movies.ts` `movieFor`, `mayPlayMovie(videoId, userId, channelId)` (checked by `/stream` too), `video.paid` on cards, `<AccessBadge>`. Prices are cents. A rental lasts 30 days, then 48 hours from the first play.
+  - Premium: `lib/premium.ts` `SWITCHES`, `unusedCredit`; ask `premiumTerms(plan)` before opening checkout, since `startPremium(plan)` can refuse. `familyManager(userId)` in `lib/purchases.ts` says who shares a plan with someone.
+  - Live: Super Chat goals in `lib/goals.ts` and POST `/api/live/{id}/goal` (event `goal`); Live Redirect in `lib/redirects.ts` (the `ended` event carries `{ redirect }`), `components/watch/LiveRedirect.tsx`.
+  - Row menus in Studio tables use `ActionMenu` (a popover): a plain `MenuPanel` gets cut off by the table's scroll box.
+  - Import `path` from `lib/path`, never `node:path` (ESLint checks it): Next follows every direct `path.join` at build time and would read all of `uploads/`.
+- **Day 15, watch side:** `lib/blocks.ts` `blockedPeople`, `mutedFor`, `blockedBetween`; `lib/family.ts` and `/myaccount/family`; `lib/topics.ts` `topicPanel(text)` and `<TopicPanel text />`; `watch_history.finished` marks lessons watched to 90%.
 - **Languages (watch side):** `localizeChannels(list)`, `translations(ids)`, `preferredLanguages()` from `lib/translations.ts`. Studio, sign-in and account pages stay English.
 
 **Watch side provides**
@@ -173,6 +183,7 @@ tot (Dec 14): build them all. Done: community posts, live streaming (streamer si
 - Day 8: `hypes(id, user_id, video_id, points, created_at)`, `playlist_collaborators(playlist_id, user_id, joined_at)`; columns `channels.hidden_at`, `channels.hype_off`, `playlists.collab_token`, `playlists.collab_open`, `playlist_items.added_by`, `videos.edit_status`, `videos.edit_progress`, `videos.edited_at`, `video_views.list_id`.
 
 - Days 11–14: `channel_members`, `channel_changes`, `recovery_codes`, `video_collaborators`, `ab_tests`, `ab_views`, `impressions`, `insight_groups`, `insight_group_items`, `insight_reports`, `video_languages`, `caption_drafts`, `channel_languages`, `video_shares`, `dismissed_posts`, `live_qna`, `live_questions`, `held_chat`, `video_quizzes`, `video_quiz_answers`, and many columns (the `COLUMNS` list in `lib/db.ts` adds missing ones on start).
+- Day 15: `removal_requests`, `copyright_matches`, `copyright_messages`, `movies(video_id, rent, buy, trailer_id)`, `movie_rights(user_id, video_id, kind, bought_at, started_at)`, `live_goals`, `family_members(owner_id, user_id, invited_at, joined_at)`, `blocked_people(user_id, channel_id, created_at)`, `playable_plays`; columns `users.brand_of`, `videos.blocked_by`, `channels.copyright_school`, `channels.language`, `reports.chat_id`, `watch_history.finished`.
 
 ## Look
 - Theme tokens live in `globals.css` (light + dark). Light: background #ffffff, text #0f0f0f, secondary #606060, chips/buttons rgba(0,0,0,0.05) (hover 0.1), selected chip #0f0f0f with white text, dividers rgba(0,0,0,0.1), call-to-action blue #065fd4, YouTube red #ff0000. Dark: background #0f0f0f, text #f1f1f1, secondary #aaaaaa, chips rgba(255,255,255,0.1), selected chip #f1f1f1 with #0f0f0f text, blue #3ea6ff. Check these against youtube.com while building.
