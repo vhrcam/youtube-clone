@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
-import { playQueued, removeQueued } from "@/components/player/queue";
+import { clearQueue, playQueued, removeQueued } from "@/components/player/queue";
 import QueueList from "@/components/player/QueueList";
-import { EMPTY, playerStore, setQueue } from "@/components/player/store";
+import { EMPTY, playerStore } from "@/components/player/store";
 
 export default function QueuePanel() {
   const router = useRouter();
@@ -39,7 +39,7 @@ export default function QueuePanel() {
       ) : (
         <>
           <div className="flex justify-end pr-2">
-            <button aria-label="Clear queue" className="h-10 rounded-full px-4 text-sm font-medium hover:bg-chip-hover" onClick={() => setQueue([])}>
+            <button aria-label="Clear queue" className="h-10 rounded-full px-4 text-sm font-medium hover:bg-chip-hover" onClick={clearQueue}>
               Clear
             </button>
           </div>

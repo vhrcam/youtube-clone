@@ -33,6 +33,13 @@ export async function enqueue(id: string) {
     return;
   }
   setQueue([...(queue.length ? queue : [itemFor(video)]), data.item]);
+  toast("Added to queue");
+}
+
+export function clearQueue() {
+  const n = playerStore.get().queue.length;
+  setQueue([]);
+  toast(n === 1 ? "1 video in the queue removed" : `${n} videos in the queue removed`);
 }
 
 export async function playQueued(id: string, navigate: Navigate) {

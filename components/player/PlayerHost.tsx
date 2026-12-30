@@ -5,16 +5,19 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
+import { Confirm } from "@/components/watch/Modal";
 import Player from "./Player";
 import { playQueued, removeQueued } from "./queue";
 import QueueList from "./QueueList";
-import { EMPTY, playerStore, setComments } from "./store";
+import { closeMini, EMPTY, playerStore, setClosing, setComments } from "./store";
+
+const keepOpen = () => setClosing(false);
 
 type Movable = HTMLElement & { moveBefore?: (node: Node, child: Node | null) => void };
 
 export default function PlayerHost() {
   const router = useRouter();
-  const { video, slot, mini, queue } = useSyncExternalStore(playerStore.subscribe, playerStore.get, () => EMPTY);
+  const { video, slot, mini, queue, closing } = useSyncExternalStore(playerStore.subscribe, playerStore.get, () => EMPTY);
   const [listOpen, setListOpen] = useState(false);
   const [box] = useState(() => {
     if (typeof document === "undefined") return null;
@@ -76,6 +79,11 @@ export default function PlayerHost() {
             </div>
           )}
         </div>
+      )}
+      {docked && closing && (
+        <Confirm title="Queue will be cleared" action="Close player" onConfirm={closeMini} onClose={keepOpen}>
+          <p>Are you sure you want to close the player?</p>
+        </Confirm>
       )}
     </>
   );

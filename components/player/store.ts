@@ -51,7 +51,7 @@ export type Range = { start: number; end: number };
 
 export type QueueItem = { id: string; title: string; channel: string; thumbnail: string; duration: number; live: boolean };
 
-export type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; ambient: boolean; range: Range | null; repeat: Range | null; queue: QueueItem[]; comments: boolean; chatHidden: boolean };
+export type State = { video: PlayerVideo | null; slot: HTMLElement | null; mini: boolean; theater: boolean; ambient: boolean; range: Range | null; repeat: Range | null; queue: QueueItem[]; comments: boolean; chatHidden: boolean; closing: boolean };
 
 export function stored<T>(key: string, fallback: T): T {
   try {
@@ -64,7 +64,7 @@ export function stored<T>(key: string, fallback: T): T {
 
 export const keep = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
 
-export const EMPTY: State = { video: null, slot: null, mini: false, theater: false, ambient: true, range: null, repeat: null, queue: [], comments: false, chatHidden: false };
+export const EMPTY: State = { video: null, slot: null, mini: false, theater: false, ambient: true, range: null, repeat: null, queue: [], comments: false, chatHidden: false, closing: false };
 
 const listeners = new Set<() => void>();
 let state: State = {
@@ -105,7 +105,9 @@ export function detach(slot: HTMLElement) {
 }
 
 export const openMini = () => set({ mini: Boolean(state.video) });
-export const closeMini = () => set({ mini: false, video: state.slot ? state.video : null, queue: state.slot ? state.queue : [] });
+export const setClosing = (closing: boolean) => set({ closing });
+export const askToClose = () => (state.queue.length ? set({ closing: true }) : closeMini());
+export const closeMini = () => set({ mini: false, closing: false, video: state.slot ? state.video : null, queue: state.slot ? state.queue : [] });
 
 export const playInMini = (video: PlayerVideo) => set({ video, mini: true });
 
