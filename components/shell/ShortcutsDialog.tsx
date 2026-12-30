@@ -19,8 +19,8 @@ const GROUPS: [string, [string, string][]][] = [
       ["Decrease playback rate", "< (SHIFT+,)"],
       ["Increase playback rate", "> (SHIFT+.)"],
       ["Seek to specific point in the video (7 advances to 70% of duration)", "0..9"],
-      ["Seek to previous chapter", "CONTROL + ←"],
-      ["Seek to next chapter", "CONTROL + →"],
+      ["Seek to previous chapter", "MOD + ←"],
+      ["Seek to next chapter", "MOD + →"],
     ],
   ],
   [
@@ -64,6 +64,7 @@ export default function ShortcutsDialog() {
   }, []);
 
   if (!open) return null;
+  const mod = /Mac/.test(navigator.platform) ? "OPTION" : "CONTROL";
   return (
     <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onClick={() => setOpen(false)}>
       <div role="dialog" aria-label="Keyboard shortcuts" className="max-h-[calc(100vh-48px)] w-[600px] max-w-full overflow-y-auto rounded-xl bg-menu" onClick={(e) => e.stopPropagation()}>
@@ -80,7 +81,7 @@ export default function ShortcutsDialog() {
               {rows.map(([label, key]) => (
                 <div key={label} className="flex justify-between gap-6 py-1.5 text-sm">
                   <span>{label}</span>
-                  <span className="shrink-0 font-medium">{key}</span>
+                  <span className="shrink-0 font-medium">{key.replace("MOD", mod)}</span>
                 </div>
               ))}
             </section>
