@@ -4,6 +4,7 @@ import type HlsType from "hls.js";
 import type { LevelDetails } from "hls.js";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { chapterAt } from "@/lib/chapters";
 import { formatDuration } from "@/lib/format";
 import { Icon } from "@/components/icons";
@@ -14,6 +15,7 @@ import { useLiveEvents } from "@/components/live/useLiveEvents";
 import { useLiveViewer, usePremiere } from "@/components/live/useLiveViewer";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { toast } from "@/components/Toast";
+import { Confirm } from "@/components/watch/Modal";
 import { offlineSource, storedFile } from "@/components/watch/downloads";
 import { openProducts, openShare } from "@/components/watch/events";
 import AdLayer, { AdBar } from "./AdLayer";
@@ -164,6 +166,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const [remaining, setRemaining] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [sleep, setSleep] = useState<Sleep>(null);
+  const [timesUp, setTimesUp] = useState(0);
   const [stable, setStable] = useState(() => stored("player-stable-volume", true));
   const [boost, setBoost] = useState(() => stored("player-voice-boost", false));
   const [autoplay, setAutoplay] = useState(() => stored("player-autoplay", true));
@@ -384,7 +387,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     const timer = setTimeout(() => {
       (adMedia.current ?? media.current)?.pause();
       setSleep(null);
-      toast("Sleep timer ended. Video paused.");
+      setTimesUp(sleep.minutes);
     }, sleep.end - Date.now());
     return () => clearTimeout(timer);
   }, [sleep]);
@@ -536,6 +539,12 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const changeRate = (r: number) => {
     const el = media.current!;
     el.playbackRate = r;
+  };
+
+  const dismissTimer = useCallback(() => setTimesUp(0), []);
+  const addTime = () => {
+    setSleep({ end: Date.now() + timesUp * 60000, minutes: timesUp });
+    play();
   };
 
   const wake = () => {
@@ -1287,6 +1296,15 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           </div>
         </>
       )}
+      {timesUp > 0 &&
+        createPortal(
+          <div className="text-text">
+            <Confirm title="Time's up" action="Add time" cancel="Dismiss" onConfirm={addTime} onClose={dismissTimer}>
+              <p>We hope you&apos;re fast asleep, but you can always add more time</p>
+            </Confirm>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -26,12 +26,14 @@ export default function Modal({ label, onClose, className = "", scrim = "bg-scri
 export function Confirm({
   title,
   action,
+  cancel = "Cancel",
   onConfirm,
   onClose,
   children,
 }: {
   title: string;
   action: string;
+  cancel?: string;
   onConfirm: () => void | Promise<void>;
   onClose: () => void;
   children: ReactNode;
@@ -48,7 +50,7 @@ export function Confirm({
       <div className="space-y-4 px-6 text-sm leading-5 text-muted">{children}</div>
       <div className="flex justify-end gap-2 px-6 pt-6 pb-4">
         <button onClick={onClose} className="h-9 rounded-full px-4 text-sm font-medium hover:bg-hover">
-          Cancel
+          {cancel}
         </button>
         <button disabled={busy} onClick={confirm} className="h-9 rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover disabled:text-muted">
           {action}
