@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Icon } from "./icons";
 
 export function useDismiss<T extends HTMLElement>(open: boolean, close: () => void) {
   const ref = useRef<T>(null);
@@ -24,6 +25,39 @@ export function MenuPanel({ children, className = "" }: { children: React.ReactN
   return (
     <div role="menu" className={`absolute z-[2100] overflow-y-auto rounded-xl bg-menu py-2 shadow-[0_4px_32px_0_rgba(0,0,0,0.1)] dark:shadow-none ${className}`}>
       {children}
+    </div>
+  );
+}
+
+type PopMenuProps = { label?: string; icon?: React.ReactNode; button?: string; menu?: string; align?: "left" | "right"; className?: string; children: React.ReactNode };
+
+export function PopMenu({
+  label = "Action menu",
+  icon = <Icon name="more" />,
+  button = "grid size-10 place-items-center rounded-full active:bg-press",
+  menu = "min-w-[220px]",
+  align = "right",
+  className = "relative",
+  children,
+}: PopMenuProps) {
+  const id = `menu${useId().replace(/\W/g, "")}`;
+  const [open, setOpen] = useState(false);
+  return (
+    <div data-open={open || undefined} className={className}>
+      <button type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} popoverTarget={id} style={{ anchorName: `--${id}` }} className={button}>
+        {icon}
+      </button>
+      <div
+        id={id}
+        role="menu"
+        popover="auto"
+        onBeforeToggle={(e) => setOpen(e.newState === "open")}
+        onClick={(e) => e.currentTarget.hidePopover()}
+        style={{ positionAnchor: `--${id}`, positionArea: align === "right" ? "bottom span-left" : "bottom span-right", positionTryFallbacks: "flip-block, flip-inline, flip-block flip-inline, bottom, top" }}
+        className={`m-0 max-h-dvh w-max overflow-y-auto rounded-xl bg-menu py-2 text-text shadow-[0_4px_32px_0_rgba(0,0,0,0.1)] dark:shadow-none ${menu}`}
+      >
+        {open && children}
+      </div>
     </div>
   );
 }
