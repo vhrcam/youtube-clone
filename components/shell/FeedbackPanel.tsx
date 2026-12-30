@@ -26,7 +26,7 @@ export default function FeedbackPanel() {
 
   if (!open) return null;
   return (
-    <aside role="dialog" aria-label="Send feedback to YouTube" className="fixed inset-y-0 right-0 z-[2300] flex w-[min(400px,100vw)] flex-col bg-menu shadow-[0_0_24px_rgba(0,0,0,0.3)]">
+    <aside role="dialog" aria-label="Send feedback to YouTube" className="fixed inset-y-0 right-0 z-[2300] flex w-[400px] max-w-full flex-col bg-menu shadow-[0_0_24px_rgba(0,0,0,0.3)]">
       <div className="flex h-16 shrink-0 items-center gap-2 border-b border-divider pr-2 pl-6">
         <h2 className="flex-1 text-[22px] leading-7">Send feedback to YouTube</h2>
         <button aria-label="Close" onClick={() => setOpen(false)} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
