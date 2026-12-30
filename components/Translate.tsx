@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 type Fiber = { alternate: Fiber | null; return: Fiber | null; flags: number };
 
 const ATTRIBUTES = ["aria-label", "placeholder", "title", "alt"];
-const KEPT = "[translate=no], script, style, textarea, [contenteditable=true]";
+const KEPT = "[translate=no], script, style, [contenteditable=true]";
 const UNMOUNTED = 4098;
 const ENGLISH = /^\/(studio|signin|signup|myaccount|myactivity)(\/|$)/;
 
@@ -42,7 +42,7 @@ function watch(translate: (text: string) => string | null) {
     const el = top instanceof Element ? top : top.parentElement;
     if (!top.isConnected || !el || el.closest(KEPT) || ENGLISH.test(location.pathname)) return;
     const visit = (node: Node) => {
-      if (node instanceof Element ? node.matches(KEPT) : !node.nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
+      if (node instanceof Element ? node.matches(KEPT) : !node.nodeValue?.trim() || node.parentNode instanceof HTMLTextAreaElement) return NodeFilter.FILTER_REJECT;
       if (mounted(node)) return NodeFilter.FILTER_ACCEPT;
       if (tries < 160) waiting.set(node, tries + 1);
       return NodeFilter.FILTER_REJECT;
