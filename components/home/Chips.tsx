@@ -22,6 +22,12 @@ export default function Chips({ chips, active, param = "chip" }: { chips: string
     };
   }, []);
 
+  useEffect(() => {
+    const el = row.current;
+    const chip = el?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (el && chip) el.scrollLeft = chip.offsetLeft - (el.clientWidth - chip.clientWidth) / 2;
+  }, [active]);
+
   const scroll = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" });
   const pick = (chip: string) => {
     const url = new URL(location.href);
@@ -39,10 +45,11 @@ export default function Chips({ chips, active, param = "chip" }: { chips: string
           </button>
         </div>
       )}
-      <div ref={row} className="no-scrollbar flex gap-2 overflow-x-auto">
+      <div ref={row} className="no-scrollbar flex scroll-px-16 gap-2 overflow-x-auto">
         {chips.map((chip) => (
           <button
             key={chip}
+            aria-pressed={chip === active}
             onClick={() => pick(chip)}
             className={`h-8 shrink-0 rounded-lg px-3 text-sm leading-8 font-medium whitespace-nowrap ${
               chip === active ? "bg-chip-active text-chip-active-text" : "bg-chip hover:bg-chip-hover"
