@@ -6,13 +6,29 @@ import { InviteCard, InviteForm, LeaveGroup, RemovePerson } from "@/components/g
 import { FAMILY_LIMIT, type FamilyGroup, familyGroup, familyInvites, type FamilyPerson } from "@/lib/family";
 import { formatDate } from "@/lib/format";
 import { accountOwner } from "@/lib/google";
-import { PREMIUM_PLANS } from "@/lib/premium";
+import { PREMIUM_PLANS, SWITCHES } from "@/lib/premium";
+import { premiumState } from "@/lib/purchases";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Your family on Google" };
 
 const about = (p: FamilyPerson) => (p.state === "manager" ? `Family manager • ${p.email}` : p.state === "member" ? p.email : p.state === "invited" ? `Invitation expires ${formatDate(p.expires)}` : "Invitation expired");
+
+async function StartGroup({ userId }: { userId: string }) {
+  const state = await premiumState(userId);
+  const plan = state?.active ? state.plan : null;
+  const waits = plan && !SWITCHES[plan]?.includes("family");
+  return (
+    <Section title="Start a family group" text={`Share YouTube Premium with up to ${FAMILY_LIMIT} people in your household, ages 13 and up`}>
+      <Cards>
+        <Row icon="youtube" title={plan ? "Switch to a family plan" : "Get family plan"} href={waits ? "/paid_memberships" : "/premium#plans"}>
+          {waits ? `Your ${plan} membership has to end before you can get a family plan` : `${formatMoney(PREMIUM_PLANS.family.price)}/month`}
+        </Row>
+      </Cards>
+    </Section>
+  );
+}
 
 function Group({ group: { manages, active, left, people } }: { group: FamilyGroup }) {
   const manager = people[0].name!;
@@ -45,7 +61,7 @@ function Group({ group: { manages, active, left, people } }: { group: FamilyGrou
       )}
       <Section title="Shared with your family group">
         <Cards>
-          <Row icon="youtube" title="YouTube Premium" href={manages && !active ? "/premium" : "/paid_memberships"}>
+          <Row icon="youtube" title="YouTube Premium" href={manages && !active ? "/premium#plans" : "/paid_memberships"}>
             {active ? `For everyone in the group while ${manages ? "you keep your" : `${manager} keeps their`} family plan` : "The family plan has ended, so the group no longer has Premium"}
           </Row>
         </Cards>
@@ -85,13 +101,7 @@ async function Family() {
         {group ? (
           <Group group={group} />
         ) : (
-          <Section title="Start a family group" text={`Share YouTube Premium with up to ${FAMILY_LIMIT} people in your household, ages 13 and up`}>
-            <Cards>
-              <Row icon="youtube" title="Get family plan" href="/premium">
-                {formatMoney(PREMIUM_PLANS.family.price)}/month
-              </Row>
-            </Cards>
-          </Section>
+          <StartGroup userId={me.id} />
         )}
       </div>
     </>
