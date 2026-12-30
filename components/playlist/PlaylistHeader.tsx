@@ -356,7 +356,7 @@ export default function PlaylistHeader({
             router.push("/feed/playlists");
           }}
         >
-          <p className="text-text">Are you sure you want to delete {title}?</p>
+          <p className="text-text">{`Are you sure you want to delete ${title}?`}</p>
           <p>Note: Deleting playlists is a permanent action and cannot be undone.</p>
         </Confirm>
       )}
@@ -406,10 +406,9 @@ export default function PlaylistHeader({
         <Modal label="Join playlist" onClose={() => setDialog(null)} className="w-[400px]">
           <div className="flex flex-col items-center px-6 pt-8 text-center">
             <Avatar src={playlist.owner.avatar} name={playlist.owner.name} size={64} />
-            <h2 className="mt-4 text-xl font-bold break-words">Join {title}?</h2>
+            <h2 className="mt-4 text-xl font-bold break-words">{`Join ${title}?`}</h2>
             <p className="mt-2 text-sm text-muted">
-              {playlist.owner.name} invited you to collaborate. Collaborators can add videos to this playlist and remove the videos they added, and their profile picture is shown on the
-              videos they add.
+              {`${playlist.owner.name} invited you to collaborate. Collaborators can add videos to this playlist and remove the videos they added, and their profile picture is shown on the videos they add.`}
             </p>
           </div>
           <div className="flex justify-end gap-2 px-6 pt-6 pb-4">
@@ -424,7 +423,7 @@ export default function PlaylistHeader({
       )}
       {dialog === "leave" && (
         <Confirm title="Leave playlist?" action="Leave" onClose={() => setDialog(null)} onConfirm={toggleSaved}>
-          <p className="text-text">You won&apos;t be able to add videos to {title} anymore.</p>
+          <p className="text-text">{`You won't be able to add videos to ${title} anymore.`}</p>
           <p>Any videos you added will stay on the playlist.</p>
         </Confirm>
       )}

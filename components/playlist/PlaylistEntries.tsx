@@ -97,7 +97,7 @@ function EntryMenu({
       </MenuItem>
       {removable && (
         <MenuItem icon={<Icon name="trash" />} onClick={onRemove}>
-          Remove from {title}
+          {`Remove from ${title}`}
         </MenuItem>
       )}
       <MenuDivider />
@@ -197,7 +197,7 @@ export default function PlaylistEntries({
       )}
       {hidden > 0 && (
         <p className="mb-4 text-sm text-muted">
-          {hidden} unavailable video{hidden === 1 ? " is" : "s are"} hidden
+          {hidden === 1 ? "1 unavailable video is hidden" : `${hidden} unavailable videos are hidden`}
         </p>
       )}
       {!items.length && <p className="pt-2 text-sm">No videos in this playlist yet</p>}

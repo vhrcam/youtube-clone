@@ -67,6 +67,7 @@ export function translator(lang: string, words: Record<string, string>) {
 
   const open = Object.keys(words)
     .filter((k) => k.includes("{text}"))
+    .sort((a, b) => b.length - a.length)
     .map((k) => ({ test: new RegExp(`^${escape(k).replaceAll(String.raw`\{text\}`, "([^\\n]+?)").replaceAll(String.raw`\{\}`, `(${VARIABLE.source})`)}$`), to: words[k].replaceAll("{text}", "{}") }));
 
   const sentence = (text: string): string | null => {

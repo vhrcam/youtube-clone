@@ -91,7 +91,7 @@ export default function CollaborateDialog({
       {confirm ? (
         <>
           <p className="px-6 pt-2 text-sm text-muted">
-            Collaborators can only join playlists that are public or unlisted. {playlist.title} will change from private to unlisted, so anyone with the link can view it.
+            {`Collaborators can only join playlists that are public or unlisted. ${playlist.title} will change from private to unlisted, so anyone with the link can view it.`}
           </p>
           <div className="flex justify-end gap-2 px-6 pt-6 pb-4">
             <button onClick={() => setConfirm(false)} className="h-9 rounded-full px-4 text-sm font-medium hover:bg-hover">
