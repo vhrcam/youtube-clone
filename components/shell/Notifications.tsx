@@ -65,7 +65,7 @@ function Row({ n, now, onOpen, onHide }: { n: NotificationItem; now: number; onO
   const close = useCallback(() => setMenu(false), []);
   const ref = useDismiss<HTMLDivElement>(menu, close);
   return (
-    <div role="link" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} className="group relative flex cursor-pointer items-start gap-4 py-4 pr-2 pl-2 hover:bg-hover">
+    <div role="link" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && onOpen()} className="group relative flex cursor-pointer items-start gap-4 py-4 pr-2 pl-2 hover:bg-hover">
       <span className={`mt-5 size-1 shrink-0 rounded-full ${n.read ? "" : "bg-[#3ea6ff]"}`} />
       <Avatar src={n.actor?.avatar ?? null} name={n.actor?.name ?? "?"} size={48} />
       <div className="min-w-0 flex-1">
@@ -76,14 +76,11 @@ function Row({ n, now, onOpen, onHide }: { n: NotificationItem; now: number; onO
         // eslint-disable-next-line @next/next/no-img-element
         <img src={n.video?.thumbnail ?? n.post?.image ?? ""} alt="" className="h-12 w-[86px] shrink-0 rounded-lg object-cover" />
       )}
-      <div ref={ref} className="relative">
+      <div ref={ref} className="relative" onClick={(e) => e.stopPropagation()}>
         <button
           aria-label="Action menu"
-          onClick={(e) => {
-            e.stopPropagation();
-            setMenu(!menu);
-          }}
-          className={`flex size-10 items-center justify-center rounded-full hover:bg-chip-hover ${menu ? "" : "opacity-0 group-hover:opacity-100"}`}
+          onClick={() => setMenu(!menu)}
+          className={`flex size-10 items-center justify-center rounded-full hover:bg-chip-hover ${menu ? "" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"}`}
         >
           <Icon name="more" />
         </button>
@@ -147,7 +144,7 @@ export default function Notifications({ initial }: { initial: number }) {
         <MenuPanel className="top-11 right-0 max-h-[calc(100vh-88px)] w-[480px] max-w-[calc(100vw-24px)] py-0">
           <div className="sticky top-0 z-10 flex h-12 items-center justify-between border-b border-divider bg-menu pr-2 pl-4">
             <span className="text-base">Notifications</span>
-            <Link href="/account_notifications" aria-label="Settings" className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
+            <Link href="/account_notifications" aria-label="Settings" onClick={close} className="flex size-10 items-center justify-center rounded-full hover:bg-hover">
               <Icon name="settings" />
             </Link>
           </div>
