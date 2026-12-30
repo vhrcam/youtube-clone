@@ -15,7 +15,7 @@ const SCREENS = {
   restricted: ["Video unavailable", "This video is unavailable with Restricted Mode enabled. To view this video, you will need to disable Restricted Mode."],
   age: ["Sign in to confirm your age", "This video may be inappropriate for some users.", "signin"],
   young: ["Sorry, this content is age-restricted", "", "home"],
-  embedGone: ["Video unavailable", "This video is unavailable"],
+  embedGone: ["This video is unavailable", ""],
   embedPrivate: ["This video is private", "If the owner of this video has granted you access, please sign in.", "signin"],
   embedCopyright: ["Video unavailable", "This video is no longer available due to a copyright claim by"],
   embedMembers: ["Video unavailable", "Join this channel to get access to members-only content like this video, and other exclusive perks.", "watch"],
@@ -35,7 +35,7 @@ export default function Interstitial({ screen, path, by, embed = false }: { scre
   return (
     <div className={`absolute inset-0 flex flex-col items-start justify-center gap-4 bg-[#0f0f0f] pt-2 pl-[12%] text-white ${actions.length ? "" : "pb-4"}`}>
       <span className="absolute inset-0 bg-[linear-gradient(90deg,transparent_35%,rgba(170,9,170,0.2)_0,rgba(169,0,255,0.2)_84%,rgba(254,70,160,0.2))] [mask:radial-gradient(27%_58%_at_77%_50%,#0f0f0f_0,transparent_100%)_no-repeat]" />
-      {embed && <Logo className="relative h-6 w-[106px]" />}
+      {embed && text && <Logo className="relative h-6 w-[106px]" />}
       <h1 className={`relative max-w-[76%] text-2xl font-bold ${embed ? "leading-8" : "leading-[34px]"}`}>{title}</h1>
       {text && <p className="relative max-w-[76%] text-sm leading-5 text-white/70">{by ? `${text} ${by}` : text}</p>}
       {actions.length > 0 && (

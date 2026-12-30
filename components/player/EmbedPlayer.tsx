@@ -14,6 +14,15 @@ import { currentMedia } from "./store";
 const RED_PLAY =
   "M63 14.87a7.885 7.885 0 00-5.56-5.56C52.54 8 32.88 8 32.88 8S13.23 8 8.32 9.31c-2.7.72-4.83 2.85-5.56 5.56C1.45 19.77 1.45 30 1.45 30s0 10.23 1.31 15.13c.72 2.7 2.85 4.83 5.56 5.56C13.23 52 32.88 52 32.88 52s19.66 0 24.56-1.31c2.7-.72 4.83-2.85 5.56-5.56C64.31 40.23 64.31 30 64.31 30s0-10.23-1.31-15.13z";
 
+const PlayButton = ({ onClick }: { onClick: () => void }) => (
+  <button aria-label="Play video" className="absolute top-1/2 left-1/2 size-[72px] -translate-1/2" onClick={onClick}>
+    <svg viewBox="0 0 67 60" className="size-full" aria-hidden>
+      <path d={RED_PLAY} fill="#ff0033" />
+      <path d="M26.6 39.43L42.93 30 26.6 20.57z" fill="#fff" />
+    </svg>
+  </button>
+);
+
 type Props = {
   page: EmbedResult | null;
   setup: EmbedSetup;
@@ -28,6 +37,7 @@ export default function EmbedPlayer({ page, setup, controls, keyboard, fullscree
   const [embed] = useState(() => createEmbed(page, setup));
   const { shown, started, take, ids, index, loop, end } = useSyncExternalStore(embed.subscribe, embed.get, embed.get);
   const [share, setShare] = useState<{ start?: number } | null>(null);
+  const [pressed, setPressed] = useState(false);
   const playable = shown && "video" in shown ? shown : null;
   const hls = playable?.video.hls;
   const { origin, widget } = api ?? {};
@@ -49,7 +59,7 @@ export default function EmbedPlayer({ page, setup, controls, keyboard, fullscree
     if (el) return embed.attach(el);
   }, [embed, started, take, hls]);
 
-  if (!shown) return <div className="fixed inset-0 bg-black" />;
+  if (!shown) return <div className="fixed inset-0 bg-black">{!pressed && <PlayButton onClick={() => setPressed(true)} />}</div>;
   if (!playable) return <Interstitial embed screen={"screen" in shown ? shown.screen : "embedGone"} by={"by" in shown ? shown.by : undefined} path={`/watch?v=${encodeURIComponent(shown.id)}`} />;
   const { video, channel } = playable;
   const list = ids.length > 1;
@@ -80,12 +90,7 @@ export default function EmbedPlayer({ page, setup, controls, keyboard, fullscree
         <>
           <div className="absolute inset-0 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url(${video.poster})` }} />
           {controls && <EmbedTitle id={video.id} title={video.title} channel={channel} />}
-          <button aria-label="Play video" className="absolute top-1/2 left-1/2 size-[72px] -translate-1/2" onClick={() => embed.commands.playVideo()}>
-            <svg viewBox="0 0 67 60" className="size-full" aria-hidden>
-              <path d={RED_PLAY} fill="#ff0033" />
-              <path d="M26.6 39.43L42.93 30 26.6 20.57z" fill="#fff" />
-            </svg>
-          </button>
+          <PlayButton onClick={() => embed.commands.playVideo()} />
           {controls && (
             <>
               <div className="absolute bottom-3 left-[30px] grid h-12 w-14 place-items-center rounded-full bg-black/30">
