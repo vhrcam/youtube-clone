@@ -547,7 +547,8 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const target = e.target instanceof Element ? e.target : document.body;
-    if (e.metaKey || e.ctrlKey || e.defaultPrevented) return;
+    const chapterKey = (/Mac/.test(navigator.platform) ? e.altKey : e.ctrlKey) && /^Arrow(Left|Right)$/.test(e.key);
+    if (e.metaKey || ((e.ctrlKey || e.altKey) && !chapterKey) || e.defaultPrevented) return;
     if (target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog']")) return;
     const el = media.current;
     if (!el) return;
@@ -560,7 +561,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     if (embed && (!embed.keyboard || /^[tTiI]$/.test(k))) return;
     if (premiering && (k === "<" || k === ">")) return;
     let handled = true;
-    const jump = e.altKey && k === "ArrowRight" && video.jump ? nextJump(video.heat, el.currentTime, end) : null;
+    const jump = chapterKey && k === "ArrowRight" && video.jump ? nextJump(video.heat, el.currentTime, end) : null;
     if (jump != null) {
       seek(jump);
       flash(undefined, "Jump ahead");
@@ -577,7 +578,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     } else if (k === "l" || k === "L") {
       seek(el.currentTime + 10);
       flash(undefined, "+10 seconds");
-    } else if (e.altKey && (k === "ArrowLeft" || k === "ArrowRight")) {
+    } else if (chapterKey) {
       if (!video.chapters.length) return;
       const i = chapterAt(video.chapters, el.currentTime);
       const target = k === "ArrowRight" ? video.chapters[i + 1] : el.currentTime - video.chapters[i].start > 3 ? video.chapters[i] : video.chapters[i - 1];
@@ -593,7 +594,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
       flash(undefined, `${Math.round(el.volume * 100)}%`);
     } else if (k === "Home") seek(0);
     else if (k === "End") seek(end);
-    else if (/^[0-9]$/.test(k) && !e.altKey) seek((end * Number(k)) / 10);
+    else if (/^[0-9]$/.test(k)) seek((end * Number(k)) / 10);
     else if ((k === "," || k === ".") && el.paused) seek(el.currentTime + (k === "," ? -1 / 30 : 1 / 30));
     else if (k === "<" || k === ">") {
       const r = Math.min(2, Math.max(0.25, el.playbackRate + (k === ">" ? 0.25 : -0.25)));
