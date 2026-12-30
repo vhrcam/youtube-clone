@@ -35,6 +35,8 @@ function message(n: NotificationItem) {
       return `${handle} replied: ${quote}`;
     case "comment_heart":
       return `${who} hearted your comment: ${quote}`;
+    case "comment_pin":
+      return `${who} pinned your comment: ${quote}`;
     case "comment_mention":
       return `${handle} mentioned you: ${quote}`;
     case "post_mention":

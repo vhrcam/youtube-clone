@@ -291,6 +291,7 @@ export async function pinComment(channelId: string, commentId: string, on: boole
     { sql: `update comments set pinned_at = null where ${column(targetOf(c))} = ? and pinned_at is not null`, args: [targetOf(c).id] },
     ...(on ? [{ sql: "update comments set pinned_at = ? where id = ?", args: [Date.now(), commentId] }] : []),
   ]);
+  if (on) await notify({ userId: c.author_user as string, type: "comment_pin", actorChannelId: channelId, ...about(targetOf(c)), commentId });
   return true;
 }
 
