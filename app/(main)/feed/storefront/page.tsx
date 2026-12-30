@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import ExploreView, { ExploreSkeleton } from "@/components/explore/ExploreView";
 import { destination } from "@/lib/destinations";
+
+export const metadata: Metadata = { title: "Movies & TV" };
 
 async function Content({ searchParams }: { searchParams: PageProps<"/feed/storefront">["searchParams"] }) {
   const { shelf, tab } = await searchParams;
