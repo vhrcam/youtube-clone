@@ -9,7 +9,7 @@ import type { Notify } from "@/lib/subscriptions";
 export default function ChannelResult({ channel, notify, signedIn, own }: { channel: Result; notify: Notify | null; signedIn: boolean; own: boolean }) {
   return (
     <div className="flex items-center gap-4 max-sm:flex-wrap">
-      <Link href={`/@${channel.handle}`} className="flex w-[360px] max-w-[45%] shrink-0 justify-center max-sm:w-20">
+      <Link href={`/@${channel.handle}`} tabIndex={-1} aria-hidden className="flex w-[360px] max-w-[45%] shrink-0 justify-center max-sm:w-20">
         <Avatar src={channel.avatar} name={channel.name} size={136} className="max-sm:size-20!" />
       </Link>
       <Link href={`/@${channel.handle}`} className="min-w-0 flex-1 max-sm:basis-[calc(100%-96px)]">

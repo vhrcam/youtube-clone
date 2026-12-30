@@ -47,7 +47,7 @@ export function ShortsCard({ video, signedIn, now }: { video: Card; signedIn: bo
   return (
     <Removable videoId={video.id} channelId={video.channel.id} vertical>
       <div className="relative min-w-0">
-        <Link href={`/shorts/${video.id}`} className="block">
+        <Link href={`/shorts/${video.id}`} tabIndex={-1} aria-hidden className="block">
           <Thumbnail src={video.thumbnail} duration={video.duration} progress={null} vertical badge={false} />
         </Link>
         <div className="mt-2 flex">
