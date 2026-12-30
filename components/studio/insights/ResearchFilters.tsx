@@ -21,7 +21,7 @@ export default function ResearchFilters({ query }: { query: ResearchQuery }) {
             name={label}
             label={value ? (key === "type" ? options[value] : `${label}: ${options[value]}`) : label}
             className={chip(Boolean(value))}
-            panel="left-0 w-52"
+            panel="w-52"
             value={value ?? ""}
             options={{ "": "Any", ...options }}
             onChange={(option) => go({ filters: Object.fromEntries(Object.entries({ ...filters, [key]: option }).filter(([, v]) => v)) })}

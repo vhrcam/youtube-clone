@@ -128,7 +128,7 @@ export default function ViewerPosts({ status, first, now }: { status: Status; fi
                   <button type="button" onClick={() => act([p.id], "remove")} className={secondary}>
                     Remove
                   </button>
-                  <Dropdown name="More options" className="flex size-10 items-center justify-center rounded-full hover:bg-hover" panel="left-0 w-max" label={<Icon name="more" />}>
+                  <Dropdown name="More options" className="flex size-10 items-center justify-center rounded-full hover:bg-hover" panel="w-max" label={<Icon name="more" />}>
                     {(close) => (
                       <>
                         <MenuItem

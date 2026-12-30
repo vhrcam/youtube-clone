@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
-import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { MenuItem, PopMenu } from "@/components/Menu";
 import type { PickChannel } from "@/lib/actions/endscreens";
 import type { HomeLayout, Preview } from "@/lib/channelHome";
 import { type HomeSection, MAX_SECTIONS, REPEATABLE, SECTION_GROUPS, SECTION_LABEL, type SectionType } from "@/lib/homeSections";
@@ -29,31 +29,22 @@ const NOTES: Partial<Record<SectionType, string>> = {
 const row = "group relative flex rounded-lg border border-studio-border";
 
 function Options({ edit, onEdit, onRemove }: { edit?: string | false; onEdit: () => void; onRemove: () => void }) {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const ref = useDismiss<HTMLDivElement>(open, close);
-  const pick = (action: () => void) => () => {
-    close();
-    action();
-  };
   return (
-    <div ref={ref} className={`absolute top-1/2 right-2 -translate-y-1/2 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 ${open ? "z-10" : "opacity-0"}`}>
-      <button type="button" aria-label="Options" aria-expanded={open} onClick={() => setOpen(!open)} className="flex size-10 items-center justify-center rounded-full bg-bg hover:bg-chip">
-        <Icon name="more" />
-      </button>
-      {open && (
-        <MenuPanel className="top-10 right-0 w-52">
-          {edit && (
-            <MenuItem icon={<Icon name="edit" />} onClick={pick(onEdit)}>
-              {edit}
-            </MenuItem>
-          )}
-          <MenuItem icon={<Icon name="trash" />} onClick={pick(onRemove)}>
-            Remove section
-          </MenuItem>
-        </MenuPanel>
+    <PopMenu
+      label="Options"
+      button="grid size-10 place-items-center rounded-full bg-bg hover:bg-chip"
+      menu="w-52"
+      className="absolute inset-y-0 right-2 my-auto h-10 opacity-0 group-hover:opacity-100 focus-within:opacity-100 data-open:opacity-100 pointer-coarse:opacity-100"
+    >
+      {edit && (
+        <MenuItem icon={<Icon name="edit" />} onClick={onEdit}>
+          {edit}
+        </MenuItem>
       )}
-    </div>
+      <MenuItem icon={<Icon name="trash" />} onClick={onRemove}>
+        Remove section
+      </MenuItem>
+    </PopMenu>
   );
 }
 
@@ -118,7 +109,7 @@ export default function HomeTab({ value, options, channels, onChange }: { value:
           </div>
           <Dropdown
             className={secondary}
-            panel="right-0 w-64"
+            align="right"
             label={
               <>
                 <Icon name="add" />

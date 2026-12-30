@@ -7,7 +7,7 @@ import { formatDuration } from "@/lib/format";
 import type { Report as Data, ReportRow, SpecialReport, Values } from "@/lib/insights";
 import { bucketLabel, CHARTS, DIMENSIONS, FILTERS, formatMetric, formatTick, GRAINS, type Metric, METRICS, type ReportQuery, type Sort, type Special } from "@/lib/insightTypes";
 import { secondary } from "../styles";
-import { Choice } from "./Pickers";
+import { Choice, MetricPicker } from "./Pickers";
 import ReportChart, { type Line, seriesColor } from "./ReportChart";
 
 const SHOWN = 5;
@@ -80,7 +80,7 @@ function Legend({ lines }: { lines: Line[] }) {
   );
 }
 
-export function Breakdown({ q, data, names, go, onMetrics }: { q: ReportQuery; data: Data; names: { now: string; before: string }; go: (patch: Partial<ReportQuery>) => void; onMetrics: () => void }) {
+export function Breakdown({ q, data, names, go }: { q: ReportQuery; data: Data; names: { now: string; before: string }; go: (patch: Partial<ReportQuery>) => void }) {
   const [picks, toggle] = usePicks(data.rows);
   const compared = data.beforeText != null;
   const plottable = q.by !== "date" && !compared;
@@ -124,8 +124,8 @@ export function Breakdown({ q, data, names, go, onMetrics }: { q: ReportQuery; d
       {q.chart !== "none" && (
         <>
           <div className="flex justify-end gap-3">
-            <Choice name="Chart type" value={q.chart} options={CHARTS} icon={q.chart === "bar" ? "barChart" : "lineChart"} panel="right-0 w-48" onChange={(chart) => go({ chart })} />
-            <Choice name="Date view" value={q.grain} options={GRAINS} panel="right-0 w-48" onChange={(grain) => go({ grain })} />
+            <Choice name="Chart type" value={q.chart} options={CHARTS} icon={q.chart === "bar" ? "barChart" : "lineChart"} align="right" panel="w-48" onChange={(chart) => go({ chart })} />
+            <Choice name="Date view" value={q.grain} options={GRAINS} align="right" panel="w-48" onChange={(grain) => go({ grain })} />
           </div>
           <div className="mt-6 mb-5">
             <ReportChart
@@ -158,9 +158,9 @@ export function Breakdown({ q, data, names, go, onMetrics }: { q: ReportQuery; d
                     {sorter("published", "Publish date")}
                   </span>
                 )}
-                <button type="button" aria-label="Add metric" title="Add metric" onClick={onMetrics} className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-text hover:bg-hover">
-                  <Icon name="add" size={20} />
-                </button>
+                <div className="absolute top-1/2 right-2 -translate-y-1/2">
+                  <MetricPicker add columns={q.columns} available={data.available} onChange={(columns) => go({ columns })} />
+                </div>
               </th>
               {q.columns.map((m) => (
                 <th key={m} className={`${head} min-w-[128px] text-right`} aria-sort={sorted(m)}>

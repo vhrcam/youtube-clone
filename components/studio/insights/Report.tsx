@@ -49,7 +49,6 @@ export default function Report({ q, channel, back, months, videos, groups, optio
   const [pending, start] = useTransition();
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<{ group: Group | null } | null>(null);
-  const metrics = useState(false);
   const go = (patch: Partial<ReportQuery>) => {
     const next = { ...q, special: null, ...patch };
     if (patch.by && patch.by !== q.by && !patch.sort) Object.assign(next, { sort: defaultSort(patch.by), up: false });
@@ -74,7 +73,8 @@ export default function Report({ q, channel, back, months, videos, groups, optio
         <Dropdown
           name="Reports"
           className={secondary}
-          panel="right-0 w-[300px]"
+          align="right"
+          panel="w-[300px]"
           label={
             <>
               Reports
@@ -130,7 +130,7 @@ export default function Report({ q, channel, back, months, videos, groups, optio
                 </button>
               </div>
             ) : (
-              <Dropdown name="Add comparison" className={`${secondary} w-full`} panel="left-0 w-[min(400px,calc(100vw-48px))]" label="Add comparison">
+              <Dropdown name="Add comparison" className={`${secondary} w-full`} panel="w-[min(400px,calc(100vw-48px))]" label="Add comparison">
                 {(close) => (
                   <>
                     <button
@@ -162,7 +162,7 @@ export default function Report({ q, channel, back, months, videos, groups, optio
             <Dropdown
               name="Choose content"
               className={box}
-              panel="left-0 w-[min(480px,calc(100vw-48px))]"
+              panel="w-[min(480px,calc(100vw-48px))]"
               label={
                 <>
                   {chosen.video ? (
@@ -209,7 +209,7 @@ export default function Report({ q, channel, back, months, videos, groups, optio
                 <Choice name="Breakdown" className={box} value={q.by} options={DIMENSIONS} onChange={(by) => go({ by })} />
               </Section>
               <Section title="Metrics">
-                <MetricPicker columns={q.columns} available={report.available} state={metrics} onChange={(columns) => go({ columns })} />
+                <MetricPicker columns={q.columns} available={report.available} onChange={(columns) => go({ columns })} />
               </Section>
               <Section title="Filters">
                 <Filters filters={q.filters} options={options} onChange={(filters) => go({ filters })} />
@@ -242,7 +242,7 @@ export default function Report({ q, channel, back, months, videos, groups, optio
             >
               <Icon name={kept ? "bookmarkFilled" : "bookmark"} />
             </button>
-            <Dropdown name="Export current view" className={icon} panel="right-0 w-72" label={<Icon name="download" />}>
+            <Dropdown name="Export current view" className={icon} align="right" panel="w-72" label={<Icon name="download" />}>
               {(close) => (
                 <a href={`/api/studio/report?${query}`} download onClick={close} role="menuitem" className="flex h-11 items-center px-4 text-sm hover:bg-hover">
                   Comma-separated values (.csv)
@@ -257,7 +257,6 @@ export default function Report({ q, channel, back, months, videos, groups, optio
               data={report}
               names={{ now: q.vs === "previous" ? report.text : chosen.name, before: q.vs === "previous" ? (report.beforeText ?? "") : find(q.vs ?? "channel").name }}
               go={go}
-              onMetrics={() => metrics[1](true)}
             />
           )}
           {special && q.special && <Preset key={`${views}${q.entity}${q.period}`} kind={q.special} data={special} open={(id) => go({ entity: `video:${id}`, by: "source", special: null })} />}

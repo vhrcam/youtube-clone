@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
-import { MenuPanel, useDismiss } from "@/components/Menu";
 import { FILTERS, type FilterKey, DIMENSIONS, type Metric, METRICS, METRIC_KEYS, PERIODS, periodLabel, type ReportQuery } from "@/lib/insightTypes";
 import { input, primary, secondary } from "../styles";
 
@@ -14,29 +13,43 @@ const row = "flex min-h-10 w-full items-center gap-3 px-4 py-2 text-left text-sm
 export const pill = "flex h-9 shrink-0 items-center gap-2 rounded-lg border border-studio-border px-3 text-sm hover:bg-hover";
 export const box = "flex min-h-11 w-full items-center gap-3 rounded-lg border border-studio-border px-3 text-left text-sm hover:bg-hover";
 
-export function Dropdown({ label, name, className = pill, panel = "", state, children }: { label: React.ReactNode; name?: string; className?: string; panel?: string; state?: [boolean, (open: boolean) => void]; children: (close: () => void) => React.ReactNode }) {
-  const own = useState(false);
-  const [open, setOpen] = state ?? own;
-  const close = useCallback(() => setOpen(false), [setOpen]);
-  const ref = useDismiss<HTMLDivElement>(open, close);
+export function Dropdown({ label, name, className = pill, panel = "w-64", align = "left", children }: { label: React.ReactNode; name?: string; className?: string; panel?: string; align?: "left" | "right"; children: (close: () => void) => React.ReactNode }) {
+  const id = `drop${useId().replace(/\W/g, "")}`;
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => document.getElementById(id)?.hidePopover(), [id]);
   return (
-    <div ref={ref} className="relative min-w-0">
-      <button type="button" aria-label={name} title={name} aria-expanded={open} onClick={() => setOpen(!open)} className={className}>
+    <div className="min-w-0">
+      <button type="button" aria-label={name} title={name} aria-haspopup="menu" aria-expanded={open} popoverTarget={id} style={{ anchorName: `--${id}` }} className={className}>
         {label}
       </button>
-      {open && <MenuPanel className={`top-full mt-1 max-h-[min(480px,70vh)] ${panel || "left-0 w-64"}`}>{children(close)}</MenuPanel>}
+      <div
+        id={id}
+        popover="auto"
+        role="menu"
+        onBeforeToggle={(e) => setOpen(e.newState === "open")}
+        onToggle={(e) => e.newState === "open" && e.currentTarget.querySelector<HTMLElement>("input:not([type=checkbox])")?.focus()}
+        style={{
+          positionAnchor: `--${id}`,
+          positionArea: align === "left" ? "bottom span-right" : "bottom span-left",
+          positionTryFallbacks: "flip-block, bottom, top, left, right",
+        }}
+        className={`m-0 my-1 max-h-[min(480px,70vh)] overflow-y-auto rounded-xl bg-menu py-2 text-text shadow-[0_4px_32px_0_rgba(0,0,0,0.1)] dark:shadow-none ${panel}`}
+      >
+        {open && children(close)}
+      </div>
     </div>
   );
 }
 
 const Mark = ({ on }: { on: boolean }) => <span className="flex size-6 shrink-0 items-center justify-center">{on && <Icon name="check" size={20} />}</span>;
 
-export function Choice<T extends string>({ value, options, onChange, name, label, icon, className, panel }: { value: T; options: Record<T, string>; onChange: (value: T) => void; name: string; label?: string; icon?: IconName; className?: string; panel?: string }) {
+export function Choice<T extends string>({ value, options, onChange, name, label, icon, className, panel, align }: { value: T; options: Record<T, string>; onChange: (value: T) => void; name: string; label?: string; icon?: IconName; className?: string; panel?: string; align?: "left" | "right" }) {
   return (
     <Dropdown
       name={name}
       className={className}
       panel={panel}
+      align={align}
       label={
         <>
           {icon && <Icon name={icon} size={20} />}
@@ -161,7 +174,7 @@ export function PeriodPicker({ value, text, months, lifetime, plain, onChange }:
     <Dropdown
       name="Date range"
       className={`flex min-h-12 items-center gap-4 px-3 py-1 text-left ${plain ? "w-60" : "w-full rounded-lg border border-studio-border hover:bg-hover"}`}
-      panel={plain ? "right-0 w-64" : "left-0 w-64"}
+      align={plain ? "right" : "left"}
       label={
         <>
           <span className="min-w-0 flex-1">
@@ -341,21 +354,24 @@ function MetricList({ columns, available, onApply, onClose }: { columns: Metric[
   );
 }
 
-export function MetricPicker({ columns, available, state, onChange }: { columns: Metric[]; available: Record<Metric, boolean>; state: [boolean, (open: boolean) => void]; onChange: (columns: Metric[]) => void }) {
+export function MetricPicker({ columns, available, add, onChange }: { columns: Metric[]; available: Record<Metric, boolean>; add?: boolean; onChange: (columns: Metric[]) => void }) {
   return (
     <Dropdown
-      name="Choose metrics"
-      className={box}
-      panel="left-0 w-[280px]"
-      state={state}
+      name={add ? "Add metric" : "Choose metrics"}
+      className={add ? "flex size-8 items-center justify-center rounded-full text-text hover:bg-hover" : box}
+      panel="w-[280px]"
       label={
-        <>
-          <span className="min-w-0 flex-1 truncate">
-            {METRICS[columns[0]].label}
-            {columns.length > 1 && ` and ${columns.length - 1} more`}
-          </span>
-          <Icon name="chevronDown" size={20} />
-        </>
+        add ? (
+          <Icon name="add" size={20} />
+        ) : (
+          <>
+            <span className="min-w-0 flex-1 truncate">
+              {METRICS[columns[0]].label}
+              {columns.length > 1 && ` and ${columns.length - 1} more`}
+            </span>
+            <Icon name="chevronDown" size={20} />
+          </>
+        )
       }
     >
       {(close) => (

@@ -207,7 +207,7 @@ export default function CommentRow({ c: initial, now, me, single, onAct, onHide,
             <button type="button" onClick={() => act("remove")} className={secondary}>
               Remove
             </button>
-            <Dropdown className={round} name="More options" panel="left-0 w-max" label={<Icon name="more" />}>
+            <Dropdown className={round} name="More options" panel="w-max" label={<Icon name="more" />}>
               {menu}
             </Dropdown>
           </div>
@@ -246,7 +246,7 @@ export default function CommentRow({ c: initial, now, me, single, onAct, onHide,
                 )}
               </button>
             )}
-            <Dropdown className={round} name="More options" panel="right-0 w-max sm:right-auto sm:left-0" label={<Icon name="more" />}>
+            <Dropdown className={round} name="More options" panel="w-max" label={<Icon name="more" />}>
               {menu}
             </Dropdown>
           </div>
@@ -266,7 +266,7 @@ export default function CommentRow({ c: initial, now, me, single, onAct, onHide,
                   {text}
                 </button>
               ))}
-              <Dropdown className={round} name="Suggestion options" panel="left-0 w-max" label={<Icon name="more" />}>
+              <Dropdown className={round} name="Suggestion options" panel="w-max" label={<Icon name="more" />}>
                 {(close) => (
                   <MenuItem
                     icon={<Icon name="feedback" />}

@@ -38,7 +38,7 @@ const added = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: 
 
 function Filter({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   const all = Object.fromEntries([["", `Any ${label.toLowerCase()}`], ...options]);
-  return <Choice name={label} label={value ? all[value] : label} className={chip(Boolean(value))} panel="right-0 w-56" value={value} options={all} onChange={onChange} />;
+  return <Choice name={label} label={value ? all[value] : label} className={chip(Boolean(value))} align="right" panel="w-56" value={value} options={all} onChange={onChange} />;
 }
 
 function License({ track }: { track: AudioTrack }) {

@@ -106,7 +106,7 @@ function Extras({ filters, go }: { filters: CommentFilters; go: (patch: Partial<
 
 export function StatusChip({ kind = "comments", value, onChange }: { kind?: "comments" | "posts"; value: keyof typeof STATUSES; onChange: (status: keyof typeof STATUSES) => void }) {
   return (
-    <Dropdown className={chip} panel="left-0 w-80" label={label(STATUSES[value][0])}>
+    <Dropdown className={chip} panel="w-80" label={label(STATUSES[value][0])}>
       {(close) =>
         (Object.keys(STATUSES) as (keyof typeof STATUSES)[]).map((key) => (
           <button
@@ -149,7 +149,7 @@ export default function CommentFilterBar({ filters, video, children }: { filters
       <div className="flex min-h-12 flex-wrap items-center gap-2 py-2">
         <Icon name="filterList" className="mr-2 -ml-2" />
         <StatusChip value={filters.status} onChange={(status) => go({ status })} />
-        <Dropdown className={chip} panel="left-0 w-48" label={label(SORTS[filters.sort])}>
+        <Dropdown className={chip} panel="w-48" label={label(SORTS[filters.sort])}>
           {(close) =>
             (Object.keys(SORTS) as (keyof typeof SORTS)[]).map((key) => (
               <button
@@ -172,7 +172,7 @@ export default function CommentFilterBar({ filters, video, children }: { filters
         ) : (
           <Dropdown
             className={`${chip} pl-2`}
-            panel="left-0 w-[360px] max-sm:-left-20 max-sm:w-[300px]"
+            panel="w-[min(360px,calc(100vw-24px))]"
             label={
               <>
                 <Icon name="searchSpark" size={20} />
@@ -193,7 +193,7 @@ export default function CommentFilterBar({ filters, video, children }: { filters
         {applied.filter((a) => a !== false).map(([text, clear]) => (
           <Applied key={text} text={text} onClear={() => go(clear)} />
         ))}
-        <Dropdown className="flex h-8 items-center px-1 text-base text-muted hover:text-text" panel="left-0 w-64" label="Filter">
+        <Dropdown className="flex h-8 items-center px-1 text-base text-muted hover:text-text" label="Filter">
           {(close) => (
             <Extras
               filters={filters}
