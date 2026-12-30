@@ -36,7 +36,7 @@ export default function SaveDialog({ videoId, onClose }: { videoId: string; onCl
   const pick = async (row: SaveOption) => {
     onClose();
     const result = await setSaved(videoId, row.id, !row.saved);
-    if (!result) return;
+    if (!result) return toast("Something went wrong");
     announceSaved(videoId, result.saved);
     toast(row.saved ? `Removed from ${result.title}` : `Saved to ${result.title}`);
   };
