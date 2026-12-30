@@ -1,10 +1,10 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
-import { MenuPanel, useDismiss } from "@/components/Menu";
+import { PopMenu } from "@/components/Menu";
 import SignInCard from "@/components/SignInCard";
 import { EmojiContext, type EmojiSet } from "@/components/watch/emoji";
 import { SortIcon } from "@/components/watch/icons";
@@ -69,7 +69,6 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const [version, setVersion] = useState(0);
   const [stamp, setStamp] = useState(0);
   const [visible, setVisible] = useState(false);
-  const [menu, setMenu] = useState(false);
   const [highlight, setHighlight] = useState<CommentItem[]>([]);
   const [moderator, setModerator] = useState(false);
   const [limit, setLimit] = useState<Limit | null>(null);
@@ -82,8 +81,6 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const sentinel = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
-  const closeMenu = useCallback(() => setMenu(false), []);
-  const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu);
   const channel = me.channel ?? created;
   const inPanel = Boolean(panel);
   const target = useMemo<Target>(() => (postId ? { kind: "post", id: postId } : { kind: "video", id: videoId! }), [postId, videoId]);
@@ -218,7 +215,6 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
       aria-checked={sort === value}
       className={`block w-full px-4 py-3 text-left hover:bg-hover ${sort === value ? "bg-hover" : ""}`}
       onClick={() => {
-        setMenu(false);
         if (sort === value) return;
         setItems(null);
         setNext(null);
@@ -266,18 +262,14 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
             {!notice && <span className="ml-2 text-base leading-[22px] text-muted">{formatCount(count)}</span>}
             <div className="ml-auto flex items-center">
               {!notice && (
-                <div ref={menuRef} className="relative">
-                  <button
-                    aria-label="Sort comments"
-                    aria-haspopup="menu"
-                    aria-expanded={menu}
-                    className="grid size-10 place-items-center rounded-full hover:bg-hover active:bg-press"
-                    onClick={() => setMenu(!menu)}
-                  >
-                    <SortIcon className="size-6" />
-                  </button>
-                  {menu && <MenuPanel className="top-10 right-0 w-[296px]">{sorts}</MenuPanel>}
-                </div>
+                <PopMenu
+                  label="Sort comments"
+                  icon={<SortIcon className="size-6" />}
+                  button="grid size-10 place-items-center rounded-full hover:bg-hover active:bg-press"
+                  menu="min-w-[296px] max-w-[296px]"
+                >
+                  {sorts}
+                </PopMenu>
               )}
               <button aria-label="Close" className="ml-1 grid size-10 place-items-center rounded-full hover:bg-hover active:bg-press" onClick={panel.onClose}>
                 <Icon name="close" />
@@ -317,13 +309,21 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
           <h2 className="text-xl leading-7 font-bold">
             {count.toLocaleString("en-US")} {count === 1 ? "Comment" : "Comments"}
           </h2>
-          <div ref={menuRef} className="relative ml-8">
-            <button aria-haspopup="menu" aria-expanded={menu} className="flex h-9 items-center gap-2 text-sm leading-[22px] font-medium" onClick={() => setMenu(!menu)}>
-              <SortIcon className="size-6" />
-              Sort by
-            </button>
-            {menu && <MenuPanel className="top-10 left-0 w-[296px]">{sorts}</MenuPanel>}
-          </div>
+          <PopMenu
+            label="Sort comments"
+            icon={
+              <>
+                <SortIcon className="size-6" />
+                Sort by
+              </>
+            }
+            button="flex h-9 items-center gap-2 text-sm leading-[22px] font-medium"
+            align="left"
+            menu="my-1 min-w-[296px] max-w-[296px]"
+            className="relative ml-8"
+          >
+            {sorts}
+          </PopMenu>
         </div>
         <div className="mt-6 mb-8">
           {composer(36)}
