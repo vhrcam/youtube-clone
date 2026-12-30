@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { redirect, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+
+const OPTIONAL = ["/videos", "/shorts", "/streams", "/podcasts", "/courses", "/playlists", "/posts", "/store", "/membership"];
 
 export default function ChannelTabs({ tabs }: { tabs: { label: string; path: string }[] }) {
   const pathname = decodeURIComponent(usePathname());
   const router = useRouter();
   const base = `/${pathname.split("/")[1]}`;
+  const tab = pathname.slice(base.length);
+  if (OPTIONAL.includes(tab) && !tabs.some((t) => t.path === tab)) redirect(`${base}${tabs[0]?.path ?? ""}`);
   const query = useSearchParams().get("query") ?? "";
   const [searching, setSearching] = useState(pathname === `${base}/search`);
   const [value, setValue] = useState(query);
