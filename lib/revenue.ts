@@ -62,7 +62,7 @@ async function adSeries(scope: Scope, since: number, until: number) {
 
 export async function channelRevenue(channelId: string, since: number, until: number) {
   const [{ rows }, ads] = await Promise.all([
-    run("select kind, sum(amount) total, count(*) n from purchases where channel_id = ? and created_at >= ? and created_at < ? group by kind", [channelId, since, until]),
+    run("select kind, sum(amount) total, count(*) n from purchases where channel_id = ? and refunded_at is null and created_at >= ? and created_at < ? group by kind", [channelId, since, until]),
     adSeries({ channelId }, since, until),
   ]);
   const by = (kind: PurchaseKind) => rows.find((r) => r.kind === kind);
@@ -87,7 +87,7 @@ export async function channelRevenue(channelId: string, since: number, until: nu
 
 export async function dailyRevenue(channelId: string, since: number, until: number) {
   const [sales, views, ads] = await Promise.all([
-    run(`select ${day("created_at", since, until)} i, sum(amount) total from purchases where channel_id = ? and created_at >= ? and created_at < ? group by 1`, [channelId, since, until]),
+    run(`select ${day("created_at", since, until)} i, sum(amount) total from purchases where channel_id = ? and refunded_at is null and created_at >= ? and created_at < ? group by 1`, [channelId, since, until]),
     run(`select ${day("w.created_at", since, until)} i, count(*) n ${VIEWS} where v.channel_id = ? and w.created_at >= ? and w.created_at < ? group by 1`, [channelId, since, until]),
     adSeries({ channelId }, since, until),
   ]);

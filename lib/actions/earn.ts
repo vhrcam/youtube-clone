@@ -2,10 +2,10 @@
 
 import { refresh } from "next/cache";
 import { access } from "../access";
-import { run } from "../db";
+import { batch, run } from "../db";
 import { newId } from "../ids";
 import { saveImage } from "../media";
-import { TENURES } from "../memberships";
+import { channelMembers, emojiSlots, TENURES } from "../memberships";
 import { LEVEL_PRICES } from "../supers";
 
 async function partner() {
@@ -23,8 +23,13 @@ export async function setMembershipsOn(on: boolean) {
   if (on) {
     const { rows } = await run("select count(*) n from membership_levels where channel_id = ?", [p.channelId]);
     if (!Number(rows[0].n)) return { error: "Add a level before you turn on memberships" };
+    await run("update channels set memberships_on = 1 where id = ?", [p.channelId]);
+  } else {
+    await batch([
+      { sql: "update channels set memberships_on = 0 where id = ?", args: [p.channelId] },
+      ...["membership_levels", "member_badges", "channel_emoji"].map((table) => ({ sql: `delete from ${table} where channel_id = ?`, args: [p.channelId] })),
+    ]);
   }
-  await run("update channels set memberships_on = ? where id = ?", [on ? 1 : 0, p.channelId]);
   refresh();
   return { ok: true as const };
 }
@@ -50,6 +55,7 @@ export async function saveLevel(level: { id?: string; name: string; price: numbe
       Number(rows[0].last) + 1,
       Date.now(),
     ]);
+    if (!Number(rows[0].n)) await run("update channels set memberships_on = 1 where id = ?", [p.channelId]);
   }
   refresh();
   return { ok: true as const };
@@ -58,11 +64,17 @@ export async function saveLevel(level: { id?: string; name: string; price: numbe
 export async function deleteLevel(id: string) {
   const p = await partner();
   if (!p) return NOT_PARTNER;
-  const { rows } = await run("select count(*) n from memberships where level_id = ? and (cancelled_at is null or renews_at > ?)", [id, Date.now()]);
-  if (Number(rows[0].n)) return { error: "Levels with members can't be deleted" };
-  await run("delete from membership_levels where id = ? and channel_id = ?", [id, p.channelId]);
-  const left = await run("select count(*) n from membership_levels where channel_id = ?", [p.channelId]);
-  if (!Number(left.rows[0].n)) await run("update channels set memberships_on = 0 where id = ?", [p.channelId]);
+  const now = Date.now();
+  await batch([
+    {
+      sql: `update purchases set refunded_at = ? where id in (
+        select (select p.id from purchases p where p.user_id = m.user_id and p.channel_id = m.channel_id and p.kind = 'membership' order by p.created_at desc limit 1)
+        from memberships m where m.level_id = ? and m.channel_id = ? and m.gifted_by is null and (m.cancelled_at is null or m.renews_at > ?))`,
+      args: [now, id, p.channelId, now],
+    },
+    { sql: "delete from membership_levels where id = ? and channel_id = ?", args: [id, p.channelId] },
+    { sql: "update channels set memberships_on = 0 where id = ? and not exists (select 1 from membership_levels where channel_id = ?)", args: [p.channelId, p.channelId] },
+  ]);
   refresh();
   return { ok: true as const };
 }
@@ -98,14 +110,14 @@ export async function resetBadge(months: number) {
 export async function addEmoji(form: FormData) {
   const p = await partner();
   if (!p) return NOT_PARTNER;
-  const name = String(form.get("name") ?? "").trim().replace(/[^\w]/g, "").slice(0, 24);
-  if (name.length < 2) return { error: "Emoji names need 2 to 24 letters or numbers" };
+  const name = String(form.get("name") ?? "").trim().replace(/[^a-z\d]/gi, "").slice(0, 10);
+  if (name.length < 3) return { error: "Emoji names must be 3–10 letters or numbers" };
   const image = await imageOf(form);
   if (image === "big") return { error: "Emoji must be under 1 MB" };
   if (!image) return { error: "Choose an image" };
   const { rows } = await run("select count(*) n, sum(name = ?) taken from channel_emoji where channel_id = ?", [name, p.channelId]);
   if (Number(rows[0].taken)) return { error: `You already have :_${name}:` };
-  if (Number(rows[0].n) >= 50) return { error: "You can have up to 50 custom emoji" };
+  if (Number(rows[0].n) >= emojiSlots((await channelMembers(p.channelId)).length)) return { error: "You've used all your emoji slots. You unlock more as you gain members." };
   const media = await saveImage(image, p.userId, { width: 72, height: 72, cover: true, alpha: true }, "emoji");
   await run("insert into channel_emoji (id, channel_id, name, image_id, created_at) values (?, ?, ?, ?, ?)", [newId(), p.channelId, name, media.id, Date.now()]);
   refresh();

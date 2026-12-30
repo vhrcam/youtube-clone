@@ -29,7 +29,7 @@ async function Subscriptions() {
         <Section title="Purchases" text="Your purchases, including deliveries and online orders">
           <Cards>
             {purchases.slice(0, 3).map((p) => (
-              <Row key={p.id} icon="bag" title={p.item} end={<span className="shrink-0 text-sm font-medium">{formatMoney(p.amount)}</span>}>
+              <Row key={p.id} icon="bag" title={p.item} end={<span className="shrink-0 text-sm font-medium">{`${p.refunded ? "Refunded " : ""}${formatMoney(p.amount)}`}</span>}>
                 {formatDate(p.createdAt)}
               </Row>
             ))}

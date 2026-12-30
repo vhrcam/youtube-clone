@@ -535,6 +535,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "recognition_on", "integer not null default 1"],
   ["users", "allow_gifts", "integer not null default 0"],
   ["memberships", "gifted_by", "text references users(id) on delete set null"],
+  ["memberships", "updated_at", "integer"],
+  ["purchases", "refunded_at", "integer"],
   ["live_chat", "gifter", "text"],
   ["channels", "milestones_on", "integer not null default 1"],
   ["videos", "chat_members", "integer not null default 0"],

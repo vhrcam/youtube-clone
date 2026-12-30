@@ -25,7 +25,7 @@ export const monthsBetween = (since: number, now: number) => {
 };
 
 export type Level = { id: string; name: string; price: number; perks: string[]; image: string | null; position: number };
-export type Membership = { channelId: string; levelId: string; level: string; position: number; price: number; since: number; renewsAt: number; renews: boolean; months: number; giftedBy: string | null };
+export type Membership = { channelId: string; levelId: string; level: string; position: number; price: number; since: number; changedAt: number; renewsAt: number; renews: boolean; months: number; giftedBy: string | null };
 export type MemberBadge = { url: string; label: string; months: number; level: string };
 
 const toLevel = (r: Record<string, unknown>): Level => ({
@@ -78,13 +78,14 @@ const toMembership = (r: Record<string, unknown>, now: number): Membership => ({
   position: Number(r.position),
   price: Number(r.price),
   since: Number(r.started_at),
+  changedAt: Number(r.changed_at),
   renewsAt: Number(r.renews_at),
   renews: r.cancelled_at == null,
   months: monthsBetween(Number(r.started_at), now),
   giftedBy: (r.gifter_name as string | null) ?? null,
 });
 
-const MEMBERSHIP_COLUMNS = `m.channel_id, m.level_id, m.started_at, m.renews_at, m.cancelled_at, l.name, l.position, l.price,
+const MEMBERSHIP_COLUMNS = `m.channel_id, m.level_id, m.started_at, m.renews_at, m.cancelled_at, max(coalesce(m.updated_at, 0), m.started_at) changed_at, l.name, l.position, l.price,
   (select coalesce(gc.name, gu.first_name || ' ' || gu.last_name) from users gu left join channels gc on gc.user_id = gu.id where gu.id = m.gifted_by) gifter_name`;
 
 export async function membership(userId: string | null | undefined, channelId: string): Promise<Membership | null> {
@@ -159,6 +160,9 @@ export async function memberBadges(channelId: string, authorChannelIds: string[]
   }
   return out;
 }
+
+const EMOJI_STEPS = [0, 0, 0, 0, 2, 5, 10, 15, 20, 30, 40, 50, 75, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000, ...Array.from({ length: 19 }, (_, i) => 1200 + i * 200), 5000, 5000, 5000, 5000, 5000];
+export const emojiSlots = (members: number) => EMOJI_STEPS.filter((n) => members >= n).length;
 
 export async function channelEmoji(channelId: string) {
   const { rows } = await run("select id, name, image_id from channel_emoji where channel_id = ? order by created_at", [channelId]);

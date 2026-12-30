@@ -13,7 +13,7 @@ import { access } from "@/lib/access";
 import { run } from "@/lib/db";
 import { formatCount } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
-import { channelBadges, channelEmoji, channelLevels, channelMembers } from "@/lib/memberships";
+import { channelBadges, channelEmoji, channelLevels, channelMembers, emojiSlots } from "@/lib/memberships";
 import { channelSupers } from "@/lib/purchases";
 import { channelRevenue } from "@/lib/revenue";
 import { productCount } from "@/lib/shopping";
@@ -185,7 +185,8 @@ const tenure = (months: number) => {
 };
 
 async function Memberships({ channelId }: { channelId: string }) {
-  const [{ rows }, levels, badges, emoji, members] = await Promise.all([
+  const [now, { rows }, levels, badges, emoji, members] = await Promise.all([
+    requestTime(),
     run("select memberships_on, recognition_on, milestones_on from channels where id = ?", [channelId]),
     channelLevels(channelId),
     channelBadges(channelId),
@@ -201,7 +202,9 @@ async function Memberships({ channelId }: { channelId: string }) {
       levels={levels.map((l) => ({ id: l.id, name: l.name, price: l.price, perks: l.perks, members: count(l.id) }))}
       badges={badges}
       emoji={emoji}
-      members={members.map((m) => ({ name: m.name, handle: m.handle, avatar: m.avatar, level: m.level, label: tenure(m.months), since: m.since, renewsAt: m.renewsAt, renews: m.renews }))}
+      slots={emojiSlots(members.length)}
+      now={now}
+      members={members.map((m) => ({ name: m.name, handle: m.handle, avatar: m.avatar, level: m.level, label: tenure(m.months), changedAt: m.changedAt, renewsAt: m.renewsAt, renews: m.renews }))}
       monthly={Math.round(members.filter((m) => m.renews).reduce((sum, m) => sum + m.price, 0) * CREATOR_SHARE)}
     />
   );

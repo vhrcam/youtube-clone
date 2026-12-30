@@ -31,7 +31,7 @@ async function Billing() {
               <li key={p.id} className="flex items-center gap-4 py-2.5">
                 <span className="w-28 shrink-0 text-muted">{formatDate(p.createdAt)}</span>
                 <span className="min-w-0 flex-1 truncate">{p.item}</span>
-                <span className="shrink-0 font-medium">{formatMoney(p.amount)}</span>
+                <span className="shrink-0 font-medium">{`${p.refunded ? "Refunded " : ""}${formatMoney(p.amount)}`}</span>
               </li>
             ))}
           </ul>

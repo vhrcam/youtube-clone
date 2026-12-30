@@ -6,7 +6,7 @@ import { addMonths, PREMIUM_PLANS, type PremiumPlanId } from "./premium";
 
 export type PurchaseKind = "premium" | "membership" | "gift" | "super_chat" | "super_sticker" | "super_thanks" | "promotion" | "movie_rent" | "movie_buy";
 
-export type Purchase = { id: string; kind: PurchaseKind; item: string; amount: number; currency: string; channelId: string | null; videoId: string | null; createdAt: number };
+export type Purchase = { id: string; kind: PurchaseKind; item: string; amount: number; currency: string; channelId: string | null; videoId: string | null; createdAt: number; refunded: boolean };
 
 export async function recordPurchase(p: { userId: string; kind: PurchaseKind; item: string; amount: number; channelId?: string | null; videoId?: string | null; at?: number }) {
   const id = newId();
@@ -24,7 +24,7 @@ export async function recordPurchase(p: { userId: string; kind: PurchaseKind; it
 }
 
 export async function userPurchases(userId: string): Promise<Purchase[]> {
-  const { rows } = await run("select id, kind, item, amount, currency, channel_id, video_id, created_at from purchases where user_id = ? order by created_at desc limit 200", [userId]);
+  const { rows } = await run("select id, kind, item, amount, currency, channel_id, video_id, created_at, refunded_at from purchases where user_id = ? order by created_at desc limit 200", [userId]);
   return rows.map((r) => ({
     id: r.id as string,
     kind: r.kind as PurchaseKind,
@@ -34,6 +34,7 @@ export async function userPurchases(userId: string): Promise<Purchase[]> {
     channelId: (r.channel_id as string | null) ?? null,
     videoId: (r.video_id as string | null) ?? null,
     createdAt: Number(r.created_at),
+    refunded: r.refunded_at != null,
   }));
 }
 

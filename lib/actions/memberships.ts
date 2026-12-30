@@ -49,8 +49,8 @@ export async function joinChannel(channelId: string, levelId: string): Promise<{
   if (offer.member) {
     if (offer.member.levelId === levelId && !offer.member.gifted) return { error: `You're already a member at ${level.name}` };
     await run(
-      "update memberships set level_id = ?, cancelled_at = null, renews_at = case when gifted_by is null then renews_at else ? end, gifted_by = null where user_id = ? and channel_id = ?",
-      [levelId, addMonths(now, 1), me.id, channelId],
+      "update memberships set level_id = ?, cancelled_at = null, renews_at = case when gifted_by is null then renews_at else ? end, gifted_by = null, updated_at = ? where user_id = ? and channel_id = ?",
+      [levelId, addMonths(now, 1), now, me.id, channelId],
     );
   } else {
     await run(
