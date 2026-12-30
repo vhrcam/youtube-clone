@@ -76,7 +76,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
   let videos = found.videos;
   if (chip === "Watched") videos = videos.filter((v) => v.progress != null);
   if (chip === "Unwatched") videos = videos.filter((v) => v.progress == null);
-  const shownChannels = filters.type === "channel" || chip === "All" ? (filters.type === "channel" ? await searchChannels(q) : channels) : [];
+  const shownChannels = filters.type === "channel" || (chip === "All" && !hasFilters(filters)) ? (filters.type === "channel" ? await searchChannels(q) : channels) : [];
   const notifies = await Promise.all(shownChannels.map((c) => subscription(me?.id, c.id)));
   const shorts = chip === "All" || chip === "Shorts" ? found.shorts : [];
   const lists = !q || (filters.type !== "playlist" && (chip !== "All" || hasFilters(filters))) ? [] : await searchPlaylists(q, me?.id ?? null, filters.type === "playlist" ? 20 : 1);
