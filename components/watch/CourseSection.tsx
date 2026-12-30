@@ -17,7 +17,7 @@ export default function CourseSection({ course, videoId, now }: { course: Course
             {course.thumbnail && <img src={course.thumbnail} alt="" className="size-full object-cover" />}
             <span className="absolute inset-x-0 bottom-0 flex h-6 items-center justify-center gap-1 bg-black/60 text-xs font-medium text-white">
               <Icon name="courses" size={16} />
-              {course.count} lesson{course.count === 1 ? "" : "s"}
+              {`${course.count} lesson${course.count === 1 ? "" : "s"}`}
             </span>
           </span>
           <span translate="no" className="min-w-0">

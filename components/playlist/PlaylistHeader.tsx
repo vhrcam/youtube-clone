@@ -229,6 +229,7 @@ export default function PlaylistHeader({
               <div className="relative mt-3 text-xs leading-[18px] text-white/70">
                 <p
                   ref={descRef}
+                  translate="no"
                   className={`break-words whitespace-pre-line ${expanded ? "" : "max-h-9 overflow-hidden min-[600px]:max-[1096px]:max-h-[18px]"} ${clamped && !expanded ? "[mask:linear-gradient(#000_0_0)_top/100%_calc(100%-18px)_no-repeat,linear-gradient(to_left,transparent_40px,#000_72px)_bottom/100%_18px_no-repeat]" : ""}`}
                 >
                   {description}
