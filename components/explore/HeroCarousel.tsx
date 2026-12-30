@@ -73,16 +73,16 @@ export function PanelHero({ items }: { items: HeroItem[] }) {
   const item = items[index];
   if (!item) return null;
   return (
-    <div {...hover} className="relative aspect-[2.35/1] max-h-[490px] min-h-[320px] w-full overflow-hidden rounded-2xl bg-black text-white">
+    <div {...hover} className="relative aspect-[2.35/1] max-h-[490px] min-h-[320px] w-full overflow-hidden rounded-2xl sm:max-[1150px]:min-h-[360px] bg-black text-white">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={item.id} src={item.image} alt="" className="absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/40 to-transparent" />
-      <div className="relative flex h-full max-w-[60%] flex-col justify-center px-16 max-sm:max-w-full max-sm:justify-start max-sm:px-6 max-sm:pt-8">
-        <Link translate="no" href={`/watch?v=${item.id}`} className="line-clamp-2 text-4xl leading-[48px] font-bold max-sm:text-2xl">
+      <div className="relative flex h-full max-w-[60%] flex-col justify-center px-16 max-[1150px]:justify-start max-[1150px]:pt-8 max-sm:max-w-full max-sm:px-6">
+        <Link translate="no" href={`/watch?v=${item.id}`} className="line-clamp-2 text-4xl leading-[48px] font-bold max-[1150px]:text-3xl max-[1150px]:leading-10 max-sm:text-2xl">
           {item.title}
         </Link>
         {item.text ? (
-          <p translate="no" className="mt-4 line-clamp-3 text-base leading-[22px] whitespace-pre-line text-white/90">{item.text}</p>
+          <p translate="no" className="mt-4 line-clamp-3 max-[1150px]:line-clamp-2 text-base leading-[22px] whitespace-pre-line text-white/90">{item.text}</p>
         ) : (
           <Link href={`/@${item.channel.handle}`} className="mt-4 flex items-center gap-2 text-base font-medium">
             <Avatar src={item.channel.avatar} name={item.channel.name} size={24} />
