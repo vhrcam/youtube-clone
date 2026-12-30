@@ -157,7 +157,7 @@ export default function LiveRoom({
             <div className="p-6">{all.find((t) => t.label === tab)?.content}</div>
           </section>
         </div>
-        <aside className="flex w-full shrink-0 flex-col gap-2 xl:w-[380px]">
+        <aside className="flex w-full shrink-0 flex-col gap-2 xl:sticky xl:top-20 xl:w-[380px] xl:self-start">
           {canEdit && <ChatTools id={stream.id} mode={mode} members={members} />}
           <div className="h-[560px] xl:h-[calc(100vh-220px)] xl:min-h-[480px]">
             <LiveChat videoId={stream.id} owner={channel} ended={phase === "ended"} me={{ signedIn: true, channel: canEdit ? channel : null }} readOnly={!canEdit} emojiSet={emojiSet} />
