@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useFinished } from "@/components/player/finished";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
-import { movePlaylistEntry, removePlaylistEntry, setPlaylistSort, votePlaylistEntry } from "@/lib/actions/playlists";
+import { movePlaylistEntry, removePlaylistEntry, restorePlaylistEntry, setPlaylistSort, votePlaylistEntry } from "@/lib/actions/playlists";
 import type { PlaylistDetail, PlaylistEntry, PlaylistSort } from "@/lib/playlists";
 import { glide } from "./glide";
 import PlaylistEntries, { sorted } from "./PlaylistEntries";
@@ -36,7 +36,12 @@ export default function PlaylistView({ playlist, entries, finished, now, signedI
       setItems(before);
       return toast("Something went wrong");
     }
-    toast(`Removed from ${result.title}`);
+    const at = before.findIndex((v) => v.id === id);
+    const undo = async () => {
+      if (!(await restorePlaylistEntry(playlist.id, id).catch(() => false))) return toast("Something went wrong");
+      setItems((list) => (list.some((v) => v.id === id) ? list : sorted([...list.slice(0, at), before[at], ...list.slice(at)], sort)));
+    };
+    toast(`Removed from ${result.title}`, { action: { label: "Undo", onClick: () => void undo() } });
   };
 
   const move = (id: string, to: "top" | "bottom") => {

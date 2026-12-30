@@ -14,6 +14,7 @@ import {
   removeEntry,
   removeFromPlaylist,
   removeWatched,
+  restoreEntry,
   savePlaylist,
   saveOptions,
   setCollabOpen,
@@ -29,7 +30,6 @@ import {
   type PlaylistSort,
   type Visibility,
 } from "../playlists";
-import { setVideoReaction } from "../reactions";
 import { viewer } from "../session";
 import { getVideo } from "../videos";
 
@@ -90,13 +90,12 @@ export async function addVideos(id: string, videoIds: string[]) {
 }
 
 export async function removePlaylistEntry(list: string, videoId: string) {
-  const user = await me();
-  if (list === "LL") {
-    await setVideoReaction(user.id, videoId, 0);
-    return { title: "Liked videos" };
-  }
-  const title = await removeEntry(user, list, videoId);
+  const title = await removeEntry(await me(), String(list), String(videoId));
   return title === null ? null : { title };
+}
+
+export async function restorePlaylistEntry(list: string, videoId: string) {
+  return restoreEntry(await me(), String(list), String(videoId));
 }
 
 export async function movePlaylistEntry(list: string, videoId: string, before: string | null) {

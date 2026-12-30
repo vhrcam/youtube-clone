@@ -1,4 +1,5 @@
 import "server-only";
+import type { InStatement } from "@libsql/client";
 import { withTests } from "./abTests";
 import { channelsOf } from "./access";
 import { chartList } from "./charts";
@@ -6,6 +7,7 @@ import { batch, run } from "./db";
 import { newId, playlistId } from "./ids";
 import { mediaUrl, videoDir } from "./media";
 import path from "./path";
+import { setVideoReaction } from "./reactions";
 import { CARD_COLUMNS, progressColumn, thumbnailUrl, toCard, type VideoCard } from "./videos";
 
 // The person, and the owner of the channel they act as. Custom playlists belong to the channel; Watch later, Liked, saves and votes stay with the person.
@@ -508,9 +510,51 @@ async function ownList(by: Actor, list: string) {
   return rows[0] ? { id: rows[0].id as string, sort: rows[0].sort as PlaylistSort } : null;
 }
 
+// What Undo puts back: the removed video with its old place, date and votes.
+const g = globalThis as typeof globalThis & { __ytRemoved?: Map<string, InStatement[]> };
+const removed = (g.__ytRemoved ??= new Map<string, InStatement[]>());
+
+function keep(key: string, back: InStatement[]) {
+  removed.set(key, back);
+  setTimeout(() => removed.delete(key), 60_000).unref();
+}
+
 export async function removeEntry(by: Actor, list: string, videoId: string) {
-  const id = listId(list, by.id);
-  return id ? removeFromPlaylist(by, id, videoId) : null;
+  const key = `${by.id}:${list}:${videoId}`;
+  if (list === "LL") {
+    const { rows } = await run("select created_at from video_reactions where user_id = ? and video_id = ? and value = 1", [by.id, videoId]);
+    if (!rows[0]) return null;
+    await setVideoReaction(by.id, videoId, 0);
+    keep(key, [{ sql: "update video_reactions set created_at = ? where user_id = ? and video_id = ?", args: [rows[0].created_at, by.id, videoId] }]);
+    return "Liked videos";
+  }
+  const id = listId(list, by.id)!;
+  const [item, votes] = await Promise.all([
+    run("select position, added_at, added_by from playlist_items where playlist_id = ? and video_id = ?", [id, videoId]),
+    run("select user_id, value, voted_at from playlist_votes where playlist_id = ? and video_id = ?", [id, videoId]),
+  ]);
+  const title = await removeFromPlaylist(by, id, videoId);
+  const r = item.rows[0];
+  if (title !== null && r)
+    keep(key, [
+      { sql: "insert or ignore into playlist_items (playlist_id, video_id, position, added_at, added_by) values (?, ?, ?, ?, ?)", args: [id, videoId, r.position, r.added_at, r.added_by] },
+      ...votes.rows.map((v) => ({
+        sql: "insert or ignore into playlist_votes (playlist_id, video_id, user_id, value, voted_at) values (?, ?, ?, ?, ?)",
+        args: [id, videoId, v.user_id, v.value, v.voted_at],
+      })),
+      { sql: "update playlists set updated_at = ? where id = ?", args: [Date.now(), id] },
+    ]);
+  return title;
+}
+
+export async function restoreEntry(by: Actor, list: string, videoId: string) {
+  const key = `${by.id}:${list}:${videoId}`;
+  const back = removed.get(key);
+  if (!back || (list !== "LL" && !(await writable(by, listId(list, by.id)!)))) return false;
+  removed.delete(key);
+  if (list === "LL") await setVideoReaction(by.id, videoId, 1);
+  await batch(back);
+  return true;
 }
 
 export async function moveEntry(by: Actor, list: string, videoId: string, before: string | null) {
