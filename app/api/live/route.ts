@@ -62,10 +62,13 @@ export async function GET(req: Request) {
         else if (kind === "watch") {
           cleanup.push(watch(id, peer));
           void run("update videos set peak_viewers = max(peak_viewers, ?) where id = ? and live = 'live'", [viewerCount(id), id]);
-        } else if (video.live === "live") send(topic, "started", { at: Number(video.live_started_at) });
-        else if (video.live === "ended") {
-          send(topic, "ended", {});
-          if (video.status === "ready") send(topic, "replay", { id });
+        } else {
+          send(topic, "viewers", { count: viewerCount(id) });
+          if (video.live === "live") send(topic, "started", { at: Number(video.live_started_at) });
+          else if (video.live === "ended") {
+            send(topic, "ended", {});
+            if (video.status === "ready") send(topic, "replay", { id });
+          }
         }
       }
       const ping = setInterval(() => write(": ping\n\n"), 25_000);
