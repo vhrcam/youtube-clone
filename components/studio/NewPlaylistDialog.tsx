@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { titleError } from "@/components/playlist/visibility";
 import { toast } from "@/components/Toast";
 import { createStudioPlaylist } from "@/lib/actions/studio";
 import { Box } from "./DetailsForm";
@@ -17,6 +18,7 @@ export default function NewPlaylistDialog({ onClose, onCreated }: { onClose: () 
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<Made["visibility"]>("public");
   const [pending, start] = useTransition();
+  const error = titleError(title);
   const create = () =>
     start(async () => {
       const res = await createStudioPlaylist(title, description, visibility);
@@ -37,14 +39,14 @@ export default function NewPlaylistDialog({ onClose, onCreated }: { onClose: () 
           <button type="button" onClick={onClose} className={secondary}>
             Cancel
           </button>
-          <button type="button" onClick={create} disabled={!title.trim() || pending} className={primary}>
+          <button type="button" onClick={create} disabled={!title.trim() || error !== null || pending} className={primary}>
             Create
           </button>
         </>
       }
     >
       <div className="space-y-6">
-        <Box label="Title (required)" count={title.length} max={150}>
+        <Box label="Title (required)" count={title.length} max={150} error={error} action={error && <span className="text-[#cc0000] dark:text-[#ff4e45]">{error}</span>}>
           <input autoFocus value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} placeholder="Add title" className="mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted" />
         </Box>
         <Box label="Description" count={description.length} max={5000}>

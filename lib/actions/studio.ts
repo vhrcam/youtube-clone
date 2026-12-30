@@ -268,6 +268,7 @@ export async function createStudioPlaylist(title: string, description: string, v
   if (!me) return { error: DENIED };
   const name = title.trim().slice(0, 150);
   if (!name) return { error: "Your playlist needs a title" };
+  if (/[<>]/.test(name)) return { error: "Playlist title cannot contain < or >" };
   const id = await createPlaylist(me.ownerId, name, ["public", "unlisted", "private"].includes(visibility) ? visibility : "private", description.slice(0, 5000));
   return { id };
 }
