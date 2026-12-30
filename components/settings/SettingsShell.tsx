@@ -1,4 +1,4 @@
-import Link from "next/link";
+import SettingsNav from "./SettingsNav";
 
 const ITEMS = [
   ["account", "/account", "Account"],
@@ -16,15 +16,8 @@ export type SettingsPage = (typeof ITEMS)[number][0];
 
 export default function SettingsShell({ active, title, subtitle, children }: { active: SettingsPage; title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <div className="flex">
-      <nav aria-label="Settings" className="hidden w-[240px] shrink-0 px-3 pt-[5px] md:block">
-        <h2 className="mb-[17px] px-3 text-xl leading-7 font-medium">Settings</h2>
-        {ITEMS.map(([key, href, label]) => (
-          <Link key={key} href={href} className={`block h-10 truncate rounded-[10px] px-3 text-sm leading-10 ${key === active ? "bg-chip-hover font-bold" : "hover:bg-hover"}`}>
-            {label}
-          </Link>
-        ))}
-      </nav>
+    <div className="md:flex">
+      <SettingsNav items={ITEMS} active={active} />
       <div className="min-w-0 flex-1 px-6">
         <div className="mx-auto max-w-[1032px] pt-8 pb-16">
           <h1 className="text-base leading-6 font-bold">{title}</h1>
