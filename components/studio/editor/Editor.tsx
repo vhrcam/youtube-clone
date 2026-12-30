@@ -127,26 +127,26 @@ export default function Editor({
               : "flex flex-col text-sm [--surface:var(--studio-bg)] min-[761px]:h-[calc(100dvh-64px)] min-[761px]:min-h-[560px]"
           }
         >
-          <div className={`flex shrink-0 items-center gap-2 border-b border-studio-border ${dialog ? "h-[60px] pr-6 pl-4" : "h-16 pr-3 pl-6"}`}>
+          <div className={`flex shrink-0 flex-wrap items-center gap-2 border-b border-studio-border py-2 ${dialog ? "min-h-[60px] pr-6 pl-4 max-[760px]:px-2" : "min-h-16 pr-3 pl-6"}`}>
             {dialog?.icon}
-            {dialog ? <h2 className="ml-2 flex-1 truncate text-xl font-medium">{title}</h2> : <h1 className="flex-1 truncate text-[32px] leading-10 font-bold">{title}</h1>}
+            {dialog ? <h2 className="ml-2 flex-[1_1_160px] truncate text-xl font-medium">{title}</h2> : <h1 className="flex-[1_1_200px] truncate text-[32px] leading-10 font-bold">{title}</h1>}
             {dialog && (
               <button type="button" aria-label="Send feedback" onClick={openFeedback} className={round}>
                 <FeedbackIcon className="size-6" />
               </button>
             )}
-            <Outlet name="actions" className="flex gap-2" />
+            <Outlet name="actions" className="ml-auto flex flex-wrap justify-end gap-2" />
             {menu}
           </div>
           <div
             ref={top}
-            className={`flex max-[760px]:flex-col-reverse ${dialog ? "min-h-0 flex-[0_1_376px] max-[760px]:overflow-y-auto" : "shrink-0 min-[761px]:h-(--top)"}`}
+            className={`flex max-[760px]:flex-col ${dialog ? "min-h-0 flex-[0_1_376px] max-[760px]:max-h-[56vh] max-[760px]:flex-initial max-[760px]:overflow-y-auto" : "shrink-0 min-[761px]:h-(--top)"}`}
             style={dialog ? undefined : ({ "--top": height ? `${height}px` : "clamp(240px, calc(100dvh - 440px), 520px)" } as React.CSSProperties)}
           >
-            <Outlet name="panel" className="flex min-h-0 w-1/2 flex-col border-r border-studio-border max-[760px]:w-full max-[760px]:border-r-0">
+            <Outlet name="panel" className="flex min-h-0 w-1/2 flex-col border-r border-studio-border max-[760px]:w-full max-[760px]:shrink-0 max-[760px]:border-r-0">
               {panel}
             </Outlet>
-            <div className="grid w-1/2 place-items-center bg-chip [container-type:size] max-[760px]:aspect-video max-[760px]:w-full max-[760px]:shrink-0">
+            <div className="grid w-1/2 place-items-center bg-chip [container-type:size] max-[760px]:order-first max-[760px]:aspect-video max-[760px]:w-full max-[760px]:shrink-0">
               <div className="relative bg-black select-none" style={{ aspectRatio: ratio, width: `min(100cqw, ${100 * ratio}cqh)` }}>
                 <video ref={player} playsInline muted={muted} onClick={toggle} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} className="absolute inset-0 size-full" />
                 <Outlet name="stage" className="pointer-events-none absolute inset-0" />
