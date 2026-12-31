@@ -1,6 +1,7 @@
 import "server-only";
 import { videoAds } from "./adBreaks";
 import { videoElements } from "./endscreens";
+import { videoEarns } from "./partnerTypes";
 import { videoQuizzes } from "./quizzes";
 import { videoFiles } from "./videos";
 
@@ -22,5 +23,5 @@ export function editorVideo(r: Record<string, unknown>) {
 
 export async function editorData(r: Record<string, unknown>) {
   const [elements, quizzes] = await Promise.all([videoElements(r.id as string), videoQuizzes(r.id as string)]);
-  return { video: editorVideo(r), ...elements, quizzes, ads: r.partner === "partner" ? videoAds(r) : null };
+  return { video: editorVideo(r), ...elements, quizzes, ads: videoEarns(r) ? videoAds(r) : null };
 }

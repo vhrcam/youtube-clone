@@ -8,13 +8,13 @@ import { run } from "../db";
 async function mine(id: string) {
   const me = await access("edit");
   if (!me) return null;
-  const { rows } = await run("select v.id, v.duration, v.status from videos v join channels c on c.id = v.channel_id where v.id = ? and c.id = ? and c.partner = 'partner'", [id, me.channel.id]);
+  const { rows } = await run("select v.id, v.duration, v.status from videos v join channels c on c.id = v.channel_id where v.id = ? and c.id = ? and c.partner = 'partner' and coalesce(c.watch_terms_at, c.shorts_terms_at) is not null", [id, me.channel.id]);
   return rows[0] ?? null;
 }
 
 export async function saveVideoAds(id: string, ads: VideoAds): Promise<{ error?: string }> {
   const video = await mine(id);
-  if (!video) return { error: "Only channels in the YouTube Partner Program can turn on ads" };
+  if (!video) return { error: "Accept an ads module in Earn to turn on ads" };
   const rating = ads.rating && RATINGS.map(([key]) => key as string).filter((key) => ads.rating?.includes(key));
   const end = Number(video.duration) - 1;
   const clean = (list: number[]) => [...new Set(list.map((t) => Math.round(t * 100) / 100))].filter((t) => t >= 1 && t <= end).sort((a, b) => a - b).slice(0, 200);

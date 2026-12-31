@@ -7,6 +7,7 @@ import NoAccess from "@/components/studio/NoAccess";
 import { primary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { videoAds } from "@/lib/adBreaks";
+import { AGREEMENTS, videoEarns } from "@/lib/partnerTypes";
 import { videoRevenue } from "@/lib/revenue";
 import { can } from "@/lib/roles";
 import { studioVideo } from "@/lib/studio";
@@ -19,13 +20,14 @@ async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/
   if (!me) return <NoAccess />;
   const v = await studioVideo(id, "view");
   if (!v) return <p className="px-8 pt-10 text-base">This video isn&apos;t available.</p>;
-  if (v.partner !== "partner") {
+  if (!videoEarns(v)) {
+    const partner = v.partner === "partner";
     return (
       <div className="px-8 pt-6">
         <h1 className="text-[32px] leading-10 font-bold">Video monetization</h1>
-        <p className="mt-6 text-base">Join the YouTube Partner Program to earn money from ads on your videos.</p>
+        <p className="mt-6 text-base">{partner ? `Accept the ${AGREEMENTS[v.is_short ? "shorts" : "watch"].name} to earn money from this video.` : "Join the YouTube Partner Program to earn money from ads on your videos."}</p>
         <Link href="/studio/earn" className={`${primary} mt-4`}>
-          See requirements
+          {partner ? "Go to Earn" : "See requirements"}
         </Link>
       </div>
     );

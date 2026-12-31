@@ -11,7 +11,7 @@ const DAY = 86_400_000;
 const CENT = 10_000;
 const PREMIUM_SHARE = 0.55;
 const VIEWS = "from video_views w join videos v on v.id = w.video_id join channels c on c.id = v.channel_id";
-const EARNING = "v.ads_on = 1 and c.partner = 'partner'";
+const EARNING = "v.ads_on = 1 and c.partner = 'partner' and w.created_at >= iif(v.is_short = 1, c.shorts_terms_at, c.watch_terms_at)";
 const SUPERS = "('super_chat', 'super_sticker', 'super_thanks')";
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);

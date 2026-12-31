@@ -167,7 +167,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const { rows } = await run(
     `select v.*, ${progressColumn(viewerId)} position,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id,
-       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, c.clips_off, ${PAID}, ${COLLABS}
+       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, c.watch_terms_at, c.clips_off, ${PAID}, ${COLLABS}
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
@@ -191,7 +191,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const ads = videoAds(r);
   const stream = streamSettings(r.stream);
   const replay = Boolean(stream) && r.live === "ended" && r.status === "processing" && Number(r.duration) > 0;
-  const monetized = r.partner === "partner" && adState(ads.on, ads.rating, Boolean(r.age_restricted)) === "on" && (r.live == null || r.live === "ended");
+  const monetized = r.partner === "partner" && r.watch_terms_at != null && adState(ads.on, ads.rating, Boolean(r.age_restricted)) === "on" && (r.live == null || r.live === "ended");
   return {
     ...card,
     channel,

@@ -11,6 +11,7 @@ import { access } from "@/lib/access";
 import { adState } from "@/lib/adTypes";
 import type { ClaimState } from "@/lib/copyrightTypes";
 import { noticesFor } from "@/lib/notices";
+import { videoEarns } from "@/lib/partnerTypes";
 import path from "@/lib/path";
 import { channelProducts, videoProducts } from "@/lib/shopping";
 import { optionsVideo, studioVideo, videoDetails, videoLevels } from "@/lib/studio";
@@ -48,7 +49,7 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
             madeForKids: Boolean(v.made_for_kids),
             ads: adState(Boolean(v.ads_on), v.ad_rating ? (JSON.parse(v.ad_rating as string) as string[]) : null, Boolean(v.age_restricted)),
           },
-          partner,
+          videoEarns(v),
         )}
         removed={v.copyright === "removed" || v.copyright === "blocked"}
         levels={levels}
