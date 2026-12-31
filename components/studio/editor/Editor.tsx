@@ -149,7 +149,7 @@ export default function Editor({
             <div className="grid w-1/2 place-items-center bg-chip [container-type:size] max-[760px]:order-first max-[760px]:aspect-video max-[760px]:w-full max-[760px]:shrink-0">
               <div className="relative bg-black select-none" style={{ aspectRatio: ratio, width: `min(100cqw, ${100 * ratio}cqh)` }}>
                 <video ref={player} playsInline muted={muted} onClick={toggle} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} className="absolute inset-0 size-full" />
-                <Outlet name="stage" className="pointer-events-none absolute inset-0" />
+                <Outlet name="stage" className="pointer-events-none absolute inset-0 isolate" />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between bg-linear-to-t from-black/60 to-transparent px-1.5 pt-10 *:pointer-events-auto">
                   <div className="flex">
                     <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} className={overlay}>
