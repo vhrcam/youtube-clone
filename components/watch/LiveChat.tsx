@@ -22,6 +22,7 @@ import { liveStore, mediaTime, playerStore, setChatHidden } from "@/components/p
 import { toast } from "@/components/Toast";
 import { canModerate } from "@/lib/actions/community";
 import type { QnaReplay } from "@/lib/qna";
+import { pinnedAs } from "@/lib/supers";
 import { timeoutLabel } from "@/lib/timeouts";
 import { EmojiContext, EmojiPicker, type EmojiSet } from "./emoji";
 import { EmojiIcon, SendIcon, SuperChatIcon } from "./icons";
@@ -453,6 +454,7 @@ export function ChatReplay({ videoId, owner, me, emojiSet }: Pick<ChatProps, "vi
         viewing={viewing}
         replay
         onClose={() => setHidden(true)}
+        ticker={<Tickers items={heard(messages.slice(0, end).filter((m) => pinnedAs(m).pin)).map((m) => ({ ...m, createdAt: (m.offset ?? 0) * 1000 }))} now={t * 1000} />}
         banner={qna && <QnaBanner key={qna.id} prompt={qna.prompt} question={qna.questions.findLast(during) ?? null} channel={owner} />}
       />
       {dialog}

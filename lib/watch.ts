@@ -2,8 +2,7 @@ import "server-only";
 import type { InStatement } from "@libsql/client";
 import { batch, run } from "./db";
 import { newId } from "./ids";
-import { mediaUrl } from "./media";
-import { memberBadges } from "./memberships";
+import { toMessages } from "./livestream";
 import { newView } from "./visitor";
 
 export function parseStart(t: unknown) {
@@ -113,25 +112,11 @@ export async function hasChatReplay(videoId: string) {
 
 export async function chatReplay(videoId: string) {
   const { rows } = await run(
-    `select m.id, m.text, m.created_at, m.kind, m.amount, m.sticker, (m.created_at - coalesce(v.live_started_at, v.premiere_at)) / 1000.0 at_seconds,
+    `select m.id, m.text, m.created_at, m.kind, m.amount, m.sticker, m.gifter, (m.created_at - coalesce(v.live_started_at, v.premiere_at)) / 1000.0 at_seconds,
        c.id channel_id, c.handle, c.name, c.avatar_id, v.channel_id owner
      from live_chat m join videos v on v.id = m.video_id join channels c on c.id = m.channel_id
      where m.video_id = ? and m.kind != 'poll' order by m.created_at`,
     [videoId],
   );
-  const badges = rows.length ? await memberBadges(rows[0].owner as string, rows.map((r) => r.channel_id as string)) : {};
-  return rows.map((r) => {
-    const badge = badges[r.channel_id as string];
-    return {
-      id: r.id as string,
-      text: r.text as string,
-      createdAt: Number(r.created_at),
-      offset: Math.max(0, Number(r.at_seconds)),
-      author: { id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null) },
-      kind: (r.kind as "text" | "super_chat" | "super_sticker" | "member") ?? "text",
-      amount: r.amount == null ? undefined : Number(r.amount),
-      sticker: (r.sticker as string | null) ?? undefined,
-      badge: badge ? { url: badge.url, label: badge.label } : undefined,
-    };
-  });
+  return (await toMessages(rows)).map((m, i) => ({ ...m, offset: Math.max(0, Number(rows[i].at_seconds)) }));
 }
