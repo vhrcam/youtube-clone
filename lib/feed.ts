@@ -2,8 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { withTests } from "./abTests";
 import { run } from "./db";
+import { FOR_ME } from "./memberships";
 import { restrictedFilter } from "./restricted";
-import { CARD_COLUMNS, progressColumn, PUBLIC, toCard, type VideoCard } from "./videos";
+import { CARD_COLUMNS, LISTED, progressColumn, toCard, type VideoCard } from "./videos";
 
 type Ranked = VideoCard & { subscribed: boolean; watched: boolean; category: string; tags: string[] };
 
@@ -17,7 +18,7 @@ function seeded(seed: string) {
   };
 }
 
-async function candidates(viewerId: string | null, shorts: boolean): Promise<Ranked[]> {
+async function candidates(viewerId: string | null, shorts: boolean, teasers = false): Promise<Ranked[]> {
   const me = viewerId ?? "";
   const { rows } = await run(
     `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.category, v.tags,
@@ -25,10 +26,10 @@ async function candidates(viewerId: string | null, shorts: boolean): Promise<Ran
          or s.channel_id in (select x.channel_id from video_collaborators x where x.video_id = v.id and x.accepted_at is not null))) subscribed,
        exists (select 1 from watch_history h where h.user_id = ? and h.video_id = v.id) watched
      from videos v join channels c on c.id = v.channel_id
-     where ${PUBLIC} and v.is_short = ? and ${await restrictedFilter()}
+     where ${LISTED} and (v.visibility = 'public' or ${FOR_ME}${teasers ? " or subscribed" : ""}) and v.is_short = ? and ${await restrictedFilter()}
        and not exists (select 1 from not_interested n where n.user_id = ? and n.video_id = v.id)
        and not exists (select 1 from hidden_channels hc where hc.user_id = ? and hc.channel_id = v.channel_id)`,
-    [me, me, shorts ? 1 : 0, me, me],
+    [me, me, me, shorts ? 1 : 0, me, me],
   );
   const list = rows.map((r) => ({
     ...toCard(r),
@@ -90,7 +91,7 @@ export async function hasHistory(viewerId: string | null, viewerKey: string | nu
 }
 
 export async function homeChips(viewerId: string | null, mixes: boolean) {
-  const list = await candidateList(viewerId, false);
+  const list = await candidateList(viewerId, false, true);
   const watched = list.filter((v) => v.watched);
   const count = (chip: string, from: Ranked[]) => from.filter((v) => v.tags.some((t) => CHIP_TAGS[chip].includes(t))).length;
   const topics = Object.keys(CHIP_TAGS)
@@ -107,7 +108,7 @@ export async function homeChips(viewerId: string | null, mixes: boolean) {
 
 export async function homeFeed(viewerId: string | null, chip: string, now: number) {
   const day = new Date(now).toISOString().slice(0, 10);
-  let list = rank(await candidateList(viewerId, false), `${viewerId ?? "anon"}:${day}`, now);
+  let list = rank(await candidateList(viewerId, false, true), `${viewerId ?? "anon"}:${day}`, now);
   if (CHIP_TAGS[chip]) list = list.filter((v) => v.tags.some((t) => CHIP_TAGS[chip].includes(t)));
   const category = CATEGORY.get(chip);
   if (category) list = list.filter(category);
@@ -123,7 +124,7 @@ export async function shortsShelf(viewerId: string | null, now: number) {
   return rank(await candidateList(viewerId, true), `shorts:${viewerId ?? "anon"}:${day}`, now).map(strip);
 }
 
-function strip(v: Ranked): VideoCard {
+function strip(v: Ranked): { [K in keyof Required<VideoCard>]: VideoCard[K] } {
   return {
     id: v.id,
     title: v.title,
@@ -140,6 +141,10 @@ function strip(v: Ranked): VideoCard {
     premiereAt: v.premiereAt,
     liveAt: v.liveAt,
     reminded: v.reminded,
+    membersOnly: v.membersOnly,
+    membersFirst: v.membersFirst,
+    paid: v.paid,
+    kids: v.kids,
   };
 }
 
