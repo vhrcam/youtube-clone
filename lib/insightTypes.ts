@@ -131,6 +131,12 @@ export const reportHref = (q: Partial<ReportQuery> = {}) => {
   return `/studio/analytics/advanced${params ? `?${params}` : ""}`;
 };
 
+export function metricHref(metric: Metric, q: Partial<ReportQuery>) {
+  const columns = q.columns ?? COLUMNS;
+  const byDate = metric === "subscribers" || METRICS[metric].group === "Memberships";
+  return reportHref({ ...q, metric, columns: columns.includes(metric) ? columns : [metric, ...columns], ...(byDate && { by: "date", sort: "name" }) });
+}
+
 const MONEY = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export function formatMetric(metric: Metric, value: number | null | undefined) {

@@ -46,8 +46,8 @@ const query = ({ id, period: { period } }: Tab) => ({ entity: `video:${id}`, per
 async function Chart({ tab, metrics }: { tab: Tab; metrics: Metric[] }) {
   const { metrics: list, labels, tips } = await trend(tab.video.channel_id as string, query(tab), metrics, tab.now);
   return (
-    <Panel more={more(tab.id, tab.own, { period: tab.period.period })}>
-      <MetricTabs metrics={list} labels={labels} tips={tips} />
+    <Panel>
+      <MetricTabs metrics={list} labels={labels} tips={tips} more={tab.own ? { ...query(tab), by: "source" } : undefined} />
     </Panel>
   );
 }

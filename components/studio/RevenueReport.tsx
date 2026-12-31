@@ -60,6 +60,7 @@ export default function RevenueReport({ now, labels, revenue, rpm, cpm, sold, mo
           <Panel>
             <MetricTabs
               labels={labels}
+              more={{ period: now.period, by: "date", sort: "name", columns: ["revenue", "views"] }}
               metrics={[
                 { key: "revenue", label: "Estimated revenue", unit: "$", ...revenue },
                 { key: "rpm", label: "RPM", unit: "$", ...rpm },

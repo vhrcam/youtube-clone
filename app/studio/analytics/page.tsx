@@ -72,8 +72,8 @@ async function Overview({ channelId, period: p, now, partner }: Tab & { partner:
       <div className="mt-4 grid grid-cols-1 gap-10 xl:grid-cols-[1fr_314px]">
         <div className="min-w-0">
           <Headline {...headline(Number(values.views), usual.views, p, videos.length > earlier.length)} />
-          <Panel more={reportHref({ period })}>
-            <MetricTabs {...series} published={marks} />
+          <Panel>
+            <MetricTabs {...series} published={marks} more={{ period }} />
           </Panel>
         </div>
         <Realtime subscribers={channel?.subscriberCount ?? 0} hours={hours} top={latest} more={reportHref({ special: "realtime" })} />
@@ -102,8 +102,8 @@ async function Content({ channelId, period: { period }, now, type }: Tab & { typ
       </div>
       <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-6">
-          <Panel more={reportHref(q)}>
-            <MetricTabs metrics={metrics} labels={labels} tips={tips} />
+          <Panel>
+            <MetricTabs metrics={metrics} labels={labels} tips={tips} more={q} />
           </Panel>
           <ContentReport title={`Top ${type === "All" ? "content" : type === "Live" ? "live streams" : type === "Shorts" ? type : "videos"}`} rows={report.rows.slice(0, 10)} more={reportHref(q)} />
         </div>
@@ -123,8 +123,8 @@ async function Audience({ channelId, period: { period, from, to, text }, now, me
   ]);
   return (
     <div className="mt-6 space-y-6">
-      <Panel more={reportHref({ ...q, by: "date", sort: "name", metric: "viewers", columns: ["viewers", "views", "subscribers", ...(members ? (["members", "active", "gained", "canceled", "lost"] as const) : [])] })}>
-        <MetricTabs metrics={metrics} labels={labels} tips={tips} />
+      <Panel>
+        <MetricTabs metrics={metrics} labels={labels} tips={tips} more={{ ...q, by: "date", sort: "name", columns: ["viewers", "views", "subscribers", ...(members ? (["members", "active", "gained", "canceled", "lost"] as const) : [])] }} />
       </Panel>
       <AudienceReport period={period} text={text} stats={stats} hours={hours} parts={parts} />
     </div>
