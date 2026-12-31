@@ -19,7 +19,7 @@ import { dashboard, type Trend } from "@/lib/dashboard";
 import { formatAgo } from "@/lib/format";
 import { channelRevenue } from "@/lib/revenue";
 import { can } from "@/lib/roles";
-import { isPartner } from "@/lib/studio";
+import { isPartner } from "@/lib/partner";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 

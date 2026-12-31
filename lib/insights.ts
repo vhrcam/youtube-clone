@@ -6,9 +6,9 @@ import { placeholders, run } from "./db";
 import { formatDate } from "./format";
 import { bucketLabel, compare, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
 import { memberHistory, membershipsOpen } from "./memberships";
+import { isPartner } from "./partner";
 import { regionName } from "./regions";
 import { channelRevenue, dailyRevenue, topEarning, videoRevenue } from "./revenue";
-import { isPartner } from "./studio";
 import { thumbnailUrl } from "./videos";
 
 const HOUR = 3_600_000;

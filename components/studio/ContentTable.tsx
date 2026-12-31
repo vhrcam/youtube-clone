@@ -22,14 +22,14 @@ const TWO_DAYS = 2 * 86400000;
 
 const removed = (v: StudioVideo) => v.copyright === "removed" || v.copyright === "blocked";
 
-const kindsFor = (now: number, partner: boolean): FilterKind<StudioVideo>[] => [
+const kindsFor = (now: number, partner: boolean, ads: boolean): FilterKind<StudioVideo>[] => [
   {
     key: "visibility",
     label: "Visibility",
     options: Object.entries({ public: "Public", unlisted: "Unlisted", private: "Private", ...(partner ? { members: "Members only" } : {}), scheduled: "Scheduled", removed: "Removed" }),
     get: (v) => [removed(v) ? "removed" : !v.scheduledAt && v.visibility, Boolean(v.scheduledAt || v.liveAt || (v.premiereAt && v.premiereAt > now)) && "scheduled"],
   },
-  ...(partner ? [{ key: "monetization", label: "Monetization", options: Object.entries({ on: "On", limited: "Limited", off: "Off" }), get: (v: StudioVideo) => v.ads }] : []),
+  ...(ads ? [{ key: "monetization", label: "Monetization", options: Object.entries({ on: "On", limited: "Limited", off: "Off" }), get: (v: StudioVideo) => v.ads }] : []),
   {
     key: "restrictions",
     label: "Restrictions",
@@ -77,7 +77,7 @@ function Revenue({ video, cents, now }: { video: StudioVideo; cents: number | un
   return cents ? formatPrice(cents / 100, "USD") : "–";
 }
 
-export default function ContentTable({ videos: all, now, live = false, partner = false, revenue }: { videos: StudioVideo[]; now: number; live?: boolean; partner?: boolean; revenue: Record<string, number> | null }) {
+export default function ContentTable({ videos: all, now, live = false, partner = false, ads = false, revenue }: { videos: StudioVideo[]; now: number; live?: boolean; partner?: boolean; ads?: boolean; revenue: Record<string, number> | null }) {
   const router = useRouter();
   const canEdit = useCan("edit");
   const canDelete = useCanDelete();
@@ -85,7 +85,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
   const { by, sign, heading } = useSort<"date" | "views">("date");
   const [confirm, setConfirm] = useState<StudioVideo[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const kinds = kindsFor(now, partner);
+  const kinds = kindsFor(now, partner, ads);
   const rank = (v: StudioVideo) => (by === "views" ? v.views : dateFor(v, now)[0]);
   const videos = all.filter((v) => passes(v, kinds, filters)).sort((a, b) => (rank(b) - rank(a)) * sign);
   const { shown, pager } = usePages(videos);
@@ -131,7 +131,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
   return (
     <>
       {chosen.length > 0 ? (
-        <BulkBar ids={chosen.map((v) => v.id)} partner={partner} canDelete={chosen.every(canDelete)} onDelete={() => setConfirm(chosen)} onClear={clear} onSaved={saved} />
+        <BulkBar ids={chosen.map((v) => v.id)} partner={ads} canDelete={chosen.every(canDelete)} onDelete={() => setConfirm(chosen)} onClear={clear} onSaved={saved} />
       ) : (
         <FilterBar
           kinds={kinds}
@@ -228,7 +228,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                     </div>
                   </td>
                   <td className="pt-3 pl-3 align-top">
-                    <Notices notices={noticesFor(v, partner)} checking={processing} />
+                    <Notices notices={noticesFor(v, ads)} checking={processing} />
                   </td>
                   <td className="pt-3 pl-3 align-top">
                     {v.draft ? (

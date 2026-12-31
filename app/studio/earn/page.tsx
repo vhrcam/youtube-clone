@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
 import { Only, ReadOnly } from "@/components/studio/Access";
-import { ApplyButton, NotifyButton } from "@/components/studio/EarnActions";
-import EarnTabs, { type EarnTab } from "@/components/studio/EarnTabs";
+import { ApplyAgainButton, NotifyButton, PayeeButton, TermsButton } from "@/components/studio/EarnActions";
+import EarnTabs from "@/components/studio/EarnTabs";
 import MembershipsTab from "@/components/studio/MembershipsTab";
 import SupersTab from "@/components/studio/SupersTab";
 import NoAccess from "@/components/studio/NoAccess";
@@ -12,13 +12,16 @@ import { card, secondary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { readFilters } from "@/lib/commentFilters";
 import { run } from "@/lib/db";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatDate } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { channelBadges, channelEmoji, channelLevels, channelMembers, emojiSlots, joinedOn, memberStats } from "@/lib/memberships";
+import { earnProgress, eligible, type EarnProgress, partnership, TIERS } from "@/lib/partner";
+import { type Agreement, DAY, type Payee, REAPPLY, RELINK } from "@/lib/partnerTypes";
 import { channelSupers } from "@/lib/purchases";
+import { regionsByName } from "@/lib/regions";
 import { channelRevenue } from "@/lib/revenue";
 import { productCount } from "@/lib/shopping";
-import { earnProgress, eligible, type EarnProgress, introChoices, TIERS } from "@/lib/studio";
+import { introChoices } from "@/lib/studio";
 import { studioComments } from "@/lib/studioComments";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
@@ -99,22 +102,18 @@ function Tier({ p, tier, title, text, children }: { p: EarnProgress; tier: keyof
   );
 }
 
-const MANAGE: Record<string, string> = {
-  "Watch Page ads": "/studio/content",
-  "Shorts Feed ads": "/studio/content?tab=shorts",
-  Shopping: "/studio/shopping",
-  "Channel memberships": "/studio/earn?tab=memberships",
-  Supers: "/studio/earn?tab=supers",
-};
+type Partnership = Awaited<ReturnType<typeof partnership>>;
+type Way = { icon: React.ComponentProps<typeof Icon>["name"]; title: string; text: string; module: Agreement; on: boolean; amount: number | null; href?: string };
 
-function Partner({ products, memberships, supers, revenue }: { products: number; memberships: boolean; supers: boolean; revenue: Awaited<ReturnType<typeof channelRevenue>> }) {
-  const ways: [React.ComponentProps<typeof Icon>["name"], string, string, boolean, number | null][] = [
-    ["yourVideos", "Watch Page ads", "Earn from ads shown before and during your videos", true, revenue.watch_ads],
-    ["shorts", "Shorts Feed ads", "Earn from ads shown between Shorts in the Shorts feed", true, revenue.shorts_ads],
-    ["purchases", "YouTube Premium", "Earn when Premium members watch your content", true, revenue.premium],
-    ["community", "Channel memberships", "Offer perks to viewers who join your channel", memberships, revenue.membership],
-    ["liked", "Supers", "Let viewers buy Super Chat, Super Stickers and Super Thanks", supers, revenue.super_chat + revenue.super_sticker + revenue.super_thanks],
-    ["shopping", "Shopping", products ? `${products} product${products === 1 ? "" : "s"} in your store` : "Tag products in your videos and set up your store", products > 0, null],
+function Partner({ d, ads, products, memberships, supers, revenue }: { d: Partnership; ads: boolean; products: number; memberships: boolean; supers: boolean; revenue: Awaited<ReturnType<typeof channelRevenue>> }) {
+  const { watch, shorts } = d.accepted;
+  const ways: Way[] = [
+    { icon: "yourVideos", title: "Watch Page ads", text: "Earn from ads shown before and during your videos", module: "watch", on: true, amount: revenue.watch_ads, href: "/studio/content" },
+    { icon: "shorts", title: "Shorts Feed ads", text: "Earn from ads shown between Shorts in the Shorts feed", module: "shorts", on: true, amount: revenue.shorts_ads, href: "/studio/content?tab=shorts" },
+    ...(watch || shorts ? [{ icon: "purchases" as const, title: "YouTube Premium", text: "Earn when Premium members watch your content", module: watch ? ("watch" as const) : ("shorts" as const), on: true, amount: revenue.premium }] : []),
+    { icon: "community", title: "Channel memberships", text: "Offer perks to viewers who join your channel", module: "commerce", on: memberships, amount: revenue.membership, href: "/studio/earn?tab=memberships" },
+    { icon: "liked", title: "Supers", text: "Let viewers buy Super Chat, Super Stickers and Super Thanks", module: "commerce", on: supers, amount: revenue.super_chat + revenue.super_sticker + revenue.super_thanks, href: "/studio/earn?tab=supers" },
+    { icon: "shopping", title: "Shopping", text: products ? `${products} product${products === 1 ? "" : "s"} in your store` : "Tag products in your videos and set up your store", module: "commerce", on: products > 0, amount: null, href: "/studio/shopping" },
   ];
   return (
     <>
@@ -124,7 +123,7 @@ function Partner({ products, memberships, supers, revenue }: { products: number;
         </span>
         <div>
           <h2 className="text-lg font-bold">You&apos;re in the YouTube Partner Program</h2>
-          <p className="mt-1 text-sm text-muted">Your channel can earn money from ads, YouTube Premium and fan funding.</p>
+          <p className="mt-1 text-sm text-muted">{ads ? "Your channel can earn money from ads, YouTube Premium and fan funding." : "Your channel can earn money from fan funding and Shopping."}</p>
         </div>
       </section>
       <section className={`${card} px-6 py-5`}>
@@ -135,49 +134,136 @@ function Partner({ products, memberships, supers, revenue }: { products: number;
           </Link>
         </div>
         <ul className="mt-2 divide-y divide-studio-border">
-          {ways.map(([icon, title, text, on, amount]) => (
-            <li key={title} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-              <Icon name={icon} className="shrink-0 text-muted" />
-              <div className="flex-1 max-sm:basis-[calc(100%-40px)]">
-                <p className="text-base">{title}</p>
-                <p className="text-sm text-muted">{text}</p>
-              </div>
-              <span className={`text-right text-sm max-sm:ml-10 ${on ? "font-medium" : "text-muted"}`}>{!on ? "Not set up" : amount == null ? "On" : formatMoney(amount)}</span>
-              {MANAGE[title] && (
-                <Link href={MANAGE[title]} className={`${secondary} ml-2`}>
-                  {on ? "Manage" : "Set up"}
-                </Link>
-              )}
-            </li>
-          ))}
+          {ways.map(({ icon, title, text, module, on, amount, href }) => {
+            const accepted = d.accepted[module] != null;
+            const locked = !accepted && module !== "commerce" && !ads;
+            return (
+              <li key={title} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                <Icon name={icon} className="shrink-0 text-muted" />
+                <div className="flex-1 max-sm:basis-[calc(100%-40px)]">
+                  <p className="text-base">{title}</p>
+                  <p className="text-sm text-muted">{text}</p>
+                </div>
+                {accepted && <span className={`text-right text-sm max-sm:ml-10 ${on ? "font-medium" : "text-muted"}`}>{!on ? "Not set up" : amount == null ? "On" : formatMoney(amount)}</span>}
+                {accepted && href && (
+                  <Link href={href} className={`${secondary} ml-2`}>
+                    {on ? "Manage" : "Set up"}
+                  </Link>
+                )}
+                {locked && <Icon name="lock" size={20} className="shrink-0 text-muted" />}
+                {!accepted && !locked && (
+                  <span className="max-sm:ml-10">
+                    <Only ability="manage">
+                      <TermsButton kind={module} then={module === "commerce" ? href : undefined} />
+                    </Only>
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
     </>
   );
 }
 
-function Review() {
+function Account({ payee, email, country, now }: { payee: Payee | null; email: string; country: string; now: number }) {
+  const free = payee ? payee.linkedAt + RELINK : 0;
+  return (
+    <section className={`${card} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-6 py-5`}>
+      <div>
+        <h2 className="text-lg font-bold">AdSense for YouTube</h2>
+        <p className="mt-1 text-sm text-muted">{payee ? `Linked on ${formatDate(payee.linkedAt)}` : "Link an account to get paid for what you earn."}</p>
+        {payee && (
+          <p className="mt-3 text-sm">
+            <span translate="no">{payee.name}</span> <span className="text-muted">({payee.type === "business" ? "Business" : "Individual"})</span>
+            <span className="mt-0.5 block text-muted" translate="no">
+              {payee.id}
+            </span>
+          </p>
+        )}
+      </div>
+      <Only ability="manage">
+        <PayeeButton key={payee?.linkedAt} value={payee} email={email} country={country} locked={free > now ? `You can change this again on ${formatDate(free)}` : undefined} />
+      </Only>
+    </section>
+  );
+}
+
+function Steps({ d, email, country }: { d: Partnership; email: string; country: string }) {
+  const review = d.status === "review";
+  const steps = [
+    { title: "Review base terms", text: "Read and accept the YouTube Partner Program base terms", done: true },
+    { title: "Sign up for AdSense for YouTube", text: "Create an account, or link one you already have, to get paid", done: d.payee != null },
+    { title: "Get reviewed", text: review ? "We're checking that your channel follows YouTube's policies and guidelines. We'll notify you when there's a decision." : "Your channel is reviewed after you finish the first two steps", done: false },
+  ];
   return (
     <section className={`${card} px-6 py-5`}>
-      <h2 className="text-lg font-bold">We&apos;re reviewing your channel</h2>
-      <p className="mt-1 text-sm text-muted">Reviewers check that your channel follows YouTube&apos;s policies and guidelines. This usually takes about a month.</p>
+      <h2 className="text-lg font-bold">{review ? "We're reviewing your channel" : "Apply to the YouTube Partner Program"}</h2>
       <ol className="mt-4 divide-y divide-studio-border border-t border-studio-border">
-        <li className="flex items-center gap-4 py-3">
-          <Icon name="check" />
-          <span className="flex-1 text-base">Review base terms</span>
-          <span className="text-sm text-muted">Accepted</span>
-        </li>
-        <li className="flex items-center gap-4 py-3">
-          <Icon name="scheduled" className="text-muted" />
-          <span className="flex-1 text-base">Get reviewed</span>
-          <span className="text-sm text-muted">In progress</span>
-        </li>
+        {steps.map(({ title, text, done }, i) => (
+          <li key={title} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+            <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium ${done ? "bg-[#2ba640] text-white" : "bg-chip"}`}>{done ? <Icon name="check" size={20} /> : i + 1}</span>
+            <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-48px)]">
+              <p className="text-base">{title}</p>
+              <p className="text-sm text-muted">{text}</p>
+            </div>
+            {done && <span className="text-sm font-medium text-[#2ba640]">Done</span>}
+            {i === 1 && !done && (
+              <Only ability="manage">
+                <PayeeButton email={email} country={country} />
+              </Only>
+            )}
+            {i === 2 && review && <span className="text-sm text-muted">In progress</span>}
+          </li>
+        ))}
       </ol>
     </section>
   );
 }
 
-const DAY = 86_400_000;
+function Rejected({ until, ready }: { until: number; ready: boolean }) {
+  return (
+    <section className={`${card} flex flex-wrap items-center justify-between gap-4 px-6 py-5`}>
+      <div className="max-w-[620px]">
+        <h2 className="text-lg font-bold">Your channel wasn&apos;t accepted</h2>
+        <p className="mt-1 text-sm text-muted">Channels with an active copyright strike can&apos;t join the YouTube Partner Program. You can see your strikes on your dashboard.</p>
+        {!ready && <p className="mt-3 text-sm">You can apply again on {formatDate(until)}.</p>}
+      </div>
+      {ready ? (
+        <Only ability="manage">
+          <ApplyAgainButton />
+        </Only>
+      ) : (
+        <Link href="/studio" className={secondary}>
+          Go to dashboard
+        </Link>
+      )}
+    </section>
+  );
+}
+
+function Locked({ title, text }: { title: string; text: string }) {
+  return (
+    <section className={`${card} mt-6 flex max-w-[1040px] flex-wrap items-center justify-between gap-4 px-6 py-5`}>
+      <div className="max-w-[620px]">
+        <h2 className="text-lg font-bold">{title}</h2>
+        <p className="mt-1 text-sm text-muted">{text}</p>
+      </div>
+      <Only ability="manage">
+        <TermsButton kind="commerce" />
+      </Only>
+    </section>
+  );
+}
+
+const AdsTier = ({ p }: { p: EarnProgress }) => (
+  <Tier p={p} tier="ads" title="Ads revenue sharing" text="Earn a share of the money from ads and YouTube Premium">
+    <Benefit icon="yourVideos" title="Watch Page ads" text="Ads before and during your videos" locked />
+    <Benefit icon="shorts" title="Shorts Feed ads" text="Ads shown between Shorts in the Shorts feed" locked />
+    <Benefit icon="purchases" title="YouTube Premium" text="A share of Premium members' subscription fees" locked />
+  </Tier>
+);
 
 const tenure = (months: number) => {
   if (months < 1) return "Less than a month";
@@ -261,35 +347,56 @@ async function Supers({ channelId, now }: { channelId: string; now: number }) {
 async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">["searchParams"] }) {
   const [me, now, { tab }] = await Promise.all([access("revenue"), requestTime(), searchParams]);
   if (!me) return <NoAccess />;
-  const p = await earnProgress(me.channel.id, now);
+  const { id } = me.channel;
+  const [p, d, { rows }] = await Promise.all([
+    earnProgress(id, now),
+    partnership(id),
+    run("select country, memberships_on, super_chat_on or super_stickers_on or super_thanks_on supers from channels where id = ?", [id]),
+  ]);
   const fan = eligible(p, "fan");
-  const active: EarnTab = tab === "memberships" || tab === "supers" ? tab : "overview";
-  if (p.status === "partner" && active !== "overview") {
+  const partner = d.status === "partner";
+  const account = { email: me.email, country: regionsByName().find((r) => r.name === rows[0]?.country)?.code ?? "US" };
+  if (partner && (tab === "memberships" || tab === "supers")) {
+    const memberships = tab === "memberships";
     return (
       <div className="px-8 pt-6 pb-10">
         <h1 className="text-[32px] leading-10 font-bold">Earn</h1>
-        <EarnTabs active={active} />
-        <ReadOnly>{active === "memberships" ? <Memberships me={me} now={now} /> : <Supers channelId={me.channel.id} now={now} />}</ReadOnly>
+        <EarnTabs active={tab} />
+        {d.accepted.commerce ? (
+          <ReadOnly>{memberships ? <Memberships me={me} now={now} /> : <Supers channelId={id} now={now} />}</ReadOnly>
+        ) : memberships ? (
+          <Locked title="Channel memberships" text="Let viewers join your channel through monthly payments and get members-only perks." />
+        ) : (
+          <Locked title="Supers" text="Let viewers show their support with Super Chat, Super Stickers and Super Thanks." />
+        )}
       </div>
     );
   }
-  const flags = p.status === "partner" ? (await run("select memberships_on, super_chat_on, super_stickers_on, super_thanks_on from channels where id = ?", [me.channel.id])).rows[0] : null;
+  const reapply = (d.decidedAt ?? 0) + REAPPLY;
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[32px] leading-10 font-bold">Earn</h1>
-      {p.status === "partner" && <EarnTabs active="overview" />}
+      {partner && <EarnTabs active="overview" />}
       <div className="mt-6 flex max-w-[1040px] flex-col gap-6">
-        {p.status === "partner" ? (
-          <Partner
-            products={await productCount(me.channel.id)}
-            memberships={Boolean(flags?.memberships_on)}
-            supers={Boolean(flags?.super_chat_on || flags?.super_stickers_on || flags?.super_thanks_on)}
-            revenue={await channelRevenue(me.channel.id, now - 28 * DAY, now)}
-          />
+        {partner ? (
+          <>
+            <Partner
+              d={d}
+              ads={eligible(p, "ads") || Boolean(d.accepted.watch || d.accepted.shorts)}
+              products={await productCount(id)}
+              memberships={Boolean(rows[0].memberships_on)}
+              supers={Boolean(rows[0].supers)}
+              revenue={await channelRevenue(id, now - 28 * DAY, now)}
+            />
+            <Account payee={d.payee} now={now} {...account} />
+            {!eligible(p, "ads") && !d.accepted.watch && !d.accepted.shorts && <AdsTier p={p} />}
+          </>
         ) : (
           <>
-            {p.status === "review" ? (
-              <Review />
+            {d.status === "rejected" ? (
+              <Rejected until={reapply} ready={reapply <= now && fan} />
+            ) : d.accepted.base ? (
+              <Steps d={d} {...account} />
             ) : (
               <section className={`${card} flex flex-wrap items-center justify-between gap-4 px-6 py-5`}>
                 <div className="max-w-[620px]">
@@ -300,7 +407,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
                       : "Reach the goals below to apply. You'll get access to more resources and features, like fan funding, Shopping and ads revenue sharing."}
                   </p>
                 </div>
-                <Only ability={fan ? "manage" : "edit"}>{fan ? <ApplyButton /> : <NotifyButton on={p.status === "notify"} />}</Only>
+                <Only ability={fan ? "manage" : "edit"}>{fan ? <TermsButton kind="base" label="Apply now" /> : <NotifyButton on={d.status === "notify"} />}</Only>
               </section>
             )}
             <Tier p={p} tier="fan" title="Fan funding and Shopping" text="Let fans support you and earn from products you feature">
@@ -308,11 +415,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
               <Benefit icon="liked" title="Supers" text="Super Chat, Super Stickers and Super Thanks" locked={!fan} />
               <Benefit icon="shopping" title="YouTube Shopping" text="Feature products from your store or other brands" locked={!fan} />
             </Tier>
-            <Tier p={p} tier="ads" title="Ads revenue sharing" text="Earn a share of the money from ads and YouTube Premium">
-              <Benefit icon="yourVideos" title="Watch Page ads" text="Ads before and during your videos" locked />
-              <Benefit icon="shorts" title="Shorts Feed ads" text="Ads shown between Shorts in the Shorts feed" locked />
-              <Benefit icon="purchases" title="YouTube Premium" text="A share of Premium members' subscription fees" locked />
-            </Tier>
+            <AdsTier p={p} />
           </>
         )}
       </div>

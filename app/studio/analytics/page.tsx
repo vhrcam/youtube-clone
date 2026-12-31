@@ -21,11 +21,11 @@ import { highlights } from "@/lib/highlights";
 import { breakdowns, getReport, insightPeriod, published, recentMonths, trend } from "@/lib/insights";
 import { compare, isPeriod, parseReport, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
 import { membershipsOpen } from "@/lib/memberships";
+import { isPartner } from "@/lib/partner";
 import { researchVideos, searchTrends } from "@/lib/research";
 import { parseResearch, type ResearchQuery } from "@/lib/researchTypes";
 import { channelRevenue, dailyRevenue, membershipIncome, monthlyRevenue, topEarning } from "@/lib/revenue";
 import { can } from "@/lib/roles";
-import { isPartner } from "@/lib/studio";
 import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 

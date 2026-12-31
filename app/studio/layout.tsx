@@ -14,7 +14,8 @@ import UploadDialog from "@/components/studio/UploadDialog";
 import { Toaster } from "@/components/Toast";
 import { access } from "@/lib/access";
 import { signedInAccounts, viewer } from "@/lib/session";
-import { isPartner, videoLevels } from "@/lib/studio";
+import { runsAds } from "@/lib/partner";
+import { videoLevels } from "@/lib/studio";
 
 export const metadata: Metadata = { title: { default: "Channel dashboard - YouTube Studio", template: "%s - YouTube Studio" } };
 
@@ -36,8 +37,8 @@ async function Chrome() {
 async function Upload() {
   const me = await access("edit");
   if (!me) return null;
-  const [levels, partner] = await Promise.all([videoLevels(me.channel.id), isPartner(me.channel.id)]);
-  return <UploadDialog levels={levels} partner={partner} />;
+  const [levels, ads] = await Promise.all([videoLevels(me.channel.id), runsAds(me.channel.id)]);
+  return <UploadDialog levels={levels} partner={ads} />;
 }
 
 async function Checkout() {

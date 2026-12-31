@@ -4,8 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
-import { applyToPartnerProgram, setEarnNotify } from "@/lib/actions/studio";
-import { Check } from "./DetailsForm";
+import { acceptModule, applyToPartnerProgram, linkPayee, setEarnNotify } from "@/lib/actions/partner";
+import { type Agreement, AGREEMENTS, type Payee } from "@/lib/partnerTypes";
+import { regionsByName } from "@/lib/regions";
+import { Box, Check, Radio } from "./DetailsForm";
+import Select from "./Select";
 import StudioDialog from "./StudioDialog";
 import { primary, secondary } from "./styles";
 
@@ -30,33 +33,35 @@ export function NotifyButton({ on }: { on: boolean }) {
   );
 }
 
-const TERMS = [
-  "Your channel has to follow YouTube's Community Guidelines, Terms of Service and monetization policies.",
-  "You keep the rights to your videos and need the rights to everything in them that you earn from.",
-  "Reviewers look at your channel's main theme, most viewed videos, newest videos and metadata.",
-  "If your channel isn't accepted, you can apply again 30 days later.",
-];
+export const Terms = ({ kind }: { kind: Agreement }) => (
+  <ul className="mb-5 list-disc space-y-2 pl-5 text-sm text-muted">
+    {AGREEMENTS[kind].terms.map((t) => (
+      <li key={t}>{t}</li>
+    ))}
+  </ul>
+);
 
-export function ApplyButton() {
+export function TermsButton({ kind, label = "Get started", then }: { kind: Agreement; label?: string; then?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [pending, start] = useTransition();
+  const { name } = AGREEMENTS[kind];
   const accept = () =>
     start(async () => {
-      const res = await applyToPartnerProgram();
+      const res = await (kind === "base" ? applyToPartnerProgram() : acceptModule(kind));
       if (res.error) return toast(res.error);
       setOpen(false);
-      router.refresh();
+      if (then) router.push(then);
     });
   return (
     <>
       <button onClick={() => setOpen(true)} className={primary}>
-        Apply now
+        {label}
       </button>
       {open && (
         <StudioDialog
-          title="Review base terms"
+          title={kind === "base" ? "Review base terms" : "Review module"}
           width={600}
           onClose={() => setOpen(false)}
           actions={
@@ -70,13 +75,80 @@ export function ApplyButton() {
             </>
           }
         >
-          <p className="text-base font-medium">YouTube Partner Program base terms</p>
-          <ul className="mt-3 mb-5 list-disc space-y-2 pl-5 text-sm text-muted">
-            {TERMS.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-          <Check checked={agreed} onChange={setAgreed} label="I agree to the YouTube Partner Program base terms" />
+          <p className="mb-3 text-base font-medium">{name}</p>
+          <Terms kind={kind} />
+          <Check checked={agreed} onChange={setAgreed} label={`I accept the ${name}`} />
+        </StudioDialog>
+      )}
+    </>
+  );
+}
+
+export function ApplyAgainButton() {
+  const [pending, start] = useTransition();
+  return (
+    <button
+      onClick={() =>
+        start(async () => {
+          const res = await applyToPartnerProgram();
+          if (res.error) toast(res.error);
+        })
+      }
+      disabled={pending}
+      className={primary}
+    >
+      Apply again
+    </button>
+  );
+}
+
+export function PayeeButton({ value, email, country, locked }: { value?: Payee | null; email: string; country: string; locked?: string }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ type: value?.type ?? "individual", name: value?.name ?? "", country: value?.country ?? country });
+  const [pending, start] = useTransition();
+  const save = () =>
+    start(async () => {
+      const res = await linkPayee(form);
+      if (res.error) return toast(res.error);
+      setOpen(false);
+      toast(value ? "Linked account changed" : "Your AdSense for YouTube account is linked");
+    });
+  return (
+    <>
+      <button onClick={() => setOpen(true)} disabled={Boolean(locked)} title={locked} className={value ? secondary : primary}>
+        {value ? "Change association" : "Start"}
+      </button>
+      {open && (
+        <StudioDialog
+          title="AdSense for YouTube"
+          width={520}
+          onClose={() => setOpen(false)}
+          actions={
+            <>
+              <button type="button" onClick={() => setOpen(false)} className={secondary}>
+                Cancel
+              </button>
+              <button type="button" onClick={save} disabled={!form.name.trim() || pending} className={primary}>
+                Accept association
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-muted">You get paid through the AdSense for YouTube account linked to your channel. You can use one account for more than one channel.</p>
+          <p className="mt-4 text-xs text-muted">Google Account</p>
+          <p className="text-base" translate="no">
+            {email}
+          </p>
+          <div className="mt-4 mb-5 flex flex-wrap gap-x-6">
+            <Radio checked={form.type === "individual"} onChange={() => setForm({ ...form, type: "individual" })} label="Individual" />
+            <Radio checked={form.type === "business"} onChange={() => setForm({ ...form, type: "business" })} label="Business" />
+          </div>
+          <div className="space-y-4">
+            <Box label="Payee name">
+              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value.slice(0, 100) })} aria-label="Payee name" placeholder="The name on your bank account" className="mt-1 w-full bg-transparent text-base outline-none" />
+            </Box>
+            <Select label="Country or region" value={form.country} options={regionsByName().map((r) => [r.code, r.name] as const)} onChange={(c) => setForm({ ...form, country: c })} />
+          </div>
         </StudioDialog>
       )}
     </>

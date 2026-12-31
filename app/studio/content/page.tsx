@@ -14,7 +14,8 @@ import { collabVideos } from "@/lib/collabs";
 import { channelPosts } from "@/lib/posts";
 import { averageCosts, channelPromotions, promotableVideos } from "@/lib/promotions";
 import { topEarning } from "@/lib/revenue";
-import { isPartner, studioPlaylists, studioVideos } from "@/lib/studio";
+import { isPartner, runsAds } from "@/lib/partner";
+import { studioPlaylists, studioVideos } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel content" };
@@ -37,11 +38,11 @@ async function Promotions({ channel, promote }: { channel: { id: string; name: s
 
 async function Videos({ tab, q, channelId }: { tab: "videos" | "shorts" | "live"; q: string; channelId: string }) {
   const now = await requestTime();
-  const [all, partner, money] = await Promise.all([studioVideos(channelId, tab), isPartner(channelId), access("revenue")]);
+  const [all, partner, ads, money] = await Promise.all([studioVideos(channelId, tab), isPartner(channelId), runsAds(channelId), access("revenue")]);
   const since = Math.min(now - 1, ...all.map((v) => Math.min(v.createdAt, v.publishedAt ?? now)));
   const earned = partner && money ? await topEarning(channelId, since, now, all.length) : null;
   const videos = all.filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
-  return <ContentTable key={tab} videos={videos} now={now} live={tab === "live"} partner={partner} revenue={earned && Object.fromEntries(earned.map((v) => [v.id, v.revenue]))} />;
+  return <ContentTable key={tab} videos={videos} now={now} live={tab === "live"} partner={partner} ads={ads} revenue={earned && Object.fromEntries(earned.map((v) => [v.id, v.revenue]))} />;
 }
 
 async function Content({ searchParams }: { searchParams: PageProps<"/studio/content">["searchParams"] }) {

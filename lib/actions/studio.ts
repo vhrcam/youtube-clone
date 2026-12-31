@@ -16,7 +16,7 @@ import { run } from "../db";
 import { LANGUAGES } from "../languages";
 import { addToPlaylist, createPlaylist, removeFromPlaylist } from "../playlists";
 import type { Ability } from "../roles";
-import { channelSettings, type ChannelSettings, earnProgress, eligible, openToAll, publishIfReady, startScheduler, studioVideo, videoDetails, videoPlaylists } from "../studio";
+import { channelSettings, type ChannelSettings, openToAll, publishIfReady, startScheduler, studioVideo, videoDetails, videoPlaylists } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
 import { CERTIFICATES, CHAT_HOLDS, COMMENT_MODES, COMMENTERS, type Commenters, type CommentMode, isWait, POST_HOLDS, type Remix, REMIXES } from "../videoOptions";
 import { indexVideo } from "../videos";
@@ -250,21 +250,6 @@ export async function saveSettings(s: ChannelSettings) {
     posts: { on: Boolean(c?.posts?.on), hold: c?.posts?.hold in POST_HOLDS ? c.posts.hold : "basic", wait: isWait(c?.posts?.wait) ? c.posts.wait : 86_400_000 },
   });
   return { ok: true as const };
-}
-
-export async function setEarnNotify(on: boolean) {
-  const me = await access("edit");
-  if (!me) return;
-  await run("update channels set partner = ? where id = ? and (partner is null or partner = 'notify')", [on ? "notify" : null, me.channel.id]);
-}
-
-export async function applyToPartnerProgram() {
-  const me = await access("manage");
-  if (!me) return { error: DENIED };
-  const p = await earnProgress(me.channel.id, Date.now());
-  if (!eligible(p, "fan")) return { error: "Your channel isn't eligible yet" };
-  await run("update channels set partner = 'review' where id = ? and (partner is null or partner = 'notify')", [me.channel.id]);
-  return {};
 }
 
 export async function createStudioPlaylist(title: string, description: string, visibility: "public" | "unlisted" | "private") {

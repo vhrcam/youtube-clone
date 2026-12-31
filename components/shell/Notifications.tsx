@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import { PlayMark } from "@/components/Logo";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
 import { hideNotification, markAllSeen, markRead } from "@/lib/actions/notifications";
 import { NEWS, newsLink } from "@/lib/copyrightTypes";
 import { formatAgo } from "@/lib/format";
 import type { NotificationItem } from "@/lib/notifications";
+import { PARTNER_NEWS } from "@/lib/partnerTypes";
 import useTitleCount from "./useTitleCount";
 
 function message(n: NotificationItem) {
@@ -60,6 +62,7 @@ function message(n: NotificationItem) {
     case "video_comment":
       return n.post ? `${handle} commented on your post: ${quote}` : `${handle} commented: ${quote}`;
     default:
+      if (n.type in PARTNER_NEWS) return PARTNER_NEWS[n.type];
       return n.type in NEWS ? NEWS[n.type](who, n.video?.title ?? "") : `${handle} commented: ${quote}`;
   }
 }
@@ -71,7 +74,13 @@ function Row({ n, now, onOpen, onHide }: { n: NotificationItem; now: number; onO
   return (
     <div role="link" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && onOpen()} className="group relative flex cursor-pointer items-start gap-4 py-4 pr-2 pl-2 hover:bg-hover">
       <span className={`mt-5 size-1 shrink-0 rounded-full ${n.read ? "" : "bg-[#3ea6ff]"}`} />
-      <Avatar src={n.actor?.avatar ?? null} name={n.actor?.name ?? "?"} size={48} />
+      {n.type in PARTNER_NEWS ? (
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-chip">
+          <PlayMark className="h-5" />
+        </span>
+      ) : (
+        <Avatar src={n.actor?.avatar ?? null} name={n.actor?.name ?? "?"} size={48} />
+      )}
       <div className="min-w-0 flex-1">
         <p className="line-clamp-3 text-sm leading-5">{message(n)}</p>
         <p className="mt-1 text-xs leading-[18px] text-muted">{formatAgo(n.createdAt, now)}</p>
@@ -170,6 +179,7 @@ export default function Notifications({ initial }: { initial: number }) {
                     markRead(n.id);
                     if (n.inviteId) router.push(`/channel_invite/${n.inviteId}`);
                     else if (n.type === "family_invite" || n.type === "family_joined") router.push("/myaccount/family");
+                    else if (n.type in PARTNER_NEWS) router.push("/studio/earn");
                     else if (n.type in NEWS && n.video) router.push(newsLink(n.type, n.video.id));
                     else if (n.post) router.push(`/post/${n.post.id}${n.comment ? `?lc=${n.comment.id}` : ""}`);
                     else if (n.video) router.push(n.video.isShort && !n.comment ? `/shorts/${n.video.id}` : `/watch?v=${n.video.id}${n.comment ? `&lc=${n.comment.id}` : ""}`);
