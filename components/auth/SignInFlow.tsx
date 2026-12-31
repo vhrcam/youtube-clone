@@ -39,7 +39,7 @@ export default function SignInFlow({ next, add = false, known = "" }: { next: st
   if (step === "email") {
     return (
       <AuthCard title="Sign in" subtitle="to continue to YouTube">
-        <form onSubmit={submitEmail} className="flex flex-1 flex-col">
+        <form noValidate onSubmit={submitEmail} className="flex flex-1 flex-col">
           <Field label="Email or phone" value={email} onChange={setEmail} type="email" autoComplete="username" autoFocus error={error} />
           <div className="mt-1">
             <TextButton href={to("/signin/usernamerecovery")}>Forgot email?</TextButton>

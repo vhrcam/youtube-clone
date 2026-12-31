@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { run } from "./db";
 import { hashPassword } from "./password";
+import { normalizePhone } from "./phone";
 
 export { checkPassword, hashPassword } from "./password";
 
@@ -15,8 +16,12 @@ export const tokenHash = (token: string) => createHash("sha256").update(token).d
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
-export async function findLogin(email: string) {
-  const { rows } = await run("select id, password_hash, theme, first_name from users where email = ? and brand_of is null", [normalizeEmail(email)]);
+export async function findLogin(login: string) {
+  const email = normalizeEmail(login);
+  const { rows } = await run(
+    "select id, password_hash, theme, first_name from users where (email = ? or phone = ?) and brand_of is null order by email = ? desc limit 1",
+    [email, normalizePhone(login), email],
+  );
   const r = rows[0];
   return r ? { id: r.id as string, passwordHash: r.password_hash as string, theme: r.theme as string, firstName: r.first_name as string } : null;
 }
