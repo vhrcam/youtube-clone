@@ -603,6 +603,13 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "member_trials", "integer not null default 1"],
   ["channels", "member_intro", "text references videos(id) on delete set null"],
   ["videos", "public_at", "integer"],
+  ["channels", "partner_applied_at", "integer"],
+  ["channels", "partner_decided_at", "integer"],
+  ["channels", "payee", "text"],
+  ["channels", "base_terms_at", "integer"],
+  ["channels", "watch_terms_at", "integer"],
+  ["channels", "shorts_terms_at", "integer"],
+  ["channels", "commerce_terms_at", "integer"],
 ];
 
 async function addMissingColumns() {
@@ -659,6 +666,12 @@ function setup() {
         `insert into member_events (id, user_id, channel_id, level_id, kind, created_at)
          select lower(hex(randomblob(16))), user_id, channel_id, level_id, 'join', started_at from memberships m
          where not exists (select 1 from member_events e where e.user_id = m.user_id and e.channel_id = m.channel_id)`,
+        `update channels set base_terms_at = coalesce(base_terms_at, t.at), watch_terms_at = coalesce(watch_terms_at, t.at), shorts_terms_at = coalesce(shorts_terms_at, t.at), commerce_terms_at = coalesce(commerce_terms_at, t.at),
+           payee = json_object('id', printf('pub-%016d', abs(random()) % 10000000000000000), 'type', 'individual', 'name', t.name, 'country', 'US', 'linkedAt', t.at)
+         from (select c.id, trim(u.first_name || ' ' || coalesce(u.last_name, '')) name,
+             max(1673395200000, min(c.created_at, coalesce((select min(v.published_at) from videos v where v.channel_id = c.id), c.created_at))) at
+           from channels c join users u on u.id = c.user_id where c.partner = 'partner' and c.payee is null) t
+         where t.id = channels.id`,
       ],
       "write",
     );
