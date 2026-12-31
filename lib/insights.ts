@@ -289,7 +289,12 @@ export async function savedReports(channelId: string) {
 async function context(channelId: string, q: ReportQuery, now: number): Promise<Context> {
   const [scope, ids] = scopeOf({ entity: q.entity, channelId });
   const [{ rows }, partner, money, open] = await Promise.all([
-    q.period === "lifetime" ? run(`select min(vv.created_at) at from video_views vv join videos v on v.id = vv.video_id where ${scope}`, ids) : { rows: [] },
+    q.period !== "lifetime"
+      ? { rows: [] }
+      : run(`select min(at) at from (select min(vv.created_at) at from video_views vv join videos v on v.id = vv.video_id where ${scope}${q.entity === "channel" ? " union all select min(created_at) from purchases where channel_id = ?" : ""})`, [
+          ...ids,
+          ...(q.entity === "channel" ? [channelId] : []),
+        ]),
     isPartner(channelId),
     access("revenue"),
     membershipsOpen(channelId),
