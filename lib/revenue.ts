@@ -68,17 +68,16 @@ export async function channelRevenue(channelId: string, since: number, until: nu
   const by = (kind: PurchaseKind) => rows.find((r) => r.kind === kind);
   const net = (kind: PurchaseKind) => Math.round(Number(by(kind)?.total ?? 0) * CREATOR_SHARE);
   const count = (kind: PurchaseKind) => Number(by(kind)?.n ?? 0);
+  const sold = { membership: net("membership") + net("gift"), super_chat: net("super_chat"), super_sticker: net("super_sticker"), super_thanks: net("super_thanks") };
   const parts = {
     watch_ads: Math.round(sum(ads.watch)),
     shorts_ads: Math.round(sum(ads.shorts)),
     premium: Math.round(sum(ads.premium)),
-    membership: net("membership") + net("gift"),
-    super_chat: net("super_chat"),
-    super_sticker: net("super_sticker"),
-    super_thanks: net("super_thanks"),
+    ...sold,
   };
   return {
     ...parts,
+    sold: sum(Object.values(sold)),
     counts: { membership: count("membership") + count("gift"), super_chat: count("super_chat"), super_sticker: count("super_sticker"), super_thanks: count("super_thanks") },
     cpm: per1000(sum(ads.gross), sum(ads.impressions)),
     total: sum(Object.values(parts)),
@@ -92,16 +91,31 @@ export async function dailyRevenue(channelId: string, since: number, until: numb
     adSeries({ channelId }, since, until),
   ]);
   const total = ads.watch.map((cents, i) => cents + ads.shorts[i] + ads.premium[i]);
-  for (const r of sales.rows) total[Number(r.i)] += Number(r.total) * CREATOR_SHARE;
+  const sold = Array<number>(total.length).fill(0);
+  for (const r of sales.rows) sold[Number(r.i)] = Number(r.total) * CREATOR_SHARE;
+  sold.forEach((cents, i) => (total[i] += cents));
   const seen = Array<number>(total.length).fill(0);
   for (const r of views.rows) seen[Number(r.i)] = Number(r.n);
   return {
     labels: total.map((_, i) => since + i * DAY),
     total: total.map((cents) => cents / 100),
+    sold: sold.map((cents) => cents / 100),
     rpm: total.map((cents, i) => per1000(cents, seen[i]) / 100),
     cpm: ads.gross.map((cents, i) => per1000(cents, ads.impressions[i]) / 100),
     views: sum(seen),
   };
+}
+
+export async function membershipIncome(channelId: string, since: number, until: number) {
+  const { rows } = await run(
+    `select case when kind = 'gift' then 'Gift memberships' when first then 'New sign-ups' else 'Recurring payments' end label, sum(case when kind = 'gift' then cast(item as integer) else 1 end) n, sum(amount) total from (
+       select p.kind, p.item, p.amount, not exists (select 1 from purchases q where q.user_id = p.user_id and q.channel_id = p.channel_id and q.kind = 'membership' and q.created_at < p.created_at
+         and q.created_at >= coalesce((select max(e.created_at) from member_events e where e.user_id = p.user_id and e.channel_id = p.channel_id and e.kind = 'join' and e.created_at <= p.created_at), 0)) first
+       from purchases p where p.channel_id = ? and p.kind in ('membership', 'gift') and p.refunded_at is null and p.created_at >= ? and p.created_at < ?
+     ) group by 1 order by total desc`,
+    [channelId, since, until],
+  );
+  return rows.map((r) => ({ label: r.label as string, count: Number(r.n), amount: Math.round(Number(r.total) * CREATOR_SHARE) }));
 }
 
 export async function monthlyRevenue(channelId: string, now: number) {

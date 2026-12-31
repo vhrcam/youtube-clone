@@ -20,9 +20,10 @@ import { formatDate } from "@/lib/format";
 import { highlights } from "@/lib/highlights";
 import { breakdowns, getReport, insightPeriod, published, recentMonths, trend } from "@/lib/insights";
 import { compare, isPeriod, parseReport, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
+import { membershipsOpen } from "@/lib/memberships";
 import { researchVideos, searchTrends } from "@/lib/research";
 import { parseResearch, type ResearchQuery } from "@/lib/researchTypes";
-import { channelRevenue, dailyRevenue, monthlyRevenue, topEarning } from "@/lib/revenue";
+import { channelRevenue, dailyRevenue, membershipIncome, monthlyRevenue, topEarning } from "@/lib/revenue";
 import { can } from "@/lib/roles";
 import { isPartner } from "@/lib/studio";
 import { formatMoney } from "@/lib/supers";
@@ -112,17 +113,17 @@ async function Content({ channelId, period: { period }, now, type }: Tab & { typ
   );
 }
 
-async function Audience({ channelId, period: { period, from, to, text }, now }: Tab) {
+async function Audience({ channelId, period: { period, from, to, text }, now, members }: Tab & { members: boolean }) {
   const q = { period };
   const [{ metrics, labels, tips }, stats, hours, parts] = await Promise.all([
-    trend(channelId, q, ["viewers", "subscribers"], now),
+    trend(channelId, q, ["viewers", "subscribers", ...(members ? (["members"] as const) : [])], now),
     audience({ channelId }, from, to),
     viewerHours(channelId, from, to),
     breakdowns(channelId, q, now, ["age", "gender", "geography", "device", "subscription"]),
   ]);
   return (
     <div className="mt-6 space-y-6">
-      <Panel more={reportHref({ ...q, by: "date", sort: "name", metric: "viewers", columns: ["viewers", "views", "subscribers"] })}>
+      <Panel more={reportHref({ ...q, by: "date", sort: "name", metric: "viewers", columns: ["viewers", "views", "subscribers", ...(members ? (["members", "active", "gained", "canceled", "lost"] as const) : [])] })}>
         <MetricTabs metrics={metrics} labels={labels} tips={tips} />
       </Panel>
       <AudienceReport period={period} text={text} stats={stats} hours={hours} parts={parts} />
@@ -133,13 +134,14 @@ async function Audience({ channelId, period: { period, from, to, text }, now }: 
 async function Revenue({ channelId, period, now }: Tab) {
   const { from, to, days } = period;
   const before = from - (to - from);
-  const [series, current, previous, previousDays, months, top] = await Promise.all([
+  const [series, current, previous, previousDays, months, top, memberships] = await Promise.all([
     dailyRevenue(channelId, from, to),
     channelRevenue(channelId, from, to),
     channelRevenue(channelId, before, from),
     dailyRevenue(channelId, before, from),
     monthlyRevenue(channelId, now),
     topEarning(channelId, from, to),
+    membershipIncome(channelId, from, to),
   ]);
   const rpm = (cents: number, views: number) => (views ? (cents / views) * 1000 : 0);
   const metric = (cents: number, earlier: number, values: number[]) => ({ total: formatMoney(Math.round(cents)), values, ...(period.period !== "lifetime" && compare("revenue", cents, null, earlier, days)) });
@@ -150,12 +152,13 @@ async function Revenue({ channelId, period, now }: Tab) {
       revenue={metric(current.total, previous.total, series.total)}
       rpm={metric(rpm(current.total, series.views), rpm(previous.total, previousDays.views), series.rpm)}
       cpm={metric(current.cpm, previous.cpm, series.cpm)}
+      sold={current.sold || previous.sold ? metric(current.sold, previous.sold, series.sold) : null}
       months={months}
       sources={[
         { label: "Watch Page ads", amount: current.watch_ads },
         { label: "Shorts Feed ads", amount: current.shorts_ads },
         { label: "YouTube Premium", amount: current.premium },
-        { label: "Memberships", amount: current.membership },
+        { label: "Memberships", amount: current.membership, ...(memberships.length && { parts: memberships }) },
         { label: "Supers", amount: current.super_chat + current.super_sticker + current.super_thanks },
       ].sort((a, b) => b.amount - a.amount)}
       top={top}
@@ -202,7 +205,7 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
       </AnalyticsTabs>
       {tab === "overview" && <Overview {...props} partner={partner} />}
       {tab === "content" && <Content {...props} type={type} />}
-      {tab === "audience" && <Audience {...props} />}
+      {tab === "audience" && <Audience {...props} members={partner && (await membershipsOpen(id))} />}
       {tab === "revenue" && <Revenue {...props} />}
       {tab === "research" && <Research channelId={id} userId={me.ownerId} now={now} query={parseResearch(params)} />}
     </div>

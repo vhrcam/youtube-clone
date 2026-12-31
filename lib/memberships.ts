@@ -207,11 +207,62 @@ export type MemberStats = {
   levels: Record<string, { total: number[]; active: number[] }>;
 };
 
+type EventRow = Record<string, unknown>;
+
+const memberEvents = async (channelId: string): Promise<EventRow[]> =>
+  (await run("select user_id, level_id, kind, ends_at, reason, created_at from member_events where channel_id = ? order by created_at, rowid", [channelId])).rows;
+
+function memberMoves(rows: EventRow[], now: number) {
+  type Cancel = { at: number; reason: string | null };
+  const joins: number[] = [];
+  const cancels: Cancel[] = [];
+  const losses: number[] = [];
+  const state = new Map<string, { ends: number | null; cancel: Cancel | null }>();
+  for (const r of rows) {
+    const user = r.user_id as string;
+    const at = Number(r.created_at);
+    const was = state.get(user);
+    if (r.kind === "join" || r.kind === "end") {
+      if (was?.cancel) cancels.push(was.cancel);
+      if (r.kind === "join") joins.push(at);
+      if (r.kind === "end") losses.push(Math.min(at, was?.ends ?? at));
+      else if (was?.ends != null && was.ends <= at) losses.push(was.ends);
+    }
+    if (r.kind === "end") state.delete(user);
+    else state.set(user, { ends: r.ends_at == null ? null : Number(r.ends_at), cancel: r.kind === "cancel" ? { at, reason: r.reason as string | null } : null });
+  }
+  for (const { ends, cancel } of state.values()) {
+    if (cancel) cancels.push(cancel);
+    if (ends != null && ends <= now) losses.push(ends);
+  }
+  return { joins, cancels, losses };
+}
+
+function membersAt(rows: EventRow[], points: number[]) {
+  const levels: MemberStats["levels"] = {};
+  const state = new Map<string, { level: string; ends: number | null }>();
+  let at = 0;
+  points.forEach((point, i) => {
+    for (; at < rows.length && Number(rows[at].created_at) <= point; at++) {
+      const r = rows[at];
+      if (r.kind === "end") state.delete(r.user_id as string);
+      else state.set(r.user_id as string, { level: r.level_id as string, ends: r.ends_at == null ? null : Number(r.ends_at) });
+    }
+    for (const { level, ends } of state.values()) {
+      if (ends != null && ends <= point) continue;
+      const of = (levels[level] ??= { total: Array(points.length).fill(0), active: Array(points.length).fill(0) });
+      of.total[i]++;
+      if (ends == null) of.active[i]++;
+    }
+  });
+  return levels;
+}
+
 export async function memberStats(channelId: string, now: number): Promise<MemberStats> {
   const since = addMonths(now, -1);
   const before = addMonths(now, -2);
-  const [{ rows }, { rows: paid }] = await Promise.all([
-    run("select user_id, level_id, kind, ends_at, reason, created_at from member_events where channel_id = ? order by created_at, rowid", [channelId]),
+  const [rows, { rows: paid }] = await Promise.all([
+    memberEvents(channelId),
     run(
       `select sum(case when created_at > ? then amount else 0 end) now, sum(case when created_at <= ? then amount else 0 end) before
        from purchases where channel_id = ? and kind in ('membership', 'gift') and refunded_at is null and created_at > ?`,
@@ -219,51 +270,34 @@ export async function memberStats(channelId: string, now: number): Promise<Membe
     ),
   ]);
   const share = (cents: unknown) => Math.round(Number(cents ?? 0) * CREATOR_SHARE);
-  const canceled = new Map<string, (typeof rows)[number]>();
-  const out: (typeof rows)[number][] = [];
-  const joined: [number, number] = [0, 0];
-  for (const r of rows) {
-    const user = r.user_id as string;
-    const at = Number(r.created_at);
-    if (r.kind === "join" && at > before) joined[at > since ? 0 : 1]++;
-    if (r.kind === "cancel") canceled.set(user, r);
-    else if (r.kind === "resume" || r.kind === "change") canceled.delete(user);
-    else if (canceled.has(user)) {
-      out.push(canceled.get(user)!);
-      canceled.delete(user);
-    }
-  }
-  const left = [...out, ...canceled.values()].filter((r) => Number(r.created_at) > before);
-  const recent = left.filter((r) => Number(r.created_at) > since);
+  const { joins, cancels } = memberMoves(rows, now);
+  const both = (list: number[]): [number, number] => [list.filter((at) => at > since).length, list.filter((at) => at > before && at <= since).length];
   const reasons = new Map<string, number>();
-  for (const r of recent) if (r.reason) reasons.set(r.reason as string, (reasons.get(r.reason as string) ?? 0) + 1);
-
+  for (const { at, reason } of cancels) if (reason && at > since) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
   const days = Array.from({ length: STAT_DAYS }, (_, i) => now - (STAT_DAYS - 1 - i) * DAY);
-  const levels: MemberStats["levels"] = {};
-  const state = new Map<string, { level: string; ends: number | null }>();
-  let at = 0;
-  days.forEach((day, i) => {
-    for (; at < rows.length && Number(rows[at].created_at) <= day; at++) {
-      const r = rows[at];
-      const user = r.user_id as string;
-      if (r.kind === "end") state.delete(user);
-      else state.set(user, { level: r.level_id as string, ends: r.ends_at == null ? null : Number(r.ends_at) });
-    }
-    for (const { level, ends } of state.values()) {
-      if (ends != null && ends <= day) continue;
-      const of = (levels[level] ??= { total: Array(STAT_DAYS).fill(0), active: Array(STAT_DAYS).fill(0) });
-      of.total[i]++;
-      if (ends == null) of.active[i]++;
-    }
-  });
   return {
     revenue: [share(paid[0]?.now), share(paid[0]?.before)],
-    joined,
-    canceled: [recent.length, left.length - recent.length],
+    joined: both(joins),
+    canceled: both(cancels.map((c) => c.at)),
     reasons: [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
     days,
-    levels,
+    levels: membersAt(rows, days),
   };
+}
+
+export async function memberHistory(channelId: string, spans: { key: string; from: number; to: number }[]) {
+  const rows = await memberEvents(channelId);
+  const { joins, cancels, losses } = memberMoves(rows, spans.at(-1)!.to);
+  const levels = Object.values(membersAt(rows, spans.map((s) => s.to)));
+  const during = (list: number[], { from, to }: { from: number; to: number }) => list.filter((at) => at >= from && at < to).length;
+  return spans.map((span, i) => ({
+    key: span.key,
+    members: levels.reduce((n, l) => n + l.total[i], 0),
+    active: levels.reduce((n, l) => n + l.active[i], 0),
+    gained: during(joins, span),
+    canceled: during(cancels.map((c) => c.at), span),
+    lost: during(losses, span),
+  }));
 }
 
 export async function joinedOn(channelId: string, since: number) {

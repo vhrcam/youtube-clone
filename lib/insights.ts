@@ -5,6 +5,7 @@ import { retentionCurve, SOURCE_LABELS, WHO } from "./analytics";
 import { placeholders, run } from "./db";
 import { formatDate } from "./format";
 import { bucketLabel, compare, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
+import { memberHistory, membershipsOpen } from "./memberships";
 import { regionName } from "./regions";
 import { channelRevenue, dailyRevenue, topEarning, videoRevenue } from "./revenue";
 import { isPartner } from "./studio";
@@ -15,6 +16,7 @@ const DAY = 24 * HOUR;
 const TYPE = "case when v.is_short = 1 then 'short' when v.live is not null then 'live' else 'video' end";
 const VIEW_METRICS: Metric[] = ["views", "hours", "average", "percentage", "viewers"];
 const ADDITIVE: Metric[] = ["views", "hours", "viewers", "impressions", "likes", "dislikes", "comments", "subscribers", "revenue"];
+const MEMBER_METRICS: Metric[] = ["members", "active", "gained", "canceled", "lost"];
 const TYPES: Record<string, string> = { video: "Videos", short: "Shorts", live: "Live streams" };
 const GENDERS: Record<string, string> = { male: "Male", female: "Female", unknown: "User-specified" };
 
@@ -39,7 +41,7 @@ export type SpecialReport = {
 };
 
 type Range = { from: number; to: number };
-type Context = Range & { channelId: string; entity: string; partner: boolean; filters: ReportQuery["filters"] };
+type Context = Range & { channelId: string; entity: string; partner: boolean; members: boolean; filters: ReportQuery["filters"] };
 type Cells = Map<string, Map<string, Values>>;
 
 const KEYS: Record<Exclude<Dimension, "date">, string> = {
@@ -134,6 +136,7 @@ function works(metric: Metric, by: Dimension | null, c: Context) {
   if (VIEW_METRICS.includes(metric)) return true;
   if (metric === "impressions" || metric === "ctr") return only("content", "source", "type", "date") && filters.every((f) => f === "source" || f === "type");
   if (metric === "subscribers") return only("date") && c.entity === "channel" && !filters.length;
+  if (MEMBER_METRICS.includes(metric)) return c.members && only("date") && c.entity === "channel" && !filters.length;
   if (metric === "revenue") return c.partner && !filters.length && (c.entity === "channel" ? only("content", "date") : c.entity.startsWith("video") && by === null);
   return only("content", "type", "date") && filters.every((f) => f === "type");
 }
@@ -203,6 +206,12 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
         rows.forEach((r) => add("", r.b, { subscribers: Number(r.n) })),
       ),
     );
+  }
+  if (has(...MEMBER_METRICS)) {
+    const list = grain ? buckets(c, grain) : [""];
+    const start = (i: number) => new Date(`${list[i]}T00:00:00`).getTime();
+    const spans = list.map((key, i) => ({ key, from: i ? start(i) : c.from, to: i + 1 < list.length ? start(i + 1) : c.to }));
+    jobs.push(memberHistory(c.channelId, spans).then((found) => found.forEach(({ key: b, ...values }) => add("", b, values))));
   }
   if (has("revenue")) jobs.push(revenue(c, by, grain).then((list) => list.forEach(([k, b, cents]) => add(k, b, { revenue: cents }))));
   await Promise.all(jobs);
@@ -279,12 +288,14 @@ export async function savedReports(channelId: string) {
 
 async function context(channelId: string, q: ReportQuery, now: number): Promise<Context> {
   const [scope, ids] = scopeOf({ entity: q.entity, channelId });
-  const [{ rows }, partner, money] = await Promise.all([
+  const [{ rows }, partner, money, open] = await Promise.all([
     q.period === "lifetime" ? run(`select min(vv.created_at) at from video_views vv join videos v on v.id = vv.video_id where ${scope}`, ids) : { rows: [] },
     isPartner(channelId),
     access("revenue"),
+    membershipsOpen(channelId),
   ]);
-  return { ...rangeOf(q.period, now, Number(rows[0]?.at ?? now)), channelId, entity: q.entity, partner: partner && money !== null, filters: q.filters };
+  const earns = partner && money !== null;
+  return { ...rangeOf(q.period, now, Number(rows[0]?.at ?? now)), channelId, entity: q.entity, partner: earns, members: earns && open, filters: q.filters };
 }
 
 export async function getReport(channelId: string, q: ReportQuery, now: number): Promise<Report> {

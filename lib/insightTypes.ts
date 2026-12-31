@@ -29,6 +29,11 @@ export const METRICS = {
   dislikes: { label: "Dislikes", group: "Interactions" },
   comments: { label: "Comments added", group: "Interactions" },
   revenue: { label: "Estimated revenue", group: "Revenue" },
+  members: { label: "Total members", group: "Memberships" },
+  active: { label: "Active members", group: "Memberships" },
+  gained: { label: "Members gained", group: "Memberships" },
+  canceled: { label: "Members canceled", group: "Memberships" },
+  lost: { label: "Members lost", group: "Memberships" },
 } as const;
 
 export type Metric = keyof typeof METRICS;

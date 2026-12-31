@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { type Compared, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
 import { formatMoney } from "@/lib/supers";
 import { thumbnailUrl } from "@/lib/videos";
@@ -6,30 +7,51 @@ import { Headline, Panel } from "./AnalyticsParts";
 import MetricTabs from "./MetricTabs";
 
 type Metric = { total: string; values: number[] } & Partial<Compared>;
-type Source = { label: string; amount: number };
+type Part = { label: string; count: number; amount: number };
+type Source = { label: string; amount: number; parts?: Part[] };
 type Month = { label: string; amount: number; ongoing: boolean };
 type Top = { id: string; title: string; version: unknown; isShort: boolean; views: number; revenue: number; rpm: number };
 
-function Bars({ rows }: { rows: { label: React.ReactNode; amount: number }[] }) {
+function Bars({ rows }: { rows: { label: React.ReactNode; amount: number; parts?: Part[] }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.amount));
   return (
     <ul className="px-6 pb-5">
-      {rows.map((r, i) => (
-        <li key={i} className="border-t border-studio-border py-3 first:border-0">
-          <div className="flex justify-between text-sm">
-            <span>{r.label}</span>
-            <span>{formatMoney(r.amount)}</span>
-          </div>
-          <div className="mt-2 h-1 rounded-full bg-black/10 dark:bg-white/15">
-            <div className="h-1 rounded-full bg-[#2ba640]" style={{ width: `${(r.amount / max) * 100}%` }} />
-          </div>
-        </li>
-      ))}
+      {rows.map((r, i) => {
+        const row = (
+          <>
+            <span className="flex items-center text-sm">
+              <span>{r.label}</span>
+              {r.parts && <Icon name="chevronDown" size={18} className="ml-1 group-open:rotate-180" />}
+              <span className="ml-auto">{formatMoney(r.amount)}</span>
+            </span>
+            <span className="mt-2 block h-1 rounded-full bg-black/10 dark:bg-white/15">
+              <span className="block h-1 rounded-full bg-[#2ba640]" style={{ width: `${(r.amount / max) * 100}%` }} />
+            </span>
+          </>
+        );
+        return (
+          <li key={i} className="border-t border-studio-border py-3 first:border-0">
+            {r.parts ? (
+              <details className="group">
+                <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">{row}</summary>
+                {r.parts.map((p) => (
+                  <p key={p.label} className="mt-2.5 flex justify-between text-xs text-muted">
+                    <span>{`${p.label} (${p.count.toLocaleString("en-US")})`}</span>
+                    <span>{formatMoney(p.amount)}</span>
+                  </p>
+                ))}
+              </details>
+            ) : (
+              row
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-export default function RevenueReport({ now, labels, revenue, rpm, cpm, months, sources, top }: { now: Period; labels: string[]; revenue: Metric; rpm: Metric; cpm: Metric; months: Month[]; sources: Source[]; top: Top[] }) {
+export default function RevenueReport({ now, labels, revenue, rpm, cpm, sold, months, sources, top }: { now: Period; labels: string[]; revenue: Metric; rpm: Metric; cpm: Metric; sold: Metric | null; months: Month[]; sources: Source[]; top: Top[] }) {
   return (
     <>
       <Headline title={`Your channel earned ${revenue.total} ${periodPhrase(now.period)}`} />
@@ -42,6 +64,7 @@ export default function RevenueReport({ now, labels, revenue, rpm, cpm, months, 
                 { key: "revenue", label: "Estimated revenue", unit: "$", ...revenue },
                 { key: "rpm", label: "RPM", unit: "$", ...rpm },
                 { key: "cpm", label: "CPM", unit: "$", ...cpm },
+                ...(sold ? [{ key: "sold", label: "Transactions revenue", unit: "$" as const, ...sold }] : []),
               ]}
             />
           </Panel>
