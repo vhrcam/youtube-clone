@@ -5,10 +5,15 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { MenuItem, PopMenu } from "@/components/Menu";
 import { toast } from "@/components/Toast";
-import { addEmoji, deleteEmoji, deleteLevel, resetBadge, saveLevel, setMembershipsOn, setMilestones, setRecognition, uploadBadge } from "@/lib/actions/earn";
+import { addEmoji, deleteEmoji, deleteLevel, resetBadge, saveLevel, setMemberFeature, setMemberIntro, setMembershipsOn, uploadBadge } from "@/lib/actions/earn";
 import { formatAgo, formatDate } from "@/lib/format";
+import type { MemberStats } from "@/lib/memberships";
 import { formatMoney, LEVEL_PRICES } from "@/lib/supers";
+import { type Video, VideoDialog } from "./customize/SectionDialog";
 import { Box, Check } from "./DetailsForm";
+import { openUpload } from "./events";
+import { type JoinedVideo, JoinedOn, type MemberComment, MemberComments, Resources } from "./memberships/Cards";
+import Stats from "./memberships/Stats";
 import Select from "./Select";
 import StudioDialog from "./StudioDialog";
 import { card, input, primary, secondary } from "./styles";
@@ -16,14 +21,21 @@ import Switch from "./Switch";
 
 type Level = { id: string; name: string; price: number; perks: string[]; members: number };
 type Badge = { months: number; label: string; url: string; custom: boolean };
-type Member = { name: string; handle: string | null; avatar: string | null; level: string; label: string; changedAt: number; renewsAt: number; renews: boolean };
+type Member = { name: string; handle: string | null; avatar: string | null; level: string; label: string; changedAt: number; renewsAt: number; renews: boolean; trial: boolean };
+type Feature = "recognition_on" | "milestones_on" | "member_trials";
+
+const FEATURES: [Feature, string, string][] = [
+  ["recognition_on", "Member recognition shelf", "Show a rotating set of your members' pictures on your channel's Home tab once you have 8 or more members."],
+  ["milestones_on", "Member Milestone Chats", "From their second month, members can send one highlighted chat a month during your live streams and Premieres to celebrate how long they've been a member."],
+  ["member_trials", "Membership trials", "Let eligible viewers become a member free of charge for one month. Each viewer can redeem one trial across all creators."],
+];
 
 const done = (res: { error?: string } | { ok: true }, ok?: string) => {
   if ("error" in res && res.error) toast(res.error);
   else if (ok) toast(ok);
 };
 
-const status = (m: Member) => `${m.renews ? "Renews" : "Ends"} ${formatDate(m.renewsAt)}`;
+const status = (m: Member) => `${m.renews ? (m.trial ? "Free trial ends" : "Renews") : "Ends"} ${formatDate(m.renewsAt)}`;
 
 function download(members: Member[]) {
   const rows = [["Member", "Level", "Total duration as a member", "Last update", "Status"], ...members.map((m) => [m.name.replace(/^[=+\-@]/, "'$&"), m.level, m.label, formatDate(m.changedAt), status(m)])];
@@ -71,15 +83,16 @@ function TurnOff({ onClose }: { onClose: () => void }) {
   const [sure, setSure] = useState(false);
   return (
     <Sure title="Disable channel memberships" action="Turn off" ready={sure} onConfirm={async () => done(await setMembershipsOn(false), "Memberships turned off")} onClose={onClose}>
-      <p>If you turn off channel memberships, your levels, members, and perks will not be saved. All recurring monthly payments by members will be canceled and you will not retain your members.</p>
+      <p>If you turn off channel memberships, your levels, members, and perks will not be saved. All recurring monthly payments by members will be canceled, their last payment will be refunded, and you will not retain your members.</p>
       <Check checked={sure} onChange={setSure} label="I understand and want to turn off memberships for all of my fans" />
     </Sure>
   );
 }
 
-function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () => void }) {
+function LevelDialog({ level, taken, onClose }: { level: Partial<Level>; taken: number[]; onClose: () => void }) {
+  const prices = LEVEL_PRICES.filter((p) => p === level.price || !taken.includes(p));
   const [name, setName] = useState(level.name ?? "");
-  const [price, setPrice] = useState(level.price ?? 499);
+  const [price, setPrice] = useState(level.price ?? prices.find((p) => p >= 499) ?? prices[0]);
   const [perks, setPerks] = useState((level.perks ?? []).join("\n"));
   const [busy, setBusy] = useState(false);
   const field = "mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted";
@@ -94,7 +107,7 @@ function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () =>
           </button>
           <button
             type="button"
-            disabled={busy || !name.trim()}
+            disabled={busy || !name.trim() || !perks.trim()}
             onClick={async () => {
               setBusy(true);
               const res = await saveLevel({ id: level.id, name, price, perks: perks.split("\n") });
@@ -113,8 +126,8 @@ function LevelDialog({ level, onClose }: { level: Partial<Level>; onClose: () =>
         <Box label="Level name" count={name.length} max={30}>
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Add a name" className={field} />
         </Box>
-        <Select label="Price per month" value={price} options={LEVEL_PRICES.map((p) => [p, formatMoney(p)])} onChange={setPrice} />
-        <Box label="Perks (one per line, up to 5)">
+        <Select label="Price per month" value={price} options={prices.map((p) => [p, formatMoney(p)])} onChange={setPrice} />
+        <Box label="Perks (one per line, 1 to 5)">
           <textarea value={perks} onChange={(e) => setPerks(e.target.value)} rows={4} placeholder="Members-only posts" className={`${field} resize-none`} />
         </Box>
       </div>
@@ -150,36 +163,44 @@ function Upload({ label, disabled, onFile }: { label: string; disabled?: boolean
 
 export default function MembershipsTab({
   on,
-  recognition,
-  milestones,
+  handle,
+  features,
   levels,
+  intro,
+  choices,
   badges,
   emoji,
   slots,
   members,
-  monthly,
+  stats,
+  videos,
+  comments,
   now,
 }: {
   on: boolean;
-  recognition: boolean;
-  milestones: boolean;
+  handle: string;
+  features: Record<Feature, boolean>;
   levels: Level[];
+  intro: { title: string; thumbnail: string } | null;
+  choices: Video[];
   badges: Badge[];
   emoji: { id: string; name: string; url: string }[];
   slots: number;
   members: Member[];
-  monthly: number;
+  stats: MemberStats;
+  videos: JoinedVideo[];
+  comments: MemberComment[];
   now: number;
 }) {
   const [editing, setEditing] = useState<Partial<Level> | null>(null);
   const [removing, setRemoving] = useState<Level | null>(null);
   const [ending, setEnding] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [emojiName, setEmojiName] = useState("");
-  const stats = [
-    [members.length, "Total members"],
-    [members.filter((m) => m.renews).length, "Active members"],
-    [formatMoney(monthly), "Est. monthly revenue"],
-  ];
+  const pick = async (id: string | null) => {
+    setPicking(false);
+    done(await setMemberIntro(id), id ? "Intro video saved" : "Intro video removed");
+  };
   return (
     <div className="mt-6 flex max-w-[1040px] flex-col gap-6">
       <section className={`${card} flex flex-wrap items-center gap-6 px-6 py-5`}>
@@ -188,17 +209,9 @@ export default function MembershipsTab({
           <p className="mt-1 text-sm text-muted">{on ? "Viewers can join your channel from your channel page and watch pages." : "Let viewers join your channel through monthly payments and get members-only perks."}</p>
         </div>
         {on ? (
-          <>
-            {stats.map(([value, label]) => (
-              <div key={label} className="text-center">
-                <p className="text-2xl font-bold">{value}</p>
-                <p className="text-sm text-muted">{label}</p>
-              </div>
-            ))}
-            <PopMenu label="More options">
-              <MenuItem onClick={() => setEnding(true)}>Disable channel memberships</MenuItem>
-            </PopMenu>
-          </>
+          <PopMenu label="More options">
+            <MenuItem onClick={() => setEnding(true)}>Disable channel memberships</MenuItem>
+          </PopMenu>
         ) : (
           <button onClick={async () => (levels.length ? done(await setMembershipsOn(true), "Memberships turned on") : setEditing({}))} className={primary}>
             Get started
@@ -208,10 +221,17 @@ export default function MembershipsTab({
 
       {on && (
         <>
+          <Stats stats={stats} levels={levels} total={members.length} active={members.filter((m) => m.renews).length} now={now} />
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <JoinedOn videos={videos} />
+            <MemberComments comments={comments} now={now} />
+          </div>
+
           <section className={`${card} px-6 py-5`}>
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold">Levels and perks</h2>
+                <h2 className="text-lg font-bold">Your memberships offer</h2>
                 <p className="mt-1 text-sm text-muted">Members get the perks of their level and every level below it.</p>
               </div>
               <button onClick={() => setEditing({})} disabled={levels.length >= 6} className={secondary}>
@@ -241,6 +261,19 @@ export default function MembershipsTab({
                 </li>
               ))}
               {!levels.length && <li className="py-4 text-sm text-muted">Add your first level to start offering memberships.</li>}
+              <li className="flex flex-wrap items-center gap-4 pt-4">
+                {intro && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={intro.thumbnail} alt="" className="aspect-video w-24 shrink-0 rounded-md object-cover" />
+                )}
+                <div className="min-w-[220px] flex-1">
+                  <p className="text-base font-medium">Intro video</p>
+                  <p className="mt-1 text-sm text-muted">{intro ? intro.title : "Plays for viewers who select Join, so they can see what your memberships are about."}</p>
+                </div>
+                <button onClick={() => setPicking(true)} className={secondary}>
+                  {intro ? "Edit" : "Add"}
+                </button>
+              </li>
             </ul>
           </section>
 
@@ -306,21 +339,17 @@ export default function MembershipsTab({
             </ul>
           </section>
 
-          <section className={`${card} flex items-center gap-6 px-6 py-5`}>
-            <div className="flex-1">
-              <h2 className="text-lg font-bold">Member recognition shelf</h2>
-              <p className="mt-1 text-sm text-muted">Show a rotating set of your members&apos; pictures on your channel&apos;s Home tab once you have 8 or more members.</p>
-            </div>
-            <Switch on={recognition} label="Member recognition shelf" onChange={async () => done(await setRecognition(!recognition), recognition ? "Recognition shelf turned off" : "Recognition shelf turned on")} />
-          </section>
+          {FEATURES.map(([feature, title, text]) => (
+            <section key={feature} className={`${card} flex items-center gap-6 px-6 py-5`}>
+              <div className="flex-1">
+                <h2 className="text-lg font-bold">{title}</h2>
+                <p className="mt-1 text-sm text-muted">{text}</p>
+              </div>
+              <Switch on={features[feature]} label={title} onChange={async () => done(await setMemberFeature(feature, !features[feature]), `${title} turned ${features[feature] ? "off" : "on"}`)} />
+            </section>
+          ))}
 
-          <section className={`${card} flex items-center gap-6 px-6 py-5`}>
-            <div className="flex-1">
-              <h2 className="text-lg font-bold">Member Milestone Chats</h2>
-              <p className="mt-1 text-sm text-muted">From their second month, members can send one highlighted chat a month during your live streams and Premieres to celebrate how long they&apos;ve been a member.</p>
-            </div>
-            <Switch on={milestones} label="Member Milestone Chats" onChange={async () => done(await setMilestones(!milestones), milestones ? "Milestone Chats turned off" : "Milestone Chats turned on")} />
-          </section>
+          <Resources handle={handle} />
 
           <section className={`${card} px-6 py-5`}>
             <div className="flex items-center justify-between gap-4">
@@ -368,7 +397,29 @@ export default function MembershipsTab({
           </section>
         </>
       )}
-      {editing && <LevelDialog level={editing} onClose={() => setEditing(null)} />}
+      {editing && <LevelDialog level={editing} taken={levels.map((l) => l.price)} onClose={() => setEditing(null)} />}
+      {picking && (
+        <VideoDialog
+          title="Intro video"
+          videos={choices}
+          note="Choose a video you've published as Unlisted. Ads don't run on intro videos, and they can't be made for kids or have copyright claims."
+          empty="Upload a video and publish it as Unlisted, then come back to add it"
+          onClose={() => setPicking(false)}
+          onPick={pick}
+          actions={
+            <>
+              {intro && (
+                <button type="button" onClick={() => pick(null)} className={secondary}>
+                  Remove video
+                </button>
+              )}
+              <button type="button" onClick={() => openUpload()} className={secondary}>
+                Upload video
+              </button>
+            </>
+          }
+        />
+      )}
       {removing && (
         <Sure title={`Delete ${removing.name}?`} action="Delete" onConfirm={async () => done(await deleteLevel(removing.id), "Level deleted")} onClose={() => setRemoving(null)}>
           If you remove a level, you&apos;ll delete all members at that level. They&apos;ll lose access to perks immediately, and will be refunded their last month&apos;s payment.

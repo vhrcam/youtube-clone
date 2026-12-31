@@ -10,16 +10,19 @@ import SupersTab from "@/components/studio/SupersTab";
 import NoAccess from "@/components/studio/NoAccess";
 import { card, secondary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
+import { readFilters } from "@/lib/commentFilters";
 import { run } from "@/lib/db";
 import { formatCount } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
-import { channelBadges, channelEmoji, channelLevels, channelMembers, emojiSlots } from "@/lib/memberships";
+import { channelBadges, channelEmoji, channelLevels, channelMembers, emojiSlots, joinedOn, memberStats } from "@/lib/memberships";
 import { channelSupers } from "@/lib/purchases";
 import { channelRevenue } from "@/lib/revenue";
 import { productCount } from "@/lib/shopping";
-import { earnProgress, eligible, type EarnProgress, TIERS } from "@/lib/studio";
-import { CREATOR_SHARE, formatMoney } from "@/lib/supers";
+import { earnProgress, eligible, type EarnProgress, introChoices, TIERS } from "@/lib/studio";
+import { studioComments } from "@/lib/studioComments";
+import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
+import { thumbnailUrl } from "@/lib/videos";
 
 export const metadata: Metadata = { title: "Channel monetization" };
 
@@ -184,28 +187,41 @@ const tenure = (months: number) => {
   return [part(years, "year"), part(rest, "month")].filter(Boolean).join(" ");
 };
 
-async function Memberships({ channelId }: { channelId: string }) {
-  const [now, { rows }, levels, badges, emoji, members] = await Promise.all([
-    requestTime(),
-    run("select memberships_on, recognition_on, milestones_on from channels where id = ?", [channelId]),
+async function Memberships({ me, now }: { me: { id: string; channel: { id: string; handle: string } }; now: number }) {
+  const channelId = me.channel.id;
+  const members = await channelMembers(channelId);
+  const [{ rows }, levels, badges, emoji, stats, videos, comments, choices] = await Promise.all([
+    run(
+      `select c.memberships_on, c.recognition_on, c.milestones_on, c.member_trials, v.id intro, v.title, v.updated_at
+       from channels c left join videos v on v.id = c.member_intro where c.id = ?`,
+      [channelId],
+    ),
     channelLevels(channelId),
     channelBadges(channelId),
     channelEmoji(channelId),
-    channelMembers(channelId),
+    memberStats(channelId, now),
+    joinedOn(channelId, now - 90 * DAY),
+    studioComments({ id: me.id, channelId }, readFilters({ members: "1", sort: "newest" })),
+    introChoices(channelId),
   ]);
+  const [r] = rows;
   const count = (id: string) => members.filter((m) => m.levelId === id).length;
   return (
     <MembershipsTab
-      on={Boolean(rows[0]?.memberships_on)}
-      recognition={Boolean(rows[0]?.recognition_on)}
-      milestones={Boolean(rows[0]?.milestones_on)}
+      on={Boolean(r.memberships_on)}
+      handle={me.channel.handle}
+      features={{ recognition_on: Boolean(r.recognition_on), milestones_on: Boolean(r.milestones_on), member_trials: Boolean(r.member_trials) }}
       levels={levels.map((l) => ({ id: l.id, name: l.name, price: l.price, perks: l.perks, members: count(l.id) }))}
+      intro={r.intro ? { title: r.title as string, thumbnail: thumbnailUrl(r.intro as string, r.updated_at, "mqdefault") } : null}
+      choices={choices}
       badges={badges}
       emoji={emoji}
       slots={emojiSlots(members.length)}
       now={now}
-      members={members.map((m) => ({ name: m.name, handle: m.handle, avatar: m.avatar, level: m.level, label: tenure(m.months), changedAt: m.changedAt, renewsAt: m.renewsAt, renews: m.renews }))}
-      monthly={Math.round(members.filter((m) => m.renews).reduce((sum, m) => sum + m.price, 0) * CREATOR_SHARE)}
+      members={members.map((m) => ({ name: m.name, handle: m.handle, avatar: m.avatar, level: m.level, label: tenure(m.months), changedAt: m.changedAt, renewsAt: m.renewsAt, renews: m.renews, trial: m.trial }))}
+      stats={stats}
+      videos={videos}
+      comments={comments.items.slice(0, 3).map((c) => ({ id: c.id, text: c.text, name: c.author.name, avatar: c.author.avatar, badge: c.badge, createdAt: c.createdAt, title: c.place.title }))}
     />
   );
 }
@@ -253,7 +269,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
       <div className="px-8 pt-6 pb-10">
         <h1 className="text-[32px] leading-10 font-bold">Earn</h1>
         <EarnTabs active={active} />
-        <ReadOnly>{active === "memberships" ? <Memberships channelId={me.channel.id} /> : <Supers channelId={me.channel.id} now={now} />}</ReadOnly>
+        <ReadOnly>{active === "memberships" ? <Memberships me={me} now={now} /> : <Supers channelId={me.channel.id} now={now} />}</ReadOnly>
       </div>
     );
   }

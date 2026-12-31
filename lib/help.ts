@@ -107,6 +107,21 @@ export const HELP: HelpArticle[] = [
     ],
   },
   {
+    id: "memberships-studio",
+    title: "Manage your channel memberships",
+    intro: "Set up what members get, see how your program is doing and give members early access to videos.",
+    steps: [
+      "In YouTube Studio, select Earn, then Memberships.",
+      "Add up to 6 levels at different prices. Each level needs 1 to 5 perks, and higher levels include the perks of lower ones.",
+      "Under Your memberships offer, add an intro video. It plays for anyone who selects Join.",
+      "When you upload a video, select Schedule, then Members-only to public, to let members watch first.",
+    ],
+    notes: [
+      "Eligible viewers can try a membership free for one month. Each viewer gets one trial across all channels. To opt out, turn off Membership trials.",
+      "If you delete a level or turn off memberships, those members lose their perks right away and get their last payment back.",
+    ],
+  },
+  {
     id: "supers",
     title: "Support creators with Super Chat, Super Stickers and Super Thanks",
     intro: "Supers let you buy a highlighted message or animation to show your support.",

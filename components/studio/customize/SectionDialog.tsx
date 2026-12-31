@@ -27,13 +27,30 @@ function Search({ value, placeholder, onChange }: { value: string; placeholder: 
   );
 }
 
-export function VideoDialog({ title, videos, onClose, onPick }: { title: string; videos: Video[]; onClose: () => void; onPick: (id: string) => void }) {
+export function VideoDialog({
+  title,
+  videos,
+  note,
+  empty = "Upload a public video to feature it here",
+  actions,
+  onClose,
+  onPick,
+}: {
+  title: string;
+  videos: Video[];
+  note?: React.ReactNode;
+  empty?: string;
+  actions?: React.ReactNode;
+  onClose: () => void;
+  onPick: (id: string) => void;
+}) {
   const [text, setText] = useState("");
   const found = videos.filter((v) => v.title.toLowerCase().includes(text.trim().toLowerCase()));
   return (
-    <StudioDialog title={title} width={880} scroll onClose={onClose}>
+    <StudioDialog title={title} width={880} scroll onClose={onClose} actions={actions}>
+      {note && <p className="mb-4 text-sm text-muted">{note}</p>}
       <Search value={text} placeholder="Search your videos" onChange={setText} />
-      {!found.length && <p className="py-10 text-center text-sm text-muted">{videos.length ? "No videos found" : "Upload a public video to feature it here"}</p>}
+      {!found.length && <p className="py-10 text-center text-sm text-muted">{videos.length ? "No videos found" : empty}</p>}
       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
         {found.map((v) => (
           <button key={v.id} type="button" onClick={() => onPick(v.id)} className="group text-left">

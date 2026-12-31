@@ -5,7 +5,8 @@ import { access } from "../access";
 import { batch, run } from "../db";
 import { newId } from "../ids";
 import { saveImage } from "../media";
-import { channelMembers, emojiSlots, TENURES } from "../memberships";
+import { channelMembers, emojiSlots, endMembers, TENURES } from "../memberships";
+import { introChoices } from "../studio";
 import { LEVEL_PRICES } from "../supers";
 
 async function partner() {
@@ -26,6 +27,7 @@ export async function setMembershipsOn(on: boolean) {
     await run("update channels set memberships_on = 1 where id = ?", [p.channelId]);
   } else {
     await batch([
+      ...endMembers(p.channelId, null, Date.now()),
       { sql: "update channels set memberships_on = 0 where id = ?", args: [p.channelId] },
       ...["membership_levels", "member_badges", "channel_emoji"].map((table) => ({ sql: `delete from ${table} where channel_id = ?`, args: [p.channelId] })),
     ]);
@@ -40,23 +42,19 @@ export async function saveLevel(level: { id?: string; name: string; price: numbe
   const name = level.name.trim().slice(0, 30);
   if (!name) return { error: "Give your level a name" };
   if (!LEVEL_PRICES.includes(level.price)) return { error: "Choose a price" };
-  const perks = JSON.stringify(level.perks.map((x) => x.trim().slice(0, 100)).filter(Boolean).slice(0, 5));
+  const perks = level.perks.map((x) => x.trim().slice(0, 100)).filter(Boolean).slice(0, 5);
+  if (!perks.length) return { error: "Add at least 1 perk" };
+  const { rows: same } = await run("select 1 from membership_levels where channel_id = ? and price = ? and id != ?", [p.channelId, level.price, level.id ?? ""]);
+  if (same.length) return { error: "You already have a level at this price" };
   if (level.id) {
-    await run("update membership_levels set name = ?, price = ?, perks = ? where id = ? and channel_id = ?", [name, level.price, perks, level.id, p.channelId]);
+    await run("update membership_levels set name = ?, price = ?, perks = ? where id = ? and channel_id = ?", [name, level.price, JSON.stringify(perks), level.id, p.channelId]);
   } else {
-    const { rows } = await run("select count(*) n, coalesce(max(position), -1) last from membership_levels where channel_id = ?", [p.channelId]);
+    const { rows } = await run("select count(*) n from membership_levels where channel_id = ?", [p.channelId]);
     if (Number(rows[0].n) >= 6) return { error: "You can have up to 6 levels" };
-    await run("insert into membership_levels (id, channel_id, name, price, perks, position, created_at) values (?, ?, ?, ?, ?, ?, ?)", [
-      newId(),
-      p.channelId,
-      name,
-      level.price,
-      perks,
-      Number(rows[0].last) + 1,
-      Date.now(),
-    ]);
+    await run("insert into membership_levels (id, channel_id, name, price, perks, created_at) values (?, ?, ?, ?, ?, ?)", [newId(), p.channelId, name, level.price, JSON.stringify(perks), Date.now()]);
     if (!Number(rows[0].n)) await run("update channels set memberships_on = 1 where id = ?", [p.channelId]);
   }
+  await run("update membership_levels set position = (select count(*) from membership_levels b where b.channel_id = membership_levels.channel_id and b.price < membership_levels.price) where channel_id = ?", [p.channelId]);
   refresh();
   return { ok: true as const };
 }
@@ -64,14 +62,8 @@ export async function saveLevel(level: { id?: string; name: string; price: numbe
 export async function deleteLevel(id: string) {
   const p = await partner();
   if (!p) return NOT_PARTNER;
-  const now = Date.now();
   await batch([
-    {
-      sql: `update purchases set refunded_at = ? where id in (
-        select (select p.id from purchases p where p.user_id = m.user_id and p.channel_id = m.channel_id and p.kind = 'membership' order by p.created_at desc limit 1)
-        from memberships m where m.level_id = ? and m.channel_id = ? and m.gifted_by is null and (m.cancelled_at is null or m.renews_at > ?))`,
-      args: [now, id, p.channelId, now],
-    },
+    ...endMembers(p.channelId, id, Date.now()),
     { sql: "delete from membership_levels where id = ? and channel_id = ?", args: [id, p.channelId] },
     { sql: "update channels set memberships_on = 0 where id = ? and not exists (select 1 from membership_levels where channel_id = ?)", args: [p.channelId, p.channelId] },
   ]);
@@ -140,18 +132,22 @@ export async function setSupers(s: { chat: boolean; stickers: boolean; thanks: b
   return { ok: true as const };
 }
 
-export async function setRecognition(on: boolean) {
+const FEATURES = ["recognition_on", "milestones_on", "member_trials"] as const;
+
+export async function setMemberFeature(feature: (typeof FEATURES)[number], on: boolean) {
   const p = await partner();
   if (!p) return NOT_PARTNER;
-  await run("update channels set recognition_on = ? where id = ?", [on ? 1 : 0, p.channelId]);
+  if (!FEATURES.includes(feature)) return { error: "Unknown setting" };
+  await run(`update channels set ${feature} = ? where id = ?`, [on ? 1 : 0, p.channelId]);
   refresh();
   return { ok: true as const };
 }
 
-export async function setMilestones(on: boolean) {
+export async function setMemberIntro(videoId: string | null) {
   const p = await partner();
   if (!p) return NOT_PARTNER;
-  await run("update channels set milestones_on = ? where id = ?", [on ? 1 : 0, p.channelId]);
+  if (videoId && !(await introChoices(p.channelId)).some((v) => v.id === videoId)) return { error: "Choose an unlisted video from your channel" };
+  await run("update channels set member_intro = ? where id = ?", [videoId, p.channelId]);
   refresh();
   return { ok: true as const };
 }
