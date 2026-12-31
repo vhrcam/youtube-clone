@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { emailTaken, signUp } from "@/app/signin/actions";
+import { toBirthday } from "@/lib/birthday";
 import { Actions, AuthCard, Field, NextButton } from "./AuthCard";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -48,6 +49,8 @@ export default function SignUpFlow({ next, add = false }: { next: string; add?: 
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  const birthday = toBirthday(Number(year), MONTHS.indexOf(month) + 1, Number(day));
+
   const go = (fn: () => string | null | Promise<string | null>) => (e: React.FormEvent) => {
     e.preventDefault();
     start(async () => {
@@ -73,9 +76,8 @@ export default function SignUpFlow({ next, add = false }: { next: string; add?: 
 
   if (step === 1) {
     const check = () => {
-      const d = Number(day);
-      const y = Number(year);
-      if (!month || !d || !y || d > 31 || y < 1900 || y > new Date().getFullYear()) return "Please fill in a complete birthday";
+      if (!month || !day || !year) return "Please fill in a complete birthday";
+      if (!birthday) return "Enter a valid birthday";
       if (!gender) return "Please select your gender";
       return null;
     };
@@ -84,10 +86,10 @@ export default function SignUpFlow({ next, add = false }: { next: string; add?: 
         <form onSubmit={go(check)} className="flex flex-1 flex-col gap-6">
           <div className="flex gap-3">
             <Select label="Month" value={month} onChange={setMonth} options={MONTHS} />
-            <div className="w-24">
+            <div className="w-16 min-[600px]:w-24">
               <Field label="Day" value={day} onChange={(v) => setDay(v.replace(/\D/g, "").slice(0, 2))} />
             </div>
-            <div className="w-28">
+            <div className="w-20 min-[600px]:w-28">
               <Field label="Year" value={year} onChange={(v) => setYear(v.replace(/\D/g, "").slice(0, 4))} />
             </div>
           </div>
@@ -108,7 +110,7 @@ export default function SignUpFlow({ next, add = false }: { next: string; add?: 
     };
     return (
       <AuthCard title="Use your existing email" subtitle="Enter the email address you want to use for your Google Account">
-        <form onSubmit={go(check)} className="flex flex-1 flex-col">
+        <form noValidate onSubmit={go(check)} className="flex flex-1 flex-col">
           <Field label="Email" value={email} onChange={setEmail} type="email" autoFocus autoComplete="email" error={error} />
           <p className="mt-2 text-xs text-[#444746] dark:text-[#c4c7c5]">You&apos;ll need to confirm that this email belongs to you.</p>
           <Actions>
@@ -124,8 +126,7 @@ export default function SignUpFlow({ next, add = false }: { next: string; add?: 
     if (password.length < 8) return setError("Use 8 characters or more for your password");
     if (password !== confirm) return setError("Those passwords didn't match. Try again.");
     start(async () => {
-      const birthday = `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
-      const result = await signUp({ firstName: first, lastName: last, birthday, gender, email, password }, next, add);
+      const result = await signUp({ firstName: first, lastName: last, birthday: birthday ?? "", gender, email, password }, next, add);
       if (result.next) location.assign(result.next);
       else setError(result.error ?? null);
     });

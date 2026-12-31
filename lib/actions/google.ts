@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { checkPassword, findLogin, normalizeEmail } from "../auth";
+import { toBirthday } from "../birthday";
 import { run } from "../db";
 import { currentSession, recentlyVerified, setPassword } from "../google";
 import { ownPath } from "../leave";
@@ -38,9 +39,9 @@ export async function saveName(first: string, last: string) {
 
 export async function saveBirthday(year: number, month: number, day: number) {
   const me = await account();
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || year < 1900 || date.getTime() > Date.now()) return { error: "Enter a valid birthday" };
-  await run("update users set birthday = ?1 where ?2 in (id, brand_of)", [date.toISOString().slice(0, 10), me.id]);
+  const birthday = toBirthday(year, month, day);
+  if (!birthday) return { error: "Enter a valid birthday" };
+  await run("update users set birthday = ?1 where ?2 in (id, brand_of)", [birthday, me.id]);
   redirect(`${HOME}/personal-info`);
 }
 

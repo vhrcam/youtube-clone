@@ -79,10 +79,10 @@ export function BirthdayForm({ value }: { value: string | null }) {
             <path d="M7 10l5 5 5-5z" />
           </svg>
         </label>
-        <div className="w-24">
+        <div className="w-16 min-[600px]:w-24">
           <Field label="Day" value={day} onChange={(v) => setDay(v.replace(/\D/g, "").slice(0, 2))} />
         </div>
-        <div className="w-28">
+        <div className="w-20 min-[600px]:w-28">
           <Field label="Year" value={year} onChange={(v) => setYear(v.replace(/\D/g, "").slice(0, 4))} />
         </div>
       </div>
@@ -162,7 +162,7 @@ export function ContactForm({ field, value }: { field: ContactField; value: stri
       setSent(result);
     });
     return (
-      <form onSubmit={send} className={card}>
+      <form noValidate onSubmit={send} className={card}>
         <Field label={phone ? "Phone number" : "Recovery email"} value={text} onChange={setText} type={phone ? "tel" : "email"} autoComplete={phone ? "tel" : "email"} autoFocus error={error} />
         <div className="mt-8 flex justify-end gap-2">
           <TextButton onClick={() => setEditing(false)}>Cancel</TextButton>
