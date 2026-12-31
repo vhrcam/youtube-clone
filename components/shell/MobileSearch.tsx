@@ -15,12 +15,12 @@ export default function MobileSearch() {
         <Icon name="search" />
       </button>
       {open && (
-        <div className="fixed inset-x-0 top-0 z-[2100] flex h-14 items-center gap-2 bg-bg px-2 min-[657px]:hidden" onSubmit={() => setOpen(false)}>
+        <div className="fixed inset-x-0 top-0 z-[2100] flex h-14 items-center gap-2 bg-bg px-2 min-[657px]:hidden">
           <button aria-label="Back" onClick={() => setOpen(false)} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
             <Icon name="back" />
           </button>
           <Suspense>
-            <SearchBox autoFocus />
+            <SearchBox autoFocus onSearch={() => setOpen(false)} />
           </Suspense>
         </div>
       )}

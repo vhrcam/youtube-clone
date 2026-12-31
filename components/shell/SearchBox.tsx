@@ -8,7 +8,7 @@ import { useSlash } from "./useSlash";
 
 type Suggestion = { text: string; history: boolean };
 
-export default function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
+export default function SearchBox({ autoFocus = false, onSearch }: { autoFocus?: boolean; onSearch?: () => void }) {
   const router = useRouter();
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("search_query") ?? "");
@@ -46,6 +46,7 @@ export default function SearchBox({ autoFocus = false }: { autoFocus?: boolean }
     setFocused(false);
     (document.activeElement as HTMLElement | null)?.blur();
     recordSearch(text);
+    onSearch?.();
     router.push(`/results?search_query=${encodeURIComponent(text).replace(/%20/g, "+")}`);
   };
 
@@ -110,6 +111,7 @@ export default function SearchBox({ autoFocus = false }: { autoFocus?: boolean }
             onClick={() => {
               setQuery("");
               setTyped("");
+              input.current?.focus();
             }}
             className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover"
           >
