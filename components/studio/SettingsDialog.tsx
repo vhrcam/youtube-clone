@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { useEscape } from "@/components/useEscape";
 import { loadSettings, saveSettings } from "@/lib/actions/studio";
@@ -11,6 +10,7 @@ import { regionsByName } from "@/lib/regions";
 import type { ChannelSettings } from "@/lib/studio";
 import { CERTIFICATES, type UploadDefaults } from "@/lib/videoOptions";
 import { useCan } from "./Access";
+import Agreements from "./Agreements";
 import { ContentControls, UserManagement } from "./CommunitySettings";
 import { Box, Check, Field, Radio } from "./DetailsForm";
 import Permissions from "./Permissions";
@@ -198,12 +198,7 @@ export default function SettingsDialog() {
         <UserManagement value={community} onChange={(next) => set({ community: next })} />
       );
     }
-    return (
-      <div className="flex flex-col items-center pt-16 text-center">
-        <Icon name="settings" size={64} className="text-muted" />
-        <p className="mt-4 text-sm">This page isn&apos;t available. Sorry about that.</p>
-      </div>
-    );
+    return <Agreements />;
   };
 
   return (
