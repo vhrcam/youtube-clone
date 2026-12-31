@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import type { LiveGoal } from "@/lib/goals";
 import type { LiveQna } from "@/lib/qna";
+import { pinnedAs } from "@/lib/supers";
 import { useLiveEvents } from "./useLiveEvents";
 
 export type LiveStatus = "live" | "ended";
@@ -102,7 +103,7 @@ export function useLiveChat(videoId: string, enabled = true) {
       else if (event === "chat") {
         const message = data as LiveChatMessage;
         setMessages((m) => place(m, message));
-        if ((message.amount ?? 0) >= 500) setTickers((t) => (t.some((x) => x.id === message.id) ? t : [...t, message]));
+        if (pinnedAs(message).pin) setTickers((t) => (t.some((x) => x.id === message.id) ? t : [...t, message]));
       } else if (event === "removed") {
         const { ids } = data as { ids: string[] };
         setMessages((m) => m.filter((x) => !ids.includes(x.id)));
@@ -127,7 +128,7 @@ export function useLiveChat(videoId: string, enabled = true) {
       const res = await post(`/api/live/${videoId}/chat`, { text, ...paid });
       const d = (await res.json().catch(() => ({}))) as { error?: string; message?: LiveChatMessage };
       if (d.message) setMessages((m) => place(m, d.message!));
-      if (d.message && (d.message.amount ?? 0) >= 500) setTickers((t) => (t.some((x) => x.id === d.message!.id) ? t : [...t, d.message!]));
+      if (d.message && pinnedAs(d.message).pin) setTickers((t) => (t.some((x) => x.id === d.message!.id) ? t : [...t, d.message!]));
       return d.error ? { error: d.error } : { ok: true as const };
     },
     [videoId],

@@ -5,7 +5,7 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import type { LiveChatMessage } from "@/components/live/useLiveViewer";
 import { openCheckout } from "@/components/purchase/Checkout";
-import { formatMoney, SUPER_CHAT_TIERS, superTier } from "@/lib/supers";
+import { formatMoney, isNewMember, pinnedAs, SUPER_CHAT_TIERS, superTier } from "@/lib/supers";
 import { EmojiText } from "./emoji";
 import { GiftIcon } from "./icons";
 import { STICKERS, stickerById } from "./stickers";
@@ -118,25 +118,26 @@ export function PaidMessage({ m, stamp }: { m: LiveChatMessage; stamp?: ReactNod
 
 export function Tickers({ items, now }: { items: LiveChatMessage[]; now: number }) {
   const [open, setOpen] = useState<string | null>(null);
-  const live = items.filter((m) => m.createdAt + superTier(m.amount ?? 0).pin > now).reverse();
+  const live = items.filter((m) => m.createdAt + pinnedAs(m).pin > now).reverse();
   const shown = live.find((m) => m.id === open);
   if (!live.length) return null;
   return (
     <div className="relative z-10 shrink-0 border-b border-divider">
       <div className="flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
         {live.map((m) => {
-          const tier = superTier(m.amount ?? 0);
+          const tier = pinnedAs(m);
+          const joined = isNewMember(m);
           const left = Math.max(0, Math.min(1, (m.createdAt + tier.pin - now) / tier.pin)) * 100;
           return (
             <button
               key={m.id}
-              aria-label={`${formatMoney(m.amount ?? 0)} Super Chat from @${m.author.handle}`}
+              aria-label={joined ? `New member @${m.author.handle}` : `${formatMoney(m.amount ?? 0)} Super Chat from @${m.author.handle}`}
               className="flex h-8 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-[13px] leading-4 font-medium"
               style={{ background: `linear-gradient(90deg, ${tier.body} ${left}%, ${tier.header} ${left}%)`, color: tier.text }}
               onClick={() => setOpen(open === m.id ? null : m.id)}
             >
               <Avatar src={m.author.avatar} name={m.author.name} size={24} />
-              {formatMoney(m.amount ?? 0)}
+              {joined ? "Member" : formatMoney(m.amount ?? 0)}
             </button>
           );
         })}
@@ -144,7 +145,7 @@ export function Tickers({ items, now }: { items: LiveChatMessage[]; now: number 
       {shown && (
         <div className="absolute inset-x-0 top-full bg-bg px-4 pt-2 pb-3 shadow-[0_4px_8px_rgba(0,0,0,0.15)]">
           <PaidMessage m={shown} />
-          <button aria-label="Close" className="absolute top-3 right-5 grid size-8 place-items-center rounded-full" style={{ color: superTier(shown.amount ?? 0).text }} onClick={() => setOpen(null)}>
+          <button aria-label="Close" className="absolute top-3 right-5 grid size-8 place-items-center rounded-full" style={{ color: pinnedAs(shown).text }} onClick={() => setOpen(null)}>
             <Icon name="close" size={20} />
           </button>
         </div>

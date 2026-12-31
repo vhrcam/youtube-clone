@@ -20,6 +20,8 @@ export const SUPER_CHAT_TIERS: SuperTier[] = [
   { min: 50000, header: "#d00000", body: "#e62117", ...DARK, chars: 350, pin: 300 * MIN },
 ];
 
+const NEW_MEMBER = { header: "#0b8043", body: "#0f9d58", text: DARK.text, pin: 5 * MIN };
+
 export const SUPER_MIN = 100;
 export const SUPER_MAX = 50000;
 export const SUPER_THANKS = [199, 499, 999, 4999];
@@ -27,5 +29,9 @@ export const CREATOR_SHARE = 0.7;
 export const LEVEL_PRICES = [99, 199, 299, 399, 499, 599, 799, 999, 1499, 1999, 2499, 4999, 9999];
 
 export const superTier = (cents: number) => SUPER_CHAT_TIERS.findLast((t) => cents >= t.min) ?? SUPER_CHAT_TIERS[0];
+
+type Pinnable = { kind?: string; amount?: number; milestone?: unknown; gift?: unknown; giftedBy?: string };
+export const isNewMember = (m: Pinnable) => m.kind === "member" && !m.milestone && !m.gift && !m.giftedBy;
+export const pinnedAs = (m: Pinnable) => (isNewMember(m) ? NEW_MEMBER : superTier(m.amount ?? 0));
 
 export const formatMoney = (cents: number, currency = "USD") => formatPrice(cents / 100, currency);

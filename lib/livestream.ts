@@ -6,7 +6,7 @@ import { publish } from "./live";
 import { mediaUrl } from "./media";
 import { memberBadges, membership } from "./memberships";
 import { premiereWindow } from "./premieres";
-import { superTier } from "./supers";
+import { pinnedAs } from "./supers";
 import { timeoutLabel } from "./timeouts";
 
 export async function liveVideo(id: string) {
@@ -236,6 +236,6 @@ export async function pinChat(videoIdValue: string, messageId: string | null) {
 
 export async function chatTickers(videoIdValue: string) {
   const now = Date.now();
-  const supers = await chatRows(videoIdValue, " and m.amount >= 500 and m.created_at > ?", [now - 5 * 3_600_000], 50);
-  return supers.filter((m) => m.createdAt + superTier(m.amount ?? 0).pin > now);
+  const list = await chatRows(videoIdValue, " and (m.amount >= 500 or m.kind = 'member') and m.created_at > ?", [now - 5 * 3_600_000], 50);
+  return list.filter((m) => m.createdAt + pinnedAs(m).pin > now);
 }

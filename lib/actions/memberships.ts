@@ -32,11 +32,11 @@ export async function membershipOffer(channelId: string) {
   };
 }
 
-async function welcome(channelId: string, author: { id: string; handle: string; name: string; avatar: string | null }, level: string) {
+async function tellChat(channelId: string, author: { id: string; handle: string; name: string; avatar: string | null }, text: string) {
   const { rows } = await run("select id from videos where channel_id = ? and live = 'live' order by live_started_at desc limit 1", [channelId]);
   const live = rows[0]?.id as string | undefined;
   if (!live) return;
-  const message = { id: newId(), text: `Welcome to ${level}!`, createdAt: Date.now(), author, kind: "member" as const };
+  const message = { id: newId(), text, createdAt: Date.now(), author, kind: "member" as const };
   await run("insert into live_chat (id, video_id, channel_id, text, created_at, kind) values (?, ?, ?, ?, ?, 'member')", [message.id, live, author.id, message.text, message.createdAt]);
   publish(`live:${live}`, "chat", message);
 }
@@ -62,7 +62,7 @@ export async function joinChannel(channelId: string, levelId: string, videoId?: 
   await logMember("join", { userId: me.id, channelId, levelId, videoId: from[0]?.id as string | undefined, at: now });
   if (offer.trialEnds) await run("update users set member_trial_used = 1 where id = ?", [me.id]);
   else await recordPurchase({ userId: me.id, kind: "membership", item: `${offer.channel.name} membership: ${level.name}`, amount: level.price, channelId });
-  if (!offer.member && me.channel) await welcome(channelId, me.channel, level.name);
+  if (!offer.member && me.channel) await tellChat(channelId, me.channel, `Welcome to ${level.name}!`);
   refresh();
   return { ok: true, level: level.name, ...(offer.trialEnds ? { trialEnds: until } : {}) };
 }
@@ -81,6 +81,7 @@ export async function changeLevel(channelId: string, levelId: string): Promise<{
     await run(`update memberships set level_id = ?, next_level_id = null, trial = 0, cancelled_at = null, renews_at = ?, updated_at = ? ${where}`, [levelId, addMonths(now, 1), now, me.id, channelId]);
     await recordPurchase({ userId: me.id, kind: "membership", item: `${rows[0].name} membership: ${level.name}`, amount: level.price - upgradeCredit(mine, now), channelId, at: now });
     await logMember("change", { userId: me.id, channelId, levelId, at: now });
+    if (me.channel) await tellChat(channelId, me.channel, `Upgraded membership to ${level.name}!`);
   } else {
     await run(`update memberships set next_level_id = ?, cancelled_at = null ${where}`, [level.id === mine.levelId ? null : levelId, me.id, channelId]);
     if (!mine.renews) await logMember("resume", { userId: me.id, channelId, levelId: mine.levelId, at: now });
