@@ -12,11 +12,11 @@ import { LEVEL_PRICES } from "../supers";
 async function partner() {
   const me = await access("edit");
   if (!me) return null;
-  const { rows } = await run("select partner from channels where id = ?", [me.channel.id]);
-  return rows[0]?.partner === "partner" ? { userId: me.ownerId, channelId: me.channel.id } : null;
+  const { rows } = await run("select partner, commerce_terms_at from channels where id = ?", [me.channel.id]);
+  return rows[0]?.partner === "partner" && rows[0].commerce_terms_at != null ? { userId: me.ownerId, channelId: me.channel.id } : null;
 }
 
-const NOT_PARTNER = { error: "Join the YouTube Partner Program to use memberships and Supers" };
+const NOT_PARTNER = { error: "Accept the Commerce Product Module in Earn to use memberships and Supers" };
 
 export async function setMembershipsOn(on: boolean) {
   const p = await partner();

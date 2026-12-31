@@ -9,13 +9,13 @@ import { studioVideo } from "../studio";
 async function partner() {
   const me = await access("edit");
   if (!me) return null;
-  const { rows } = await run("select partner from channels where id = ?", [me.channel.id]);
-  return rows[0]?.partner === "partner" ? me : null;
+  const { rows } = await run("select partner, commerce_terms_at from channels where id = ?", [me.channel.id]);
+  return rows[0]?.partner === "partner" && rows[0].commerce_terms_at != null ? me : null;
 }
 
 export async function createProduct(form: FormData) {
   const me = await partner();
-  if (!me) return { error: "Shopping is only for channels in the YouTube Partner Program" };
+  if (!me) return { error: "Accept the Commerce Product Module in Earn to use Shopping" };
   const title = String(form.get("title") ?? "").trim().slice(0, 150);
   const price = Math.round(Number(form.get("price")) * 100);
   const url = String(form.get("url") ?? "").trim();
