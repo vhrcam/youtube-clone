@@ -412,6 +412,11 @@ const TABLES = [
     started_at integer not null, renews_at integer not null, cancelled_at integer,
     primary key (user_id, channel_id))`,
   "create index if not exists memberships_channel on memberships (channel_id, started_at)",
+  `create table if not exists member_events (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    channel_id text not null references channels(id) on delete cascade, level_id text not null, kind text not null,
+    ends_at integer, reason text, video_id text references videos(id) on delete set null, created_at integer not null)`,
+  "create index if not exists member_events_channel on member_events (channel_id, created_at)",
   `create table if not exists member_badges (
     channel_id text not null references channels(id) on delete cascade,
     months integer not null, image_id text not null references media(id) on delete cascade,
@@ -591,6 +596,13 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["users", "brand_of", "text references users(id) on delete cascade"],
   ["watch_history", "finished", "integer not null default 0"],
   ["videos", "blocked_by", "text references removal_requests(id) on delete set null"],
+  ["memberships", "trial", "integer not null default 0"],
+  ["memberships", "next_level_id", "text references membership_levels(id) on delete set null"],
+  ["users", "member_trial_used", "integer not null default 0"],
+  ["users", "notify_members", "integer not null default 1"],
+  ["channels", "member_trials", "integer not null default 1"],
+  ["channels", "member_intro", "text references videos(id) on delete set null"],
+  ["videos", "public_at", "integer"],
 ];
 
 async function addMissingColumns() {
@@ -644,6 +656,9 @@ function setup() {
       [
         "create index if not exists video_views_list on video_views (list_id) where list_id is not null",
         "create index if not exists posts_community on posts (community_id, status, created_at) where community_id is not null",
+        `insert into member_events (id, user_id, channel_id, level_id, kind, created_at)
+         select lower(hex(randomblob(16))), user_id, channel_id, level_id, 'join', started_at from memberships m
+         where not exists (select 1 from member_events e where e.user_id = m.user_id and e.channel_id = m.channel_id)`,
       ],
       "write",
     );

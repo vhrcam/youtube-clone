@@ -5,10 +5,11 @@ import { run } from "../db";
 import { newId } from "../ids";
 import { publish } from "../live";
 import { mediaUrl } from "../media";
-import { BASE_PERKS, channelLevels, membership, membershipsOpen } from "../memberships";
-import { addMonths } from "../premium";
+import { BASE_PERKS, channelLevels, logMember, membership, membershipsOpen, trialOffered, upgradeCredit } from "../memberships";
+import { addMonths, CANCEL_REASONS } from "../premium";
 import { recordPurchase } from "../purchases";
 import { viewer } from "../session";
+import { thumbnailUrl } from "../videos";
 
 export async function membershipOffer(channelId: string) {
   const me = await viewer();
@@ -17,11 +18,14 @@ export async function membershipOffer(channelId: string) {
   if (!c || !(await membershipsOpen(channelId))) return null;
   const mine = await membership(me?.id, channelId);
   const gifts = me ? (await run("select allow_gifts from users where id = ?", [me.id])).rows[0]?.allow_gifts : 0;
+  const { rows: intro } = await run("select v.id, v.updated_at from channels c join videos v on v.id = c.member_intro where c.id = ? and v.status = 'ready' and v.visibility in ('unlisted', 'public')", [channelId]);
   return {
     channel: { id: channelId, name: c.name as string, handle: c.handle as string, avatar: mediaUrl(c.avatar_id as string | null), banner: mediaUrl(c.banner_id as string | null) },
     levels: await channelLevels(channelId),
     basePerks: BASE_PERKS,
-    member: mine ? { levelId: mine.levelId, level: mine.level, since: mine.since, months: mine.months, gifted: Boolean(mine.giftedBy) } : null,
+    intro: intro[0] ? { id: intro[0].id as string, poster: thumbnailUrl(intro[0].id as string, intro[0].updated_at) } : null,
+    member: mine ? { levelId: mine.levelId, level: mine.level, price: mine.price, gifted: Boolean(mine.giftedBy), next: mine.next, until: mine.renewsAt, credit: upgradeCredit(mine, Date.now()) } : null,
+    trialEnds: me && (!mine || mine.giftedBy) && (await trialOffered(channelId, me.id)) ? addMonths(Date.now(), 1) : null,
     own: me?.id === c.user_id || me?.channel?.id === channelId,
     signedIn: Boolean(me),
     allowGifts: Boolean(gifts),
@@ -37,7 +41,7 @@ async function welcome(channelId: string, author: { id: string; handle: string; 
   publish(`live:${live}`, "chat", message);
 }
 
-export async function joinChannel(channelId: string, levelId: string): Promise<{ error: string } | { ok: true; level: string }> {
+export async function joinChannel(channelId: string, levelId: string, videoId?: string): Promise<{ error: string } | { ok: true; level: string; trialEnds?: number }> {
   const me = await viewer();
   if (!me) return { error: "Sign in to join this channel" };
   const offer = await membershipOffer(channelId);
@@ -45,30 +49,55 @@ export async function joinChannel(channelId: string, levelId: string): Promise<{
   if (offer.own) return { error: "You can't join your own channel" };
   const level = offer.levels.find((l) => l.id === levelId);
   if (!level) return { error: "This level isn't available" };
+  if (offer.member && !offer.member.gifted) return { error: `You're already a member at ${offer.member.level}` };
   const now = Date.now();
-  if (offer.member) {
-    if (offer.member.levelId === levelId && !offer.member.gifted) return { error: `You're already a member at ${level.name}` };
-    await run(
-      "update memberships set level_id = ?, cancelled_at = null, renews_at = case when gifted_by is null then renews_at else ? end, gifted_by = null, updated_at = ? where user_id = ? and channel_id = ?",
-      [levelId, addMonths(now, 1), now, me.id, channelId],
-    );
-  } else {
-    await run(
-      `insert into memberships (user_id, channel_id, level_id, started_at, renews_at, cancelled_at) values (?, ?, ?, ?, ?, null)
-       on conflict (user_id, channel_id) do update set level_id = excluded.level_id, started_at = excluded.started_at, renews_at = excluded.renews_at, cancelled_at = null`,
-      [me.id, channelId, levelId, now, addMonths(now, 1)],
-    );
-    if (me.channel) await welcome(channelId, me.channel, level.name);
-  }
-  await recordPurchase({ userId: me.id, kind: "membership", item: `${offer.channel.name} membership: ${level.name}`, amount: level.price, channelId });
+  const until = addMonths(now, 1);
+  await run(
+    `insert into memberships (user_id, channel_id, level_id, started_at, renews_at, trial) values (?, ?, ?, ?, ?, ?)
+     on conflict (user_id, channel_id) do update set level_id = excluded.level_id, started_at = case when ? then started_at else excluded.started_at end, renews_at = excluded.renews_at,
+       cancelled_at = null, gifted_by = null, next_level_id = null, trial = excluded.trial, updated_at = excluded.started_at`,
+    [me.id, channelId, levelId, now, until, offer.trialEnds ? 1 : 0, offer.member ? 1 : 0],
+  );
+  const { rows: from } = videoId ? await run("select id from videos where id = ? and channel_id = ?", [videoId, channelId]) : { rows: [] };
+  await logMember("join", { userId: me.id, channelId, levelId, videoId: from[0]?.id as string | undefined, at: now });
+  if (offer.trialEnds) await run("update users set member_trial_used = 1 where id = ?", [me.id]);
+  else await recordPurchase({ userId: me.id, kind: "membership", item: `${offer.channel.name} membership: ${level.name}`, amount: level.price, channelId });
+  if (!offer.member && me.channel) await welcome(channelId, me.channel, level.name);
   refresh();
-  return { ok: true, level: level.name };
+  return { ok: true, level: level.name, ...(offer.trialEnds ? { trialEnds: until } : {}) };
 }
 
-export async function setMembershipRenewal(channelId: string, renews: boolean) {
+export async function changeLevel(channelId: string, levelId: string): Promise<{ error: string } | { ok: true; level: string; from: number }> {
   const me = await viewer();
   if (!me) return { error: "Sign in to continue" };
-  await run("update memberships set cancelled_at = ? where user_id = ? and channel_id = ? and renews_at > ? and gifted_by is null", [renews ? null : Date.now(), me.id, channelId, Date.now()]);
+  const mine = await membership(me.id, channelId);
+  if (!mine || mine.giftedBy) return { error: "You're not a member of this channel" };
+  const level = (await channelLevels(channelId)).find((l) => l.id === levelId);
+  if (!level) return { error: "This level isn't available" };
+  const now = Date.now();
+  const where = "where user_id = ? and channel_id = ?";
+  if (level.position > mine.position) {
+    const { rows } = await run("select name from channels where id = ?", [channelId]);
+    await run(`update memberships set level_id = ?, next_level_id = null, trial = 0, cancelled_at = null, renews_at = ?, updated_at = ? ${where}`, [levelId, addMonths(now, 1), now, me.id, channelId]);
+    await recordPurchase({ userId: me.id, kind: "membership", item: `${rows[0].name} membership: ${level.name}`, amount: level.price - upgradeCredit(mine, now), channelId, at: now });
+    await logMember("change", { userId: me.id, channelId, levelId, at: now });
+  } else {
+    await run(`update memberships set next_level_id = ?, cancelled_at = null ${where}`, [level.id === mine.levelId ? null : levelId, me.id, channelId]);
+    if (!mine.renews) await logMember("resume", { userId: me.id, channelId, levelId: mine.levelId, at: now });
+  }
+  refresh();
+  return { ok: true, level: level.name, from: level.position > mine.position ? now : mine.renewsAt };
+}
+
+export async function setMembershipRenewal(channelId: string, renews: boolean, reason?: string) {
+  const me = await viewer();
+  if (!me) return { error: "Sign in to continue" };
+  const mine = await membership(me.id, channelId);
+  if (!mine || mine.giftedBy || mine.renews === renews) return { ok: true as const };
+  const now = Date.now();
+  await run("update memberships set cancelled_at = ?, next_level_id = null where user_id = ? and channel_id = ?", [renews ? null : now, me.id, channelId]);
+  const event = { userId: me.id, channelId, levelId: mine.levelId, at: now };
+  await (renews ? logMember("resume", event) : logMember("cancel", { ...event, endsAt: mine.renewsAt, reason: CANCEL_REASONS.includes(reason ?? "") ? reason : null }));
   refresh();
   return { ok: true as const };
 }

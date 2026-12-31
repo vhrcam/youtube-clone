@@ -17,9 +17,10 @@ export type MembershipView = {
   fixed: boolean;
   href?: string;
   family?: boolean;
+  next?: string;
 };
 
-export default function MembershipCard({ m, setRenewal }: { m: MembershipView; setRenewal: (renews: boolean) => Promise<unknown> }) {
+export default function MembershipCard({ m, setRenewal }: { m: MembershipView; setRenewal: (renews: boolean, reason?: string) => Promise<unknown> }) {
   const [open, setOpen] = useState(false);
   const [cancel, setCancel] = useState(false);
   const ends = formatDate(m.until);
@@ -50,6 +51,7 @@ export default function MembershipCard({ m, setRenewal }: { m: MembershipView; s
           <p className="mt-1 text-sm">
             {status} • {m.price}
           </p>
+          {m.next && <p className="text-sm text-muted">{`Changes to ${m.next} on ${ends}`}</p>}
         </div>
         <button onClick={() => setOpen(!open)} aria-expanded={open} className="h-9 shrink-0 rounded-full px-4 text-sm font-medium text-blue hover:bg-blue-hover max-sm:ml-12">
           Manage membership
@@ -79,8 +81,8 @@ export default function MembershipCard({ m, setRenewal }: { m: MembershipView; s
           name={m.name}
           ends={ends}
           onClose={() => setCancel(false)}
-          onCancel={async () => {
-            await setRenewal(false);
+          onCancel={async (reason) => {
+            await setRenewal(false, reason);
             toast("Your membership was canceled");
           }}
         />

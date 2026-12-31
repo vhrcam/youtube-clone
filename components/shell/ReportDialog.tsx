@@ -7,7 +7,7 @@ import { toast } from "@/components/Toast";
 import { useEscape } from "@/components/useEscape";
 import { submitReport } from "@/lib/actions/report";
 
-type Target = { videoId?: string; channelId?: string; commentId?: string; postId?: string; chatId?: string };
+type Target = { videoId?: string; channelId?: string; commentId?: string; postId?: string; chatId?: string; perks?: boolean };
 
 export const openReport = (...targets: Target[]) => window.dispatchEvent(new CustomEvent<Target[]>("yt:report", { detail: targets }));
 
@@ -27,6 +27,8 @@ const VIDEO_REASONS = [
 ];
 
 const OTHER_REASONS = ["Unwanted commercial content or spam", "Pornography or sexually explicit material", "Child abuse", "Hate speech or graphic violence", "Promotes terrorism", "Harassment or bullying", "Suicide or self injury", "Misinformation"];
+
+const PERK_REASONS = ["Sexual content", "Violent content", "Hateful content", "Misleading offers", "Spam"];
 
 function SignInToReport({ close }: { close: () => void }) {
   const next = typeof window === "undefined" ? "/" : location.pathname + location.search;
@@ -79,14 +81,14 @@ export default function ReportDialog({ signedIn }: { signedIn: boolean }) {
 
   const [target] = targets;
   if (!target) return null;
-  const reasons = target.videoId ? VIDEO_REASONS : OTHER_REASONS;
-  const kind = target.videoId ? "video" : target.commentId ? "comment" : target.postId ? "post" : target.chatId ? "message" : "user";
+  const reasons = target.videoId ? VIDEO_REASONS : target.perks ? PERK_REASONS : OTHER_REASONS;
+  const kind = target.videoId ? "video" : target.commentId ? "comment" : target.postId ? "post" : target.chatId ? "message" : target.perks ? "perks" : "user";
   const title = `Report ${targets.length > 1 ? `${targets.length} ${kind}s` : kind}`;
   if (step === "signin") return <SignInToReport close={close} />;
 
   const send = async () => {
     if (!reason) return;
-    const results = await Promise.all(targets.map((t) => submitReport(t, reason, details)));
+    const results = await Promise.all(targets.map((t) => submitReport(t, t.perks ? `Perks: ${reason}` : reason, details)));
     if (results.some((r) => "error" in r)) return setStep("signin");
     close();
     toast("Thanks for reporting");

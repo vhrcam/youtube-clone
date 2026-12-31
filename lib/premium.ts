@@ -14,6 +14,8 @@ export const SWITCHES: Partial<Record<PremiumPlanId, PremiumPlanId[]>> = { lite:
 
 export const fullPremium = (me: { premium: boolean; premiumPlan: PremiumPlanId | null } | null) => Boolean(me?.premium && me.premiumPlan !== "lite");
 
+export const CANCEL_REASONS = ["It costs too much", "I don't use it enough", "I'm having technical issues", "I'm switching to a different membership", "Other"];
+
 export const addMonths = (ms: number, months: number) => {
   const d = new Date(ms);
   d.setMonth(d.getMonth() + months);

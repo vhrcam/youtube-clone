@@ -7,7 +7,9 @@ import { notify } from "./notifications";
 import { mediaUrl } from "./media";
 import { addMonths } from "./premium";
 import { recordPurchase } from "./purchases";
+import { CREATOR_SHARE } from "./supers";
 import { requestTime } from "./time";
+import { thumbnailUrl } from "./videos";
 
 export const TENURES = [0, 1, 2, 6, 12, 24, 36, 48, 60];
 export const BASE_PERKS = ["Loyalty badges next to your name in comments and live chat", "Custom emoji to use in comments and live chat"];
@@ -25,7 +27,21 @@ export const monthsBetween = (since: number, now: number) => {
 };
 
 export type Level = { id: string; name: string; price: number; perks: string[]; image: string | null; position: number };
-export type Membership = { channelId: string; levelId: string; level: string; position: number; price: number; since: number; changedAt: number; renewsAt: number; renews: boolean; months: number; giftedBy: string | null };
+export type Membership = {
+  channelId: string;
+  levelId: string;
+  level: string;
+  position: number;
+  price: number;
+  since: number;
+  changedAt: number;
+  renewsAt: number;
+  renews: boolean;
+  months: number;
+  giftedBy: string | null;
+  trial: boolean;
+  next: { id: string; name: string; price: number } | null;
+};
 export type MemberBadge = { url: string; label: string; months: number; level: string };
 
 const toLevel = (r: Record<string, unknown>): Level => ({
@@ -38,7 +54,7 @@ const toLevel = (r: Record<string, unknown>): Level => ({
 });
 
 export async function channelLevels(channelId: string) {
-  const { rows } = await run("select id, name, price, perks, image_id, position from membership_levels where channel_id = ? order by position, price", [channelId]);
+  const { rows } = await run("select id, name, price, perks, image_id, position from membership_levels where channel_id = ? order by position", [channelId]);
   return rows.map(toLevel);
 }
 
@@ -49,10 +65,41 @@ export async function membershipsOpen(channelId: string) {
 
 const ACTIVE = "(m.cancelled_at is null or m.renews_at > ?)";
 
+export type MemberEvent = "join" | "change" | "cancel" | "resume" | "end";
+
+export const logMember = (kind: MemberEvent, e: { userId: string; channelId: string; levelId: string; endsAt?: number; reason?: string | null; videoId?: string | null; at?: number }) =>
+  run("insert into member_events (id, user_id, channel_id, level_id, kind, ends_at, reason, video_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+    newId(),
+    e.userId,
+    e.channelId,
+    e.levelId,
+    kind,
+    e.endsAt ?? null,
+    e.reason ?? null,
+    e.videoId ?? null,
+    e.at ?? Date.now(),
+  ]);
+
+export function endMembers(channelId: string, levelId: string | null, now: number) {
+  const gone = `from memberships m where m.channel_id = ? and m.level_id = coalesce(?, m.level_id) and ${ACTIVE}`;
+  const args = [channelId, levelId, now];
+  return [
+    {
+      sql: `update purchases set refunded_at = ? where id in (
+        select (select p.id from purchases p where p.user_id = m.user_id and p.channel_id = m.channel_id and p.kind = 'membership' order by p.created_at desc limit 1) ${gone} and m.gifted_by is null)`,
+      args: [now, ...args],
+    },
+    {
+      sql: `insert into member_events (id, user_id, channel_id, level_id, kind, created_at) select lower(hex(randomblob(16))), m.user_id, m.channel_id, m.level_id, 'end', ? ${gone}`,
+      args: [now, ...args],
+    },
+  ];
+}
+
 async function settle(where: string, args: (string | number)[], now: number) {
   const { rows } = await run(
-    `select m.user_id, m.channel_id, m.renews_at, l.name, l.price, c.name channel_name from memberships m
-     join membership_levels l on l.id = m.level_id join channels c on c.id = m.channel_id
+    `select m.user_id, m.channel_id, m.renews_at, m.next_level_id, l.name, l.price, c.name channel_name from memberships m
+     join membership_levels l on l.id = coalesce(m.next_level_id, m.level_id) join channels c on c.id = m.channel_id
      where ${where} and m.cancelled_at is null and m.renews_at <= ?`,
     [...args, now],
   );
@@ -64,8 +111,13 @@ async function settle(where: string, args: (string | number)[], now: number) {
       charges.push(next);
       next = addMonths(next, 1);
     }
-    const { rowsAffected } = await run("update memberships set renews_at = ? where user_id = ? and channel_id = ? and renews_at = ?", [next, r.user_id as string, r.channel_id as string, from]);
+    const { rowsAffected } = await run(
+      `update memberships set renews_at = ?, trial = 0, level_id = coalesce(next_level_id, level_id), updated_at = case when next_level_id is null then updated_at else renews_at end, next_level_id = null
+       where user_id = ? and channel_id = ? and renews_at = ?`,
+      [next, r.user_id as string, r.channel_id as string, from],
+    );
     if (!rowsAffected) continue;
+    if (r.next_level_id) await logMember("change", { userId: r.user_id as string, channelId: r.channel_id as string, levelId: r.next_level_id as string, at: from });
     for (const at of charges)
       await recordPurchase({ userId: r.user_id as string, kind: "membership", item: `${r.channel_name} membership: ${r.name}`, amount: Number(r.price), channelId: r.channel_id as string, at });
   }
@@ -83,9 +135,12 @@ const toMembership = (r: Record<string, unknown>, now: number): Membership => ({
   renews: r.cancelled_at == null,
   months: monthsBetween(Number(r.started_at), now),
   giftedBy: (r.gifter_name as string | null) ?? null,
+  trial: Boolean(r.trial),
+  next: r.next_level_id && r.next_name ? { id: r.next_level_id as string, name: r.next_name as string, price: Number(r.next_price) } : null,
 });
 
-const MEMBERSHIP_COLUMNS = `m.channel_id, m.level_id, m.started_at, m.renews_at, m.cancelled_at, max(coalesce(m.updated_at, 0), m.started_at) changed_at, l.name, l.position, l.price,
+const MEMBERSHIP_COLUMNS = `m.channel_id, m.level_id, m.started_at, m.renews_at, m.cancelled_at, m.trial, m.next_level_id, max(coalesce(m.updated_at, 0), m.started_at) changed_at, l.name, l.position, l.price,
+  (select name from membership_levels where id = m.next_level_id) next_name, (select price from membership_levels where id = m.next_level_id) next_price,
   (select coalesce(gc.name, gu.first_name || ' ' || gu.last_name) from users gu left join channels gc on gc.user_id = gu.id where gu.id = m.gifted_by) gifter_name`;
 
 export async function membership(userId: string | null | undefined, channelId: string): Promise<Membership | null> {
@@ -126,6 +181,98 @@ export async function channelMembers(channelId: string) {
     handle: (r.handle as string | null) ?? null,
     avatar: mediaUrl(r.avatar_id as string | null),
   }));
+}
+
+export async function trialOffered(channelId: string, userId: string) {
+  const { rows } = await run(
+    `select 1 from channels c, users u where c.id = ? and u.id = ? and c.member_trials = 1 and u.member_trial_used = 0
+       and not exists (select 1 from purchases p where p.user_id = u.id and p.channel_id = c.id and p.kind = 'membership')`,
+    [channelId, userId],
+  );
+  return rows.length > 0;
+}
+
+export const upgradeCredit = (m: Membership, now: number) =>
+  m.trial || m.giftedBy ? 0 : Math.floor((m.price * Math.max(0, m.renewsAt - now)) / (m.renewsAt - addMonths(m.renewsAt, -1)));
+
+const DAY = 86_400_000;
+const STAT_DAYS = 365;
+
+export type MemberStats = {
+  revenue: [now: number, before: number];
+  joined: [now: number, before: number];
+  canceled: [now: number, before: number];
+  reasons: { reason: string; count: number }[];
+  days: number[];
+  levels: Record<string, { total: number[]; active: number[] }>;
+};
+
+export async function memberStats(channelId: string, now: number): Promise<MemberStats> {
+  const since = addMonths(now, -1);
+  const before = addMonths(now, -2);
+  const [{ rows }, { rows: paid }] = await Promise.all([
+    run("select user_id, level_id, kind, ends_at, reason, created_at from member_events where channel_id = ? order by created_at, rowid", [channelId]),
+    run(
+      `select sum(case when created_at > ? then amount else 0 end) now, sum(case when created_at <= ? then amount else 0 end) before
+       from purchases where channel_id = ? and kind in ('membership', 'gift') and refunded_at is null and created_at > ?`,
+      [since, since, channelId, before],
+    ),
+  ]);
+  const share = (cents: unknown) => Math.round(Number(cents ?? 0) * CREATOR_SHARE);
+  const canceled = new Map<string, (typeof rows)[number]>();
+  const out: (typeof rows)[number][] = [];
+  const joined: [number, number] = [0, 0];
+  for (const r of rows) {
+    const user = r.user_id as string;
+    const at = Number(r.created_at);
+    if (r.kind === "join" && at > before) joined[at > since ? 0 : 1]++;
+    if (r.kind === "cancel") canceled.set(user, r);
+    else if (r.kind === "resume" || r.kind === "change") canceled.delete(user);
+    else if (canceled.has(user)) {
+      out.push(canceled.get(user)!);
+      canceled.delete(user);
+    }
+  }
+  const left = [...out, ...canceled.values()].filter((r) => Number(r.created_at) > before);
+  const recent = left.filter((r) => Number(r.created_at) > since);
+  const reasons = new Map<string, number>();
+  for (const r of recent) if (r.reason) reasons.set(r.reason as string, (reasons.get(r.reason as string) ?? 0) + 1);
+
+  const days = Array.from({ length: STAT_DAYS }, (_, i) => now - (STAT_DAYS - 1 - i) * DAY);
+  const levels: MemberStats["levels"] = {};
+  const state = new Map<string, { level: string; ends: number | null }>();
+  let at = 0;
+  days.forEach((day, i) => {
+    for (; at < rows.length && Number(rows[at].created_at) <= day; at++) {
+      const r = rows[at];
+      const user = r.user_id as string;
+      if (r.kind === "end") state.delete(user);
+      else state.set(user, { level: r.level_id as string, ends: r.ends_at == null ? null : Number(r.ends_at) });
+    }
+    for (const { level, ends } of state.values()) {
+      if (ends != null && ends <= day) continue;
+      const of = (levels[level] ??= { total: Array(STAT_DAYS).fill(0), active: Array(STAT_DAYS).fill(0) });
+      of.total[i]++;
+      if (ends == null) of.active[i]++;
+    }
+  });
+  return {
+    revenue: [share(paid[0]?.now), share(paid[0]?.before)],
+    joined,
+    canceled: [recent.length, left.length - recent.length],
+    reasons: [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
+    days,
+    levels,
+  };
+}
+
+export async function joinedOn(channelId: string, since: number) {
+  const { rows } = await run(
+    `select v.id, v.title, v.updated_at, count(*) joins from member_events e join videos v on v.id = e.video_id
+     where e.channel_id = ? and e.kind = 'join' and e.created_at > ? group by v.id order by joins desc, max(e.created_at) desc limit 5`,
+    [channelId, since],
+  );
+  return rows.map((r) => ({ id: r.id as string, title: r.title as string, thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"), joins: Number(r.joins) }));
 }
 
 async function customBadges(channelId: string) {
@@ -180,6 +327,22 @@ export async function canWatchMembersOnly(videoId: string, userId: string | null
   if (!levels.length) return true;
   const { rows: lowest } = await run(`select min(position) p from membership_levels where id in (${placeholders(levels.length)})`, levels);
   return lowest[0]?.p == null || m.position >= Number(lowest[0].p);
+}
+
+export const FOR_ME = `exists (select 1 from memberships m join membership_levels l on l.id = m.level_id
+  where m.user_id = ? and m.channel_id = v.channel_id and (m.cancelled_at is null or m.renews_at > unixepoch() * 1000)
+    and l.position >= coalesce((select min(position) from membership_levels where id in (select value from json_each(v.member_levels))), 0))`;
+
+export async function membersToTell(channelId: string, levels: unknown = null) {
+  const ids = levels ? (JSON.parse(levels as string) as string[]) : [];
+  const { rows } = await run(
+    `select m.user_id from memberships m join membership_levels l on l.id = m.level_id
+     left join subscriptions s on s.user_id = m.user_id and s.channel_id = m.channel_id
+     where m.channel_id = ? and ${ACTIVE} and coalesce(s.notify, '') != 'none'
+       and l.position >= coalesce((select min(position) from membership_levels where id in (${placeholders(ids.length)})), 0)`,
+    [channelId, Date.now(), ...ids],
+  );
+  return rows.map((r) => r.user_id as string);
 }
 
 export async function joinState(channelId: string, viewerId: string | null | undefined) {
@@ -244,9 +407,10 @@ export async function giftMemberships(videoId: string, gifter: { userId: string;
     await run(
       `insert into memberships (user_id, channel_id, level_id, started_at, renews_at, cancelled_at, gifted_by) values (?, ?, ?, ?, ?, ?, ?)
        on conflict (user_id, channel_id) do update set level_id = excluded.level_id, started_at = excluded.started_at, renews_at = excluded.renews_at,
-         cancelled_at = excluded.cancelled_at, gifted_by = excluded.gifted_by`,
+         cancelled_at = excluded.cancelled_at, gifted_by = excluded.gifted_by, trial = 0, next_level_id = null`,
       [p.id as string, channelId, level.id, now, addMonths(now, 1), now, gifter.userId],
     );
+    await logMember("join", { userId: p.id as string, channelId, levelId: level.id, endsAt: addMonths(now, 1), videoId });
     await notify({ userId: p.id as string, type: "membership_gift", actorChannelId: gifter.channel.id, videoId });
     if (p.channel_id)
       await say({ id: p.channel_id as string, handle: p.handle as string, name: p.name as string, avatar: mediaUrl(p.avatar_id as string | null) }, "gift_received", `received a gift membership by ${gifter.channel.name}`, { giftedBy: gifter.channel.name });

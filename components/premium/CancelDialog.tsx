@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { useEscape } from "@/components/useEscape";
+import { CANCEL_REASONS } from "@/lib/premium";
 
-const REASONS = ["It costs too much", "I don't use it enough", "I'm having technical issues", "I'm switching to a different membership", "Other"];
-
-export default function CancelDialog({ name, ends, onCancel, onClose }: { name: string; ends: string; onCancel: () => Promise<void>; onClose: () => void }) {
+export default function CancelDialog({ name, ends, onCancel, onClose }: { name: string; ends: string; onCancel: (reason: string) => Promise<void>; onClose: () => void }) {
   const [step, setStep] = useState(0);
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +34,7 @@ export default function CancelDialog({ name, ends, onCancel, onClose }: { name: 
           <>
             <h2 className="text-xl leading-7">Why are you canceling?</h2>
             <div className="mt-4 space-y-1">
-              {REASONS.map((r) => (
+              {CANCEL_REASONS.map((r) => (
                 <label key={r} className="flex h-10 cursor-pointer items-center gap-4 text-sm">
                   <input type="radio" name="reason" checked={reason === r} onChange={() => setReason(r)} className="size-5 accent-[#065fd4] dark:accent-[#3ea6ff]" />
                   {r}
@@ -64,7 +63,7 @@ export default function CancelDialog({ name, ends, onCancel, onClose }: { name: 
                 disabled={busy}
                 onClick={async () => {
                   setBusy(true);
-                  await onCancel();
+                  await onCancel(reason!);
                   onClose();
                 }}
                 className={flat}

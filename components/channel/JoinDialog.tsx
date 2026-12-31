@@ -1,18 +1,27 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { openCheckout } from "@/components/purchase/Checkout";
+import { openReport } from "@/components/shell/ReportDialog";
 import { toast } from "@/components/Toast";
 import { useEscape } from "@/components/useEscape";
-import { joinChannel, membershipOffer, setAllowGifts } from "@/lib/actions/memberships";
+import { changeLevel, joinChannel, membershipOffer, setAllowGifts } from "@/lib/actions/memberships";
+import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/supers";
+
+const IntroVideo = dynamic(() => import("./IntroVideo"), { loading: () => <div className="aspect-video w-full border-b border-divider bg-black" /> });
 
 type Offer = NonNullable<Awaited<ReturnType<typeof membershipOffer>>>;
 
+type Level = Offer["levels"][number];
+
 export const openJoin = (channelId: string) => window.dispatchEvent(new CustomEvent<string>("yt:join", { detail: channelId }));
+
+const watching = () => /^\/shorts\/([\w-]+)/.exec(location.pathname)?.[1] ?? new URLSearchParams(location.search).get("v") ?? undefined;
 
 const CHECK = (
   <svg viewBox="0 0 24 24" className="mt-0.5 size-5 shrink-0 text-muted" fill="currentColor" aria-hidden>
@@ -37,13 +46,15 @@ export default function JoinDialogHost() {
   const router = useRouter();
   const [offer, setOffer] = useState<Offer | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [joined, setJoined] = useState<string | null>(null);
+  const [joined, setJoined] = useState<{ level: string; trialEnds?: number } | null>(null);
+  const [lower, setLower] = useState<Level | null>(null);
 
   useEffect(() => {
     const open = async (e: Event) => {
       const next = await membershipOffer((e as CustomEvent<string>).detail);
       if (!next) return toast("Memberships aren't available for this channel");
       setJoined(null);
+      setLower(null);
       setOffer(next);
     };
     window.addEventListener("yt:join", open);
@@ -55,19 +66,38 @@ export default function JoinDialogHost() {
 
   if (!offer) return null;
 
-  const join = async (levelId: string) => {
+  const member = offer.member?.gifted ? null : offer.member;
+  const at = offer.levels.findIndex((l) => l.id === member?.levelId);
+
+  const join = async (level: Level) => {
     if (!offer.signedIn) {
       setOffer(null);
       return router.push(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`);
     }
-    const level = offer.levels.find((l) => l.id === levelId)!;
-    setBusy(levelId);
-    const ok = await openCheckout({ title: "Channel membership", detail: `${offer.channel.name} • ${level.name}`, price: level.price, recurring: "month", button: "Join" });
-    const res = ok ? await joinChannel(offer.channel.id, levelId) : null;
+    setBusy(level.id);
+    const ok = await openCheckout({
+      title: "Channel membership",
+      detail: `${offer.channel.name} • ${level.name}`,
+      price: level.price,
+      recurring: "month",
+      button: member ? "Upgrade" : "Join",
+      credit: member?.credit,
+      ...(offer.trialEnds ? { trial: "1-month", startsAt: formatDate(offer.trialEnds) } : {}),
+    });
+    const res = ok ? await (member ? changeLevel(offer.channel.id, level.id) : joinChannel(offer.channel.id, level.id, watching())) : null;
     setBusy(null);
     if (!res) return;
     if ("error" in res) return toast(res.error);
-    setJoined(res.level);
+    setJoined(res);
+  };
+
+  const change = async (level: Level) => {
+    setBusy(level.id);
+    const res = await changeLevel(offer.channel.id, level.id);
+    setBusy(null);
+    if ("error" in res) return toast(res.error);
+    setOffer(null);
+    toast(level.id === member?.levelId ? `You'll stay at ${level.name}` : `Your level changes to ${level.name} on ${formatDate(res.from)}`);
   };
 
   return (
@@ -77,13 +107,31 @@ export default function JoinDialogHost() {
           <div className="flex flex-col items-center px-6 pt-10 pb-6 text-center">
             <Avatar src={offer.channel.avatar} name={offer.channel.name} size={72} />
             <h2 className="mt-5 text-2xl leading-8 font-semibold">Welcome to <span translate="no">{offer.channel.name}</span>!</h2>
-            <p className="mt-2 text-sm text-muted">You&apos;re now a member at {joined}. Your perks are ready to use.</p>
+            <p className="mt-2 text-sm text-muted">
+              You&apos;re now a member at {joined.level}. Your perks are ready to use.
+              {joined.trialEnds != null && ` Your free trial ends ${formatDate(joined.trialEnds)}.`}
+            </p>
             <div className="w-full max-w-[420px] text-left">
-              <Perks items={[...offer.basePerks, ...(offer.levels.find((l) => l.name === joined)?.perks ?? [])]} />
+              <Perks items={[...offer.basePerks, ...offer.levels.slice(0, offer.levels.findIndex((l) => l.name === joined.level) + 1).flatMap((l) => l.perks)]} />
             </div>
             <button onClick={() => setOffer(null)} className="mt-8 h-9 self-end rounded-full bg-cta px-4 text-sm font-medium text-cta-text">
               Got it
             </button>
+          </div>
+        ) : lower ? (
+          <div className="p-6">
+            <h2 className="text-xl leading-7 font-semibold">Change to {lower.name}?</h2>
+            <p className="mt-3 text-sm leading-5 text-muted">
+              You&apos;ll keep {member!.level} until {formatDate(member!.until)}. After that, you&apos;ll get the perks of {lower.name} and pay {formatMoney(lower.price)}/month.
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button onClick={() => setLower(null)} className="h-9 rounded-full px-4 text-sm font-medium hover:bg-hover">
+                Cancel
+              </button>
+              <button onClick={() => change(lower)} disabled={Boolean(busy)} className="h-9 rounded-full bg-cta px-4 text-sm font-medium text-cta-text disabled:opacity-60">
+                Change level
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -100,8 +148,9 @@ export default function JoinDialogHost() {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto border-y border-divider">
+              {offer.intro && <IntroVideo {...offer.intro} />}
               {offer.levels.map((level, i) => {
-                const current = offer.member?.levelId === level.id && !offer.member.gifted;
+                const label = member?.next?.id === level.id ? `Starts ${formatDate(member.until)}` : i === at && !member?.next ? "Current level" : null;
                 return (
                   <div key={level.id} className={`px-6 py-5 ${i ? "border-t border-divider" : ""}`}>
                     <div className="flex items-center gap-4">
@@ -113,17 +162,19 @@ export default function JoinDialogHost() {
                       )}
                       <div className="min-w-0 flex-1">
                         <p translate="no" className="text-base font-medium">{level.name}</p>
-                        <p className="text-sm text-muted">{formatMoney(level.price)}/month</p>
+                        <p className="text-sm text-muted">
+                          {offer.trialEnds ? `1-month free trial, then ${formatMoney(level.price)}/month` : `${formatMoney(level.price)}/month`}
+                        </p>
                       </div>
-                      {offer.own ? null : current ? (
-                        <span className="flex h-9 items-center rounded-full bg-chip px-4 text-sm font-medium">Current level</span>
+                      {offer.own ? null : label ? (
+                        <span className="flex h-9 shrink-0 items-center rounded-full bg-chip px-4 text-sm font-medium">{label}</span>
                       ) : (
                         <button
-                          onClick={() => join(level.id)}
+                          onClick={() => (i > at ? join(level) : i === at ? change(level) : setLower(level))}
                           disabled={Boolean(busy)}
                           className="h-9 shrink-0 rounded-full bg-[#065fd4] px-4 text-sm font-medium text-white hover:bg-[#0556bf] disabled:opacity-60 dark:bg-[#3ea6ff] dark:text-[#0f0f0f]"
                         >
-                          {offer.member && !offer.member.gifted ? "Change" : "Join"}
+                          {!member ? "Join" : i === at ? "Keep level" : "Change level"}
                         </button>
                       )}
                     </div>
@@ -154,7 +205,14 @@ export default function JoinDialogHost() {
                 </button>
               </div>
             )}
-            <p className="px-6 py-4 text-xs leading-[18px] text-muted">Recurring payment. Cancel anytime. Creator may update perks. Restrictions apply.</p>
+            <div className="flex items-center gap-4 px-6 py-4 text-xs leading-[18px] text-muted">
+              <p className="flex-1">Recurring payment. Cancel anytime. Creator may update perks. Restrictions apply.</p>
+              {!offer.own && (
+                <button onClick={() => openReport({ channelId: offer.channel.id, perks: true })} className="shrink-0 font-medium hover:text-text">
+                  Report perks
+                </button>
+              )}
+            </div>
           </>
         )}
       </div>
