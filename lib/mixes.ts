@@ -97,7 +97,8 @@ export async function mixVideos(list: string, viewerId: string | null): Promise<
     if (!saved) return null;
     await run("insert or replace into mixes (owner, id, title, videos, created_at) values (?, ?, ?, ?, ?)", [owner, list, saved.title, JSON.stringify(saved.ids), now]);
   }
-  return { id: list, title: saved.title, items: await inOrder(saved.ids, viewerId) };
+  const items = await inOrder(saved.ids, viewerId);
+  return mix.kind === "video" && items[0]?.id !== mix.videoId ? null : { id: list, title: saved.title, items };
 }
 
 export async function mixCard(list: string, viewerId: string | null): Promise<MixCard | null> {
