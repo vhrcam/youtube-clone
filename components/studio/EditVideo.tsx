@@ -90,7 +90,7 @@ export default function EditVideo({
   if (test.saved !== saved) setTest({ saved, now: saved });
   const panel = useRef<HTMLDivElement>(null);
   const dirty = JSON.stringify(details) !== JSON.stringify(initial);
-  const [icon, label] = VISIBILITY[removed ? "removed" : details.scheduledAt ? "scheduled" : (details.visibility ?? "private")];
+  const [icon, label] = VISIBILITY[removed ? "removed" : details.scheduledAt && details.visibility !== "members" ? "scheduled" : (details.visibility ?? "private")];
 
   const save = async () => {
     setSaving(true);
@@ -177,7 +177,7 @@ export default function EditVideo({
                   <Icon name={icon} />
                   {label}
                 </span>
-                {details.scheduledAt && <span className="block pl-8 text-xs text-muted">{`${formatDate(details.scheduledAt)}, ${new Date(details.scheduledAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`}</span>}
+                {details.scheduledAt && <span className="block pl-8 text-xs text-muted">{`${details.visibility === "members" ? "Public on " : ""}${formatDate(details.scheduledAt)}, ${new Date(details.scheduledAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`}</span>}
               </span>
               {!removed && <Icon name="chevronDown" />}
             </button>

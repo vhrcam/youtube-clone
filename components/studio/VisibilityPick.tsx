@@ -91,12 +91,22 @@ function When({ at, onChange }: { at: number; onChange: (at: number) => void }) 
 export default function VisibilityPick({ videoId, value, levels, released = false, onChange }: { videoId: string; value: Details; levels: Level[] | null; released?: boolean; onChange: (d: Details) => void }) {
   const [shares, setShares] = useState<string[] | null>(null);
   const scheduled = Boolean(value.scheduledAt);
+  const early = value.visibility === "members";
   const pick = (visibility: Details["visibility"]) => onChange({ ...value, visibility, scheduledAt: null, premiere: visibility === "public" ? value.premiere : false });
   const check = (label: React.ReactNode) => (
     <label className="flex cursor-pointer items-start gap-3 py-1 text-sm">
       <input type="checkbox" checked={Boolean(value.premiere)} onChange={(e) => onChange({ ...value, premiere: e.target.checked })} className="mt-px size-[18px] shrink-0 accent-text" />
       <span>{label}</span>
     </label>
+  );
+  const available = levels && levels.length > 1 && (
+    <Select
+      label="Available to"
+      className="my-2"
+      value={value.memberLevel ?? ""}
+      options={[["", "All levels"], ...levels.slice(1).map((l) => [l.id, `${l.name} and above`] as const)]}
+      onChange={(level) => onChange({ ...value, memberLevel: level || null })}
+    />
   );
   return (
     <div className="space-y-4">
@@ -111,39 +121,45 @@ export default function VisibilityPick({ videoId, value, levels, released = fals
             </button>
           )}
           <Radio checked={value.visibility === "unlisted"} onChange={() => pick("unlisted")} label="Unlisted" help="Anyone with the video link can watch your video" />
-          {levels && <Radio checked={value.visibility === "members"} onChange={() => pick("members")} label="Members only" help="Only your channel members can watch your video" />}
-          {levels && levels.length > 1 && value.visibility === "members" && (
-            <Select
-              label="Available to"
-              className="my-2 ml-9"
-              value={value.memberLevel ?? ""}
-              options={[["", "All levels"], ...levels.slice(1).map((l) => [l.id, `${l.name} and above`] as const)]}
-              onChange={(level) => onChange({ ...value, memberLevel: level || null })}
-            />
-          )}
+          {levels && <Radio checked={early && !scheduled} onChange={() => pick("members")} label="Members only" help="Only your channel members can watch your video" />}
+          {early && !scheduled && <div className="ml-9">{available}</div>}
           <Radio checked={value.visibility === "public"} onChange={() => pick("public")} label="Public" help="Everyone can watch your video" />
           {value.visibility === "public" && !released && <div className="ml-9">{check("Set as instant Premiere")}</div>}
         </div>
       </section>
-      {!released && (
+      {(!released || early) && (
         <section className="rounded-lg border border-studio-border px-4 py-3">
           <Radio
             checked={scheduled}
-            onChange={() => onChange({ ...value, visibility: "private", scheduledAt: new Date().setMinutes(0, 0, 0) + 86_400_000, premiere: false })}
+            onChange={() => onChange({ ...value, visibility: released ? "members" : "private", scheduledAt: new Date().setMinutes(0, 0, 0) + 86_400_000, premiere: false })}
             label="Schedule"
             help="Select a date to make your video public"
           />
           {scheduled && (
             <div className="mt-2 ml-9">
+              {levels && !released && (
+                <Select
+                  label="Visibility"
+                  className="my-2"
+                  value={early ? "members" : "private"}
+                  options={[["private", "Private to public"], ["members", "Members-only to public"]]}
+                  onChange={(visibility) => onChange({ ...value, visibility, premiere: false })}
+                />
+              )}
+              {early && available}
               <When at={value.scheduledAt!} onChange={(scheduledAt) => onChange({ ...value, scheduledAt })} />
-              <div className="mt-3">
-                {check(
-                  <>
-                    Set as Premiere
-                    <span className="block text-muted">Viewers can set reminders and chat on the watch page before your video starts</span>
-                  </>,
-                )}
-              </div>
+              {early ? (
+                <p className="mt-3 text-sm text-muted">Your members can watch first. Everyone can watch from this date.</p>
+              ) : (
+                <div className="mt-3">
+                  {check(
+                    <>
+                      Set as Premiere
+                      <span className="block text-muted">Viewers can set reminders and chat on the watch page before your video starts</span>
+                    </>,
+                  )}
+                </div>
+              )}
             </div>
           )}
         </section>

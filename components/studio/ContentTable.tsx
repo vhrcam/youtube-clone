@@ -26,7 +26,7 @@ const kindsFor = (now: number, partner: boolean): FilterKind<StudioVideo>[] => [
   {
     key: "visibility",
     label: "Visibility",
-    options: Object.entries({ public: "Public", unlisted: "Unlisted", private: "Private", scheduled: "Scheduled", removed: "Removed" }),
+    options: Object.entries({ public: "Public", unlisted: "Unlisted", private: "Private", ...(partner ? { members: "Members only" } : {}), scheduled: "Scheduled", removed: "Removed" }),
     get: (v) => [removed(v) ? "removed" : !v.scheduledAt && v.visibility, Boolean(v.scheduledAt || v.liveAt || (v.premiereAt && v.premiereAt > now)) && "scheduled"],
   },
   ...(partner ? [{ key: "monetization", label: "Monetization", options: Object.entries({ on: "On", limited: "Limited", off: "Off" }), get: (v: StudioVideo) => v.ads }] : []),
@@ -241,10 +241,13 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                         )}
                       </>
                     ) : (
-                      <span className="flex items-center gap-2">
-                        <Icon name={vis[0]} size={20} />
-                        {vis[1]}
-                      </span>
+                      <>
+                        <span className="flex items-center gap-2">
+                          <Icon name={vis[0]} size={20} />
+                          {vis[1]}
+                        </span>
+                        {v.publicAt && <span className="mt-1 block text-xs text-muted">Public on {formatDate(v.publicAt)}</span>}
+                      </>
                     )}
                   </td>
                   <td className="pt-3 pl-3 align-top">

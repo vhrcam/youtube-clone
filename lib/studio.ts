@@ -37,7 +37,14 @@ export async function publishIfReady(id: string) {
   await startTest(id);
 }
 
+export async function openToAll(id: string) {
+  await run("update videos set visibility = 'public', member_levels = null, public_at = null, published_at = ? where id = ?", [Date.now(), id]);
+  await notifySubscribers(id);
+}
+
 export async function publishScheduled() {
+  const { rows: early } = await run("select id from videos where public_at <= ? and visibility = 'members' and status = 'ready'", [Date.now()]);
+  for (const r of early) await openToAll(r.id as string);
   const { rows } = await run("select id from videos where scheduled_at is not null and scheduled_at <= ? and status = 'ready'", [Date.now()]);
   for (const r of rows) {
     await run("update videos set visibility = 'public' where id = ?", [r.id]);
@@ -81,7 +88,7 @@ export type StudioVideo = {
   thumbnail: string;
   duration: number;
   isShort: boolean;
-  visibility: "public" | "unlisted" | "private";
+  visibility: "public" | "unlisted" | "private" | "members";
   status: "uploading" | "processing" | "waiting" | "ready" | "failed";
   progress: number;
   error: string | null;
@@ -91,6 +98,7 @@ export type StudioVideo = {
   comments: number;
   publishedAt: number | null;
   scheduledAt: number | null;
+  publicAt: number | null;
   createdAt: number;
   live: "upcoming" | "live" | "ended" | null;
   room: string | null;
@@ -133,6 +141,7 @@ export async function studioVideos(channelId: string, tab: keyof typeof TAB_FILT
       comments: Number(r.comment_count),
       publishedAt: r.published_at == null ? null : Number(r.published_at),
       scheduledAt: r.scheduled_at == null ? null : Number(r.scheduled_at),
+      publicAt: r.public_at == null ? null : Number(r.public_at),
       createdAt: Number(r.created_at),
       live: (r.live as StudioVideo["live"]) ?? null,
       room: r.live === "live" || r.live === "upcoming" ? controlRoom(r.id as string, r.stream) : null,
@@ -211,7 +220,7 @@ export function videoDetails(v: Record<string, unknown>): Details {
     thumb: v.thumb as string,
     visibility: v.visibility as Details["visibility"],
     memberLevel: v.member_levels ? (JSON.parse(v.member_levels as string) as string[])[0] : null,
-    scheduledAt: v.scheduled_at == null ? null : Number(v.scheduled_at),
+    scheduledAt: (v.scheduled_at ?? v.public_at) == null ? null : Number(v.scheduled_at ?? v.public_at),
     paidPromotion: Boolean(v.paid_promotion),
     altered: Boolean(v.altered),
     embeddable: Boolean(v.embeddable),
@@ -224,6 +233,15 @@ export function videoDetails(v: Record<string, unknown>): Details {
     location: (v.location as string | null) ?? "",
     remix: v.remix as Remix,
   };
+}
+
+export async function introChoices(channelId: string) {
+  const { rows } = await run(
+    `select v.id, v.title, v.updated_at, v.duration, v.views from videos v
+     where v.channel_id = ? and v.visibility = 'unlisted' and v.status = 'ready' and coalesce(v.live, 'ended') = 'ended' and v.made_for_kids = 0 and ${CLAIM} is null order by v.created_at desc`,
+    [channelId],
+  );
+  return rows.map((r) => ({ id: r.id as string, title: r.title as string, thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"), duration: Number(r.duration), views: Number(r.views) }));
 }
 
 export async function videoLevels(channelId: string) {

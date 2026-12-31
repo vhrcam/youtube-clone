@@ -156,7 +156,7 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
       return toast(result.error ?? "Couldn't save");
     }
     router.refresh();
-    if (blocked || details.scheduledAt || details.visibility === "private") {
+    if (blocked || details.visibility === "private") {
       toast(details.scheduledAt && !blocked ? "Video scheduled" : "Video saved as private");
       return onClose();
     }

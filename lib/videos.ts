@@ -33,6 +33,7 @@ export type VideoCard = {
   liveAt?: number | null;
   reminded?: boolean;
   membersOnly?: boolean;
+  membersFirst?: boolean;
   paid?: boolean;
   kids?: boolean;
 };
@@ -97,7 +98,7 @@ export const COLLABS = `(select json_group_array(json_array(k.id, k.handle, k.na
 
 const PAID = "exists (select 1 from movies m where m.video_id = v.id and (m.rent is not null or m.buy is not null)) paid";
 
-export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at, v.live_scheduled_at, v.visibility, v.made_for_kids,
+export const CARD_COLUMNS = `v.id, v.title, v.duration, v.is_short, v.updated_at, v.views, v.published_at, v.created_at, v.live, v.premiere_at, v.live_scheduled_at, v.visibility, v.public_at, v.made_for_kids,
   ${PAID},
   c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, ${COLLABS}`;
 
@@ -144,7 +145,7 @@ export function toCard(r: Row): VideoCard {
     premiereAt: r.premiere_at == null ? null : Number(r.premiere_at),
     liveAt: r.live === "upcoming" && r.live_scheduled_at != null ? Number(r.live_scheduled_at) : null,
     reminded: r.reminder != null,
-    ...(r.visibility === "members" ? { membersOnly: true } : {}),
+    ...(r.visibility === "members" ? { membersOnly: true, membersFirst: r.public_at != null } : {}),
     ...(r.paid ? { paid: true } : {}),
     ...(r.made_for_kids ? { kids: true } : {}),
   };

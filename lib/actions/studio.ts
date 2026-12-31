@@ -16,7 +16,7 @@ import { run } from "../db";
 import { LANGUAGES } from "../languages";
 import { addToPlaylist, createPlaylist, removeFromPlaylist } from "../playlists";
 import type { Ability } from "../roles";
-import { channelSettings, type ChannelSettings, earnProgress, eligible, publishIfReady, startScheduler, studioVideo, videoDetails, videoPlaylists } from "../studio";
+import { channelSettings, type ChannelSettings, earnProgress, eligible, openToAll, publishIfReady, startScheduler, studioVideo, videoDetails, videoPlaylists } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
 import { CERTIFICATES, CHAT_HOLDS, COMMENT_MODES, COMMENTERS, type Commenters, type CommentMode, isWait, POST_HOLDS, type Remix, REMIXES } from "../videoOptions";
 import { indexVideo } from "../videos";
@@ -113,12 +113,14 @@ export async function saveDetails(id: string, d: Details, draft = false) {
   const levels = wanted === "members" && (await membershipsOpen(video.channel_id as string)) ? await channelLevels(video.channel_id as string) : null;
   const visibility = wanted === "members" && !levels ? "private" : wanted;
   const memberLevels = levels && d.memberLevel && levels.some((l) => l.id === d.memberLevel) ? JSON.stringify([d.memberLevel]) : null;
-  const scheduled = !draft && !removed && !premiereAt && visibility === "private" && d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : null;
+  const later = !draft && !removed && !premiereAt && d.scheduledAt && d.scheduledAt > now ? d.scheduledAt : null;
+  const scheduled = visibility === "private" ? later : null;
+  const publicAt = visibility === "members" ? later : null;
   if (premiereAt) await run("update videos set premiere_at = ?, premiere_notified = 0, reminder_sent = 0 where id = ?", [premiereAt, id]);
   else if (d.premiere === false && Number(video.premiere_at ?? 0) > now) await run("update videos set premiere_at = null where id = ?", [id]);
   await run(
     `update videos set title = ?, description = ?, tags = ?, category = ?, made_for_kids = ?, age_restricted = ?, comments = ?,
-       license = ?, thumb = ?, visibility = ?, member_levels = ?, scheduled_at = ?, draft = ?, updated_at = ? where id = ?`,
+       license = ?, thumb = ?, visibility = ?, member_levels = ?, scheduled_at = ?, public_at = ?, draft = ?, updated_at = ? where id = ?`,
     [
       title,
       d.description.slice(0, 5000),
@@ -132,6 +134,7 @@ export async function saveDetails(id: string, d: Details, draft = false) {
       ["public", "unlisted", "private", "members"].includes(visibility) ? visibility : "private",
       memberLevels,
       scheduled,
+      publicAt,
       draft ? 1 : 0,
       now,
       id,
@@ -161,9 +164,10 @@ export async function saveDetails(id: string, d: Details, draft = false) {
   if (d.playlists) await setVideoPlaylists(id, d.playlists);
   await indexVideo(id);
   if (title !== video.title || thumb !== video.thumb) await detailsChanged(id);
-  if (visibility === "public" || visibility === "members") await publishIfReady(id);
+  if (visibility === "public" && video.public_at != null) await openToAll(id);
+  else if (visibility === "public" || visibility === "members") await publishIfReady(id);
   await startTest(id);
-  if (scheduled) startScheduler();
+  if (later) startScheduler();
   return { ok: true as const };
 }
 

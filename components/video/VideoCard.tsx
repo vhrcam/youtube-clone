@@ -54,8 +54,7 @@ export function ShortsCard({ video, signedIn, now }: { video: Card; signedIn: bo
           <Link href={`/shorts/${video.id}`} className="min-w-0 flex-1" title={video.title}>
             <h3 translate="no" className="line-clamp-2 text-base leading-[22px] font-medium">{video.title}</h3>
             <p className="mt-1 text-sm leading-5 text-muted">
-              {formatViews(video.views)}
-              {now != null && ` · ${formatAgoShort(video.publishedAt, now)}`}
+              {[!video.membersOnly && formatViews(video.views), now != null && formatAgoShort(video.publishedAt, now)].filter(Boolean).join(" · ")}
             </p>
           </Link>
           <VideoMenu short videoId={video.id} channelId={video.channel.id} signedIn={signedIn} kids={video.kids} />

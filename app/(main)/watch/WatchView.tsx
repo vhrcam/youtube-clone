@@ -322,7 +322,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
           {!own && !closed && (liveNow || video.live === "ended") && <LiveRedirect key={`redirect-${video.id}`} videoId={video.id} live={liveNow} />}
           <TopicPanel text={`${video.title} ${video.description}`} />
           <h1 translate="no" className="mt-3 text-xl leading-7 font-bold break-words">{video.title}</h1>
-          {video.membersOnly && <MembersOnly className="mt-1" />}
+          {video.membersOnly && <MembersOnly first={video.membersFirst} className="mt-1" />}
           {film && (
             <MovieOffer key={video.id} id={video.id} title={video.title} length={`${Math.max(1, Math.round(video.duration / 60))} min`} movie={film.movie} owned={film.owned} signedIn={Boolean(me)} now={now} />
           )}

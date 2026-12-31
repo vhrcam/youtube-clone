@@ -7,7 +7,7 @@ const liveMeta = (video: VideoCard, now: number) => premiereMeta(video, now) ?? 
 
 export const publishedAgo = (video: Pick<VideoCard, "live" | "publishedAt">, now: number) => `${video.live === "ended" ? "Streamed " : ""}${formatAgoShort(video.publishedAt, now)}`;
 
-export const rowMeta = (video: VideoCard, now: number) => liveMeta(video, now) ?? `${video.views ? formatCount(video.views) : "No views"} • ${publishedAgo(video, now)}`;
+export const rowMeta = (video: VideoCard, now: number) => liveMeta(video, now) ?? `${video.membersOnly ? "" : `${video.views ? formatCount(video.views) : "No views"} • `}${publishedAgo(video, now)}`;
 
 export function Stats({ views, ago }: { views: number; ago: string }) {
   return (
@@ -26,6 +26,6 @@ export function Stats({ views, ago }: { views: number; ago: string }) {
 }
 
 export default function VideoStats({ video, now }: { video: VideoCard; now: number }) {
-  const live = liveMeta(video, now);
-  return live ? <p>{live}</p> : <Stats views={video.views} ago={publishedAgo(video, now)} />;
+  const line = liveMeta(video, now) ?? (video.membersOnly ? publishedAgo(video, now) : null);
+  return line ? <p>{line}</p> : <Stats views={video.views} ago={publishedAgo(video, now)} />;
 }
