@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import SortMenu from "@/components/channel/SortMenu";
+import NoSubscriptions from "@/components/NoSubscriptions";
 import ChannelResult from "@/components/search/ChannelResult";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { viewer } from "@/lib/session";
@@ -15,6 +16,7 @@ async function Channels({ searchParams }: { searchParams: PageProps<"/feed/chann
   if (!me) return <SignedOutPrompt icon="subscriptions" title="Don't miss new videos" text="Sign in to see updates from your favorite YouTube channels" next="/feed/channels" />;
   const sort = (typeof params.sort === "string" && params.sort in SORTS ? params.sort : "relevant") as keyof typeof SORTS;
   const channels = await subscribedChannels(me.id, sort);
+  if (!channels.length) return <NoSubscriptions />;
   return (
     <div className="mx-auto max-w-[1096px] px-6 pb-10">
       <h1 className="pt-6 pb-4 text-4xl leading-[50px] font-bold">All subscriptions</h1>
