@@ -23,7 +23,7 @@ import {
   timeoutUser,
   votePoll,
 } from "@/lib/livestream";
-import { giftMemberships, milestoneChat } from "@/lib/memberships";
+import { giftMemberships, membership, milestoneChat } from "@/lib/memberships";
 import { premiereWindow } from "@/lib/premieres";
 import { channelSupers, recordPurchase } from "@/lib/purchases";
 import { currentQna, deleteQuestions } from "@/lib/qna";
@@ -105,7 +105,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/live/[id]/[acti
     const blocked = await chatBlock(video, me.id, me.channel.id);
     if (blocked) return bad(blocked, 403);
     const slow = amount == null && !milestone ? Number(video.chat_slow) : 0;
-    if (slow && !(await isModerator(owner, me.channel.id))) {
+    const paying = slow ? await membership(me.id, owner) : null;
+    if (slow && !(paying?.renews && !paying.giftedBy) && !(await isModerator(owner, me.channel.id))) {
       const { rows } = await run("select max(created_at) last from live_chat where video_id = ? and channel_id = ?", [id, me.channel.id]);
       const left = Number(rows[0]?.last ?? 0) + slow * 1000 - Date.now();
       if (left > 0) return bad(`Slow mode is on. You can send another message in ${Math.ceil(left / 1000)} seconds.`, 429);
