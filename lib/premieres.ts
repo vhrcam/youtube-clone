@@ -1,6 +1,7 @@
 import "server-only";
 import { run } from "./db";
 import { publish } from "./live";
+import { membersToTell } from "./memberships";
 import { notify } from "./notifications";
 
 export const INSTANT_COUNTDOWN = 120_000;
@@ -22,15 +23,17 @@ export async function remindSoon() {
   const now = Date.now();
   const soon = now + 30 * 60_000;
   const { rows } = await run(
-    `update videos set reminder_sent = 1 where reminder_sent = 0 and visibility = 'public'
+    `update videos set reminder_sent = 1 where reminder_sent = 0 and visibility in ('public', 'members')
        and ((premiere_at > ? and premiere_at <= ?) or (live = 'upcoming' and live_scheduled_at > ? and live_scheduled_at <= ?))
-     returning id, channel_id, live`,
+     returning id, channel_id, live, visibility, member_levels`,
     [now, soon, now, soon],
   );
   for (const r of rows) {
-    const { rows: users } = await run("select user_id from premiere_reminders where video_id = ?", [r.id]);
-    for (const u of users)
-      await notify({ userId: u.user_id as string, type: r.live === "upcoming" ? "live_soon" : "premiere_soon", actorChannelId: r.channel_id as string, videoId: r.id as string });
+    const members = r.visibility === "members";
+    const told = members
+      ? await membersToTell(r.channel_id as string, r.member_levels)
+      : (await run("select user_id from premiere_reminders where video_id = ?", [r.id])).rows.map((u) => u.user_id as string);
+    for (const userId of told) await notify({ userId, type: r.live === "upcoming" ? "live_soon" : "premiere_soon", actorChannelId: r.channel_id as string, videoId: r.id as string, members });
   }
 }
 

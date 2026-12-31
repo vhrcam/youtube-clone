@@ -16,6 +16,7 @@ async function Notifications() {
     <SettingsShell active="notifications" title="Notifications" subtitle="Choose when and how to be notified">
       <Section title="General" text="Manage your mobile and desktop notifications">
         <SettingControl name="notify_subscriptions" initial={s.notify_subscriptions} label="Subscriptions" text="Notify me about activity from the channels I'm subscribed to" />
+        <SettingControl name="notify_members" initial={s.notify_members} label="Members only" text="Notify me about members-only content from the channels I'm a member of" />
         <SettingControl name="notify_recommended" initial={s.notify_recommended} label="Recommended videos" text="Notify me of videos I might like based on what I watch" />
         <SettingControl name="notify_channel_activity" initial={s.notify_channel_activity} label="Activity on my channel" text="Notify me about comments and other activity on my channel or videos" />
         <SettingControl name="notify_comment_activity" initial={s.notify_comment_activity} label="Activity on my comments" text="Notify me about activity on my comments on other channels or videos" />

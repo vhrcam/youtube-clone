@@ -11,7 +11,7 @@ import { lastSegment, liveReady, liveSeconds } from "./livehls";
 import { startSampling } from "./liveroom";
 import { endPoll } from "./livestream";
 import { UPLOADS, videoDir } from "./media";
-import { canWatchMembersOnly } from "./memberships";
+import { membersToTell } from "./memberships";
 import { notify } from "./notifications";
 import path from "./path";
 import { endQna } from "./qna";
@@ -188,16 +188,18 @@ export async function startBroadcast(id: string, auto = false) {
   const settings = { ...video.settings, from: goLive(id, auto) };
   const { rows } = await run(
     `update videos set live = 'live', status = 'ready', live_started_at = ?, peak_viewers = ?, published_at = case when visibility in ('public', 'members') then ? else published_at end, stream = ?, updated_at = ?
-     where id = ? and live = 'upcoming' returning visibility`,
+     where id = ? and live = 'upcoming' returning visibility, member_levels`,
     [now, viewerCount(id), now, JSON.stringify(settings), now, id],
   );
   if (!rows.length) return false;
   if (video.thumb !== "custom") await liveThumbnail(id).catch((e) => console.error(`live thumbnail ${id}:`, (e as Error).message));
   publish(`live:${id}`, "started", { at: now });
-  const open = rows[0].visibility === "public";
-  if (!open && rows[0].visibility !== "members") return true;
-  const users = await run("select user_id from subscriptions where channel_id = ? and notify != 'none' union select user_id from premiere_reminders where video_id = ?", [video.channelId, id]);
-  for (const u of users.rows) if (open || (await canWatchMembersOnly(id, u.user_id as string))) await notify({ userId: u.user_id as string, type: "live", actorChannelId: video.channelId, videoId: id });
+  const members = rows[0].visibility === "members";
+  if (!members && rows[0].visibility !== "public") return true;
+  const told = members
+    ? await membersToTell(video.channelId, rows[0].member_levels)
+    : (await run("select user_id from subscriptions where channel_id = ? and notify != 'none' union select user_id from premiere_reminders where video_id = ?", [video.channelId, id])).rows.map((r) => r.user_id as string);
+  for (const userId of told) await notify({ userId, type: "live", actorChannelId: video.channelId, videoId: id, members });
   return true;
 }
 

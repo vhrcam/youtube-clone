@@ -3,10 +3,11 @@ import { blockedBetween } from "./blocks";
 import { placeholders, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
+import { membersToTell } from "./memberships";
 import { handlesIn } from "./mentions";
 import { thumbnailUrl } from "./videos";
 
-export type NotificationType = "upload" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_pin" | "comment_mention" | "post_mention" | "video_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "copyright_restored" | "copyright_blocked" | "copyright_match" | "copyright_message" | "copyright_counter" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift" | "channel_invite" | "family_invite" | "family_joined" | "private_video";
+export type NotificationType = "upload" | "members_upload" | "members_first" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_pin" | "comment_mention" | "post_mention" | "video_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "copyright_restored" | "copyright_blocked" | "copyright_match" | "copyright_message" | "copyright_counter" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift" | "channel_invite" | "family_invite" | "family_joined" | "private_video";
 
 const MENTIONS = "notify_mentions and allow_mentions";
 const FROM_PEOPLE: NotificationType[] = ["comment_reply", "comment_heart", "comment_pin", "comment_mention", "post_mention", "video_mention", "video_comment", "family_invite"];
@@ -19,6 +20,7 @@ export async function notify({
   commentId = null,
   postId = null,
   inviteId = null,
+  members = false,
   at = Date.now(),
 }: {
   userId: string;
@@ -28,6 +30,7 @@ export async function notify({
   commentId?: string | null;
   postId?: string | null;
   inviteId?: string | null;
+  members?: boolean;
   at?: number;
 }) {
   if (actorChannelId) {
@@ -35,7 +38,7 @@ export async function notify({
     if (rows[0]?.user_id === userId) return;
   }
   const settings: Partial<Record<NotificationType, string>> = { upload: "notify_subscriptions", post: "notify_subscriptions", live: "notify_subscriptions", premiere: "notify_subscriptions", premiere_upcoming: "notify_subscriptions", comment_reply: "notify_replies", comment_heart: "notify_comment_activity", comment_pin: "notify_comment_activity", comment_mention: MENTIONS, post_mention: MENTIONS, video_mention: MENTIONS, video_comment: "notify_channel_activity" };
-  const setting = settings[type];
+  const setting = members ? "notify_members" : settings[type];
   if (setting) {
     const { rows: prefs } = await run(`select ${setting} on_ from users where id = ?`, [userId]);
     if (prefs[0] && !prefs[0].on_) return;
@@ -48,7 +51,7 @@ export async function notify({
 }
 
 export async function notifySubscribers(videoId: string) {
-  const { rows } = await run("select channel_id, title, description, premiere_at, visibility, notify_subscribers from videos where id = ?", [videoId]);
+  const { rows } = await run("select channel_id, title, description, premiere_at, public_at, visibility, member_levels, is_short, notify_subscribers from videos where id = ?", [videoId]);
   const channelId = rows[0]?.channel_id as string | undefined;
   if (!channelId) return;
   if (rows[0].visibility === "public") {
@@ -57,9 +60,14 @@ export async function notifySubscribers(videoId: string) {
     for (const r of named?.rows ?? []) await notify({ userId: r.user_id as string, type: "video_mention", actorChannelId: channelId, videoId });
   }
   if (rows[0].notify_subscribers === 0) return;
+  if (rows[0].visibility === "members") {
+    if (rows[0].is_short) return;
+    const type = rows[0].public_at == null ? "members_upload" : "members_first";
+    for (const userId of await membersToTell(channelId, rows[0].member_levels)) await notify({ userId, type, actorChannelId: channelId, videoId, members: true });
+    return;
+  }
   const type = Number(rows[0].premiere_at ?? 0) > Date.now() ? "premiere_upcoming" : "upload";
-  const members = rows[0].visibility === "members" ? " and user_id in (select user_id from memberships where channel_id = s.channel_id and (cancelled_at is null or renews_at > ?))" : "";
-  const subs = await run(`select user_id from subscriptions s where channel_id = ? and notify != 'none'${members}`, members ? [channelId, Date.now()] : [channelId]);
+  const subs = await run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [channelId]);
   for (const s of subs.rows) await notify({ userId: s.user_id as string, type, actorChannelId: channelId, videoId });
 }
 

@@ -19,6 +19,10 @@ function message(n: NotificationItem) {
   switch (n.type) {
     case "upload":
       return `${who} uploaded: ${n.video?.title ?? ""}`;
+    case "members_upload":
+      return `${who} uploaded for members: ${n.video?.title ?? ""}`;
+    case "members_first":
+      return `${who} uploaded for members first: ${n.video?.title ?? ""}`;
     case "post":
       return `${who} posted: ${n.post?.text ?? ""}`;
     case "premiere_upcoming":

@@ -3,6 +3,7 @@ import { run } from "./db";
 
 export const SETTINGS = [
   "notify_subscriptions",
+  "notify_members",
   "notify_recommended",
   "notify_channel_activity",
   "notify_comment_activity",

@@ -3,6 +3,7 @@ import { channelsOf } from "./access";
 import { isModerator, notHidden } from "./community";
 import { placeholders, run } from "./db";
 import { mediaUrl } from "./media";
+import { membersToTell } from "./memberships";
 import { handlesIn } from "./mentions";
 import { notify } from "./notifications";
 import { getPlaylist } from "./playlists";
@@ -217,13 +218,13 @@ export async function announcePost(postId: string) {
   const channelId = post.channel_id as string;
   const handles = handlesIn(post.text as string);
   const [members, subscribers, mentioned] = await Promise.all([
-    post.members_only ? run("select user_id from memberships where channel_id = ? and (cancelled_at is null or renews_at > ?)", [channelId, Date.now()]) : null,
+    post.members_only ? membersToTell(channelId) : null,
     post.members_only ? null : run("select user_id from subscriptions where channel_id = ? and notify != 'none'", [channelId]),
     handles.length ? run(`select user_id from channels where handle in (${placeholders(handles.length)})`, handles) : null,
   ]);
-  const audience = new Set((members ?? subscribers)?.rows.map((r) => r.user_id as string));
+  const audience = new Set(members ?? subscribers?.rows.map((r) => r.user_id as string));
   const named = new Set(mentioned?.rows.map((r) => r.user_id as string).filter((id) => !members || audience.has(id)));
-  for (const userId of new Set([...named, ...audience])) await notify({ userId, type: named.has(userId) ? "post_mention" : "post", actorChannelId: channelId, postId });
+  for (const userId of new Set([...named, ...audience])) await notify({ userId, type: named.has(userId) ? "post_mention" : "post", actorChannelId: channelId, postId, members: Boolean(members) && !named.has(userId) });
 }
 
 export async function publishPosts() {
