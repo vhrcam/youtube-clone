@@ -6,6 +6,7 @@ import { useId, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
 import { filledIcon, Icon, type IconName } from "@/components/icons";
 import { BrandMark, type Brand } from "@/components/Logo";
+import { useEscape } from "@/components/useEscape";
 import { COPYRIGHT } from "@/lib/brand";
 import { destination } from "@/lib/destinations";
 import { MastheadStartClient } from "./MastheadStartClient";
@@ -250,6 +251,7 @@ export default function GuideFrame({ signedIn, premium = false, subs, hasClips =
   const { drawerAt, setDrawer } = useShell();
   const pathname = usePathname();
   const drawer = drawerAt === pathname;
+  useEscape(() => setDrawer(false), drawer);
   return (
     <>
       {!noGuidePage(pathname) && (
