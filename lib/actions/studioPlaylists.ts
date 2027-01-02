@@ -22,7 +22,7 @@ import {
   VISIBILITIES,
 } from "../playlists";
 import { updateFeed } from "../podcasts";
-import { studioPlaylist } from "../studioPlaylists";
+import { studioPlaylist, studioPlaylists } from "../studioPlaylists";
 
 async function read(form: FormData, ownerId: string): Promise<{ error: string } | { patch: PlaylistPatch }> {
   const d = JSON.parse(String(form.get("details"))) as PlaylistPatch;
@@ -102,6 +102,11 @@ export async function savePlaylistText(id: string, lang: string, text: { title: 
   } else await run("delete from playlist_languages where playlist_id = ? and lang = ?", [id, lang]);
   refresh();
   return { id };
+}
+
+export async function plainPlaylists() {
+  const me = await access("edit");
+  return me ? (await studioPlaylists(me.ownerId)).filter((p) => !p.format) : [];
 }
 
 export async function setPlaylistFormat(id: string, format: Exclude<PlaylistFormat, "podcast"> | null) {

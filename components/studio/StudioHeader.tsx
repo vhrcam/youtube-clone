@@ -11,7 +11,7 @@ import AccountMenu from "@/components/shell/AccountMenu";
 import type { SignedInAccount } from "@/lib/session";
 import { Only } from "./Access";
 import { openUpload } from "./events";
-import FeedDialog from "./playlists/FeedDialog";
+import NewShow from "./playlists/NewShow";
 import PlaylistDialog from "./playlists/PlaylistDialog";
 import { secondary } from "./styles";
 
@@ -27,8 +27,7 @@ export default function StudioHeader({
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
   const [q, setQ] = useState("");
-  const [newList, setNewList] = useState(false);
-  const [podcast, setPodcast] = useState(false);
+  const [making, setMaking] = useState<"playlist" | "podcast" | "course" | null>(null);
   return (
     <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2 bg-studio-bg px-4 sm:gap-4 lg:pl-6">
       <button
@@ -78,31 +77,24 @@ export default function StudioHeader({
               <MenuItem href="/studio/live" icon={<Icon name="goLive" />}>
                 Go live
               </MenuItem>
-              <MenuItem
-                icon={<Icon name="playlists" />}
-                onClick={() => {
-                  close();
-                  setNewList(true);
-                }}
-              >
-                New playlist
-              </MenuItem>
-              <MenuItem
-                icon={<Icon name="podcasts" />}
-                onClick={() => {
-                  close();
-                  setPodcast(true);
-                }}
-              >
-                New podcast
-              </MenuItem>
+              {(["playlist", "podcast", "course"] as const).map((kind) => (
+                <MenuItem
+                  key={kind}
+                  icon={<Icon name={`${kind}s`} />}
+                  onClick={() => {
+                    close();
+                    setMaking(kind);
+                  }}
+                >
+                  {`New ${kind}`}
+                </MenuItem>
+              ))}
             </MenuPanel>
           )}
         </div>
       </Only>
       <AccountMenu me={me} accounts={accounts} />
-      {newList && <PlaylistDialog onClose={() => setNewList(false)} />}
-      {podcast && <FeedDialog onClose={() => setPodcast(false)} />}
+      {making === "playlist" ? <PlaylistDialog onClose={() => setMaking(null)} /> : making && <NewShow format={making} onClose={() => setMaking(null)} />}
     </header>
   );
 }
