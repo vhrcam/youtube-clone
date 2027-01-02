@@ -35,7 +35,7 @@ export function useUploads() {
 
 export const clearUploads = () => change(list.filter((u) => !u.done && !u.error));
 
-export async function startUpload(file: File): Promise<{ id: string } | { error: string }> {
+export async function startUpload(file: File, playlist?: string): Promise<{ id: string } | { error: string }> {
   const key = ++count;
   change([...list, { key, name: file.name, id: null, sent: 0, done: false, error: null }]);
   window.addEventListener("beforeunload", warn);
@@ -44,7 +44,7 @@ export async function startUpload(file: File): Promise<{ id: string } | { error:
     return { error };
   };
   if (!file.type.startsWith("video/")) return fail("Invalid file format.");
-  const res = await fetch("/api/upload", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fileName: file.name }) }).catch(() => null);
+  const res = await fetch("/api/upload", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fileName: file.name, playlist }) }).catch(() => null);
   const { id, error } = ((await res?.json().catch(() => null)) ?? {}) as { id?: string; error?: string };
   if (!id) return fail(error ?? "Upload failed. Try again.");
   patch(key, { id });

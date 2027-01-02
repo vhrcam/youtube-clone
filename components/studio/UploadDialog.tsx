@@ -7,6 +7,7 @@ import { toast } from "@/components/Toast";
 import { openShareLink, SHARE_TARGETS } from "@/components/watch/shareTargets";
 import { loadDraft } from "@/lib/actions/studio";
 import { VideoLink } from "./EditVideo";
+import type { UploadRequest } from "./events";
 import StudioDialog from "./StudioDialog";
 import { primary } from "./styles";
 import UploadPanel from "./UploadPanel";
@@ -27,6 +28,7 @@ export default function UploadDialog({ levels, partner }: { levels: { id: string
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
+  const playlist = useRef<string>(undefined);
 
   const edit = useCallback(async (id: string) => {
     const data = await loadDraft(id);
@@ -37,8 +39,9 @@ export default function UploadDialog({ levels, partner }: { levels: { id: string
 
   useEffect(() => {
     const show = (e: Event) => {
-      const id = (e as CustomEvent<string | null>).detail;
-      if (id) edit(id);
+      const { detail } = e as CustomEvent<UploadRequest>;
+      playlist.current = detail.playlist;
+      if (detail.draft) edit(detail.draft);
       else setOpen(true);
     };
     window.addEventListener("studio:upload", show);
@@ -58,7 +61,7 @@ export default function UploadDialog({ levels, partner }: { levels: { id: string
     if (!files.length) return;
     if (files.length > MAX) return setError(`You can upload up to ${MAX} videos at a time.`);
     setError(null);
-    const [first] = await Promise.all(files.map(startUpload));
+    const [first] = await Promise.all(files.map((file) => startUpload(file, playlist.current)));
     if (files.length > 1) {
       setOpen(false);
       router.push("/studio/content");
