@@ -35,6 +35,14 @@ const COMMENTS: Note[] = [
   { on: "sOqwTc0K1K4", by: "liamoconnor", hours: 33, text: "Buy cheap telescopes here https://telescopes.example/deal", held: true },
 ];
 
+const LESSONS: Note[] = [
+  { on: "Webb Telescope Basics", by: "mayachen", hours: 52, text: "Finished both lessons in one evening. The sunshield part finally makes sense to me", likes: 14, hearted: true },
+  { on: "Webb Telescope Basics", by: "noahpatel", hours: 31, text: "Will there be a lesson about how the mirrors line up?", likes: 9 },
+  { on: "Webb Telescope Basics", by: "deepfield", hours: 27, text: "Yes, that one is next.", likes: 12, re: 1 },
+  { on: "Earth Science From Orbit", by: "graceliu", hours: 76, text: "Using this with my 8th graders this week, thank you!", likes: 21, hearted: true },
+  { on: "Earth Science From Orbit", by: "owengallagher", hours: 19, text: "Which lesson should I start with if I only have 10 minutes?", likes: 4 },
+];
+
 type Entry = { id: string; in: string; by: string; hours: number; text: string; likes?: number; held?: true; poll?: string[]; votes?: number[]; image?: Frame };
 
 const POSTS: Entry[] = [
@@ -55,28 +63,46 @@ const PEOPLE = [
   ["openmovienight", "hanakim", "moderator"],
 ];
 
+const people = async () => new Map((await run("select id, handle, user_id from channels")).rows.map((r) => [r.handle as string, { id: r.id as string, userId: r.user_id as string }]));
+
+const COLUMN = { videos: "video_id", posts: "post_id", playlists: "playlist_id" };
+
+async function addComments(notes: Note[], prefix: string) {
+  const channels = await people();
+  const now = Date.now();
+  const targets = new Map<string, keyof typeof COLUMN>();
+  for (const [i, c] of notes.entries()) {
+    if (!c.on) continue;
+    const table = c.on.startsWith("PL") ? "playlists" : c.on.length > 11 ? "posts" : "videos";
+    const { rowsAffected } = await run(
+      `insert or ignore into comments (id, ${COLUMN[table]}, parent_id, channel_id, text, likes, status, hearted_at, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [`${prefix}${i}`, c.on, c.re == null ? null : `${prefix}${c.re}`, channels.get(c.by)!.id, c.text, c.likes ?? 0, c.held ? "held" : "published", c.hearted ? now : null, now - c.hours * HOUR],
+    );
+    if (rowsAffected && c.re != null) await run("update comments set reply_count = reply_count + 1 where id = ?", [`${prefix}${c.re}`]);
+    targets.set(c.on, table);
+  }
+  for (const [id, table] of targets) {
+    await run(`update ${table} set comment_count = (select count(*) from comments where ${COLUMN[table]} = ?1 and status = 'published') where id = ?1`, [id]);
+  }
+}
+
+export async function seedLessons() {
+  const { rows } = await run("select id, title from playlists where format = 'course'");
+  const courses = new Map(rows.map((r) => [r.title as string, r.id as string]));
+  await addComments(LESSONS.map((c) => ({ ...c, on: courses.get(c.on) ?? "" })), "cl");
+  console.log(`courses: ${LESSONS.length} comments`);
+}
+
 export async function seedCommunity(grab: (frame: Frame) => Promise<Buffer>) {
-  const channels = new Map((await run("select id, handle, user_id from channels")).rows.map((r) => [r.handle as string, { id: r.id as string, userId: r.user_id as string }]));
+  const channels = await people();
   const now = Date.now();
   await run("update channels set community_on = 1 where handle in ('orbitdaily', 'openmovienight', 'freeplay')");
   for (const [owner, person, role] of PEOPLE) {
     await run("insert or ignore into channel_people (channel_id, person_id, role, created_at) values (?, ?, ?, ?)", [channels.get(owner)!.id, channels.get(person)!.id, role, now]);
   }
 
-  const targets = new Set<string>();
-  for (const [i, c] of COMMENTS.entries()) {
-    const table = c.on.length > 11 ? "posts" : "videos";
-    const { rowsAffected } = await run(
-      `insert or ignore into comments (id, ${table === "posts" ? "post_id" : "video_id"}, parent_id, channel_id, text, likes, status, hearted_at, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [`cs${i}`, c.on, c.re == null ? null : `cs${c.re}`, channels.get(c.by)!.id, c.text, c.likes ?? 0, c.held ? "held" : "published", c.hearted ? now : null, now - c.hours * HOUR],
-    );
-    if (rowsAffected && c.re != null) await run("update comments set reply_count = reply_count + 1 where id = ?", [`cs${c.re}`]);
-    targets.add(`${table} ${c.on}`);
-  }
-  for (const target of targets) {
-    const [table, id] = target.split(" ");
-    await run(`update ${table} set comment_count = (select count(*) from comments where ${table === "posts" ? "post_id" : "video_id"} = ?1 and status = 'published') where id = ?1`, [id]);
-  }
+  await addComments(COMMENTS, "cs");
+  await seedLessons();
 
   for (const p of POSTS) {
     if ((await run("select 1 from posts where id = ?", [p.id])).rows.length) continue;

@@ -22,7 +22,7 @@ import { seedInsights } from "./seed/insights";
 import { seedRetention } from "./seed/retention";
 import { seedAnalytics } from "./seed/analytics";
 import { seedAutoCaptions } from "./seed/captions";
-import { seedCommunity } from "./seed/community";
+import { seedCommunity, seedLessons } from "./seed/community";
 import { seedMemberships } from "./seed/memberships";
 import { seedMovies } from "./seed/movies";
 import { seedPodcasts } from "./seed/podcasts";
@@ -423,7 +423,7 @@ async function seedChannel(handle: string) {
 }
 
 async function main() {
-  // "seed.ts audio" refreshes the audio library, "seed.ts insights" fills in what Studio's Insights shows, "seed.ts references" marks the videos that make copyright claims, "seed.ts <handle>" adds one channel and its videos to an existing database.
+  // "seed.ts audio" refreshes the audio library, "seed.ts insights" fills in what Studio's Insights shows, "seed.ts references" marks the videos that make copyright claims, "seed.ts lessons" adds comments to the courses, "seed.ts <handle>" adds one channel and its videos to an existing database.
   const only = process.argv[2];
   if (only === "audio") return seedAudio();
   if (only === "insights") {
@@ -432,6 +432,7 @@ async function main() {
     return seedRetention();
   }
   if (only === "references") return seedReferences();
+  if (only === "lessons") return seedLessons();
   if (only) return seedChannel(only);
   const fresh = VIDEOS.filter((v) => v.fresh != null).map((v) => v.id);
   for (const r of (await run(`select id, published_at from videos where id in (${placeholders(fresh.length)})`, fresh)).rows) freshDates.set(r.id as string, Number(r.published_at));
