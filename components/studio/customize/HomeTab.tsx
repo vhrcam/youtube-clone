@@ -13,7 +13,7 @@ import { secondary } from "../styles";
 import SectionDialog, { type Playlist, type Video, VideoDialog } from "./SectionDialog";
 import { moved, useReorder } from "./useReorder";
 
-export type HomeOptions = { videos: Video[]; playlists: Playlist[]; previews: Partial<Record<SectionType, Preview>> };
+export type HomeOptions = { videos: Video[]; spots: Video[]; playlists: Playlist[]; previews: Partial<Record<SectionType, Preview>> };
 type Spot = "trailer" | "featured";
 
 const SPOTS: Record<Spot, { icon: IconName; title: string; add: string }> = {
@@ -60,6 +60,7 @@ function Thumb({ image, name, duration, round }: { image: string | null; name: s
 
 export default function HomeTab({ value, options, channels, onChange }: { value: HomeLayout; options: HomeOptions; channels: PickChannel[]; onChange: (fn: (layout: HomeLayout) => HomeLayout) => void }) {
   const { videos, playlists, previews } = options;
+  const [spots, setSpots] = useState(options.spots);
   const [known, setKnown] = useState(channels);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [editing, setEditing] = useState<{ at: number; section: HomeSection } | null>(null);
@@ -154,7 +155,7 @@ export default function HomeTab({ value, options, channels, onChange }: { value:
           {(Object.keys(SPOTS) as Spot[])
             .filter((key) => value[key])
             .map((key) => {
-              const video = videos.find((v) => v.id === value[key]);
+              const video = spots.find((v) => v.id === value[key]);
               return (
                 <div key={key} className={`${row} pt-4 pr-14 pb-[21px] pl-3.5`}>
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip">
@@ -212,9 +213,11 @@ export default function HomeTab({ value, options, channels, onChange }: { value:
         <VideoDialog
           title="Choose a video"
           videos={videos}
+          anyone={spot === "featured"}
           onClose={() => setSpot(null)}
-          onPick={(id) => {
-            onChange((l) => ({ ...l, [spot]: id }));
+          onPick={(video) => {
+            setSpots((list) => [...list, video]);
+            onChange((l) => ({ ...l, [spot]: video.id }));
             setSpot(null);
           }}
         />

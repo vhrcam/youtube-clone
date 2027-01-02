@@ -405,7 +405,7 @@ export default function MembershipsTab({
           note="Choose a video you've published as Unlisted. Ads don't run on intro videos, and they can't be made for kids or have copyright claims."
           empty="Upload a video and publish it as Unlisted, then come back to add it"
           onClose={() => setPicking(false)}
-          onPick={pick}
+          onPick={(v) => pick(v.id)}
           actions={
             <>
               {intro && (

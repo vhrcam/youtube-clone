@@ -4,6 +4,7 @@ import { access, DENIED } from "../access";
 import { type HomeLayout, homeLayout } from "../channelHome";
 import { placeholders, run } from "../db";
 import { FOR_YOU_KINDS, MAX_PICKS, MAX_SECTIONS, REPEATABLE, SECTION_TYPES, type ForYouKind, type HomeSection } from "../homeSections";
+import { PUBLIC } from "../videos";
 
 const texts = (value: unknown) => (Array.isArray(value) ? [...new Set(value.filter((v): v is string => typeof v === "string"))] : []).slice(0, MAX_PICKS);
 
@@ -15,14 +16,16 @@ export async function saveHomeTab(input: HomeLayout) {
   const allowed = async (key: "trailer" | "featured") => {
     const id = input[key];
     if (!id || id === saved[key]) return true;
-    return (await run("select 1 from videos where id = ? and channel_id = ? and visibility = 'public' and status = 'ready' and is_short = 0", [id, channelId])).rows.length > 0;
+    const { rows } = await run(`select v.channel_id from videos v where v.id = ? and ${PUBLIC} and v.is_short = 0`, [id]);
+    return rows.length > 0 && (key === "featured" || rows[0].channel_id === channelId);
   };
   const kept = async (ids: string[], sql: string, args: string[] = []) => {
     const found = new Set(ids.length ? (await run(`${sql} (${placeholders(ids.length)})`, [...args, ...ids])).rows.map((r) => r.id) : []);
     return ids.filter((id) => found.has(id));
   };
   const playlists = (ids: string[]) => kept(ids, "select p.id from playlists p join channels c on c.user_id = p.user_id where c.id = ? and p.visibility = 'public' and p.kind = 'custom' and p.id in", [channelId]);
-  if (!(await allowed("trailer")) || !(await allowed("featured"))) return { error: "Choose one of your public videos" };
+  if (!(await allowed("trailer"))) return { error: "Choose one of your public videos" };
+  if (!(await allowed("featured"))) return { error: "Choose a public video" };
   if (!Array.isArray(input.sections) || input.sections.length > MAX_SECTIONS) return { error: `You can add up to ${MAX_SECTIONS} sections` };
   const sections: HomeSection[] = [];
   for (const s of input.sections) {

@@ -1,3 +1,4 @@
+import type { Row } from "@libsql/client";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ReadOnly } from "@/components/studio/Access";
@@ -30,6 +31,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cust
     channelTexts(id),
   ]);
   const x = extra.rows[0];
+  const toVideo = (r: Row) => ({ id: r.id as string, title: r.title as string, duration: Number(r.duration), views: Number(r.views), thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault") });
+  const spots = videos.rows.map(toVideo);
   const profile: Profile = {
     id,
     name: channel.name,
@@ -57,7 +60,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cust
         profile={profile}
         layout={layout}
         options={{
-          videos: videos.rows.map((r) => ({ id: r.id as string, title: r.title as string, duration: Number(r.duration), views: Number(r.views), thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault") })),
+          videos: spots.filter((_, i) => videos.rows[i].channel_id === id),
+          spots,
           playlists,
           previews,
         }}

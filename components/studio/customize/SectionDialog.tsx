@@ -1,18 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
-import type { PickChannel } from "@/lib/actions/endscreens";
+import { findVideos, type PickChannel } from "@/lib/actions/endscreens";
 import type { Preview } from "@/lib/channelHome";
 import { formatViews } from "@/lib/format";
 import { DEFAULT_KINDS, FOR_YOU_KINDS, type ForYouKind, type HomeSection, MAX_PICKS, SECTION_LABEL } from "@/lib/homeSections";
 import { Box, Check } from "../DetailsForm";
 import { ChannelPicker, clock } from "../EditorParts";
 import StudioDialog from "../StudioDialog";
-import { input, primary, secondary } from "../styles";
+import { input, primary, secondary, tab, tabs } from "../styles";
 
-export type Video = { id: string; title: string; thumbnail: string; duration: number; views: number };
+export type Video = { id: string; title: string; thumbnail: string; duration: number; views?: number; channel?: string };
 export type Playlist = { id: string; title: string } & Preview;
 
 const field = "mt-1 w-full bg-transparent text-base outline-none placeholder:text-muted";
@@ -32,6 +32,7 @@ export function VideoDialog({
   videos,
   note,
   empty = "Upload a public video to feature it here",
+  anyone = false,
   actions,
   onClose,
   onPick,
@@ -40,27 +41,48 @@ export function VideoDialog({
   videos: Video[];
   note?: React.ReactNode;
   empty?: string;
+  anyone?: boolean;
   actions?: React.ReactNode;
   onClose: () => void;
-  onPick: (id: string) => void;
+  onPick: (video: Video) => void;
 }) {
   const [text, setText] = useState("");
-  const found = videos.filter((v) => v.title.toLowerCase().includes(text.trim().toLowerCase()));
+  const [everywhere, setEverywhere] = useState(false);
+  const [results, setResults] = useState<Video[]>([]);
+  const query = text.trim();
+  const found = everywhere ? (query ? results : []) : videos.filter((v) => v.title.toLowerCase().includes(query.toLowerCase()));
+  const hint = everywhere ? (query ? "No videos found" : "Search for any video on YouTube") : videos.length ? "No videos found" : empty;
+
+  useEffect(() => {
+    if (!everywhere || !query) return;
+    const timer = setTimeout(() => findVideos(query).then(setResults, () => {}), 250);
+    return () => clearTimeout(timer);
+  }, [everywhere, query]);
+
   return (
     <StudioDialog title={title} width={880} scroll onClose={onClose} actions={actions}>
       {note && <p className="mb-4 text-sm text-muted">{note}</p>}
-      <Search value={text} placeholder="Search your videos" onChange={setText} />
-      {!found.length && <p className="py-10 text-center text-sm text-muted">{videos.length ? "No videos found" : empty}</p>}
+      {anyone && (
+        <div role="tablist" className={`${tabs} mx-0! mb-4 px-0!`}>
+          {[false, true].map((all) => (
+            <button key={String(all)} type="button" role="tab" aria-selected={everywhere === all} onClick={() => setEverywhere(all)} className={tab(everywhere === all)}>
+              {all ? "Search YouTube" : "Your videos"}
+            </button>
+          ))}
+        </div>
+      )}
+      <Search value={text} placeholder={everywhere ? "Search YouTube" : "Search your videos"} onChange={setText} />
+      {!found.length && <p className="py-10 text-center text-sm text-muted">{hint}</p>}
       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
         {found.map((v) => (
-          <button key={v.id} type="button" onClick={() => onPick(v.id)} className="group text-left">
+          <button key={v.id} type="button" onClick={() => onPick(v)} className="group self-start text-left">
             <span className="relative block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={v.thumbnail} alt="" loading="lazy" className="aspect-video w-full rounded-lg object-cover group-hover:opacity-80" />
               <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 text-xs leading-[18px] font-medium text-white">{clock(v.duration)}</span>
             </span>
             <span className="mt-2 line-clamp-2 text-sm font-medium">{v.title}</span>
-            <span className="mt-0.5 block text-xs text-muted">{formatViews(v.views)}</span>
+            <span className="mt-0.5 block truncate text-xs text-muted">{v.channel ?? formatViews(v.views ?? 0)}</span>
           </button>
         ))}
       </div>
