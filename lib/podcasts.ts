@@ -73,7 +73,7 @@ async function fetchFeed(url: string) {
 }
 
 async function download(url: string, file: string) {
-  const res = await fetch(url, { headers: UA, redirect: "follow" });
+  const res = await fetch(url, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(HOUR / 2) });
   if (!res.ok || !res.body) throw new Error(`Download failed with HTTP ${res.status}`);
   await pipeline(Readable.fromWeb(res.body as WebStream), createWriteStream(file));
 }
@@ -153,18 +153,17 @@ async function drawEpisode(feedId: string, e: Episode, out: string) {
   const { rows } = await run("select image_id from podcast_feeds where id = ?", [feedId]);
   const dir = path.dirname(out);
   await mkdir(dir, { recursive: true });
-  const audio = path.join(dir, "episode.audio");
-  const frame = path.join(dir, "episode.jpg");
+  const [raw, audio, frame] = ["episode.audio", "episode.m4a", "episode.jpg"].map((name) => path.join(dir, name));
+  const ffmpeg = (...args: string[]) => exec("ffmpeg", ["-nostdin", "-loglevel", "error", "-y", ...args]);
   try {
     const art = rows[0]?.image_id ? await mediaFile(rows[0].image_id as string) : null;
     await writeFile(frame, await still(art ? await readFile(art.file) : null));
-    await download(e.audio, audio);
-    await exec("ffmpeg", [
-      "-nostdin", "-loglevel", "error", "-y", "-loop", "1", "-framerate", "2", "-i", frame, "-i", audio,
-      "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage,zerolatency", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-shortest", "-f", "mp4", out,
-    ]);
+    await download(e.audio, raw);
+    await ffmpeg("-i", raw, "-vn", "-c:a", "aac", "-b:a", "128k", audio);
+    const { stdout } = await exec("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", audio]);
+    await ffmpeg("-loop", "1", "-framerate", "2", "-t", stdout.trim(), "-i", frame, "-i", audio, "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-c:a", "copy", "-f", "mp4", out);
   } finally {
-    await Promise.all([rm(audio, { force: true }), rm(frame, { force: true })]);
+    await Promise.all([raw, audio, frame].map((file) => rm(file, { force: true })));
   }
 }
 
