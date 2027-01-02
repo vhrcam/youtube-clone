@@ -330,7 +330,7 @@ export default function SettingsMenu(p: Props) {
                 checked={typeof p.sleep === "object" && p.sleep?.minutes === m}
                 onClick={() => (p.setSleep({ end: Date.now() + m * 60000, minutes: m }), setNow(Date.now()), back())}
               >
-                {m} minutes
+                {`${m} minutes`}
               </Choice>
             ))}
             <Choice checked={p.sleep === "end"} onClick={() => (p.setSleep("end"), back())}>

@@ -29,7 +29,7 @@ export default function KeyMoments({ videoId, moments }: { videoId: string; mome
       <button onClick={() => setOpen(true)} className="mt-3 flex w-full items-center gap-3 rounded-lg bg-chip p-1.5 text-left text-xs hover:bg-chip-hover">
         <Frame frame={moments[0].frame} className="aspect-video w-[52px] shrink-0 rounded" />
         <span className="min-w-0 flex-1 truncate">
-          <span className="mr-1.5 font-medium">{moments.length} chapters</span>
+          <span className="mr-1.5 font-medium">{`${moments.length} chapters`}</span>
           <span className="text-muted">{moments.map((m) => m.title).join(" | ")}</span>
         </span>
         <Icon name="chevronDown" className="shrink-0" />
@@ -38,7 +38,7 @@ export default function KeyMoments({ videoId, moments }: { videoId: string; mome
   return (
     <div className="mt-3 rounded-lg bg-chip">
       <button onClick={() => setOpen(false)} className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium">
-        {moments.length} chapters in this video
+        {`${moments.length} chapters in this video`}
         <Icon name="chevronUp" />
       </button>
       <div className="relative">

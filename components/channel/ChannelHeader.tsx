@@ -87,7 +87,7 @@ export default function ChannelHeader({
               </a>
               {channel.links.length > 1 && (
                 <AboutDialog about={about} className="ml-1 font-medium text-text">
-                  and {channel.links.length - 1} more link{channel.links.length > 2 ? "s" : ""}
+                  {`and ${channel.links.length - 1} more link${channel.links.length > 2 ? "s" : ""}`}
                 </AboutDialog>
               )}
             </p>
