@@ -94,7 +94,9 @@ export default function ReportChart({
   const x = (i: number) => start + (kind === "bar" ? (i + 0.5) * slot : count < 2 ? plot / 2 : (i / (count - 1)) * plot);
   const y = (v: number) => TOP + (Math.max(0, up - v / step) / (up + down)) * height;
   const bar = Math.max(1, Math.min(24, slot * 0.7));
-  const shown = Math.min(count, 7, Math.max(2, Math.floor(plot / 100)));
+  const apart = Math.max(100, ...labels.map((l) => l.length * 9 + 12));
+  const gap = Math.ceil((apart * (count - 1)) / plot);
+  const shown = Math.min(count, 7, Math.max(2, Math.floor((count - 1) / gap) + 1));
   const marked = [...new Set(Array.from({ length: shown }, (_, k) => (shown < 2 ? 0 : Math.round((k * (count - 1)) / (shown - 1)))))];
   const at = hover != null && hover < count ? hover : null;
   const point = (clientX: number, el: Element) => {
