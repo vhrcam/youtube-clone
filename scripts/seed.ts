@@ -17,6 +17,7 @@ import { indexVideo } from "../lib/videos";
 import { EFFECTS, TRACKS } from "./seed/audio";
 import { seedChannelHomes } from "./seed/channelHome";
 import { seedEndScreens } from "./seed/endscreens";
+import { seedActions } from "./seed/actions";
 import { seedInsights } from "./seed/insights";
 import { seedRetention } from "./seed/retention";
 import { seedAnalytics } from "./seed/analytics";
@@ -426,6 +427,7 @@ async function main() {
   if (only === "audio") return seedAudio();
   if (only === "insights") {
     await seedInsights();
+    await seedActions();
     return seedRetention();
   }
   if (only) return seedChannel(only);
@@ -517,6 +519,7 @@ async function main() {
   await seedShopping();
   await seedEndScreens();
   await seedInsights();
+  await seedActions();
   await seedRetention();
   await seedChannelHomes();
   await seedWatermarks();
