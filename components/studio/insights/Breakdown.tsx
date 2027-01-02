@@ -18,7 +18,7 @@ const cell = "h-10 border-r border-studio-border px-5 text-right tabular-nums wh
 const head = "border-r border-studio-border px-5 py-2 text-xs font-normal text-muted";
 
 function Change({ now, before, metric }: { now: number | null | undefined; before: number | null | undefined; metric: Metric }) {
-  const share = before && now != null ? (now - before) / before : null;
+  const share = before && now != null ? (now - before) / Math.abs(before) : null;
   return (
     <span className="block text-xs font-normal text-muted">
       vs {formatMetric(metric, before)}
@@ -117,7 +117,7 @@ export function Breakdown({ q, data, names, own, go }: { q: ReportQuery; data: D
     q.columns.map((m) => (
       <td key={m} className={cell}>
         {formatMetric(m, values[m])}
-        {whole && !before && SHARED.includes(m) && <span className="ml-3 inline-block w-11 text-muted">{whole[m] && values[m] != null ? `${((values[m] / whole[m]) * 100).toFixed(1)}%` : ""}</span>}
+        {whole && !before && SHARED.includes(m) && <span className="ml-3 inline-block w-11 text-muted">{Number(whole[m]) > 0 && values[m] != null ? `${((values[m] / Number(whole[m])) * 100).toFixed(1)}%` : ""}</span>}
         {before && values[m] != null && <Change now={values[m]} before={before[m]} metric={m} />}
       </td>
     ));

@@ -81,13 +81,18 @@ export default function ReportChart({
   const full = floor + BOTTOM;
   const stacked = kind === "bar" && stack;
   const sums = labels.map((_, i) => lines.reduce((sum, l) => sum + (l.values[i] ?? 0), 0));
-  const peak = Math.max(0, ...(stacked ? sums : [...lines.map((l) => l.values), typical?.high ?? []].flatMap((values) => values.map((v) => v ?? 0))));
+  const ends = stacked
+    ? labels.flatMap((_, i) => [1, -1].map((s) => s * lines.reduce((sum, l) => sum + Math.max(0, s * (l.values[i] ?? 0)), 0)))
+    : [...lines.map((l) => l.values), typical?.high ?? []].flatMap((values) => values.map((v) => v ?? 0));
+  const peak = Math.max(0, ...ends);
+  const low = Math.min(0, ...ends);
   const capped = cap && peak <= cap && peak > cap * 0.6;
-  const top = capped ? cap : niceTop(peak, time, whole);
-  const grid = capped ? 4 : 3;
+  const step = capped ? cap / 4 : niceTop(Math.max(peak, -low), time, whole) / 3;
+  const up = capped ? 4 : low ? Math.ceil(peak / step) : 3;
+  const down = Math.ceil(-low / step);
   const slot = plot / Math.max(1, count);
   const x = (i: number) => start + (kind === "bar" ? (i + 0.5) * slot : count < 2 ? plot / 2 : (i / (count - 1)) * plot);
-  const y = (v: number) => TOP + (1 - Math.min(v, top) / top) * height;
+  const y = (v: number) => TOP + (Math.max(0, up - v / step) / (up + down)) * height;
   const bar = Math.max(1, Math.min(24, slot * 0.7));
   const shown = Math.min(count, 7, Math.max(2, Math.floor(plot / 100)));
   const marked = [...new Set(Array.from({ length: shown }, (_, k) => (shown < 2 ? 0 : Math.round((k * (count - 1)) / (shown - 1)))))];
@@ -101,11 +106,11 @@ export default function ReportChart({
     <div ref={box} className="relative" style={{ height: full }}>
       {width > 0 && (
         <svg width={width} height={full} role="img" aria-label={`Chart of ${lines.map((l) => l.label).join(", ") || "no data"}`} className="block">
-          {Array.from({ length: grid + 1 }, (_, i) => i / grid).map((t) => (
-            <g key={t}>
-              <line x1={start} x2={start + plot} y1={Math.round(y(t * top)) + 0.5} y2={Math.round(y(t * top)) + 0.5} className={t ? "stroke-studio-border" : "stroke-muted"} />
-              <text x={axis === "left" ? start - 14 : plot + 20} y={y(t * top) + 4} textAnchor={axis === "left" ? "end" : "start"} className="fill-muted text-xs">
-                {tick(t * top)}
+          {Array.from({ length: up + down + 1 }, (_, i) => (i - down) * step).map((v) => (
+            <g key={v}>
+              <line x1={start} x2={start + plot} y1={Math.round(y(v)) + 0.5} y2={Math.round(y(v)) + 0.5} className={v ? "stroke-studio-border" : "stroke-muted"} />
+              <text x={axis === "left" ? start - 14 : plot + 20} y={y(v) + 4} textAnchor={axis === "left" ? "end" : "start"} className="fill-muted text-xs">
+                {tick(v)}
               </text>
             </g>
           ))}
@@ -142,24 +147,25 @@ export default function ReportChart({
                 );
               })
             : labels.map((_, i) => {
-                let level = 0;
+                const level = [0, 0];
                 const each = stacked ? bar : Math.max(1, (bar - (lines.length - 1) * 2) / Math.max(1, lines.length));
                 return (
                   <g key={i} opacity={at == null || at === i ? 1 : 0.55}>
                     {lines.map((l, n) => {
                       const value = l.values[i] ?? 0;
                       if (!value) return null;
-                      const from = stacked ? level : 0;
-                      level += value;
-                      const [y0, y1] = [y(from), y(from + value)];
-                      const h = Math.max(1, y0 - y1 - (stacked && from ? 2 : 0));
+                      const s = Math.sign(value);
+                      const from = stacked ? level[s < 0 ? 1 : 0] : 0;
+                      level[s < 0 ? 1 : 0] += value;
+                      const end = y(from + value);
+                      const h = Math.max(1, Math.abs(y(from) - end) - (from ? 2 : 0));
                       const left = x(i) - bar / 2 + (stacked ? 0 : n * (each + 2));
                       const r = Math.min(4, each / 2, h);
-                      const last = !stacked || lines.slice(n + 1).every((m) => !m.values[i]);
+                      const last = !stacked || lines.slice(n + 1).every((m) => (m.values[i] ?? 0) * s <= 0);
                       return last ? (
-                        <path key={l.key} fill={seriesColor(l.slot)} d={`M${left},${y1 + h}V${y1 + r}Q${left},${y1} ${left + r},${y1}H${left + each - r}Q${left + each},${y1} ${left + each},${y1 + r}V${y1 + h}Z`} />
+                        <path key={l.key} fill={seriesColor(l.slot)} d={`M${left},${end + s * h}V${end + s * r}Q${left},${end} ${left + r},${end}H${left + each - r}Q${left + each},${end} ${left + each},${end + s * r}V${end + s * h}Z`} />
                       ) : (
-                        <rect key={l.key} fill={seriesColor(l.slot)} x={left} y={y1} width={each} height={h} />
+                        <rect key={l.key} fill={seriesColor(l.slot)} x={left} y={Math.min(end, end + s * h)} width={each} height={h} />
                       );
                     })}
                   </g>
