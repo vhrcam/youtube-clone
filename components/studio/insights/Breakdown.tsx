@@ -13,7 +13,7 @@ import ReportChart, { type Line, seriesColor } from "./ReportChart";
 const SHOWN = 5;
 const SLOTS = 8;
 const SHARED: Metric[] = ["views", "hours", "subscribers", "revenue"];
-const DECIMAL: Metric[] = ["hours", "average", "percentage", "ctr", "revenue"];
+const DECIMAL: Metric[] = ["hours", "average", "percentage", "ctr", "stayed", "revenue"];
 const cell = "h-10 border-r border-studio-border px-5 text-right tabular-nums whitespace-nowrap";
 const head = "border-r border-studio-border px-5 py-2 text-xs font-normal text-muted";
 

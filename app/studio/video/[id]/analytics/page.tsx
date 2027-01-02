@@ -82,11 +82,11 @@ async function Overview(tab: Tab) {
 }
 
 async function Reach(tab: Tab) {
-  const { id, own, period } = tab;
-  const [steps, test] = await Promise.all([funnel(id, period.from, period.to), own ? abReport(id) : null]);
+  const { id, own, period, video } = tab;
+  const [steps, test] = await Promise.all([funnel({ channelId: video.channel_id as string, entity: `video:${id}` }, period.from, period.to), own ? abReport(id) : null]);
   return (
     <Columns side={<Sources {...tab} />}>
-      <Chart tab={tab} metrics={["impressions", "ctr", "views", "viewers"]} />
+      <Chart tab={tab} metrics={video.is_short ? ["views", "stayed", "viewers"] : ["impressions", "ctr", "views", "viewers"]} />
       {test && <AbPanel videoId={id} test={test} />}
       <Funnel {...steps} />
     </Columns>

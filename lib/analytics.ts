@@ -4,6 +4,7 @@ import { thumbnailUrl } from "./videos";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
+export const TYPE = "case when v.is_short = 1 then 'short' when v.live is not null then 'live' else 'video' end";
 
 export type Scope = { channelId: string; entity?: string };
 
@@ -85,16 +86,60 @@ export async function retentionCurve(videoId: string) {
 
 export const WHO = "case when vv.viewer = 'seed' then 'seed' || substr(vv.id, 1, 2) else coalesce(vv.user_id, vv.viewer, vv.id) end";
 
-export async function funnel(videoId: string, from: number, to: number) {
+export async function funnel(scope: Scope, from: number, to: number) {
+  const [where, ids] = scopeOf(scope);
   const { rows } = await run(
     `select coalesce(sum(shown), 0) shown, coalesce(sum(clicks), 0) clicks, coalesce(sum(seconds), 0) seconds from (
        select i.count shown, count(w.id) clicks, coalesce(sum(w.watch_seconds), 0) seconds
-       from impressions i left join video_views w on w.video_id = i.video_id and w.source = i.source and w.created_at >= i.first_at and w.created_at < i.day + ${DAY}
-       where i.video_id = ? and i.day >= ? and i.day < ? group by i.day, i.source)`,
-    [videoId, from, to],
+       from impressions i join videos v on v.id = i.video_id left join video_views w on w.video_id = i.video_id and w.source = i.source and w.created_at >= i.first_at and w.created_at < i.day + ${DAY}
+       where ${where} and i.day >= ? and i.day < ? group by i.video_id, i.day, i.source)`,
+    [...ids, from, to],
   );
   const [impressions, clicks] = [Number(rows[0].shown), Number(rows[0].clicks)];
   return { impressions, clicks, ctr: impressions ? Math.min(100, (clicks / impressions) * 100) : 0, hours: Number(rows[0].seconds) / 3600 };
+}
+
+export async function publishedCounts(channelId: string, from: number, to: number) {
+  const { rows } = await run(
+    `select ${TYPE} kind, count(*) n from videos v where v.channel_id = ? and v.visibility = 'public' and v.published_at >= ? and v.published_at < ? group by 1
+     union all select 'post', count(*) from posts where channel_id = ? and community_id is null and status = 'published' and scheduled_at is null and created_at >= ? and created_at < ?`,
+    [channelId, from, to, channelId, from, to],
+  );
+  return ["video", "short", "live", "post"].map((kind) => Number(rows.find((r) => r.kind === kind)?.n ?? 0));
+}
+
+export async function acrossFormats(scope: Scope, from: number, to: number) {
+  const [where, ids] = scopeOf(scope);
+  const { rows } = await run(
+    `select video, short, live, count(*) n from (select max(${TYPE} = 'video') video, max(${TYPE} = 'short') short, max(${TYPE} = 'live') live
+       from video_views vv join videos v on v.id = vv.video_id where ${where} and vv.created_at >= ? and vv.created_at < ? group by ${WHO}) group by 1, 2, 3`,
+    [...ids, from, to],
+  );
+  const viewers = (...kinds: ("video" | "short" | "live")[]) => rows.filter((r) => !kinds.length || kinds.some((k) => r[k])).reduce((n, r) => n + Number(r.n), 0);
+  const several = rows.filter((r) => Number(r.video) + Number(r.short) + Number(r.live) > 1).reduce((n, r) => n + Number(r.n), 0);
+  return { all: viewers(), video: viewers("video"), short: viewers("short"), live: viewers("live"), several };
+}
+
+export async function liveAudiences(channelId: string, from: number, to: number) {
+  const { rows } = await run(
+    `select v.id, v.title, v.updated_at, v.peak_viewers, (select avg(s.viewers) from live_samples s where s.video_id = v.id) average from videos v
+     where v.channel_id = ? and v.live is not null and v.live_started_at >= ? and v.live_started_at < ? order by v.live_started_at desc limit 5`,
+    [channelId, from, to],
+  );
+  return rows.map((r) => ({ id: r.id as string, title: r.title as string, thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"), peak: Number(r.peak_viewers), average: Number(r.average ?? 0) }));
+}
+
+// How many viewers are still there 30 seconds into the channel's 10 latest videos.
+export async function introHolds(channelId: string) {
+  const { rows } = await run(
+    `select v.id, v.title, v.updated_at, min(1.0 * later.count / start.count, 1) held from videos v
+       join retention start on start.video_id = v.id and start.bucket = 0 and start.count > 0
+       join retention later on later.video_id = v.id and later.bucket = cast(3000 / v.duration as integer)
+     where v.channel_id = ? and v.is_short = 0 and v.visibility = 'public' and v.duration > 30 order by v.published_at desc limit 10`,
+    [channelId],
+  );
+  const held = rows.map((r) => Number(r.held)).sort((a, b) => a - b);
+  return { typical: held[Math.floor(held.length / 2)] ?? 0, videos: rows.map((r) => ({ id: r.id as string, title: r.title as string, thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"), held: Number(r.held) })) };
 }
 
 export async function watchFromSubscribers(scope: Scope, from: number, to: number) {

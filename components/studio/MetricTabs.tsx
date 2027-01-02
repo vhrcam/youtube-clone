@@ -39,7 +39,7 @@ export default function MetricTabs({ metrics, labels, tips, published, more }: {
         ))}
       </div>
       <div className="px-6 pt-10 pb-3">
-        <TrendChart name={metric.label} values={metric.values} labels={labels} tips={tips} unit={metric.unit} published={published} />
+        <TrendChart name={metric.label} values={metric.values} labels={labels} tips={tips} unit={metric.unit} cap={metric.unit === "%" ? 100 : undefined} published={published} />
       </div>
       {more && asked && (
         <Link href={metricHref(asked, more)} className={`${secondary} mx-6 mb-6`}>

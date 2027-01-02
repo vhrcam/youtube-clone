@@ -1,7 +1,7 @@
 import "server-only";
 import type { Unit } from "@/components/studio/TrendChart";
 import { access } from "./access";
-import { retentionCurve, type Scope, scopeOf, SOURCE_LABELS, WHO } from "./analytics";
+import { retentionCurve, type Scope, scopeOf, SOURCE_LABELS, TYPE, WHO } from "./analytics";
 import { placeholders, run } from "./db";
 import { formatDate } from "./format";
 import { bucketLabel, compare, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
@@ -15,8 +15,7 @@ import { thumbnailUrl } from "./videos";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const TYPE = "case when v.is_short = 1 then 'short' when v.live is not null then 'live' else 'video' end";
-const VIEW_METRICS: Metric[] = ["views", "hours", "average", "percentage", "viewers"];
+const VIEW_METRICS: Metric[] = ["views", "hours", "average", "percentage", "viewers", "stayed"];
 const ADDITIVE: Metric[] = ["views", "hours", "viewers", "impressions", "likes", "dislikes", "comments", "subscribers", "revenue", "listViews", "listHours"];
 const LIST_METRICS: Metric[] = ["listViews", "listHours", "listAverage"];
 const MEMBER_METRICS: Metric[] = ["members", "active", "gained", "canceled", "lost"];
@@ -164,14 +163,14 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
     jobs.push(
       run(
         `select ${key()} k, ${at("vv.created_at")} b, count(*) views, coalesce(sum(vv.watch_seconds), 0) seconds,
-           avg(case when v.duration > 0 then min(1, vv.watch_seconds / v.duration) end) part${has("viewers") ? `, count(distinct ${WHO}) viewers` : ""}
+           avg(case when v.duration > 0 then min(1, vv.watch_seconds / v.duration) end) part, avg(case when v.is_short = 1 then vv.watch_seconds >= 3 end) * 100 stayed${has("viewers") ? `, count(distinct ${WHO}) viewers` : ""}
          from video_views vv join videos v on v.id = vv.video_id
          where ${scope} and vv.created_at >= ? and vv.created_at < ?${by === "playlist" ? " and vv.list_id is not null" : ""}${filters} group by 1, 2`,
         [...ids, ...span, ...values],
       ).then(({ rows }) => {
         for (const r of rows) {
           const views = Number(r.views);
-          add(r.k, r.b, { views, hours: Number(r.seconds) / 3600, average: Number(r.seconds) / views, percentage: Number(r.part ?? 0) * 100, ...(has("viewers") && { viewers: Number(r.viewers) }) });
+          add(r.k, r.b, { views, hours: Number(r.seconds) / 3600, average: Number(r.seconds) / views, percentage: Number(r.part ?? 0) * 100, stayed: r.stayed as number | null, ...(has("viewers") && { viewers: Number(r.viewers) }) });
         }
       }),
     );
@@ -428,7 +427,7 @@ async function usualRanges(c: Context, metrics: Metric[]): Promise<Partial<Recor
   );
 }
 
-const UNITS: Partial<Record<Metric, Unit>> = { hours: "hours", average: "time", percentage: "%", ctr: "%", revenue: "$", listHours: "hours", listAverage: "time" };
+const UNITS: Partial<Record<Metric, Unit>> = { hours: "hours", average: "time", percentage: "%", ctr: "%", stayed: "%", revenue: "$", listHours: "hours", listAverage: "time" };
 
 export async function trend(channelId: string, q: Partial<ReportQuery>, metrics: Metric[], now: number) {
   const query = { ...parseReport({ by: "date" }), ...q, columns: metrics, vs: "previous" };

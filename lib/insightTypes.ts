@@ -25,6 +25,7 @@ export const METRICS = {
   impressions: { label: "Impressions", group: "Reach" },
   ctr: { label: "Impressions click-through rate", group: "Reach" },
   viewers: { label: "Unique viewers", group: "Reach" },
+  stayed: { label: "Stayed to watch", group: "Reach" },
   likes: { label: "Likes", group: "Interactions" },
   dislikes: { label: "Dislikes", group: "Interactions" },
   comments: { label: "Comments added", group: "Interactions" },
@@ -141,12 +142,13 @@ export function metricHref(metric: Metric, q: Partial<ReportQuery>) {
 }
 
 const TIMES: Metric[] = ["average", "listAverage"];
+const PERCENTS: Metric[] = ["percentage", "ctr", "stayed"];
 const MONEY = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export function formatMetric(metric: Metric, value: number | null | undefined) {
   if (value == null) return "–";
   if (TIMES.includes(metric)) return formatDuration(value);
-  if (metric === "percentage" || metric === "ctr") return `${value.toFixed(1)}%`;
+  if (PERCENTS.includes(metric)) return `${value.toFixed(1)}%`;
   if (metric === "revenue") return MONEY.format(value / 100);
   if (metric === "hours" || metric === "listHours") return value.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   return Math.round(value).toLocaleString("en-US");
@@ -156,7 +158,7 @@ const compact = (n: number) => (Math.abs(n) >= 10_000 ? `${Math.round(n / 100) /
 
 export function formatTick(metric: Metric, value: number) {
   if (TIMES.includes(metric)) return formatDuration(value);
-  if (metric === "percentage" || metric === "ctr") return `${Math.round(value * 10) / 10}%`;
+  if (PERCENTS.includes(metric)) return `${Math.round(value * 10) / 10}%`;
   if (metric === "revenue") return value >= 1000 ? `$${compact(value / 100)}` : MONEY.format(value / 100);
   return compact(value);
 }

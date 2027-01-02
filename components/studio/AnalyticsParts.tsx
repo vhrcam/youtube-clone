@@ -90,7 +90,7 @@ export function Realtime({ subscribers, hours, top, more }: { subscribers?: numb
 
 export function Shares({ title, rows, empty = "Not enough views to show this report", more }: { title: string; rows: { label: string; share: number }[]; empty?: string; more?: string }) {
   return (
-    <Panel title={title} more={more}>
+    <Panel title={title} more={rows.length ? more : undefined}>
       <div className="px-6 pb-5">
         {rows.length ? (
           rows.map((r, i) => (

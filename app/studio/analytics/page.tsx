@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Chips from "@/components/home/Chips";
 import PageSuspense from "@/components/PageSuspense";
-import { Headline, Panel, Realtime, Shares, TopContent } from "@/components/studio/AnalyticsParts";
+import { Funnel, Headline, Panel, Realtime, Shares, TopContent } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
 import ContentReport from "@/components/studio/ContentReport";
+import { AcrossFormats, ConcurrentViewers, KeyMoments, PublishedContent } from "@/components/studio/insights/ContentCards";
 import Highlights from "@/components/studio/insights/Highlights";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
 import { Audience, Revenue } from "@/components/studio/insights/Sections";
@@ -16,11 +17,11 @@ import NoAccess from "@/components/studio/NoAccess";
 import ResearchReport from "@/components/studio/ResearchReport";
 import { secondary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
-import { playlistTotals, realtime, topContent } from "@/lib/analytics";
+import { acrossFormats, funnel, introHolds, liveAudiences, playlistTotals, publishedCounts, realtime, topContent } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
 import { highlights } from "@/lib/highlights";
 import { breakdowns, getReport, insightPeriod, published, recentMonths, trend } from "@/lib/insights";
-import { isPeriod, parseReport, type Period, periodPhrase, type ReportQuery, reportHref } from "@/lib/insightTypes";
+import { isPeriod, type Metric, parseReport, type Period, periodPhrase, type ReportQuery, reportHref } from "@/lib/insightTypes";
 import { membershipsOpen } from "@/lib/memberships";
 import { isPartner } from "@/lib/partner";
 import { researchVideos, searchTrends } from "@/lib/research";
@@ -97,22 +98,62 @@ async function Overview({ channelId, ownerId, period: p, now, partner }: Tab & {
   );
 }
 
-async function Content({ channelId, period: { period }, now, type }: Tab & { type: string }) {
-  const q = { period, filters: TYPES[type] ? { type: TYPES[type] } : {} };
-  const [{ metrics, labels, tips }, { source }, report] = await Promise.all([
-    trend(channelId, q, ["views", "impressions", "ctr", "average"], now),
+async function WholeChannel({ channelId, period: { period, from, to }, now }: Tab) {
+  const q = { period, by: "type", metric: "subscribers", sort: "subscribers", columns: ["subscribers"] } satisfies Partial<ReportQuery>;
+  const [gained, viewers, counts] = await Promise.all([getReport(channelId, { ...parseReport({}), ...q }, now), acrossFormats({ channelId }, from, to), publishedCounts(channelId, from, to)]);
+  const all = Number(gained.total.values.subscribers);
+  return (
+    <>
+      <Shares
+        title="Subscribers"
+        empty="No new subscribers in this period"
+        rows={all ? gained.rows.flatMap(({ label, values: { subscribers: n } }) => (n ? [{ label: `${label} (+${count(n)})`, share: n / all }] : [])) : []}
+        more={reportHref(q)}
+      />
+      <AcrossFormats viewers={viewers} />
+      <PublishedContent counts={counts} />
+    </>
+  );
+}
+
+async function Content({ channelId, period, now, type }: Tab & { type: string }) {
+  const q = { period: period.period, filters: TYPES[type] ? { type: TYPES[type] } : {} };
+  const { from, to } = period;
+  const shorts = type === "Shorts";
+  const { columns, ...base } = parseReport({});
+  const key: Metric[] = shorts ? ["views", "likes", "subscribers"] : ["views", "average", "impressions", "ctr"];
+  const [{ metrics, labels, tips }, { source }, report, intros, streams, steps] = await Promise.all([
+    trend(channelId, q, key, now),
     breakdowns(channelId, q, now, ["source"]),
-    getReport(channelId, { ...parseReport({}), ...q, vs: "previous" }, now),
+    getReport(channelId, { ...base, ...q, columns: shorts ? [...columns, "stayed"] : columns, vs: "previous" }, now),
+    type === "Videos" && introHolds(channelId),
+    type === "Live" && liveAudiences(channelId, from, to),
+    type === "All" && funnel({ channelId }, from, to),
   ]);
+  const name = type === "All" ? "content" : type === "Live" ? "live streams" : shorts ? type : "videos";
+  const stayed = Number(report.total.values.stayed) / 100;
   return (
     <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_340px]">
       <div className="min-w-0 space-y-6">
         <Panel>
           <MetricTabs metrics={metrics} labels={labels} tips={tips} more={q} />
         </Panel>
-        <ContentReport title={`Top ${type === "All" ? "content" : type === "Live" ? "live streams" : type === "Shorts" ? type : "videos"}`} rows={report.rows.slice(0, 10)} more={reportHref(q)} />
+        {intros && <KeyMoments {...intros} />}
+        <ContentReport title={`Top ${name}`} rows={report.rows.slice(0, 10)} more={reportHref(q)} />
+        {streams && <ConcurrentViewers streams={streams} />}
+        {steps && <Funnel {...steps} />}
       </div>
-      <Shares title="How viewers found your content" rows={source.slice(0, 6)} more={reportHref({ ...q, by: "source" })} />
+      <div className="space-y-6">
+        <Shares title={`How viewers ${type === "All" ? "found" : "find"} your ${name}`} rows={source.slice(0, 6)} more={reportHref({ ...q, by: "source" })} />
+        {shorts && (
+          <Shares
+            title="How viewers engaged"
+            rows={report.total.values.stayed == null ? [] : [{ label: "Stayed to watch", share: stayed }, { label: "Swiped away", share: 1 - stayed }]}
+            more={reportHref({ ...q, metric: "stayed", sort: "stayed", columns: ["views", "stayed"] })}
+          />
+        )}
+        {type === "All" && <WholeChannel channelId={channelId} period={period} now={now} />}
+      </div>
     </div>
   );
 }
