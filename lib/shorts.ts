@@ -16,7 +16,7 @@ import type { ChannelRef } from "./session";
 import type { Notify } from "./subscriptions";
 import { localizeChannels, preferredLanguages, translations } from "./translations";
 import type { CommentMode } from "./videoOptions";
-import { COLLABS, thumbnailUrl, toCollaborators, videoFiles } from "./videos";
+import { BLOCKED_FOR, COLLABS, thumbnailUrl, toCollaborators, videoFiles } from "./videos";
 
 export type Short = {
   id: string;
@@ -49,7 +49,7 @@ export type Short = {
   ad?: Ad;
 };
 
-export type ShortsStart = { short: Short } | { screen: Screen } | { watch: string };
+export type ShortsStart = { short: Short } | { screen: Screen; by?: string } | { watch: string };
 
 export type ShortsViewer = (Actor & { adult: boolean }) | null;
 
@@ -61,7 +61,7 @@ async function details(ids: string[], viewer: Actor | null) {
   if (!ids.length) return [];
   const me = viewer?.id ?? "";
   const query = run(
-    `select v.id, v.title, v.description, v.language, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments, v.comments_sort, v.paid_promotion, v.altered,
+    `select v.id, ${BLOCKED_FOR} blocked_for, v.title, v.description, v.language, v.duration, v.width, v.height, v.views, v.likes, v.show_likes, v.comment_count, v.comments, v.comments_sort, v.paid_promotion, v.altered,
        v.published_at, v.created_at, v.updated_at, v.edited_at, v.visibility, v.status, v.is_short, v.age_restricted, v.made_for_kids,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.subscriber_count, ${COLLABS},
        (select r.value from video_reactions r where r.video_id = v.id and r.user_id = ?) reaction,
@@ -135,6 +135,7 @@ export async function shortsStart(id: string, viewer: ShortsViewer): Promise<Sho
   const team = (await channelsOf(viewer?.id)).has(r.channel_id as string);
   if (r.visibility === "private" && !team && !(await sharedWith(id, viewer?.id))) return { screen: viewer ? "closed" : "private" };
   if (!r.is_short) return { watch: id };
+  if (r.blocked_for) return { screen: "claimed", by: r.blocked_for as string };
   if (r.visibility === "members" && !(await canWatchMembersOnly(id, viewer?.id ?? null))) return { screen: "members" };
   if (r.age_restricted && (await restrictedMode())) return { screen: "restricted" };
   if (r.age_restricted && !viewer?.adult && !team) return { screen: viewer ? "young" : "age" };

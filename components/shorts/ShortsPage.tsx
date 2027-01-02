@@ -34,7 +34,7 @@ export default async function ShortsPage({ id }: { id: Promise<string | null> })
       key={start ?? ""}
       initial={[...lead, ...items]}
       more={more}
-      gate={first && "screen" in first ? { screen: first.screen, path: `/shorts/${start}` } : null}
+      gate={first && "screen" in first ? { ...first, path: `/shorts/${start}` } : null}
       me={{ signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null, fast: fullPremium(me) }}
       restricted={restricted}
     />

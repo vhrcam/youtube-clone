@@ -50,7 +50,7 @@ const settings = {
   },
 };
 
-type Gate = { screen: Screen; path: string };
+type Gate = { screen: Screen; by?: string; path: string };
 
 function BlockedShort(gate: Gate) {
   return (

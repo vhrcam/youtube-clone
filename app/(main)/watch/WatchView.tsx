@@ -133,6 +133,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
     const claimedBy = await removedBy(id);
     return claimedBy ? blocked("copyright", claimedBy) : blocked(!(await isPrivate(id)) ? "gone" : me ? "closed" : "private");
   }
+  if (video.blockedFor) return blocked("claimed", video.blockedFor);
   const liveNow = video.live === "live";
   const over = video.live === "ended" && video.status !== "ready";
   const recording = over && !video.replay;

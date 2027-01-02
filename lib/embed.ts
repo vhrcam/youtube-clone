@@ -20,6 +20,7 @@ export async function getEmbed(id: string, userId: string | null): Promise<Embed
   const claimedBy = !video || video.visibility === "private" ? await removedBy(id) : null;
   if (claimedBy) return { id, error: 100, screen: "embedCopyright", by: claimedBy };
   if (video ? video.visibility === "private" : await isPrivate(id)) return { id, error: 100, screen: "embedPrivate" };
+  if (video?.blockedFor) return { id, error: 150, screen: "embedClaimed", by: video.blockedFor };
   if (!video || (video.status !== "ready" && !live && !video.replay && !video.waiting)) return { id, error: 100, screen: "embedGone" };
   if (video.ageRestricted) return { id, error: 150, screen: "embedAge" };
   if (video.locked) return { id, error: 150, screen: "embedMembers" };
