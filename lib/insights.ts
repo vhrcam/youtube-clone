@@ -17,11 +17,12 @@ import { thumbnailUrl } from "./videos";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const VIEW_METRICS: Metric[] = ["views", "hours", "average", "percentage", "viewers", "stayed"];
-const ADDITIVE: Metric[] = ["views", "hours", "viewers", "impressions", "likes", "dislikes", "comments", "subscribers", "revenue", "listViews", "listHours"];
+const VIEW_METRICS: Metric[] = ["views", "engaged", "hours", "average", "percentage", "viewers", "stayed"];
+const ADDITIVE: Metric[] = ["views", "engaged", "hours", "viewers", "impressions", "likes", "dislikes", "comments", "subscribers", "revenue", "listViews", "listHours"];
 const LIST_METRICS: Metric[] = ["listViews", "listHours", "listAverage"];
 const MEMBER_METRICS: Metric[] = ["members", "active", "gained", "canceled", "lost"];
 const FROM = `case when s.post_id is not null then 'post' when v.id is null then 'other' else ${TYPE} end`;
+const ENGAGED = "vv.watch_seconds >= 3";
 const TYPES: Record<string, string> = { video: "Videos", short: "Shorts", live: "Live streams", post: "Posts", other: "Others" };
 const GENDERS: Record<string, string> = { male: "Male", female: "Female", unknown: "User-specified" };
 
@@ -167,15 +168,14 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
     const [filters, values] = filterSql(c);
     jobs.push(
       run(
-        `select ${key()} k, ${at("vv.created_at")} b, count(*) views, coalesce(sum(vv.watch_seconds), 0) seconds,
-           avg(case when v.duration > 0 then min(1, vv.watch_seconds / v.duration) end) part, avg(case when v.is_short = 1 then vv.watch_seconds >= 3 end) * 100 stayed${has("viewers") ? `, count(distinct ${WHO}) viewers` : ""}
+        `select ${key()} k, ${at("vv.created_at")} b, count(*) views, coalesce(sum(vv.watch_seconds), 0) seconds, sum(${ENGAGED}) engaged, avg(case when ${ENGAGED} then vv.watch_seconds end) average,
+           avg(case when ${ENGAGED} and v.duration > 0 then min(1, vv.watch_seconds / v.duration) end) part, avg(case when v.is_short = 1 then ${ENGAGED} end) * 100 stayed${has("viewers") ? `, count(distinct ${WHO}) viewers` : ""}
          from video_views vv join videos v on v.id = vv.video_id
          where ${scope} and vv.created_at >= ? and vv.created_at < ?${by === "playlist" ? " and vv.list_id is not null" : ""}${filters} group by 1, 2`,
         [...ids, ...span, ...values],
       ).then(({ rows }) => {
         for (const r of rows) {
-          const views = Number(r.views);
-          add(r.k, r.b, { views, hours: Number(r.seconds) / 3600, average: Number(r.seconds) / views, percentage: Number(r.part ?? 0) * 100, stayed: r.stayed as number | null, ...(has("viewers") && { viewers: Number(r.viewers) }) });
+          add(r.k, r.b, { views: Number(r.views), engaged: Number(r.engaged), hours: Number(r.seconds) / 3600, average: Number(r.average ?? 0), percentage: Number(r.part ?? 0) * 100, stayed: r.stayed as number | null, ...(has("viewers") && { viewers: Number(r.viewers) }) });
         }
       }),
     );
@@ -445,7 +445,7 @@ export async function published(channelId: string, from: number, to: number) {
   return rows.map((v) => ({ id: v.id as string, title: v.title as string, thumbnail: thumbnailUrl(v.id as string, v.updated_at, "mqdefault"), short: Boolean(v.is_short), day: iso(new Date(Number(v.published_at))) }));
 }
 
-const SUMS: Metric[] = ["views", "hours", "impressions", "subscribers", "revenue"];
+const SUMS: Metric[] = ["views", "engaged", "hours", "impressions", "subscribers", "revenue"];
 
 async function usualRanges(c: Context, metrics: Metric[]): Promise<Partial<Record<Metric, Usual>>> {
   if (c.entity !== "channel" || Object.keys(c.filters).length) return {};

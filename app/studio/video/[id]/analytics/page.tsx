@@ -174,7 +174,7 @@ async function Engagement(tab: Tab) {
         </>
       }
     >
-      <Chart tab={tab} metrics={["hours", "average"]} />
+      <Chart tab={tab} metrics={["hours", "average", "engaged"]} />
       <Watched {...tab} />
     </Columns>
   );

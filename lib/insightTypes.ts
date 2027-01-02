@@ -22,6 +22,7 @@ export const DETAILED: Record<string, string> = { search: "YouTube search term",
 
 export const METRICS = {
   views: { label: "Views", group: "Overview" },
+  engaged: { label: "Engaged views", group: "Overview" },
   hours: { label: "Watch time (hours)", group: "Overview" },
   subscribers: { label: "Subscribers", group: "Overview" },
   average: { label: "Average view duration", group: "Overview" },
