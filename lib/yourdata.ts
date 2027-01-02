@@ -64,7 +64,7 @@ export async function takeout(userId: string) {
       [userId],
     ),
     run("select v.id, v.title, r.created_at from video_reactions r join videos v on v.id = r.video_id where r.user_id = ? and r.value = 1 order by r.created_at", [userId]),
-    run("select id, video_id, post_id, parent_id, text, created_at, edited_at from comments where channel_id = ? order by created_at", [ch]),
+    run("select id, video_id, post_id, playlist_id, parent_id, text, created_at, edited_at from comments where channel_id = ? order by created_at", [ch]),
     run("select v.id, v.title, h.watched_at from watch_history h join videos v on v.id = h.video_id where h.user_id = ? order by h.watched_at desc", [userId]),
     run("select query, searched_at from search_history where user_id = ? order by searched_at desc", [userId]),
     run("select id, title, description, visibility, duration, published_at, created_at from videos where channel_id = ? order by created_at", [ch]),
@@ -100,7 +100,7 @@ export async function takeout(userId: string) {
     likedVideos: likes.rows.map((r) => ({ title: r.title, url: url(r.id), liked: iso(r.created_at) })),
     comments: comments.rows.map((r) => ({
       text: r.text,
-      on: r.post_id ? `/post/${r.post_id}` : url(r.video_id),
+      on: r.post_id ? `/post/${r.post_id}` : r.playlist_id ? `/playlist?list=${r.playlist_id}` : url(r.video_id),
       reply: r.parent_id != null,
       posted: iso(r.created_at),
       edited: iso(r.edited_at),

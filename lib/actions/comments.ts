@@ -1,6 +1,7 @@
 "use server";
 
 import { addComment, commentLimit, commentMode, commentPath, commentReplies, deleteComment, editComment, heartComment, pinComment, reactToComment, takesComments, threadComments, type CommentSort, type Target } from "../comments";
+import { getPlaylist } from "../playlists";
 import { getPost } from "../posts";
 import { channelSupers, recordPurchase } from "../purchases";
 import { viewer, type Viewer } from "../session";
@@ -21,6 +22,7 @@ async function open(target: Target, userId: string | null) {
     const post = await getPost(target.id, userId);
     return Boolean(post && !post.locked && post.comments !== "off");
   }
+  if (target.kind === "course") return Boolean((await getPlaylist(target.id, userId))?.comments);
   if (target.kind !== "video") return false;
   const video = await getVideo(target.id, userId);
   return video?.status === "ready" && commentMode(video.commentsMode, video.madeForKids) !== "off" && !video.locked;

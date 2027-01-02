@@ -5,6 +5,7 @@ import { handlesIn } from "./handles";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { membersToTell } from "./memberships";
+import { firstVideo, playlistThumb } from "./playlists";
 import { BLOCKED_FOR, thumbnailUrl } from "./videos";
 
 export type NotificationType = "upload" | "members_upload" | "members_first" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_pin" | "comment_mention" | "post_mention" | "video_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "copyright_restored" | "copyright_blocked" | "copyright_match" | "copyright_message" | "copyright_counter" | "copyright_claim" | "copyright_claim_gone" | "copyright_claim_released" | "copyright_claim_kept" | "copyright_dispute" | "copyright_appeal" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift" | "channel_invite" | "family_invite" | "family_joined" | "private_video" | "partner_eligible" | "partner_accepted" | "partner_rejected" | "banner_gone" | "podcast_ready";
@@ -19,6 +20,7 @@ export async function notify({
   videoId = null,
   commentId = null,
   postId = null,
+  playlistId = null,
   inviteId = null,
   members = false,
   at = Date.now(),
@@ -29,6 +31,7 @@ export async function notify({
   videoId?: string | null;
   commentId?: string | null;
   postId?: string | null;
+  playlistId?: string | null;
   inviteId?: string | null;
   members?: boolean;
   at?: number;
@@ -45,8 +48,8 @@ export async function notify({
   }
   if (actorChannelId && FROM_PEOPLE.includes(type) && (await blockedBetween(userId, actorChannelId))) return;
   await run(
-    "insert into notifications (id, user_id, type, actor_channel_id, video_id, comment_id, post_id, invite_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [newId(), userId, type, actorChannelId, videoId, commentId, postId, inviteId, at],
+    "insert into notifications (id, user_id, type, actor_channel_id, video_id, comment_id, post_id, playlist_id, invite_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [newId(), userId, type, actorChannelId, videoId, commentId, postId, playlistId, inviteId, at],
   );
 }
 
@@ -84,6 +87,7 @@ export type NotificationItem = {
   video: { id: string; title: string; thumbnail: string; isShort: boolean } | null;
   comment: { id: string; text: string } | null;
   post: { id: string; text: string; image: string | null } | null;
+  course: { id: string; thumbnail: string | null } | null;
   inviteId: string | null;
 };
 
@@ -94,7 +98,7 @@ export async function unseenCount(userId: string) {
 
 export async function listNotifications(userId: string, limit = 30): Promise<NotificationItem[]> {
   const { rows } = await run(
-    `select n.id, n.type, n.created_at, n.read_at, n.invite_id, c.name actor_name, c.handle actor_handle, c.avatar_id actor_avatar,
+    `select n.id, n.type, n.created_at, n.read_at, n.invite_id, n.playlist_id, ${firstVideo("n.playlist_id")} first, c.name actor_name, c.handle actor_handle, c.avatar_id actor_avatar,
        v.id video_id, v.title video_title, v.updated_at video_updated, v.is_short video_short, m.id comment_id, m.text comment_text,
        p.id post_id, p.text post_text, p.image_id post_image
      from notifications n left join channels c on c.id = n.actor_channel_id left join videos v on v.id = n.video_id
@@ -111,6 +115,7 @@ export async function listNotifications(userId: string, limit = 30): Promise<Not
     video: r.video_id ? { id: r.video_id as string, title: r.video_title as string, thumbnail: thumbnailUrl(r.video_id as string, r.video_updated, "mqdefault"), isShort: Boolean(r.video_short) } : null,
     comment: r.comment_id ? { id: r.comment_id as string, text: r.comment_text as string } : null,
     post: r.post_id ? { id: r.post_id as string, text: r.post_text as string, image: mediaUrl(r.post_image as string | null) } : null,
+    course: r.playlist_id ? { id: r.playlist_id as string, thumbnail: playlistThumb(r.first) } : null,
     inviteId: (r.invite_id as string | null) ?? null,
   }));
 }

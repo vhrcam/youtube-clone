@@ -8,6 +8,7 @@ import { newId, playlistId } from "./ids";
 import { mediaFile, mediaUrl, videoDir } from "./media";
 import path from "./path";
 import { setVideoReaction } from "./reactions";
+import type { ChannelRef } from "./session";
 import { localizePlaylists } from "./translations";
 import { CARD_COLUMNS, progressColumn, thumbnailUrl, toCard, type VideoCard } from "./videos";
 
@@ -81,7 +82,7 @@ const CARD_SQL = (where: string, order: string, join = "") => `
     (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${VISIBLE}) count,
     (select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
       where i.playlist_id = p.id and ${VISIBLE} order by ${PLAYLIST_ORDER} limit 1) first,
-    u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id, p.user_id, p.description, p.created_at, ${SORT} sort, p.voting voting_pick, ${VOTING} voting, ${RANKED} ranked,
+    u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id, c.verified, p.user_id, p.description, p.created_at, p.comment_count, ${SORT} sort, p.voting voting_pick, ${VOTING} voting, ${RANKED} ranked,
     (select count(*) from playlist_items i where i.playlist_id = p.id) total,
     exists (select 1 from saved_playlists sp where sp.user_id = (select id from me) and sp.playlist_id = p.id) saved_by_me
   from playlists p join users u on u.id = p.user_id left join channels c on c.user_id = p.user_id ${join}
@@ -216,8 +217,8 @@ export async function watchLaterId(userId: string) {
   return id;
 }
 
-const FIRST_VIDEO = `(select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
-    where i.playlist_id = p.id and v.status = 'ready' order by ${PLAYLIST_ORDER} limit 1)`;
+export const firstVideo = (list: string) => `(select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
+    where i.playlist_id = ${list} and v.status = 'ready' order by ${PLAYLIST_ORDER} limit 1)`;
 
 export function playlistThumb(first: unknown) {
   if (typeof first !== "string") return null;
@@ -228,7 +229,7 @@ export function playlistThumb(first: unknown) {
 export async function saveOptions(by: Actor, videoId: string): Promise<SaveOption[]> {
   await watchLaterId(by.id);
   const { rows } = await run(
-    `select p.id, p.title, p.visibility, p.kind, ${FIRST_VIDEO} first,
+    `select p.id, p.title, p.visibility, p.kind, ${firstVideo("p.id")} first,
        exists (select 1 from playlist_items i where i.playlist_id = p.id and i.video_id = ?) saved
      from playlists p where ${WRITABLE}
      order by p.kind = 'watch_later' desc, p.updated_at desc`,
@@ -327,6 +328,7 @@ export type PlaylistDetail = Omit<PlaylistCard, "owner"> & {
   collab: Collab;
   views: number;
   createdAt?: number;
+  comments?: { count: number; owner: ChannelRef };
 };
 
 export type Person = { userId: string; name: string; handle: string | null; avatar: string | null };
@@ -462,6 +464,13 @@ export async function getPlaylist(list: string, viewerId: string | null, { owner
     canVote: Boolean(r.ranked) && (own || member || r.voting === "everyone"),
     views,
     createdAt: Number(r.created_at),
+    ...(card.format === "course" &&
+      card.visibility !== "private" && {
+        comments: {
+          count: Number(r.comment_count),
+          owner: { id: r.channel_id as string, handle: card.owner.handle!, name: card.owner.name, avatar: mediaUrl(r.avatar_id as string | null), verified: Boolean(r.verified) },
+        },
+      }),
     collab: {
       on,
       open,

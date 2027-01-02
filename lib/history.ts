@@ -163,8 +163,8 @@ export async function youtubeActivity(userId: string, { query = "", before = nul
 
 export async function commentActivity(channelId: string, { before = null, now, limit = 30 }: ActivityOptions) {
   const { rows } = await run(
-    `select c.id, c.text, c.created_at at, c.video_id, c.post_id, v.title, pc.name post_channel
-     from comments c left join videos v on v.id = c.video_id
+    `select c.id, c.text, c.created_at at, c.video_id, c.post_id, c.playlist_id, coalesce(v.title, l.title) title, pc.name post_channel
+     from comments c left join videos v on v.id = c.video_id left join playlists l on l.id = c.playlist_id
        left join posts p on p.id = c.post_id left join channels pc on pc.id = p.channel_id
      where c.channel_id = ? and c.status != 'removed'${before ? " and c.created_at < ?" : ""}
      order by c.created_at desc limit ?`,
@@ -177,7 +177,7 @@ export async function commentActivity(channelId: string, { before = null, now, l
       now,
       r.post_id
         ? { verb: "Commented on a post by", title: r.post_channel as string, href: `/post/${r.post_id}?lc=${r.id}`, text: r.text as string }
-        : { verb: "Commented on", title: r.title as string, href: `/watch?v=${r.video_id}&lc=${r.id}`, text: r.text as string },
+        : { verb: "Commented on", title: r.title as string, href: `${r.playlist_id ? `/playlist?list=${r.playlist_id}` : `/watch?v=${r.video_id}`}&lc=${r.id}`, text: r.text as string },
     ),
   );
   return paged(items, limit);

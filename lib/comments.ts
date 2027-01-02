@@ -1,6 +1,6 @@
 import "server-only";
 import type { InStatement } from "@libsql/client";
-import { COMMUNITY, commentBlock, isModerator, screenText } from "./community";
+import { COMMENTED, COMMUNITY, commentBlock, isModerator, screenText } from "./community";
 import { batch, run } from "./db";
 import { advanced, locked } from "./features";
 import { handlesIn } from "./handles";
@@ -36,17 +36,24 @@ export type CommentItem = {
 
 export type Reader = { userId: string | null; channelId: string | null };
 
-export type Target = { kind: "video" | "post"; id: string };
+export type Target = { kind: "video" | "post" | "course"; id: string };
 
-const column = (t: Target) => (t.kind === "post" ? "post_id" : "video_id");
-const targetOf = (c: Row): Target => (c.post_id ? { kind: "post", id: c.post_id as string } : { kind: "video", id: c.video_id as string });
-const about = (t: Target) => (t.kind === "post" ? { postId: t.id } : { videoId: t.id });
+const COLUMN = { video: "video_id", post: "post_id", course: "playlist_id" } as const;
+const TABLE = { video: "videos", post: "posts", course: "playlists" } as const;
+const column = (t: Target) => COLUMN[t.kind];
+const targetOf = (c: Row): Target => {
+  const kind = c.post_id ? "post" : c.playlist_id ? "course" : "video";
+  return { kind, id: c[COLUMN[kind]] as string };
+};
+const about = (t: Target) => (t.kind === "post" ? { postId: t.id } : t.kind === "course" ? { playlistId: t.id } : { videoId: t.id });
 const bump = (t: Target, delta: number): InStatement => ({
-  sql: `update ${t.kind === "post" ? "posts" : "videos"} set comment_count = max(0, comment_count + ?) where id = ?`,
+  sql: `update ${TABLE[t.kind]} set comment_count = max(0, comment_count + ?) where id = ?`,
   args: [delta, t.id],
 });
 
 type Row = Record<string, unknown>;
+
+const COURSE_MODE: CommentMode = "hold_some";
 
 const holds = (mode: CommentMode, text: string) => mode === "hold_all" || (mode === "hold_some" && isRisky(text)) || (mode === "hold_strict" && isRisky(text, true));
 
@@ -101,7 +108,7 @@ function toItem(r: Row): CommentItem {
 async function withBadges<T extends CommentItem>(items: T[]): Promise<T[]> {
   if (!items.length) return items;
   const { rows } = await run(
-    `select ${COMMUNITY} owner from comments c left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id where c.id = ?`,
+    `select ${COMMUNITY} owner from comments c ${COMMENTED} where c.id = ?`,
     [items[0].id],
   );
   const owner = rows[0]?.owner as string | undefined;
@@ -163,11 +170,10 @@ async function getComment(id: string, reader: Reader) {
 
 async function context(commentId: string) {
   const { rows } = await run(
-    `select c.id, c.video_id, c.post_id, c.parent_id, c.status, c.spam, c.channel_id, a.user_id author_user, o.id target_channel,
-       coalesce(v.comments, p.comments) mode, v.made_for_kids,
+    `select c.id, c.video_id, c.post_id, c.playlist_id, c.parent_id, c.status, c.spam, c.channel_id, a.user_id author_user, o.id target_channel,
+       coalesce(v.comments, p.comments, '${COURSE_MODE}') mode, v.made_for_kids,
        (select gp.parent_id from comments gp where gp.id = c.parent_id) grandparent
-     from comments c join channels a on a.id = c.channel_id
-       left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
+     from comments c join channels a on a.id = c.channel_id ${COMMENTED}
        join channels o on o.id = ${COMMUNITY}
      where c.id = ?`,
     [commentId],
@@ -186,16 +192,18 @@ async function notifyMentions(text: string, actor: string, target: Target, comme
   }
 }
 
+const OPEN = {
+  video: "select v.comments, v.made_for_kids, v.channel_id, o.user_id owner from videos v join channels o on o.id = v.channel_id where v.id = ? and v.status = 'ready'",
+  post: `select p.comments, coalesce(p.community_id, p.channel_id) channel_id, o.user_id owner from posts p join channels o on o.id = p.channel_id
+    where p.id = ? and p.scheduled_at is null and p.status = 'published'`,
+  course: `select '${COURSE_MODE}' comments, o.id channel_id, o.user_id owner from playlists l join channels o on o.user_id = l.user_id
+    where l.id = ? and l.format = 'course' and l.visibility != 'private'`,
+};
+
 export async function addComment(author: ChannelRef, viewerId: string, target: Target, raw: string, parentId: string | null = null, amount: number | null = null) {
   let text = raw.trim().slice(0, 10000);
   if (!text && !amount) return null;
-  const { rows } = await run(
-    target.kind === "post"
-      ? `select p.comments, coalesce(p.community_id, p.channel_id) channel_id, o.user_id owner from posts p join channels o on o.id = p.channel_id
-         where p.id = ? and p.scheduled_at is null and p.status = 'published'`
-      : "select v.comments, v.made_for_kids, v.channel_id, o.user_id owner from videos v join channels o on o.id = v.channel_id where v.id = ? and v.status = 'ready'",
-    [target.id],
-  );
+  const { rows } = await run(OPEN[target.kind], [target.id]);
   const video = rows[0];
   const mode = commentMode(video?.comments, video?.made_for_kids);
   if (!video || !takesComments(mode)) return null;

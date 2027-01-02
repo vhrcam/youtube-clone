@@ -1,10 +1,11 @@
 import "server-only";
 import type { InValue } from "@libsql/client";
 import { type CommentFilters, TOPICS } from "./commentFilters";
-import { COMMUNITY, notHidden } from "./community";
+import { COMMENTED, COMMUNITY, notHidden } from "./community";
 import { placeholders, run } from "./db";
 import { mediaUrl } from "./media";
 import { memberBadges } from "./memberships";
+import { firstVideo, playlistThumb } from "./playlists";
 import type { ChannelRef } from "./session";
 import { requestTime } from "./time";
 import { thumbnailUrl } from "./videos";
@@ -39,8 +40,7 @@ type Row = Record<string, unknown>;
 const PAGE = 20;
 const HELD_FOR = 60 * 86_400_000;
 
-const FROM = `from comments c join channels a on a.id = c.channel_id
-  left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id`;
+const FROM = `from comments c join channels a on a.id = c.channel_id ${COMMENTED}`;
 const ANSWER = `from comments r where r.channel_id = ${COMMUNITY} and r.status = 'published'
   and (r.parent_id = c.id or (r.parent_id = c.parent_id and r.created_at > c.created_at))`;
 const NEWER = "select 1 from comments n where n.status = 'published' and n.channel_id != r.channel_id and n.created_at > r.created_at and n.parent_id in (c.id, r.id)";
@@ -48,7 +48,7 @@ const SUBSCRIBED = `exists (select 1 from subscriptions s join users u on u.id =
 const MEMBER = `exists (select 1 from memberships m where m.user_id = a.user_id and m.channel_id = ${COMMUNITY} and (m.cancelled_at is null or m.renews_at > unixepoch() * 1000))`;
 const RELEVANT = "(c.likes + c.reply_count * 2 + 1.0) / ((unixepoch() * 1000 - c.created_at) / 86400000.0 + 2) desc";
 
-const COMMENTS_ON = "coalesce(v.comments, p.comments) != 'off' and coalesce(v.made_for_kids, 0) = 0";
+const COMMENTS_ON = "coalesce(v.comments, p.comments, '') != 'off' and coalesce(v.made_for_kids, 0) = 0";
 
 const RESPONSE = {
   unresponded: `not exists (select 1 ${ANSWER})`,
@@ -75,7 +75,8 @@ function rank(text: string, rows: Row[]) {
 
 const channelRef = (r: Row): ChannelRef => ({ id: r.channel_id as string, handle: r.handle as string, name: r.name as string, avatar: mediaUrl(r.avatar_id as string | null), verified: Boolean(r.verified) });
 
-const PLACE = "v.id video_id, v.title, v.is_short, v.updated_at video_updated, p.id post_id, p.text post_text, p.image_id post_image";
+const PLACE = `v.id video_id, v.title, v.is_short, v.updated_at video_updated, p.id post_id, p.text post_text, p.image_id post_image,
+  l.id list_id, l.title list_title, ${firstVideo("l.id")} first`;
 
 const place = (r: Row, commentId?: string): Place =>
   r.video_id
@@ -84,7 +85,9 @@ const place = (r: Row, commentId?: string): Place =>
         image: thumbnailUrl(r.video_id as string, r.video_updated, "mqdefault"),
         href: r.is_short && !commentId ? `/shorts/${r.video_id}` : `/watch?v=${r.video_id}${commentId ? `&lc=${commentId}` : ""}`,
       }
-    : { title: (r.post_text as string) || "Post", image: mediaUrl(r.post_image as string | null), href: `/post/${r.post_id}` };
+    : r.list_id
+      ? { title: r.list_title as string, image: playlistThumb(r.first), href: `/playlist?list=${r.list_id}${commentId ? `&lc=${commentId}` : ""}` }
+      : { title: (r.post_text as string) || "Post", image: mediaUrl(r.post_image as string | null), href: `/post/${r.post_id}` };
 
 async function hydrate(ids: string[], me: Me): Promise<StudioComment[]> {
   if (!ids.length) return [];
@@ -178,12 +181,11 @@ export async function channelMentions(channel: ChannelRef, cursor: string | null
   const OPEN = "v.visibility = 'public' and v.status = 'ready'";
   const { rows } = await run(
     `select * from (
-       select c.id, 'comment' kind, c.text, c.channel_id, c.created_at, c.video_id, c.post_id from comments c
-         left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
-         where c.status = 'published' and ${named("c.text")} and (${OPEN} or (p.status = 'published' and p.members_only = 0 and p.scheduled_at is null))
-       union all select p.id, 'post', p.text, p.channel_id, p.created_at, null, p.id from posts p
+       select c.id, 'comment' kind, c.text, c.channel_id, c.created_at, c.video_id, c.post_id, c.playlist_id from comments c ${COMMENTED}
+         where c.status = 'published' and ${named("c.text")} and (${OPEN} or l.visibility = 'public' or (p.status = 'published' and p.members_only = 0 and p.scheduled_at is null))
+       union all select p.id, 'post', p.text, p.channel_id, p.created_at, null, p.id, null from posts p
          where p.status = 'published' and p.members_only = 0 and p.scheduled_at is null and ${named("p.text")}
-       union all select v.id, 'video', v.title || char(10) || v.description, v.channel_id, v.published_at, v.id, null from videos v
+       union all select v.id, 'video', v.title || char(10) || v.description, v.channel_id, v.published_at, v.id, null, null from videos v
          where ${OPEN} and v.published_at is not null and ${named("v.title || ' ' || v.description")}
      ) m where m.channel_id != ?2 order by m.created_at desc limit ?3 offset ?4`,
     [channel.handle.toLowerCase(), channel.id, PAGE + 1, start],
@@ -192,8 +194,8 @@ export async function channelMentions(channel: ChannelRef, cursor: string | null
   const items = await Promise.all(
     shown.map(async (m): Promise<Mention | null> => {
       const { rows: found } = await run(
-        `select a.id channel_id, a.handle, a.name, a.avatar_id, a.verified, ${PLACE} from channels a left join videos v on v.id = ? left join posts p on p.id = ? where a.id = ? and a.hidden_at is null`,
-        [m.video_id, m.post_id, m.channel_id],
+        `select a.id channel_id, a.handle, a.name, a.avatar_id, a.verified, ${PLACE} from channels a left join videos v on v.id = ? left join posts p on p.id = ? left join playlists l on l.id = ? where a.id = ? and a.hidden_at is null`,
+        [m.video_id, m.post_id, m.playlist_id, m.channel_id],
       );
       const r = found[0];
       return r ? { id: m.id as string, kind: m.kind as Mention["kind"], text: m.text as string, author: channelRef(r), createdAt: Number(m.created_at), place: place(r, m.kind === "comment" ? (m.id as string) : undefined) } : null;
