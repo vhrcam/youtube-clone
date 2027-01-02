@@ -1,21 +1,27 @@
 import "server-only";
 import { copyFile } from "node:fs/promises";
-import { type AbKind, type AbOption, type AbResult, optionFile, type Test, toTest } from "./abTests";
+import { type AbKind, type AbOption, type AbResult, AUDIENCES, optionFile, type Test, toTest } from "./abTests";
 import { run } from "./db";
 import { newId } from "./ids";
 import { videoDir } from "./media";
 import path from "./path";
 import { indexVideo } from "./videos";
 
-export type AbTest = Omit<Test, "videoId" | "options"> & {
-  options: (AbOption & { image: string | null; viewers: number; share: number | null })[];
+// The share is of watch time in an A/B test, and of the last day's impressions for dynamic thumbnails.
+export type AbTest = Omit<Test, "videoId" | "options" | "chances"> & {
+  options: (AbOption & { image: string | null; share: number | null })[];
   endsAt: number | null;
+  gain: number | null;
 };
 
 type Arm = { viewers: number; mean: number; variance: number };
 
-const LENGTH = 14 * 86_400_000;
+const DAY = 86_400_000;
+const LENGTH = 14 * DAY;
+const MEMORY = 28 * DAY;
 const ENOUGH = 100;
+const ENOUGH_IMPRESSIONS = 30_000;
+const LEAST_CHANCE = 0.05;
 const AUTO = /^auto[123]$/;
 
 async function latest(videoId: string) {
@@ -29,11 +35,11 @@ async function unfinished(videoId: string) {
 }
 
 export function cantTest(v: Record<string, unknown>, now = Date.now()) {
-  if (v.is_short) return "A/B testing isn't available for Shorts";
-  if (v.made_for_kids) return "A/B testing isn't available for videos made for kids";
-  if (v.age_restricted) return "A/B testing isn't available for age-restricted videos";
-  if (v.live === "live" || v.live === "upcoming") return "You can start an A/B test after your live stream ends";
-  if (v.premiere_at != null && Number(v.premiere_at) + Number(v.duration) * 1000 > now) return "You can start an A/B test after your Premiere ends";
+  if (v.is_short) return "Experiments aren't available for Shorts";
+  if (v.made_for_kids) return "Experiments aren't available for videos made for kids";
+  if (v.age_restricted) return "Experiments aren't available for age-restricted videos";
+  if (v.live === "live" || v.live === "upcoming") return "You can start an experiment after your live stream ends";
+  if (v.premiere_at != null && Number(v.premiere_at) + Number(v.duration) * 1000 > now) return "You can start an experiment after your Premiere ends";
   return null;
 }
 
@@ -87,6 +93,11 @@ export async function detailsChanged(videoId: string) {
   await run("update ab_tests set used = null where id = ?", [test.id]);
 }
 
+function arm(seconds: number[]): Arm {
+  const mean = seconds.reduce((a, b) => a + b, 0) / (seconds.length || 1);
+  return { viewers: seconds.length, mean, variance: seconds.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, seconds.length - 1) };
+}
+
 async function measure(test: Test): Promise<Arm[]> {
   const { rows } = await run(
     `with seen as materialized (select coalesce(user_id, viewer) viewer, created_at, watch_seconds from video_views
@@ -95,11 +106,7 @@ async function measure(test: Test): Promise<Arm[]> {
      from ab_views b left join seen s on s.viewer = b.viewer and s.created_at >= b.first_at where b.test_id = ? group by b.viewer`,
     [test.videoId, test.startedAt ?? 0, test.endedAt ?? Date.now(), test.id],
   );
-  return test.options.map((_, option) => {
-    const seconds = rows.filter((r) => Number(r.option) === option).map((r) => Number(r.seconds));
-    const mean = seconds.reduce((a, b) => a + b, 0) / (seconds.length || 1);
-    return { viewers: seconds.length, mean, variance: seconds.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, seconds.length - 1) };
-  });
+  return test.options.map((_, option) => arm(rows.filter((r) => Number(r.option) === option).map((r) => Number(r.seconds))));
 }
 
 function shares(arms: Arm[]) {
@@ -107,10 +114,69 @@ function shares(arms: Arm[]) {
   return arms.map((a) => (total ? a.mean / total : null));
 }
 
+const distance = (a: Arm, b: Arm) => (a.mean - b.mean) / Math.sqrt(a.variance / a.viewers + b.variance / b.viewers);
+
 function leader(arms: Arm[], sigmas: number) {
   const best = arms.reduce((a, b) => (b.mean > a.mean ? b : a));
-  const sure = arms.every((a) => a === best || (best.mean - a.mean) / Math.sqrt(best.variance / best.viewers + a.variance / a.viewers) > sigmas);
-  return sure ? arms.indexOf(best) : null;
+  return arms.every((a) => a === best || distance(best, a) > sigmas) ? arms.indexOf(best) : null;
+}
+
+// What each viewer watched after they were shown an option, credited to the last one they saw.
+async function watched(test: Test, since: number) {
+  const { rows } = await run(
+    `with credited as materialized (select w.watch_seconds,
+         (select s.rowid from dynamic_shows s where s.test_id = ? and s.viewer = coalesce(w.user_id, w.viewer) and s.at <= w.created_at order by s.at desc limit 1) show
+       from video_views w where w.video_id = ? and w.created_at >= ? and coalesce(w.source, '') != 'ad')
+     select s.viewer, s.audience, s.option, coalesce(sum(c.watch_seconds), 0) seconds
+     from dynamic_shows s left join credited c on c.show = s.rowid where s.test_id = ? and s.at >= ? group by s.viewer, s.audience, s.option`,
+    [test.id, test.videoId, since, test.id, since],
+  );
+  return rows.map((r) => ({ viewer: r.viewer as string, audience: r.audience as string, option: Number(r.option), seconds: Number(r.seconds) }));
+}
+
+const wobble = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+
+// How often each option would win if we measured again. Every option keeps a small chance, so it can come back when viewers change.
+function chances(arms: Arm[]) {
+  const viewers = arms.reduce((n, a) => n + a.viewers, 0) || 1;
+  const mean = arms.reduce((n, a) => n + a.mean * a.viewers, 0) / viewers;
+  const spread = Math.sqrt(arms.reduce((n, a) => n + a.variance * a.viewers, 0) / viewers) || 1;
+  const wins = arms.map(() => 0);
+  for (let i = 0; i < 2000; i++) {
+    const again = arms.map((a) => (a.mean * a.viewers + mean * 5) / (a.viewers + 5) + (spread / Math.sqrt(a.viewers + 5)) * wobble());
+    wins[again.indexOf(Math.max(...again))]++;
+  }
+  return wins.map((w) => LEAST_CHANCE + (1 - LEAST_CHANCE * arms.length) * (w / 2000));
+}
+
+async function tune(test: Test, now: number) {
+  const rows = await watched(test, now - MEMORY);
+  const next = AUDIENCES.map((audience) => [audience, chances(test.options.map((_, option) => arm(rows.filter((r) => r.audience === audience && r.option === option).map((r) => r.seconds))))]);
+  await run("update ab_tests set chances = ? where id = ?", [JSON.stringify(Object.fromEntries(next)), test.id]);
+}
+
+async function dynamicReport(test: Test) {
+  const now = test.endedAt ?? Date.now();
+  const [{ rows }, seconds] = await Promise.all([
+    run("select option, count(*) shows, sum(at >= ?) recent from dynamic_shows where test_id = ? and audience != 'control' group by option", [now - DAY, test.id]),
+    watched(test, 0),
+  ]);
+  const count = (key: "shows" | "recent") => test.options.map((_, i) => Number(rows.find((r) => Number(r.option) === i)?.[key] ?? 0));
+  const recent = count("recent");
+  const total = recent.reduce((a, b) => a + b, 0);
+  const [control, served] = [true, false].map((same) =>
+    arm([...Map.groupBy(seconds.filter((r) => (r.audience === "control") === same), (r) => r.viewer).values()].map((own) => own.reduce((n, r) => n + r.seconds, 0))),
+  );
+  const ready = now - (test.startedAt ?? now) >= DAY || count("shows").reduce((a, b) => a + b, 0) >= ENOUGH_IMPRESSIONS;
+  const sure = ready && Math.min(control.viewers, served.viewers) >= ENOUGH && Math.abs(distance(served, control)) > 1.96;
+  return { share: recent.map((n) => (total ? n / total : null)), gain: sure && control.mean ? served.mean / control.mean - 1 : null };
+}
+
+export async function stopTest(videoId: string) {
+  const test = await unfinished(videoId);
+  if (!test) return;
+  const share = test.kind === "dynamic" ? (await dynamicReport(test)).share.map((s) => s ?? 0) : null;
+  await endTest(videoId, "stopped", share && share.indexOf(Math.max(...share)));
 }
 
 export async function settleTests(now = Date.now()) {
@@ -123,6 +189,10 @@ export async function settleTests(now = Date.now()) {
     }
     if (cantTest(r)) {
       await endTest(test.videoId, "stopped");
+      continue;
+    }
+    if (test.kind === "dynamic") {
+      await tune(test, now);
       continue;
     }
     const arms = await measure(test);
@@ -140,8 +210,7 @@ export async function settleTests(now = Date.now()) {
 export async function abReport(videoId: string): Promise<AbTest | null> {
   const test = await latest(videoId);
   if (!test) return null;
-  const arms = await measure(test);
-  const share = shares(arms);
+  const { share, gain } = test.kind === "dynamic" ? await dynamicReport(test) : { share: shares(await measure(test)), gain: null };
   const { id, kind, used, startedAt, endedAt, result, winner } = test;
   return {
     id,
@@ -151,7 +220,8 @@ export async function abReport(videoId: string): Promise<AbTest | null> {
     endedAt,
     result,
     winner,
-    options: test.options.map((o, i) => ({ ...o, image: o.thumb && `/api/upload/${videoId}/thumb/${optionFile(id, i)}`, viewers: arms[i].viewers, share: share[i] })),
+    options: test.options.map((o, i) => ({ ...o, image: o.thumb && `/api/upload/${videoId}/thumb/${optionFile(id, i)}`, share: share[i] })),
     endsAt: startedAt && startedAt + LENGTH,
+    gain,
   };
 }

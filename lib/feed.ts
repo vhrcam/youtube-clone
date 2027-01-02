@@ -38,7 +38,7 @@ async function candidates(viewerId: string | null, shorts: boolean, teasers = fa
     category: r.category as string,
     tags: JSON.parse(r.tags as string) as string[],
   }));
-  return withTests(list, viewerId);
+  return withTests(list, viewerId, true);
 }
 
 function rank(list: Ranked[], seed: string, now: number) {

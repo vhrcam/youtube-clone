@@ -81,6 +81,10 @@ const TABLES = [
   `create table if not exists ab_views (
     test_id text not null references ab_tests(id) on delete cascade, viewer text not null,
     option integer not null, first_at integer not null, primary key (test_id, viewer))`,
+  `create table if not exists dynamic_shows (
+    test_id text not null references ab_tests(id) on delete cascade, viewer text not null,
+    audience text not null, option integer not null, at integer not null)`,
+  "create index if not exists dynamic_shows_viewer on dynamic_shows (test_id, viewer, at)",
 
   `create table if not exists impressions (
     video_id text not null references videos(id) on delete cascade, day integer not null, source text not null,
@@ -522,6 +526,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["not_interested", "reason", "text"],
   ["channels", "hidden_at", "integer"],
   ["playlists", "collab_token", "text"],
+  ["ab_tests", "chances", "text"],
   ["playlists", "collab_open", "integer not null default 1"],
   ["playlists", "voting", "text"],
   ["playlists", "sort", "text"],

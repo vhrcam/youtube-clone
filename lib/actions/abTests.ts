@@ -1,6 +1,6 @@
 "use server";
 
-import { abReport, applyOption, cantTest, copyThumb, createTest, endTest } from "../abStudio";
+import { abReport, applyOption, cantTest, copyThumb, createTest, stopTest } from "../abStudio";
 import type { AbKind, AbOption } from "../abTests";
 import { readThumbnail, videoDir } from "../media";
 import { studioVideo } from "../studio";
@@ -16,14 +16,15 @@ export async function startAbTest(videoId: string, form: FormData) {
   const video = await mine(videoId);
   const kind = String(form.get("kind")) as AbKind;
   const count = Number(form.get("count"));
-  if (!["title", "thumbnail", "both"].includes(kind) || ![2, 3].includes(count)) return { error: "Add at least 2 options to compare" };
+  if (!["title", "thumbnail", "both", "dynamic"].includes(kind) || ![2, 3].includes(count)) return { error: "Add at least 2 options to compare" };
   const blocked = cantTest(video);
   if (blocked) return { error: blocked };
   const current = await abReport(videoId);
-  if (current && current.endedAt == null) return { error: "This video already has an A/B test" };
+  if (current && current.endedAt == null) return { error: "This video already has an experiment" };
   const options: (AbOption & { save?: (name: string) => Promise<void> })[] = [];
   for (let i = 0; i < count; i++) {
-    const title = kind === "thumbnail" ? null : String(form.get(`title${i}`) ?? "").trim().slice(0, 100);
+    const text = String(form.get(`title${i}`) ?? "").trim().slice(0, 100);
+    const title = kind === "thumbnail" || (kind === "dynamic" && !text) ? null : text;
     if (title === "") return { error: "Every option needs a title" };
     if (title && /[<>]/.test(title)) return { error: "Titles can't contain < or >" };
     const thumb = kind === "title" ? null : (form.get(`thumb${i}`) ?? "");
@@ -44,7 +45,7 @@ export async function startAbTest(videoId: string, form: FormData) {
 
 export async function stopAbTest(videoId: string) {
   await mine(videoId);
-  await endTest(videoId, "stopped");
+  await stopTest(videoId);
   return abReport(videoId);
 }
 
