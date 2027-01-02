@@ -13,16 +13,16 @@ import { useCan } from "./Access";
 import Agreements from "./Agreements";
 import { ContentControls, UserManagement } from "./CommunitySettings";
 import { Box, Check, Field, Radio } from "./DetailsForm";
+import { type FeatureSpot, openStudioSettings } from "./events";
+import FeatureEligibility from "./FeatureEligibility";
 import Permissions from "./Permissions";
 import Select from "./Select";
 import { primary, secondary, tab as tabStyle } from "./styles";
 import TagsInput from "./TagsInput";
 
-export const openStudioSettings = () => window.dispatchEvent(new CustomEvent("studio:settings"));
-
 const TABS = {
   General: [],
-  Channel: ["Basic info", "Advanced settings"],
+  Channel: ["Basic info", "Advanced settings", "Feature eligibility"],
   "Upload defaults": ["Basic info", "Advanced settings"],
   Permissions: [],
   "Community moderation": ["User management", "Content controls"],
@@ -153,14 +153,17 @@ export default function SettingsDialog() {
   const [settings, setSettings] = useState<ChannelSettings | null>(null);
   const [saved, setSaved] = useState("");
   const [loading, setLoading] = useState(false);
+  const [spot, setSpot] = useState<FeatureSpot>();
   const canView = useCan("view");
   const canEdit = useCan("edit");
   const tabs = (Object.keys(TABS) as Tab[]).filter((t) => canView || t === "Permissions");
 
   useEffect(() => {
-    const show = async () => {
-      setTab(canView ? "General" : "Permissions");
-      setPart(0);
+    const show = async (e: Event) => {
+      const wanted = (e as CustomEvent<FeatureSpot | undefined>).detail;
+      setSpot(wanted);
+      setTab(wanted ? "Channel" : canView ? "General" : "Permissions");
+      setPart(wanted ? 2 : 0);
       setOpen(true);
       setLoading(true);
       const s = await loadSettings();
@@ -169,6 +172,13 @@ export default function SettingsDialog() {
       setLoading(false);
     };
     window.addEventListener("studio:settings", show);
+    const url = new URL(location.href);
+    const wanted = url.searchParams.get("settings");
+    if (wanted) {
+      url.searchParams.delete("settings");
+      window.history.replaceState(null, "", url);
+      openStudioSettings(wanted as FeatureSpot);
+    }
     return () => window.removeEventListener("studio:settings", show);
   }, [canView]);
 
@@ -188,7 +198,7 @@ export default function SettingsDialog() {
         </Field>
       );
     }
-    if (tab === "Channel") return part ? <Advanced s={settings} set={set} /> : <Basics s={settings} set={set} />;
+    if (tab === "Channel") return [<Basics key={0} s={settings} set={set} />, <Advanced key={1} s={settings} set={set} />, <FeatureEligibility key={spot} first={spot} />][part];
     if (tab === "Upload defaults") return part ? <DefaultAdvanced d={settings.uploadDefaults} set={setDefaults} /> : <DefaultBasics d={settings.uploadDefaults} set={setDefaults} />;
     if (tab === "Community moderation") {
       const { community, uploadDefaults } = settings;
@@ -202,11 +212,11 @@ export default function SettingsDialog() {
   };
 
   return (
-    <div className="fixed inset-0 z-[2200] flex items-center justify-center bg-scrim p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-      <div role="dialog" aria-label="Settings" className="flex h-[min(720px,100%)] w-[min(960px,100%)] flex-col overflow-hidden rounded-2xl bg-studio-card">
-        <h2 className="shrink-0 border-b border-studio-border px-6 py-4 text-xl font-medium">Settings</h2>
+    <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-scrim p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+      <div role="dialog" aria-label="Settings" className="flex h-[min(620px,100%)] w-[min(960px,100%)] flex-col overflow-hidden rounded-2xl bg-studio-card">
+        <h2 className="flex h-16 shrink-0 items-center border-b border-studio-border px-6 text-xl font-medium">Settings</h2>
         <div className="flex min-h-0 flex-1 max-sm:flex-col">
-          <nav className="no-scrollbar w-60 shrink-0 border-studio-border p-2 max-sm:flex max-sm:w-full max-sm:overflow-x-auto max-sm:border-b sm:border-r">
+          <nav className="no-scrollbar w-[280px] shrink-0 border-studio-border p-2 max-sm:flex sm:px-3 max-sm:w-full max-sm:overflow-x-auto max-sm:border-b sm:border-r">
             {tabs.map((t) => (
               <button
                 key={t}
@@ -214,15 +224,15 @@ export default function SettingsDialog() {
                   setTab(t);
                   setPart(0);
                 }}
-                className={`flex h-10 w-full shrink-0 items-center rounded-lg px-4 text-left text-sm whitespace-nowrap max-sm:w-auto ${tab === t ? "bg-chip font-medium" : "hover:bg-hover"}`}
+                className={`flex h-12 w-full shrink-0 items-center rounded-lg px-6 text-left text-base whitespace-nowrap max-sm:w-auto max-sm:px-4 ${tab === t ? "bg-chip font-medium" : "hover:bg-hover"}`}
               >
                 {t}
               </button>
             ))}
           </nav>
-          <div className="min-w-0 flex-1 overflow-y-auto px-6 pb-6">
+          <div className="min-w-0 flex-1 overflow-y-auto px-8 pb-6 max-sm:px-6">
             {TABS[tab].length > 0 && settings && (
-              <div className="-mx-6 flex gap-8 border-b border-studio-border px-6">
+              <div className="no-scrollbar -mx-8 flex gap-10 overflow-x-auto border-b border-studio-border px-8 pt-4 max-sm:-mx-6 max-sm:gap-6 max-sm:px-6">
                 {TABS[tab].map((name, i) => (
                   <button key={name} onClick={() => setPart(i)} className={tabStyle(part === i)}>
                     {name}
@@ -234,7 +244,7 @@ export default function SettingsDialog() {
               {tab === "Permissions" ? (
                 <Permissions />
               ) : (
-                <fieldset key={`${tab} ${part}`} disabled={!canEdit} className="contents">
+                <fieldset key={`${tab} ${part}`} disabled={!canEdit && TABS[tab][part] !== "Feature eligibility"} className="contents">
                   {page()}
                 </fieldset>
               )}

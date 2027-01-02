@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { filledIcon, Icon, type IconName } from "@/components/icons";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
-import { openStudioSettings } from "./SettingsDialog";
+import { openStudioSettings } from "./events";
 
 export type NavItem = { label: string; href: string; icon: IconName };
 
@@ -75,7 +75,7 @@ export default function NavFrame({ items, active, children }: { items: NavItem[]
             );
           })}
         </div>
-        <button onClick={openStudioSettings} title="Settings" className={`${row} mt-6 hover:bg-hover`}>
+        <button onClick={() => openStudioSettings()} title="Settings" className={`${row} mt-6 hover:bg-hover`}>
           <Icon name="settings" className="shrink-0" />
           <span className={label}>Settings</span>
         </button>

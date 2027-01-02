@@ -29,7 +29,7 @@ async function Account() {
                 <Avatar src={me.channel.avatar} name={me.channel.name} size={32} />
                 {me.channel.name}
               </Link>
-              <Link href="/studio" className={`${link} block`}>
+              <Link href="/studio?settings=features" className={`${link} block`}>
                 Channel status and features
               </Link>
               <Link href="/studio/customization" className={`${link} block`}>

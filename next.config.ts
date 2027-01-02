@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
   redirects: async () =>
     Object.entries({
       "/verify": "/verify_phone_number",
+      "/features": "/studio?settings=features",
       "/handle": "/studio/customization",
       "/audiolibrary": "/studio/music",
       "/upload": "/studio/content?upload=1",

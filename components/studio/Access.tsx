@@ -1,15 +1,22 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { Level } from "@/lib/featureTypes";
 import { type Ability, can, type Role } from "@/lib/roles";
 
 const RoleContext = createContext<Role | null>(null);
+const LevelContext = createContext<Level>("standard");
 
-export default function AccessProvider({ role, children }: { role: Role | null; children: React.ReactNode }) {
-  return <RoleContext value={role}>{children}</RoleContext>;
+export default function AccessProvider({ role, level, children }: { role: Role | null; level: Level; children: React.ReactNode }) {
+  return (
+    <RoleContext value={role}>
+      <LevelContext value={level}>{children}</LevelContext>
+    </RoleContext>
+  );
 }
 
 export const useRole = () => useContext(RoleContext);
+export const useLevel = () => useContext(LevelContext);
 export const useCan = (ability: Ability) => can(useRole(), ability);
 
 export function Only({ ability = "edit", children }: { ability?: Ability; children: React.ReactNode }) {

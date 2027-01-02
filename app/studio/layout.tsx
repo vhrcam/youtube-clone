@@ -13,6 +13,7 @@ import StudioNav from "@/components/studio/StudioNav";
 import UploadDialog from "@/components/studio/UploadDialog";
 import { Toaster } from "@/components/Toast";
 import { access } from "@/lib/access";
+import { standing } from "@/lib/features";
 import { signedInAccounts, viewer } from "@/lib/session";
 import { runsAds } from "@/lib/partner";
 import { videoLevels } from "@/lib/studio";
@@ -46,8 +47,9 @@ async function Checkout() {
 }
 
 async function Studio({ children }: { children: React.ReactNode }) {
+  const studio = (await viewer())?.studio;
   return (
-    <AccessProvider role={(await viewer())?.studio?.role ?? null}>
+    <AccessProvider role={studio?.role ?? null} level={studio ? (await standing(studio.channel.id)).level : "standard"}>
       <Suspense fallback={header}>
         <Chrome />
       </Suspense>

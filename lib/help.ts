@@ -97,6 +97,22 @@ export const HELP: HelpArticle[] = [
     notes: ["To keep your membership, open the same page and select Resume membership before it ends."],
   },
   {
+    id: "features",
+    title: "Get access to intermediate and advanced features",
+    intro: "Every channel starts with standard features. Verifying your phone number and building a channel history unlock the rest.",
+    steps: [
+      "In YouTube Studio, select Settings, then Channel, then Feature eligibility.",
+      "Under Intermediate features, select Verify phone number and enter the code we send you.",
+      "Keep publishing and follow the Community Guidelines. Advanced features turn on once your channel has enough history.",
+    ],
+    notes: [
+      "Standard: upload videos and Shorts, create playlists, add collaborators and new videos to playlists, and posts.",
+      "Intermediate: videos longer than 15 minutes, custom thumbnails, live streaming, custom playlist covers and podcasts.",
+      "Advanced: applying for monetization, clickable links in descriptions and posts, pinned comments, chapters, promotions, A/B testing, RSS uploads and audio in other languages.",
+      "Only the channel's owner can verify the phone number. A strike can take away advanced features until it expires.",
+    ],
+  },
+  {
     id: "memberships",
     title: "Become a channel member",
     intro: "Channel members pay monthly to get perks like loyalty badges, custom emoji and members-only videos and posts.",
