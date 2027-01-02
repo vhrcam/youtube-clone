@@ -1,4 +1,5 @@
 import "server-only";
+import { type Scope, scopeOf } from "./analytics";
 import { run } from "./db";
 import { mediaUrl } from "./media";
 import { restrictedFilter } from "./restricted";
@@ -77,4 +78,14 @@ export async function studioProducts(channelId: string): Promise<StudioProduct[]
     [channelId],
   );
   return rows.map((r) => ({ ...toProduct(r), tagged: Number(r.tagged), createdAt: Number(r.created_at) }));
+}
+
+export async function topProducts(scope: Scope, from: number, to: number) {
+  const [where, ids] = scopeOf(scope);
+  const { rows } = await run(
+    `select ${PRODUCT_COLUMNS}, sum(x.clicked) clicks from element_stats x join videos v on v.id = x.video_id join products p on x.element_id = 'product:' || p.id join channels c on c.id = p.channel_id
+     where ${where} and x.day >= ? and x.day < ? group by p.id having clicks > 0 order by clicks desc limit 5`,
+    [...ids, from, to],
+  );
+  return rows.map((r) => ({ ...toProduct(r), clicks: Number(r.clicks) }));
 }

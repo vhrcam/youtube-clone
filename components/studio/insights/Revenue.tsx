@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { trend } from "@/lib/insights";
-import { type Metric, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
+import { type Metric, metricHref, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
 import { cancelReasons, channelMembers, joinedOn, membershipsOpen } from "@/lib/memberships";
 import { addUp, adTypes, earnings, levelIncome, membershipIncome, monthlyRevenue, revenueOf, salesByKind } from "@/lib/revenue";
+import { topProducts } from "@/lib/shopping";
 import { formatMoney } from "@/lib/supers";
 import { thumbnailUrl } from "@/lib/videos";
 import { Headline, Panel, Shares } from "../AnalyticsParts";
@@ -189,10 +190,11 @@ async function Everything(props: Props) {
   const { channelId, now, name = "channel", base, short, period, entity = "channel" } = props;
   const scope = scopeOf(props);
   const whole = entity === "channel";
-  const [m, months, content] = await Promise.all([
+  const [m, months, content, products] = await Promise.all([
     revenueOf(scope, period.from, period.to),
     monthlyRevenue(scope, now),
     entity.startsWith("video:") ? [] : earnings(scope, period.from, period.to),
+    topProducts(scope, period.from, period.to),
   ]);
   const formats = FORMATS.flatMap(([type, label]) => {
     const list = content.filter((v) => v.type === type);
@@ -230,6 +232,22 @@ async function Everything(props: Props) {
       >
         <Chart props={{ ...props, channelId }} metrics={["revenue", "rpm", ...(short ? [] : (["cpm"] as const)), ...(whole && m.members + m.supers ? (["sold"] as const) : [])]} />
         {formats.length ? <ContentPerformance formats={formats} more={reportHref({ ...query(props), metric: "revenue", sort: "revenue", columns: ["views", "rpm", "revenue"] })} /> : earning}
+        {products.length > 0 && (
+          <Panel title="Top products" more={metricHref("productClicks", query(props))}>
+            <Table
+              name="Product"
+              cell={(p) => (
+                <span className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {p.image && <img src={p.image} alt="" className="size-10 shrink-0 rounded bg-white object-cover" />}
+                  <span className="line-clamp-2">{p.title}</span>
+                </span>
+              )}
+              columns={[["Product clicks", (p) => p.clicks.toLocaleString("en-US")]]}
+              rows={products}
+            />
+          </Panel>
+        )}
       </Layout>
     </>
   );
