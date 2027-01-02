@@ -20,6 +20,7 @@ export const VISIBILITY: Record<string, [IconName, string]> = {
   members: ["community", "Members only"],
   scheduled: ["scheduled", "Scheduled"],
   removed: ["blocked", "Removed"],
+  draft: ["draft", "Draft"],
 };
 
 function ShareDialog({ videoId, saved, onClose }: { videoId: string; saved: string[]; onClose: () => void }) {

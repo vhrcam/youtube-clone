@@ -11,6 +11,8 @@ export function noticesFor(v: Noticed, partner: boolean): Notice[] {
   const list: (Notice | false)[] = [
     v.copyright === "removed" && { tone: "red", label: "Copyright", cause: "Copyright removal request", impact: "This video was removed and can't be watched on YouTube.", link: claims },
     v.copyright === "blocked" && { tone: "red", label: "Terms and policies", cause: "Copy of a removed video", impact: "This video can't be watched on YouTube.", link: claims },
+    v.copyright === "claim_blocked" && { tone: "red", label: "Claims", cause: "Content ID claim", impact: "This video is blocked and can't be watched on YouTube.", link: claims },
+    v.copyright === "claimed" && { tone: "yellow", label: "Claims", cause: "Content ID claim", impact: "Video cannot be monetized. This isn't a copyright strike.", link: claims },
     v.copyright === "scheduled" && { tone: "yellow", label: "Copyright", cause: "Pending takedown", impact: "This video will be removed within 7 days unless you delete it.", link: claims },
     v.ageRestricted && { tone: "yellow", label: "Viewable by 18+", cause: "Age restriction", impact: "Viewers must be signed in and over 18 to watch this video." },
     partner && v.ads === "limited" && { tone: "yellow", label: "Limited ad earnings", cause: "Ad suitability", impact: "Most advertisers won't show ads on this video.", link: ads },

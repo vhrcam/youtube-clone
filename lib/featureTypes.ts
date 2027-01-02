@@ -6,6 +6,7 @@ export const FEATURES = {
   live: ["intermediate", "stream live"],
   podcasts: ["intermediate", "create a podcast"],
   partner: ["advanced", "apply for monetization"],
+  appeals: ["advanced", "appeal copyright claims"],
   pins: ["advanced", "pin comments"],
   promotions: ["advanced", "promote your videos"],
   tests: ["advanced", "use A/B testing"],

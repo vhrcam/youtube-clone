@@ -3,6 +3,7 @@
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { FullscreenExitIcon, FullscreenIcon, VolumeHighIcon, VolumeMutedIcon } from "@/components/player/icons";
+import type { Range } from "@/lib/editTypes";
 import { formatDuration } from "@/lib/format";
 import { useHls } from "./EditorParts";
 import PlaybackMenu from "./PlaybackMenu";
@@ -11,7 +12,7 @@ const button = "flex size-10 shrink-0 items-center justify-center rounded-full h
 
 export type Preview = { seek: (t: number) => void };
 
-export default function PreviewPlayer({ src, poster, duration, onTime, ref }: { src: string; poster: string; duration: number; onTime?: (t: number) => void; ref?: Ref<Preview> }) {
+export default function PreviewPlayer({ src, poster, duration, mark, onTime, ref }: { src: string; poster: string; duration: number; mark?: Range; onTime?: (t: number) => void; ref?: Ref<Preview> }) {
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
@@ -60,6 +61,7 @@ export default function PreviewPlayer({ src, poster, duration, onTime, ref }: { 
       />
       <div className={`absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-3 pt-8 text-sm transition-opacity has-[[role=menu]]:opacity-100 ${playing ? "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100" : ""}`}>
         <div className="relative h-1 bg-white/30">
+          {mark && <span className="absolute -inset-y-0.5 rounded-sm border border-white" style={{ left: `${(mark[0] / duration) * 100}%`, width: `${((mark[1] - mark[0]) / duration) * 100}%` }} />}
           <span className="absolute inset-y-0 left-0 bg-[#f03]" style={{ width: `${duration ? Math.min(100, (time / duration) * 100) : 0}%` }} />
           <input type="range" min={0} max={duration} step={0.1} value={Math.min(time, duration)} onChange={(e) => seek(Number(e.target.value))} aria-label="Seek" className="absolute -inset-y-1.5 left-0 w-full cursor-pointer opacity-0" />
         </div>

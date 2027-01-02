@@ -16,6 +16,8 @@ const DOTS = [2.3, 6.3, 10.3, 14.3, 18.3, 22.3].flatMap((x, i, all) => all.map((
 export const ScissorsIcon = draw(<path d="M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8.2 8.2 21 21M8.2 15.8 12 12M14.5 9.5 21 3" />);
 export const BlurIcon = draw(<g stroke="none" fill="currentColor">{DOTS.map(([x, y, r]) => r > 0 && <circle key={`${x}${y}`} cx={x} cy={y} r={r} />)}</g>);
 export const NoteIcon = draw(<path d="M8.5 21.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM12 18V3l7.5 4.2v5L12 8.4" />);
+export const ReplaceSongIcon = draw(<path d="M15 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM17.5 18V9.5l3.5 1M4 10a5 5 0 0 1 8.5-3.5L14 8M14 4v4h-4M12 13a5 5 0 0 1-7 .5L3.5 12M3.5 16v-4h4" />);
+export const EraseSongIcon = draw(<path d="M8.5 21.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM12 18v-6M12 7V3l7.5 4.2v5L15.5 10M3 3l18 18" />);
 export const QuizIcon = draw(<path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11M8.5 11l3.5 3.5L21 5" />);
 export const GridIcon = draw(<g stroke="none" fill="currentColor">{[4, 10, 16].flatMap((x) => [4, 10, 16].map((y) => <rect key={`${x}${y}`} x={x} y={y} width="4" height="4" rx=".5" />))}</g>);
 export const WarningIcon = draw(<path d="M12 4 2.8 20h18.4ZM12 10v5M12 17.4v.1" />);

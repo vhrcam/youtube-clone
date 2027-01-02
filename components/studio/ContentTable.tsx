@@ -22,6 +22,7 @@ import { VISIBILITY } from "./VisibilityPick";
 const TWO_DAYS = 2 * 86400000;
 
 const removed = (v: StudioVideo) => v.copyright === "removed" || v.copyright === "blocked";
+const claimed = (v: StudioVideo) => v.copyright === "claimed" || v.copyright === "claim_blocked";
 
 const kindsFor = (now: number, partner: boolean, ads: boolean): FilterKind<StudioVideo>[] => [
   {
@@ -35,8 +36,9 @@ const kindsFor = (now: number, partner: boolean, ads: boolean): FilterKind<Studi
     key: "restrictions",
     label: "Restrictions",
     options: Object.entries({ copyright: "Copyright", kids: "Made for kids", age: "Age restriction" }),
-    get: (v) => [v.copyright && "copyright", v.madeForKids && "kids", v.ageRestricted && "age"],
+    get: (v) => [v.copyright && !claimed(v) && "copyright", v.madeForKids && "kids", v.ageRestricted && "age"],
   },
+  { key: "claims", label: "Claims", flag: true, get: claimed },
   { key: "title", label: "Title", get: (v) => v.title },
   { key: "description", label: "Description", get: (v) => v.description },
   { key: "views", label: "Views", number: true, get: (v) => v.views },
@@ -234,7 +236,10 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                   <td className="pt-3 pl-3 align-top">
                     {v.draft ? (
                       <>
-                        Draft
+                        <span className="flex items-center gap-2">
+                          <Icon name="draft" size={20} />
+                          Draft
+                        </span>
                         {canEdit && (
                           <button type="button" onClick={() => openUpload(v.id)} className="mt-2 flex h-8 items-center rounded-full bg-chip px-3 font-medium whitespace-nowrap hover:bg-chip-hover">
                             Edit draft
