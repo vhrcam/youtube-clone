@@ -8,7 +8,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { unsaveReport } from "@/lib/actions/insights";
 import type { Report as Data, SpecialReport } from "@/lib/insights";
-import { defaultSort, DETAILED, type Dimension, dimensionName, DIMENSIONS, METRICS, parseReport, periodLabel, reportHref, reportParams, type ReportQuery, SPECIALS, type Special } from "@/lib/insightTypes";
+import { DETAILED, type Dimension, dimensionName, DIMENSIONS, isMoney, METRICS, parseReport, periodLabel, reportHref, reportParams, type ReportQuery, SPECIALS, type Special, switchTo } from "@/lib/insightTypes";
 import { secondary } from "../styles";
 import Switch from "../Switch";
 import { Breakdown, Preset } from "./Breakdown";
@@ -52,7 +52,7 @@ export default function Report({ q, channel, back, months, videos, playlists, gr
   const [editing, setEditing] = useState<{ group: Group | null } | null>(null);
   const go = (patch: Partial<ReportQuery>) => {
     const next = { ...q, special: null, ...patch };
-    if (patch.by && patch.by !== q.by && !patch.sort) Object.assign(next, { sort: defaultSort(patch.by), up: false });
+    if (patch.by && patch.by !== q.by && !patch.sort) Object.assign(next, switchTo(patch.by, q.by));
     if (next.vs === next.entity) next.vs = null;
     start(() => router.push(reportHref(next), { scroll: false }));
   };
@@ -62,8 +62,8 @@ export default function Report({ q, channel, back, months, videos, playlists, gr
     return { thumbnail: one?.thumbnail, name: one?.title ?? (kind === "group" ? groups.find((g) => g.id === id)?.name : null) ?? channel.name };
   };
   const query = reportParams(q);
-  const { detail, ...plain } = DIMENSIONS;
-  const dimensions = (q.by === "detail" || DETAILED[q.filters.source ?? ""] ? { ...plain, detail } : plain) as Record<Dimension, string>;
+  const detailed = q.by === "detail" || DETAILED[q.filters.source ?? ""];
+  const dimensions = Object.fromEntries(Object.entries(DIMENSIONS).filter(([by]) => (by === "detail" ? detailed : report?.partner || !isMoney(by as Dimension)))) as Record<Dimension, string>;
   const kept = saved.find((s) => s.query === query);
   const suggested = q.special ? SPECIALS[q.special] : `${dimensionName(q)} • ${periodLabel(q.period)}`;
   const text = report?.text ?? special?.text ?? "";

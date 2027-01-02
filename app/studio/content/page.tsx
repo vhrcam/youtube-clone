@@ -13,7 +13,7 @@ import { access } from "@/lib/access";
 import { collabVideos } from "@/lib/collabs";
 import { channelPosts } from "@/lib/posts";
 import { averageCosts, channelPromotions, promotableVideos } from "@/lib/promotions";
-import { topEarning } from "@/lib/revenue";
+import { earnings } from "@/lib/revenue";
 import { isPartner, runsAds } from "@/lib/partner";
 import { studioVideos } from "@/lib/studio";
 import { studioPlaylists } from "@/lib/studioPlaylists";
@@ -42,7 +42,7 @@ async function Videos({ tab, q, channelId }: { tab: "videos" | "shorts" | "live"
   const now = await requestTime();
   const [all, partner, ads, money] = await Promise.all([studioVideos(channelId, tab), isPartner(channelId), runsAds(channelId), access("revenue")]);
   const since = Math.min(now - 1, ...all.map((v) => Math.min(v.createdAt, v.publishedAt ?? now)));
-  const earned = partner && money ? await topEarning({ channelId }, since, now, all.length) : null;
+  const earned = partner && money ? await earnings({ channelId }, since, now) : null;
   const videos = all.filter((v) => !q || v.title.toLowerCase().includes(q) || v.description.toLowerCase().includes(q));
   return <ContentTable key={tab} videos={videos} now={now} live={tab === "live"} partner={partner} ads={ads} revenue={earned && Object.fromEntries(earned.map((v) => [v.id, v.revenue]))} />;
 }

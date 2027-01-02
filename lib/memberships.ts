@@ -170,7 +170,7 @@ export async function channelMembers(channelId: string) {
   const now = await requestTime();
   await settle("m.channel_id = ?", [channelId], now);
   const { rows } = await run(
-    `select ${MEMBERSHIP_COLUMNS}, u.first_name, u.last_name, a.name author_name, a.handle, a.avatar_id from memberships m
+    `select ${MEMBERSHIP_COLUMNS}, m.gifted_by, u.first_name, u.last_name, a.name author_name, a.handle, a.avatar_id from memberships m
      join membership_levels l on l.id = m.level_id join users u on u.id = m.user_id left join channels a on a.user_id = m.user_id
      where m.channel_id = ? and ${ACTIVE} order by m.started_at desc`,
     [channelId, now],
@@ -180,6 +180,7 @@ export async function channelMembers(channelId: string) {
     name: (r.author_name as string | null) ?? [r.first_name, r.last_name].filter(Boolean).join(" "),
     handle: (r.handle as string | null) ?? null,
     avatar: mediaUrl(r.avatar_id as string | null),
+    gifted: Boolean(r.gifted_by),
   }));
 }
 
@@ -258,6 +259,14 @@ function membersAt(rows: EventRow[], points: number[]) {
   return levels;
 }
 
+function answers(cancels: { at: number; reason: string | null }[], from: number, to: number) {
+  const reasons = new Map<string, number>();
+  for (const { at, reason } of cancels) if (reason && at >= from && at < to) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+  return [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
+}
+
+export const cancelReasons = async (channelId: string, from: number, to: number) => answers(memberMoves(await memberEvents(channelId), to).cancels, from, to);
+
 export async function memberStats(channelId: string, now: number): Promise<MemberStats> {
   const since = addMonths(now, -1);
   const before = addMonths(now, -2);
@@ -272,14 +281,12 @@ export async function memberStats(channelId: string, now: number): Promise<Membe
   const share = (cents: unknown) => Math.round(Number(cents ?? 0) * CREATOR_SHARE);
   const { joins, cancels } = memberMoves(rows, now);
   const both = (list: number[]): [number, number] => [list.filter((at) => at > since).length, list.filter((at) => at > before && at <= since).length];
-  const reasons = new Map<string, number>();
-  for (const { at, reason } of cancels) if (reason && at > since) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
   const days = Array.from({ length: STAT_DAYS }, (_, i) => now - (STAT_DAYS - 1 - i) * DAY);
   return {
     revenue: [share(paid[0]?.now), share(paid[0]?.before)],
     joined: both(joins),
     canceled: both(cancels.map((c) => c.at)),
-    reasons: [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
+    reasons: answers(cancels, since, now),
     days,
     levels: membersAt(rows, days),
   };
@@ -300,11 +307,11 @@ export async function memberHistory(channelId: string, spans: { key: string; fro
   }));
 }
 
-export async function joinedOn(channelId: string, since: number) {
+export async function joinedOn(channelId: string, since: number, until = Date.now()) {
   const { rows } = await run(
     `select v.id, v.title, v.updated_at, count(*) joins from member_events e join videos v on v.id = e.video_id
-     where e.channel_id = ? and e.kind = 'join' and e.created_at > ? group by v.id order by joins desc, max(e.created_at) desc limit 5`,
-    [channelId, since],
+     where e.channel_id = ? and e.kind = 'join' and e.created_at > ? and e.created_at <= ? group by v.id order by joins desc, max(e.created_at) desc limit 5`,
+    [channelId, since, until],
   );
   return rows.map((r) => ({ id: r.id as string, title: r.title as string, thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"), joins: Number(r.joins) }));
 }

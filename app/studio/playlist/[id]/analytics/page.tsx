@@ -5,7 +5,8 @@ import { Headline, Panel, Realtime, Shares, TopContent } from "@/components/stud
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
 import ContentReport from "@/components/studio/ContentReport";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
-import { Audience, Revenue } from "@/components/studio/insights/Sections";
+import Revenue from "@/components/studio/insights/Revenue";
+import { Audience } from "@/components/studio/insights/Sections";
 import MetricTabs from "@/components/studio/MetricTabs";
 import NoAccess from "@/components/studio/NoAccess";
 import { secondary } from "@/components/studio/styles";
@@ -100,6 +101,7 @@ async function Insights({ params, searchParams }: Props) {
   const tab = asked.tab === "content" || asked.tab === "audience" || (partner && asked.tab === "revenue") ? asked.tab : "overview";
   const period = await insightPeriod(channelId, { entity, period: typeof asked.period === "string" && isPeriod(asked.period) ? asked.period : "28" }, now);
   const props = { channelId, entity, period, now, name, items: ITEMS[name] };
+  const keep: Record<string, string> = period.period === "28" ? {} : { period: period.period };
   return (
     <div className="px-8 pt-6 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -112,14 +114,14 @@ async function Insights({ params, searchParams }: Props) {
         base={`/studio/playlist/${id}/analytics`}
         tabs={[["overview", "Overview"], ["content", "Content"], ["audience", "Audience"], ...(partner ? [["revenue", "Revenue"] as const] : [])]}
         active={tab}
-        keep={period.period === "28" ? {} : { period: period.period }}
+        keep={keep}
       >
         <PeriodMenu now={period} months={recentMonths(now)} standard="28" />
       </AnalyticsTabs>
       {tab === "overview" && <Overview {...props} partner={partner} />}
       {tab === "content" && <Content {...props} />}
       {tab === "audience" && <Audience {...props} />}
-      {tab === "revenue" && <Revenue {...props} />}
+      {tab === "revenue" && <Revenue {...props} base={`/studio/playlist/${id}/analytics?${new URLSearchParams({ tab, ...keep })}`} source={asked.source} />}
     </div>
   );
 }

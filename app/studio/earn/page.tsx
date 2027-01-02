@@ -17,9 +17,9 @@ import { mediaUrl } from "@/lib/media";
 import { channelBadges, channelEmoji, channelLevels, channelMembers, emojiSlots, joinedOn, memberStats } from "@/lib/memberships";
 import { earnProgress, eligible, type EarnProgress, partnership, TIERS } from "@/lib/partner";
 import { type Agreement, DAY, type Payee, REAPPLY, RELINK } from "@/lib/partnerTypes";
-import { channelSupers } from "@/lib/purchases";
+import { channelSupers, type PurchaseKind } from "@/lib/purchases";
 import { regionsByName } from "@/lib/regions";
-import { revenueOf } from "@/lib/revenue";
+import { revenueOf, salesByKind } from "@/lib/revenue";
 import { productCount } from "@/lib/shopping";
 import { introChoices } from "@/lib/studio";
 import { studioComments } from "@/lib/studioComments";
@@ -108,11 +108,11 @@ type Way = { icon: React.ComponentProps<typeof Icon>["name"]; title: string; tex
 function Partner({ d, ads, products, memberships, supers, revenue }: { d: Partnership; ads: boolean; products: number; memberships: boolean; supers: boolean; revenue: Awaited<ReturnType<typeof revenueOf>> }) {
   const { watch, shorts } = d.accepted;
   const ways: Way[] = [
-    { icon: "yourVideos", title: "Watch Page ads", text: "Earn from ads shown before and during your videos", module: "watch", on: true, amount: revenue.watch_ads, href: "/studio/content" },
-    { icon: "shorts", title: "Shorts Feed ads", text: "Earn from ads shown between Shorts in the Shorts feed", module: "shorts", on: true, amount: revenue.shorts_ads, href: "/studio/content?tab=shorts" },
-    ...(watch || shorts ? [{ icon: "purchases" as const, title: "YouTube Premium", text: "Earn when Premium members watch your content", module: watch ? ("watch" as const) : ("shorts" as const), on: true, amount: revenue.premium }] : []),
-    { icon: "community", title: "Channel memberships", text: "Offer perks to viewers who join your channel", module: "commerce", on: memberships, amount: revenue.membership, href: "/studio/earn?tab=memberships" },
-    { icon: "liked", title: "Supers", text: "Let viewers buy Super Chat, Super Stickers and Super Thanks", module: "commerce", on: supers, amount: revenue.super_chat + revenue.super_sticker + revenue.super_thanks, href: "/studio/earn?tab=supers" },
+    { icon: "yourVideos", title: "Watch Page ads", text: "Earn from ads shown before and during your videos", module: "watch", on: true, amount: revenue.watch, href: "/studio/content" },
+    { icon: "shorts", title: "Shorts Feed ads", text: "Earn from ads shown between Shorts in the Shorts feed", module: "shorts", on: true, amount: revenue.shorts, href: "/studio/content?tab=shorts" },
+    ...(watch || shorts ? [{ icon: "purchases" as const, title: "YouTube Premium", text: "Earn when Premium members watch your content", module: watch ? ("watch" as const) : ("shorts" as const), on: true, amount: revenue.watchPremium + revenue.shortsPremium }] : []),
+    { icon: "community", title: "Channel memberships", text: "Offer perks to viewers who join your channel", module: "commerce", on: memberships, amount: revenue.members, href: "/studio/earn?tab=memberships" },
+    { icon: "liked", title: "Supers", text: "Let viewers buy Super Chat, Super Stickers and Super Thanks", module: "commerce", on: supers, amount: revenue.supers, href: "/studio/earn?tab=supers" },
     { icon: "shopping", title: "Shopping", text: products ? `${products} product${products === 1 ? "" : "s"} in your store` : "Tag products in your videos and set up your store", module: "commerce", on: products > 0, amount: null, href: "/studio/shopping" },
   ];
   return (
@@ -130,7 +130,7 @@ function Partner({ d, ads, products, memberships, supers, revenue }: { d: Partne
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 className="text-lg font-bold">Ways to earn</h2>
           <Link href="/studio/analytics?tab=revenue" className="text-sm text-muted hover:text-text">
-            {formatMoney(revenue.total)} in the last 28 days
+            {formatMoney(revenue.revenue)} in the last 28 days
           </Link>
         </div>
         <ul className="mt-2 divide-y divide-studio-border">
@@ -313,9 +313,9 @@ async function Memberships({ me, now }: { me: { id: string; channel: { id: strin
 }
 
 async function Supers({ channelId, now }: { channelId: string; now: number }) {
-  const [supers, revenue, { rows }] = await Promise.all([
+  const [supers, sold, { rows }] = await Promise.all([
     channelSupers(channelId),
-    revenueOf({ channelId }, now - 28 * DAY, now),
+    salesByKind({ channelId }, now - 28 * DAY, now),
     run(
       `select p.kind, p.amount, p.created_at, u.first_name, u.last_name, c.name channel_name, c.avatar_id, v.id video_id, v.title
        from purchases p join users u on u.id = p.user_id left join channels c on c.user_id = p.user_id left join videos v on v.id = p.video_id
@@ -323,14 +323,15 @@ async function Supers({ channelId, now }: { channelId: string; now: number }) {
       [channelId],
     ),
   ]);
+  const total = (...kinds: PurchaseKind[]) => sold.filter((r) => kinds.includes(r.kind)).reduce((sum, r) => ({ amount: sum.amount + r.amount, count: sum.count + r.count }), { amount: 0, count: 0 });
   return (
     <SupersTab
       initial={supers}
       totals={[
-        { label: "Super Chat", amount: revenue.super_chat, count: revenue.counts.super_chat },
-        { label: "Super Stickers", amount: revenue.super_sticker, count: revenue.counts.super_sticker },
-        { label: "Super Thanks", amount: revenue.super_thanks, count: revenue.counts.super_thanks },
-        { label: "Memberships", amount: revenue.membership, count: revenue.counts.membership },
+        { label: "Super Chat", ...total("super_chat") },
+        { label: "Super Stickers", ...total("super_sticker") },
+        { label: "Super Thanks", ...total("super_thanks") },
+        { label: "Memberships", ...total("membership", "gift") },
       ]}
       recent={rows.map((r) => ({
         kind: r.kind as string,

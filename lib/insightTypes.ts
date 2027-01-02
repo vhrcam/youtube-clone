@@ -14,6 +14,9 @@ export const DIMENSIONS = {
   device: "Device type",
   os: "Operating system",
   subtitles: "Subtitles and CC",
+  money: "Revenue source",
+  adType: "Ad type",
+  transaction: "Transaction type",
 } as const;
 
 export type Dimension = keyof typeof DIMENSIONS;
@@ -35,6 +38,18 @@ export const METRICS = {
   dislikes: { label: "Dislikes", group: "Interactions" },
   comments: { label: "Comments added", group: "Interactions" },
   revenue: { label: "Estimated revenue", group: "Revenue" },
+  rpm: { label: "RPM", group: "Revenue" },
+  cpm: { label: "CPM", group: "Revenue" },
+  playbackCpm: { label: "Playback-based CPM", group: "Revenue" },
+  playbacks: { label: "Estimated monetized playbacks", group: "Revenue" },
+  adImpressions: { label: "Ad impressions", group: "Revenue" },
+  adRevenue: { label: "Estimated ad revenue", group: "Revenue" },
+  watchAds: { label: "Watch Page ad revenue", group: "Revenue" },
+  shortsAds: { label: "Shorts Feed ad revenue", group: "Revenue" },
+  memberRevenue: { label: "Memberships revenue", group: "Revenue" },
+  supers: { label: "Supers revenue", group: "Revenue" },
+  sold: { label: "Transactions revenue", group: "Revenue" },
+  transactions: { label: "Transactions", group: "Revenue" },
   listViews: { label: "Views from playlist", group: "Playlist" },
   listHours: { label: "Playlist watch time (hours)", group: "Playlist" },
   listAverage: { label: "Playlist average view duration", group: "Playlist" },
@@ -47,6 +62,11 @@ export const METRICS = {
 
 export type Metric = keyof typeof METRICS;
 export const METRIC_KEYS = Object.keys(METRICS) as Metric[];
+export const MONEY_METRICS = METRIC_KEYS.filter((m) => METRICS[m].group === "Revenue");
+export const CENTS = MONEY_METRICS.filter((m) => !["playbacks", "adImpressions", "transactions"].includes(m));
+export const MONEY_COLUMNS = { money: ["revenue"], adType: ["adRevenue", "cpm", "adImpressions"], transaction: ["supers", "transactions"] } satisfies Partial<Record<Dimension, Metric[]>>;
+export type MoneyDimension = keyof typeof MONEY_COLUMNS;
+export const isMoney = (by: Dimension | null): by is MoneyDimension => by !== null && by in MONEY_COLUMNS;
 
 export const GRAINS = { day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" } as const;
 export type Grain = keyof typeof GRAINS;
@@ -93,7 +113,16 @@ const oneOf = <T extends string>(v: unknown, map: Record<T, unknown>, fallback: 
 export const isPeriod = (p: string) => p in PERIODS || /^20\d\d(-(0[1-9]|1[0-2]))?$/.test(p) || /^20\d\d-\d\d-\d\d\.\.20\d\d-\d\d-\d\d$/.test(p);
 const isEntity = (e: string) => e === "channel" || /^(video|group|playlist):[\w-]{6,40}$/.test(e);
 
-export const defaultSort = (by: Dimension) => (by === "date" ? "name" : "views");
+const columnsOf = (by: Dimension): Metric[] => (isMoney(by) ? MONEY_COLUMNS[by] : COLUMNS);
+const defaultSort = (by: Dimension) => (by === "date" ? "name" : columnsOf(by)[0]);
+
+export const switchTo = (by: Dimension, from: Dimension): Partial<ReportQuery> => ({
+  by,
+  sort: defaultSort(by),
+  up: false,
+  ...((isMoney(by) || isMoney(from)) && { metric: columnsOf(by)[0], columns: columnsOf(by) }),
+  ...(isMoney(by) && { filters: {} }),
+});
 
 export function parseReport(params: Record<string, string | string[] | undefined>): ReportQuery {
   const get = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : "");
@@ -107,8 +136,8 @@ export function parseReport(params: Record<string, string | string[] | undefined
     by,
     period: isPeriod(get("period")) ? get("period") : "28",
     vs: vs === "previous" || (isEntity(vs) && vs !== entity) ? vs : null,
-    metric: isMetric(get("metric")) ? (get("metric") as Metric) : "views",
-    columns: columns.length ? columns : COLUMNS,
+    metric: isMetric(get("metric")) ? (get("metric") as Metric) : columnsOf(by)[0],
+    columns: columns.length ? columns : columnsOf(by),
     grain: oneOf<Grain>(get("grain"), GRAINS, "day"),
     chart: get("chart") === "none" ? "none" : oneOf<Chart>(get("chart"), CHARTS, "line"),
     sort: isMetric(sort) || sort === "name" || (by === "content" && (sort === "duration" || sort === "published")) ? sort : defaultSort(by),
@@ -138,25 +167,25 @@ export function reportParams(q: ReportQuery) {
 }
 
 export const reportHref = (q: Partial<ReportQuery> = {}) => {
-  const params = reportParams({ ...parseReport(q.entity ? { entity: q.entity } : {}), ...q });
+  const params = reportParams({ ...parseReport({ entity: q.entity, by: q.by }), ...q });
   return `/studio/analytics/advanced${params ? `?${params}` : ""}`;
 };
 
 export function metricHref(metric: Metric, q: Partial<ReportQuery>) {
   const columns = q.columns ?? COLUMNS;
-  const byDate = (metric === "subscribers" && q.entity?.startsWith("video")) || METRICS[metric].group === "Memberships";
+  const byDate = METRICS[metric].group === "Memberships" || ["memberRevenue", "sold"].includes(metric) || (q.entity?.startsWith("video") && [...MONEY_METRICS, "subscribers"].includes(metric));
   return reportHref({ ...q, metric, columns: columns.includes(metric) ? columns : [metric, ...columns], ...(byDate && { by: "date", sort: "name" }) });
 }
 
 const TIMES: Metric[] = ["average", "listAverage"];
 const PERCENTS: Metric[] = ["percentage", "ctr", "stayed"];
-const MONEY = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export function formatMetric(metric: Metric, value: number | null | undefined) {
   if (value == null) return "–";
   if (TIMES.includes(metric)) return formatDuration(value);
   if (PERCENTS.includes(metric)) return `${value.toFixed(1)}%`;
-  if (metric === "revenue") return MONEY.format(value / 100);
+  if (CENTS.includes(metric)) return USD.format(value / 100);
   if (metric === "hours" || metric === "listHours") return value.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   return Math.round(value).toLocaleString("en-US");
 }
@@ -166,13 +195,13 @@ const compact = (n: number) => (Math.abs(n) >= 10_000 ? `${Math.round(n / 100) /
 export function formatTick(metric: Metric, value: number) {
   if (TIMES.includes(metric)) return formatDuration(value);
   if (PERCENTS.includes(metric)) return `${Math.round(value * 10) / 10}%`;
-  if (metric === "revenue") return value >= 1000 ? `$${compact(value / 100)}` : MONEY.format(value / 100);
+  if (CENTS.includes(metric)) return value >= 1000 ? `$${compact(value / 100)}` : USD.format(value / 100);
   return compact(value);
 }
 
 const SHORT = new Intl.NumberFormat("en-US", { notation: "compact", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const shortMetric = (metric: Metric, value: number | null | undefined) =>
-  value != null && Math.abs(value) >= 1000 && !TIMES.includes(metric) && metric !== "revenue" ? SHORT.format(value) : formatMetric(metric, value);
+  value != null && Math.abs(value) >= 1000 && !TIMES.includes(metric) && !CENTS.includes(metric) ? SHORT.format(value) : formatMetric(metric, value);
 
 export type Period = { period: string; from: number; to: number; days: number; text: string };
 export type Range = { low: number; high: number };

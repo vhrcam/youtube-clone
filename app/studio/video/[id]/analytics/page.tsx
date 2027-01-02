@@ -5,6 +5,7 @@ import { AbPanel } from "@/components/studio/AbTesting";
 import { Funnel, Headline, Panel, Realtime, Retention, Shares } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
+import Revenue from "@/components/studio/insights/Revenue";
 import { Audience } from "@/components/studio/insights/Sections";
 import MetricTabs from "@/components/studio/MetricTabs";
 import NoAccess from "@/components/studio/NoAccess";
@@ -15,19 +16,22 @@ import { bellsSent, elementRates, funnel, realtime, retentionCurve } from "@/lib
 import { analyticsVideo } from "@/lib/collabs";
 import { breakdowns, insightPeriod, recentMonths, sourceDetails, trend } from "@/lib/insights";
 import { isPeriod, type Metric, type Period, reportHref } from "@/lib/insightTypes";
+import { isPartner } from "@/lib/partner";
+import { can } from "@/lib/roles";
 import { studioVideo } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Video insights" };
 
 type Props = PageProps<"/studio/video/[id]/analytics">;
-type Tab = { id: string; period: Period; now: number; own: boolean; video: Record<string, unknown> };
+type Tab = { id: string; period: Period; now: number; own: boolean; partner: boolean; source: unknown; video: Record<string, unknown> };
 
 const TABS = [
   ["overview", "Overview"],
   ["reach", "Reach"],
   ["engagement", "Engagement"],
   ["audience", "Audience"],
+  ["revenue", "Revenue"],
 ] as const;
 
 const count = (n: number) => n.toLocaleString("en-US");
@@ -64,7 +68,7 @@ async function Watched({ id, now, own, video }: Tab) {
 }
 
 async function Overview(tab: Tab) {
-  const { id, now, own, video } = tab;
+  const { id, now, own, partner, video } = tab;
   const views = Number(video.views);
   return (
     <Columns
@@ -76,7 +80,7 @@ async function Overview(tab: Tab) {
       }
     >
       <Headline title={`${own ? "Your" : "This"} video has gotten ${count(views)} view${views === 1 ? "" : "s"} since it was published`} />
-      <Chart tab={tab} metrics={["views", "hours", ...(own ? (["subscribers"] as const) : [])]} />
+      <Chart tab={tab} metrics={["views", "hours", ...(own ? (["subscribers"] as const) : []), ...(partner ? (["revenue"] as const) : [])]} />
       <Watched {...tab} />
     </Columns>
   );
@@ -182,7 +186,13 @@ async function Engagement(tab: Tab) {
 
 const Viewers = ({ id, period, now, own, video }: Tab) => <Audience channelId={video.channel_id as string} entity={`video:${id}`} period={period} now={now} own={own} />;
 
-const VIEWS = { overview: Overview, reach: Reach, engagement: Engagement, audience: Viewers };
+const back = (id: string, tab: string, { period }: Period) => `/studio/video/${id}/analytics?${new URLSearchParams({ tab, ...(period !== "lifetime" && { period }) })}`;
+
+const Earned = ({ id, period, now, source, video }: Tab) => (
+  <Revenue channelId={video.channel_id as string} entity={`video:${id}`} period={period} now={now} name={video.is_short ? "Short" : "video"} base={back(id, "revenue", period)} source={source} short={Boolean(video.is_short)} />
+);
+
+const VIEWS = { overview: Overview, reach: Reach, engagement: Engagement, audience: Viewers, revenue: Earned };
 
 async function VideoAnalytics({ params, searchParams }: Props) {
   const [{ id }, asked, me, now] = await Promise.all([params, searchParams, access("view"), requestTime()]);
@@ -190,7 +200,9 @@ async function VideoAnalytics({ params, searchParams }: Props) {
   const own = await studioVideo(id, "view");
   const video = own ?? (me && (await analyticsVideo(id, me.channel.id)));
   if (!video) return <p className="px-8 pt-10 text-base">This video isn&apos;t available.</p>;
-  const tab = TABS.find(([key]) => key === asked.tab)?.[0] ?? "overview";
+  const partner = Boolean(own) && can(me.role, "revenue") && (await isPartner(me.channel.id));
+  const tabs = TABS.filter(([key]) => key !== "revenue" || partner);
+  const tab = tabs.find(([key]) => key === asked.tab)?.[0] ?? "overview";
   const period = await insightPeriod(video.channel_id as string, { entity: `video:${id}`, period: typeof asked.period === "string" && isPeriod(asked.period) ? asked.period : "lifetime" }, now);
   const View = VIEWS[tab];
   return (
@@ -204,10 +216,10 @@ async function VideoAnalytics({ params, searchParams }: Props) {
         )}
       </div>
       {!own && <p className="mt-2 text-sm text-muted">{video.title as string}</p>}
-      <AnalyticsTabs base={`/studio/video/${id}/analytics`} tabs={TABS} active={tab} keep={period.period === "lifetime" ? {} : { period: period.period }}>
+      <AnalyticsTabs base={`/studio/video/${id}/analytics`} tabs={tabs} active={tab} keep={period.period === "lifetime" ? {} : { period: period.period }}>
         <PeriodMenu now={period} months={recentMonths(now)} standard="lifetime" lifetime="Since published" />
       </AnalyticsTabs>
-      <View id={id} period={period} now={now} own={Boolean(own)} video={video} />
+      <View id={id} period={period} now={now} own={Boolean(own)} partner={partner} source={asked.source} video={video} />
     </div>
   );
 }

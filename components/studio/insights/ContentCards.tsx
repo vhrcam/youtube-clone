@@ -10,9 +10,9 @@ const Empty = ({ children }: { children: string }) => <p className="px-6 pt-4 pb
 
 type Item = { id: string; title: string; thumbnail: string; short?: boolean };
 
-export function VideoCell({ id, title, thumbnail, short = false }: Item) {
+export function VideoCell({ id, title, thumbnail, short = false, tab }: Item & { tab?: string }) {
   return (
-    <Link href={`/studio/video/${id}/analytics`} className="flex min-w-0 items-center gap-3 hover:underline">
+    <Link href={`/studio/video/${id}/analytics${tab ? `?tab=${tab}` : ""}`} className="flex min-w-0 items-center gap-3 hover:underline">
       <span className="flex w-16 shrink-0 justify-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={thumbnail} alt="" className={`h-9 rounded object-cover ${short ? "w-5" : "w-16"}`} />
@@ -22,7 +22,7 @@ export function VideoCell({ id, title, thumbnail, short = false }: Item) {
   );
 }
 
-function Table<T extends { id: string }>({ name, cell, columns, rows }: { name: string; cell: (row: T) => React.ReactNode; columns: [string, (row: T) => React.ReactNode][]; rows: T[] }) {
+export function Table<T extends { id: string }>({ name, cell, columns, rows }: { name: string; cell: (row: T) => React.ReactNode; columns: [string, (row: T) => React.ReactNode][]; rows: T[] }) {
   return (
     <div className="overflow-x-auto px-6 pb-3">
       <table className="w-full min-w-[420px] text-sm">

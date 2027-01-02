@@ -5,15 +5,15 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { formatDuration } from "@/lib/format";
 import type { Report as Data, ReportRow, SpecialReport, Values } from "@/lib/insights";
-import { bucketLabel, CHARTS, DETAILED, dimensionName, FILTERS, formatMetric, formatTick, GRAINS, type Metric, METRICS, type ReportQuery, type Sort, type Special } from "@/lib/insightTypes";
+import { bucketLabel, CENTS, CHARTS, DETAILED, dimensionName, FILTERS, formatMetric, formatTick, GRAINS, isMoney, type Metric, METRICS, type ReportQuery, type Sort, type Special } from "@/lib/insightTypes";
 import { secondary } from "../styles";
 import { Choice, MetricPicker } from "./Pickers";
 import ReportChart, { type Line, seriesColor } from "./ReportChart";
 
 const SHOWN = 5;
 const SLOTS = 8;
-const SHARED: Metric[] = ["views", "hours", "subscribers", "revenue"];
-const DECIMAL: Metric[] = ["hours", "average", "percentage", "ctr", "stayed", "revenue"];
+const SHARED: Metric[] = ["views", "hours", "subscribers", "revenue", "adRevenue", "supers"];
+const DECIMAL: Metric[] = ["hours", "average", "percentage", "ctr", "stayed", ...CENTS];
 const cell = "h-10 border-r border-studio-border px-5 text-right tabular-nums whitespace-nowrap";
 const head = "border-r border-studio-border px-5 py-2 text-xs font-normal text-muted";
 
@@ -96,7 +96,7 @@ export function Breakdown({ q, data, names, own, go }: { q: ReportQuery; data: D
   const drill = (row: ReportRow) => {
     if (q.by === "content") return () => go({ entity: `video:${row.key}`, by: "source", vs: null });
     if (q.by === "playlist") return own.includes(row.key) ? () => go({ entity: `playlist:${row.key}`, by: "content", sort: q.sort, vs: null }) : undefined;
-    if (q.by === "date" || q.by === "detail") return undefined;
+    if (q.by === "date" || q.by === "detail" || isMoney(q.by)) return undefined;
     if (q.by === "source" && DETAILED[row.key]) return () => go({ filters: { ...q.filters, source: row.key }, by: "detail" });
     const key = q.by as (typeof FILTERS)[number];
     return () => go({ filters: { ...q.filters, [key]: row.key }, by: q.entity.startsWith("video") ? "date" : "content" });
@@ -135,7 +135,7 @@ export function Breakdown({ q, data, names, own, go }: { q: ReportQuery; data: D
               labels={data.buckets.map((b) => bucketLabel(b, q.grain))}
               tips={data.buckets.map((b, i) => `${bucketLabel(b, q.grain, true)}${compared && data.beforeBuckets[i] && data.beforeBuckets[i] !== b ? ` vs ${bucketLabel(data.beforeBuckets[i], q.grain, true)}` : ""}`)}
               kind={q.chart}
-              stack={!compared && !(total && plottable) && !["average", "listAverage", "percentage", "ctr", "stayed", "viewers"].includes(metric)}
+              stack={!compared && !(total && plottable) && !["average", "listAverage", "percentage", "ctr", "stayed", "viewers", "rpm", "cpm", "playbackCpm"].includes(metric)}
               time={metric === "average" || metric === "listAverage"}
               whole={!DECIMAL.includes(metric)}
               cap={metric === "percentage" || metric === "stayed" ? 100 : undefined}

@@ -5,20 +5,21 @@ import { retentionCurve, type Scope, scopeOf, SOURCE_LABELS, TYPE, WHO } from ".
 import { type Groups, viewerGroups } from "./audience";
 import { placeholders, run } from "./db";
 import { formatDate } from "./format";
-import { bucketLabel, compare, DETAILED, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
+import { bucketLabel, CENTS, compare, DETAILED, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, isMoney, type Metric, METRIC_KEYS, METRICS, MONEY_COLUMNS, MONEY_METRICS, type MoneyDimension, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
 import { languageName } from "./languages";
 import { memberHistory, membershipsOpen } from "./memberships";
 import { isPartner } from "./partner";
 import { COUNTED } from "./playlists";
 import { regionName } from "./regions";
-import { dailyRevenue, revenueOf, topEarning } from "./revenue";
+import { addUp, adTypes, ledger, salesByKind } from "./revenue";
 import { studioPlaylists } from "./studioPlaylists";
 import { thumbnailUrl } from "./videos";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const VIEW_METRICS: Metric[] = ["views", "engaged", "hours", "average", "percentage", "viewers", "stayed"];
-const ADDITIVE: Metric[] = ["views", "engaged", "hours", "viewers", "impressions", "likes", "dislikes", "comments", "subscribers", "revenue", "listViews", "listHours"];
+const RATES: Metric[] = ["average", "percentage", "stayed", "ctr", "listAverage", "rpm", "cpm", "playbackCpm", "members", "active"];
+const ADDITIVE = METRIC_KEYS.filter((m) => !RATES.includes(m));
 const LIST_METRICS: Metric[] = ["listViews", "listHours", "listAverage"];
 const MEMBER_METRICS: Metric[] = ["members", "active", "gained", "canceled", "lost"];
 const FROM = `case when s.post_id is not null then 'post' when v.id is null then 'other' else ${TYPE} end`;
@@ -37,6 +38,7 @@ export type Report = {
   total: { values: Values; before: Values | null; series: (number | null)[]; beforeSeries: (number | null)[] };
   rows: ReportRow[];
   available: Record<Metric, boolean>;
+  partner: boolean;
 };
 export type SpecialReport = {
   unit: "percent" | "count";
@@ -50,7 +52,7 @@ type Range = { from: number; to: number };
 type Context = Range & Required<Scope> & { partner: boolean; members: boolean; filters: ReportQuery["filters"] };
 type Cells = Map<string, Map<string, Values>>;
 
-const KEYS: Record<Exclude<Dimension, "date">, string> = {
+const KEYS: Record<Exclude<Dimension, "date" | MoneyDimension>, string> = {
   content: "v.id",
   source: "coalesce(vv.source, 'direct')",
   detail: "case when vv.source in ('suggested', 'endscreen', 'card') then 'V:' || vv.detail when vv.source = 'playlist' then 'L:' || vv.list_id else vv.detail end",
@@ -65,7 +67,14 @@ const KEYS: Record<Exclude<Dimension, "date">, string> = {
   subtitles: "coalesce(vv.subtitles, '')",
 };
 
+const MONEY: Record<MoneyDimension, Record<string, string>> = {
+  money: { watch: "Watch Page ads", shorts: "Shorts Feed ads", members: "Memberships", supers: "Supers" },
+  adType: { skippable: "Skippable video ads", fixed: "Non-skippable video ads", bumper: "Bumper ads", shorts: "Shorts Feed ads" },
+  transaction: { super_chat: "Super Chat", super_sticker: "Super Stickers", super_thanks: "Super Thanks" },
+};
+
 export function labelFor(dimension: Exclude<Dimension, "date" | "content" | "playlist" | "detail">, key: string) {
+  if (isMoney(dimension)) return MONEY[dimension][key];
   if (dimension === "source") return SOURCE_LABELS[key] ?? "Other YouTube features";
   if (dimension === "geography") return key ? regionName(key) : "Unknown region";
   if (dimension === "age") return key === "under 18" ? "13–17 years" : key ? `${key.replace("-", "–")} years` : "Unknown";
@@ -141,11 +150,12 @@ function filterSql(c: Context, over: Partial<Record<FilterKey, string>> = {}): [
 function works(metric: Metric, by: Dimension | null, c: Context) {
   const filters = Object.keys(c.filters);
   const only = (...dims: (Dimension | null)[]) => by === null || dims.includes(by);
+  if (isMoney(by)) return c.partner && !filters.length && (MONEY_COLUMNS[by] as Metric[]).includes(metric);
   if (VIEW_METRICS.includes(metric)) return true;
   if (metric === "impressions" || metric === "ctr") return only("content", "source", "type", "date") && filters.every((f) => f === "source" || f === "type");
   if (metric === "subscribers") return only("content", "type", "date") && !c.entity.startsWith("playlist:") && filters.every((f) => f === "type");
   if (MEMBER_METRICS.includes(metric)) return c.members && only("date") && c.entity === "channel" && !filters.length;
-  if (metric === "revenue") return c.partner && !filters.length && only("content", "date");
+  if (MONEY_METRICS.includes(metric)) return c.partner && !filters.length && only("content", "date") && (by !== "content" || !["memberRevenue", "sold"].includes(metric));
   if (LIST_METRICS.includes(metric)) return c.entity.startsWith("playlist:") ? by !== "playlist" : c.entity === "channel" && only("playlist", "date");
   return only("content", "type", "date") && filters.every((f) => f === "type");
 }
@@ -158,11 +168,13 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
   };
   const need = new Set(wanted.filter((m) => works(m, by ?? (grain ? "date" : null), c) && (!by || works(m, by, c))));
   const has = (...metrics: Metric[]) => metrics.some((m) => need.has(m));
+  const jobs: Promise<unknown>[] = [];
+  if (has(...MONEY_METRICS)) jobs.push(earned(c, by, grain).then((list) => list.forEach((row) => add(...row))));
+  if (isMoney(by)) return Promise.all(jobs).then(() => cells);
   const [scope, ids] = scopeOf(c);
   const span = [c.from, c.to];
   const at = (column: string) => (grain ? bucketOf(grain, column) : "''");
   const key = (over: Partial<typeof KEYS> = {}) => (by ? (over[by] ?? KEYS[by]) : "''");
-  const jobs: Promise<unknown>[] = [];
 
   if (has(...VIEW_METRICS)) {
     const [filters, values] = filterSql(c);
@@ -238,21 +250,49 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
     const spans = list.map((key, i) => ({ key, from: i ? start(i) : c.from, to: i + 1 < list.length ? start(i + 1) : c.to }));
     jobs.push(memberHistory(c.channelId, spans).then((found) => found.forEach(({ key: b, ...values }) => add("", b, values))));
   }
-  if (has("revenue")) jobs.push(revenue(c, by, grain).then((list) => list.forEach(([k, b, cents]) => add(k, b, { revenue: cents }))));
   await Promise.all(jobs);
   return cells;
 }
 
-async function revenue(c: Context, by: Dimension | null, grain: Grain | null): Promise<[string, string, number][]> {
-  if (by === "content") return grain ? [] : (await topEarning(c, c.from, c.to, 500)).map((v) => [v.id, "", v.revenue]);
-  if (!grain) return [["", "", (await revenueOf(c, c.from, c.to)).total]];
-  const byBucket = new Map<string, number>();
-  const daily = await dailyRevenue(c, c.from, c.to);
-  daily.labels.forEach((at, i) => {
-    const bucket = buckets({ from: at + DAY / 2, to: at + DAY / 2 + 1 }, grain)[0];
-    byBucket.set(bucket, (byBucket.get(bucket) ?? 0) + daily.total[i] * 100);
+async function earned(c: Context, by: Dimension | null, grain: Grain | null): Promise<[key: string, bucket: string, values: Values][]> {
+  const bucket = (day: string) => {
+    const at = new Date(`${day}T00:00:00`).getTime();
+    return grain ? buckets({ from: at, to: at + 1 }, grain)[0] : "";
+  };
+  const grouped = <T extends { day: string }, V>(rows: T[], name: (r: T) => string, values: (list: T[]) => V) =>
+    [...Map.groupBy(rows, (r) => `${name(r)}|${bucket(r.day)}`)].map(([id, list]) => [...id.split("|"), values(list)] as [string, string, V]);
+  if (by === "transaction") {
+    const sold = (await salesByKind(c, c.from, c.to)).filter((r) => r.kind in MONEY.transaction);
+    return grouped(sold, (r) => r.kind, (list) => ({ supers: list.reduce((n, r) => n + r.amount, 0), transactions: list.reduce((n, r) => n + r.count, 0) }));
+  }
+  const entries = await ledger(c, c.from, c.to);
+  if (by === "adType") {
+    const shorts = entries.filter((e) => e.shorts);
+    return [
+      ...grouped(await adTypes(c, c.from, c.to), (r) => r.type, (list) => {
+        const m = addUp(list);
+        return { adRevenue: m.watch, cpm: m.cpm, adImpressions: m.impressions };
+      }),
+      ...grouped(shorts, () => "shorts", (list) => ({ adRevenue: addUp(list).shorts, adImpressions: null })),
+    ];
+  }
+  if (by === "money") {
+    const parts = grouped(entries, () => "", addUp);
+    const of = (key: string, amount: (m: ReturnType<typeof addUp>) => number) => parts.map(([, b, m]): [string, string, Values] => [key, b, { revenue: amount(m) }]).filter(([, , v]) => v.revenue);
+    return [...of("watch", (m) => m.watch + m.watchPremium), ...of("shorts", (m) => m.shorts + m.shortsPremium), ...of("members", (m) => m.members), ...of("supers", (m) => m.supers)];
+  }
+  return grouped(by === "content" ? entries.filter((e) => e.video) : entries, (e) => (by === "content" ? e.video! : ""), (list) => {
+    const { revenue, rpm, cpm, playbackCpm, playbacks, transactions, supers, ...m } = addUp(list);
+    return {
+      revenue, rpm, cpm, playbackCpm, playbacks, transactions, supers,
+      adImpressions: m.impressions,
+      adRevenue: m.watch + m.shorts,
+      watchAds: m.watch + m.watchPremium,
+      shortsAds: m.shorts + m.shortsPremium,
+      memberRevenue: m.members,
+      sold: m.members + supers,
+    };
   });
-  return [...byBucket].map(([bucket, cents]) => ["", bucket, cents]);
 }
 
 const fill = (values: Values | undefined, columns: Metric[], ok: (m: Metric) => boolean): Values =>
@@ -352,7 +392,7 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
   const list = buckets(c, q.grain);
   const beforeList = other ? buckets(other, q.grain) : [];
   const columns = [...new Set([...q.columns, ...(isMetric(q.sort) ? [q.sort] : [])])];
-  const metric = works(q.metric, q.by, c) ? q.metric : "views";
+  const metric = [q.metric, ...q.columns].find((m) => works(m, q.by, c)) ?? "views";
   const none: Cells = new Map();
   const [table, totals, totalLine, rowLines, before, beforeTotals, beforeLine] = await Promise.all([
     measure(c, by, by ? null : q.grain, columns),
@@ -395,10 +435,11 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
     },
     rows: rows.slice(0, 500).map((r, i) => (i < 50 ? r : { ...r, series: [] })),
     available: Object.fromEntries(METRIC_KEYS.map((m) => [m, works(m, q.by, c)])) as Record<Metric, boolean>,
+    partner: c.partner,
   };
 }
 
-type Shared = Exclude<Dimension, "date" | "content" | "playlist" | "detail">;
+type Shared = Exclude<Dimension, "date" | "content" | "playlist" | "detail" | MoneyDimension>;
 
 export async function breakdowns<D extends Shared>(channelId: string, q: Partial<ReportQuery>, now: number, dimensions: D[]) {
   const c = await context(channelId, { ...parseReport({}), ...q }, now);
@@ -445,7 +486,7 @@ export async function published(channelId: string, from: number, to: number) {
   return rows.map((v) => ({ id: v.id as string, title: v.title as string, thumbnail: thumbnailUrl(v.id as string, v.updated_at, "mqdefault"), short: Boolean(v.is_short), day: iso(new Date(Number(v.published_at))) }));
 }
 
-const SUMS: Metric[] = ["views", "engaged", "hours", "impressions", "subscribers", "revenue"];
+const SUMS: Metric[] = ["views", "engaged", "hours", "impressions", "subscribers", ...MONEY_METRICS.filter((m) => ADDITIVE.includes(m))];
 
 async function usualRanges(c: Context, metrics: Metric[]): Promise<Partial<Record<Metric, Usual>>> {
   if (c.entity !== "channel" || Object.keys(c.filters).length) return {};
@@ -466,7 +507,7 @@ async function usualRanges(c: Context, metrics: Metric[]): Promise<Partial<Recor
   );
 }
 
-const UNITS: Partial<Record<Metric, Unit>> = { hours: "hours", average: "time", percentage: "%", ctr: "%", stayed: "%", revenue: "$", listHours: "hours", listAverage: "time" };
+const UNITS: Partial<Record<Metric, Unit>> = { hours: "hours", average: "time", percentage: "%", ctr: "%", stayed: "%", listHours: "hours", listAverage: "time", ...Object.fromEntries(CENTS.map((m) => [m, "$"])) };
 
 export async function trend(channelId: string, q: Partial<ReportQuery>, metrics: Metric[], now: number) {
   const query = { ...parseReport({ by: "date" }), ...q, columns: metrics, vs: "previous" };
@@ -484,7 +525,7 @@ export async function trend(channelId: string, q: Partial<ReportQuery>, metrics:
       label: m === "views" && c.entity.startsWith("playlist:") ? "Total views" : METRICS[m].label,
       total: `${m === "subscribers" ? "+" : ""}${shortMetric(m, values[m])}`,
       ...(values[m] != null && compare(m, values[m], usual[m], before?.[m], daysBetween(c.from, c.to))),
-      values: report.rows.map((r) => (m === "revenue" ? Number(r.values[m]) / 100 : (r.values[m] ?? null))),
+      values: report.rows.map((r) => (CENTS.includes(m) ? Number(r.values[m]) / 100 : (r.values[m] ?? null))),
       unit: UNITS[m],
     })),
   };

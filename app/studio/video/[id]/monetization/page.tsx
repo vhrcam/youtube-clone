@@ -8,7 +8,7 @@ import { primary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { videoAds } from "@/lib/adBreaks";
 import { AGREEMENTS, videoEarns } from "@/lib/partnerTypes";
-import { videoRevenue } from "@/lib/revenue";
+import { revenueOf } from "@/lib/revenue";
 import { can } from "@/lib/roles";
 import { studioVideo } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
@@ -44,7 +44,7 @@ async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/
           ageRestricted: Boolean(v.age_restricted),
         }}
         initial={ads}
-        earned={can(me.role, "revenue") ? await videoRevenue(me.channel.id, id, now - 28 * 86_400_000, now) : null}
+        earned={can(me.role, "revenue") ? await revenueOf({ channelId: me.channel.id, entity: `video:${id}` }, now - 28 * 86_400_000, now) : null}
       />
     </ReadOnly>
   );

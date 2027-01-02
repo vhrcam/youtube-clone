@@ -9,7 +9,8 @@ import ContentReport from "@/components/studio/ContentReport";
 import { AcrossFormats, ConcurrentViewers, KeyMoments, PublishedContent, TopPosts } from "@/components/studio/insights/ContentCards";
 import Highlights from "@/components/studio/insights/Highlights";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
-import { Audience, Revenue } from "@/components/studio/insights/Sections";
+import Revenue from "@/components/studio/insights/Revenue";
+import { Audience } from "@/components/studio/insights/Sections";
 import Shows, { type Show } from "@/components/studio/insights/Shows";
 import TopPlaylists from "@/components/studio/insights/TopPlaylists";
 import MetricTabs from "@/components/studio/MetricTabs";
@@ -214,6 +215,7 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
   const type = chips.find((t) => t === params.type) ?? "All";
   const period = await insightPeriod(id, { period: typeof params.period === "string" && isPeriod(params.period) ? params.period : "28" }, now);
   const props = { channelId: id, period, now };
+  const keep: Record<string, string> = period.period === "28" ? {} : { period: period.period };
   return (
     <div className="px-8 pt-6 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -226,7 +228,7 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
         base="/studio/analytics"
         tabs={[["overview", "Overview"], ["content", "Content"], ["audience", "Audience"], ...(partner ? [["revenue", "Revenue"] as const] : []), ["research", "Research"]]}
         active={tab}
-        keep={period.period === "28" ? {} : { period: period.period }}
+        keep={keep}
       >
         {tab !== "research" && <PeriodMenu now={period} months={recentMonths(now)} standard="28" />}
       </AnalyticsTabs>
@@ -248,7 +250,7 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
         </>
       )}
       {tab === "audience" && <Audience {...props} members={partner && (await membershipsOpen(id))} />}
-      {tab === "revenue" && <Revenue {...props} />}
+      {tab === "revenue" && <Revenue {...props} base={`/studio/analytics?${new URLSearchParams({ tab, ...keep })}`} source={params.source} />}
       {tab === "research" && <Research channelId={id} userId={me.ownerId} now={now} query={parseResearch(params)} />}
     </div>
   );

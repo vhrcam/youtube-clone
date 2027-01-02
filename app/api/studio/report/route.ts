@@ -1,16 +1,16 @@
 import { access } from "@/lib/access";
 import { askedReport, getReport, specialReport } from "@/lib/insights";
-import { dimensionName, type Metric, METRICS, SPECIALS } from "@/lib/insightTypes";
+import { CENTS, dimensionName, type Metric, METRICS, SPECIALS } from "@/lib/insightTypes";
 
 const quote = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
 const label = (value: string) => quote(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
 
 function number(metric: Metric, value: number | null | undefined) {
   if (value == null) return "";
-  return String(Math.round((metric === "revenue" ? value / 100 : value) * 10_000) / 10_000);
+  return String(Math.round((CENTS.includes(metric) ? value / 100 : value) * 10_000) / 10_000);
 }
 
-const UNITS: Partial<Record<Metric, string>> = { average: " (seconds)", listAverage: " (seconds)", percentage: " (%)", ctr: " (%)", revenue: " (USD)" };
+const UNITS: Partial<Record<Metric, string>> = { average: " (seconds)", listAverage: " (seconds)", percentage: " (%)", ctr: " (%)", ...Object.fromEntries(CENTS.map((m) => [m, " (USD)"])) };
 
 export async function GET(request: Request) {
   const me = await access("view");

@@ -35,7 +35,7 @@ async function Dashboard() {
   const { id, handle } = me.channel;
   const [d, partner, violations] = await Promise.all([dashboard(id, handle, me.ownerId, now), isPartner(id), strikes(id, now)]);
   const [revenue, earlier] = partner && can(me.role, "revenue") ? await Promise.all([revenueOf({ channelId: id }, now - MONTH, now), revenueOf({ channelId: id }, now - 2 * MONTH, now - MONTH)]) : [];
-  const revenueTrend: Trend = !revenue || !earlier || revenue.total === earlier.total ? "same" : revenue.total > earlier.total ? "up" : "down";
+  const revenueTrend: Trend = !revenue || !earlier || Math.round(revenue.revenue) === Math.round(earlier.revenue) ? "same" : revenue.revenue > earlier.revenue ? "up" : "down";
   const { summary, achievement, post } = d;
   return (
     <div className="px-4 pt-6 pb-10 sm:px-8">
@@ -112,7 +112,7 @@ async function Dashboard() {
               <dl className="mt-1.5">
                 <Row label="Views" value={compact(summary.views)} trend={summary.viewsTrend} />
                 <Row label="Watch time (hours)" value={compact(summary.hours)} trend={summary.hoursTrend} />
-                {revenue && <Row label="Estimated revenue" value={formatMoney(revenue.total)} trend={revenueTrend} />}
+                {revenue && <Row label="Estimated revenue" value={formatMoney(revenue.revenue)} trend={revenueTrend} />}
               </dl>
             </div>
             <div className="mt-5 border-t border-studio-border pt-3.5">
