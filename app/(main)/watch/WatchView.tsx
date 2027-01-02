@@ -30,7 +30,6 @@ import WatchLayout from "@/components/watch/WatchLayout";
 import { feedAds } from "@/lib/ads";
 import { getChannel } from "@/lib/channels";
 import type { Clip } from "@/lib/clips";
-import { parseChapters } from "@/lib/chapters";
 import { chartList, isChart } from "@/lib/charts";
 import { commentMode, takesComments } from "@/lib/comments";
 import { removedBy } from "@/lib/copyright";
@@ -179,7 +178,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
   const at = Number(index) - 1;
   const current = panel ? (panel.items[at]?.id === video.id ? at : panel.items.findIndex((v) => v.id === video.id)) : -1;
   const subscribers = info?.subscriberCount ?? 0;
-  const chapters = parseChapters(video.description, video.duration);
+  const { chapters } = video;
   const position = video.progress != null ? video.progress * video.duration : 0;
   const start = clip ? clip.start : parseStart(t) || (position > 5 && position < video.duration - 20 ? position : 0);
   const clippable = !closed && !video.isShort && !kids && !liveNow && !over && !premiere && video.clips && video.duration >= 5;
@@ -414,13 +413,14 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             publishedAt={video.publishedAt}
             now={now}
             text={video.description}
+            links={video.links}
             tags={video.tags}
             location={video.location}
             chapters={chapters}
             storyboard={video.storyboard}
             transcript={video.captions.length > 0 && !closed}
             course={course}
-            channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers, links: info?.links ?? [] }}
+            channel={{ handle: channel.handle, name: channel.name, avatar: channel.avatar, subscribers, links: video.links ? (info?.links ?? []) : [] }}
             cards={closed ? [] : cards}
             live={video.live ? { state: video.live, videoId: video.id, startedAt: video.liveStartedAt ?? video.publishedAt, watching: video.watching ?? 0 } : undefined}
             premiere={

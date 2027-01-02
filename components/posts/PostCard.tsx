@@ -206,7 +206,7 @@ export default function PostCard({ post, now, me, standalone = false, inCommunit
           post.text && (
             <div className="mt-0.5 text-base leading-[22px]">
               <p translate="no" className={`break-words whitespace-pre-wrap ${expanded ? "" : "line-clamp-4"}`}>
-                <Linkified text={post.text} times={false} />
+                <Linkified text={post.text} links={post.links} times={false} />
               </p>
               {long && !standalone && (
                 <button onClick={() => setExpanded(!expanded)} className="mt-1 text-sm font-medium text-muted hover:text-text">

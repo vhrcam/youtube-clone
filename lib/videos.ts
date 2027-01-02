@@ -3,7 +3,9 @@ import { channelsOf, sharedWith } from "./access";
 import { testTitle } from "./abTests";
 import { videoAds } from "./adBreaks";
 import { adState, adTimes } from "./adTypes";
+import { type Chapter, parseChapters } from "./chapters";
 import { placeholders, run } from "./db";
+import { advanced } from "./features";
 import { videoId } from "./ids";
 import { languageName, pickLanguage } from "./languages";
 import { viewerCount } from "./live";
@@ -46,6 +48,8 @@ export type VideoDetail = VideoCard & {
   audioLang: string | null;
   music: { id: string; title: string; artist: string | null }[];
   description: string;
+  links: boolean;
+  chapters: Chapter[];
   likes: number;
   dislikes: number;
   commentCount: number;
@@ -167,7 +171,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const { rows } = await run(
     `select v.*, ${progressColumn(viewerId)} position,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id,
-       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, c.watch_terms_at, c.clips_off, ${PAID}, ${COLLABS}
+       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, c.watch_terms_at, c.clips_off, ${PAID}, ${COLLABS}, ${advanced()}
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
@@ -187,6 +191,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const texts = languages.rows.filter((l) => l.title);
   const text = texts.find((l) => l.lang === pickLanguage(original, texts.map((t) => t.lang as string), preferred));
   const dubs = original ? languages.rows.filter((l) => l.audio === "published") : [];
+  const description = (text?.description || r.description) as string;
   const { version, hls, storyboard } = videoFiles(r);
   const ads = videoAds(r);
   const stream = streamSettings(r.stream);
@@ -196,7 +201,9 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     ...card,
     channel,
     title: (text?.title ?? tested ?? r.title) as string,
-    description: (text?.description || r.description) as string,
+    description,
+    links: Boolean(r.advanced),
+    chapters: r.advanced ? parseChapters(description, card.duration) : [],
     language: original,
     audioTracks: dubs.length
       ? [
@@ -214,7 +221,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     membersOnly: r.visibility === "members",
     paidPromotion: Boolean(r.paid_promotion),
     altered: Boolean(r.altered),
-    embeddable: r.embeddable == null ? true : Boolean(r.embeddable),
+    embeddable: Boolean(r.embeddable ?? 1) && (Boolean(r.advanced) || r.live == null || r.live === "ended"),
     commentsSort: r.comments_sort === "newest" ? "newest" : "top",
     monetized,
     adBreaks: monetized && !r.is_short ? adTimes(ads) : [],

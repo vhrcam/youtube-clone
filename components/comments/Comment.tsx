@@ -35,7 +35,7 @@ import SuperThanksChip, { thanksColor } from "./SuperThanksChip";
 
 type Props = { item: CommentItem; size: 36 | 24; top?: boolean; onRemoved: (item: CommentItem) => void; onPosted: (item: CommentItem) => void };
 
-function Text({ text, amount, author, member }: { text: string; amount: number | null; author: string; member: boolean }) {
+function Text({ text, amount, author, member, links }: { text: string; amount: number | null; author: string; member: boolean; links: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [clamped, setClamped] = useState(false);
@@ -49,7 +49,7 @@ function Text({ text, amount, author, member }: { text: string; amount: number |
     <>
       <div ref={ref} translate="no" className={`mt-1 text-sm leading-5 break-words whitespace-pre-wrap ${open ? "" : "line-clamp-4"}`}>
         {amount != null && <SuperThanksChip amount={amount} className="mr-[5px]" />}
-        <EmojiText text={text} author={author} member={member} render={(part) => <Linkified text={part} />} />
+        <EmojiText text={text} author={author} member={member} render={(part) => <Linkified text={part} links={links} />} />
       </div>
       {(clamped || open) && (
         <button className="mt-1 text-sm leading-5 font-medium text-muted" onClick={() => setOpen(!open)}>
@@ -233,7 +233,7 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
             </div>
           ) : (
             <>
-              <Text text={item.text} amount={item.superAmount} author={author.id} member={Boolean(item.badge)} />
+              <Text text={item.text} amount={item.superAmount} author={author.id} member={Boolean(item.badge)} links={item.links} />
               <div className="mt-1 -ml-2 flex h-8 items-center">
                 <button
                   aria-label="Like this comment"

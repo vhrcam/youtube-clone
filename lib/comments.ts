@@ -2,7 +2,7 @@ import "server-only";
 import type { InStatement } from "@libsql/client";
 import { COMMUNITY, commentBlock, isModerator, screenText } from "./community";
 import { batch, run } from "./db";
-import { locked } from "./features";
+import { advanced, locked } from "./features";
 import { handlesIn } from "./handles";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
@@ -30,6 +30,7 @@ export type CommentItem = {
   createdAt: number;
   edited: boolean;
   superAmount: number | null;
+  links: boolean;
   badge?: { url: string; label: string };
 };
 
@@ -65,7 +66,8 @@ const REPLY_PAGE = 10;
 
 const COLUMNS = `c.id, c.parent_id, c.text, c.likes, c.reply_count, c.status, c.pinned_at, c.hearted_at, c.created_at, c.edited_at, c.super_amount,
   ch.id channel_id, ch.handle, ch.name channel_name, ch.avatar_id, ch.verified,
-  (select r.value from comment_reactions r where r.comment_id = c.id and r.user_id = ?) reaction`;
+  (select r.value from comment_reactions r where r.comment_id = c.id and r.user_id = ?) reaction,
+  ${advanced("ch")}, exists (select 1 from videos s where s.id = c.video_id and s.is_short) on_short`;
 
 const VISIBLE = `(c.status = 'published' or (c.status in ('held', 'hidden') and c.channel_id = ?))
   and not exists (select 1 from blocked_people b where (b.user_id = ? and b.channel_id = c.channel_id) or (b.user_id = ch.user_id and b.channel_id = ?))`;
@@ -92,6 +94,7 @@ function toItem(r: Row): CommentItem {
     createdAt: Number(r.created_at),
     edited: r.edited_at != null,
     superAmount: r.super_amount == null ? null : Number(r.super_amount),
+    links: Boolean(r.advanced) && !r.on_short,
   };
 }
 

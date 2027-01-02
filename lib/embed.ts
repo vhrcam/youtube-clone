@@ -1,7 +1,6 @@
 import type { EmbedResult } from "@/components/player/embed";
 import { premiereState } from "@/components/video/premiere";
 import { channelsOf } from "./access";
-import { parseChapters } from "./chapters";
 import { getChannel } from "./channels";
 import { removedBy } from "./copyright";
 import { creditLine } from "./credits";
@@ -49,7 +48,7 @@ export async function getEmbed(id: string, userId: string | null): Promise<Embed
       storyboard: video.storyboard,
       captions: video.captions,
       audioLang: video.audioLang,
-      chapters: parseChapters(video.description, video.duration),
+      chapters: video.chapters,
       heat,
       start: 0,
       live: live || undefined,

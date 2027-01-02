@@ -2,6 +2,7 @@ import "server-only";
 import { channelsOf } from "./access";
 import { isModerator, notHidden } from "./community";
 import { placeholders, run } from "./db";
+import { advanced } from "./features";
 import { handlesIn } from "./handles";
 import { mediaUrl } from "./media";
 import { membersToTell } from "./memberships";
@@ -16,6 +17,7 @@ export type StoredPoll = { options: string[]; images?: string[]; base?: number[]
 export type Post = {
   id: string;
   text: string;
+  links: boolean;
   cover: string | null;
   images: string[];
   video: (VideoCard & { description: string }) | null;
@@ -40,7 +42,7 @@ type Row = Record<string, unknown>;
 
 const PAGE = 20;
 
-const COLUMNS = `p.*, c.handle, c.name channel_name, c.avatar_id channel_avatar, c.verified, c.hidden_at,
+const COLUMNS = `p.*, c.handle, c.name channel_name, c.avatar_id channel_avatar, c.verified, c.hidden_at, ${advanced()},
   (select json_object('id', k.id, 'handle', k.handle, 'name', k.name, 'avatar', k.avatar_id, 'verified', k.verified) from channels k where k.id = p.community_id) community`;
 const PUBLISHED = "p.community_id is null and p.scheduled_at is null";
 const WANTED = "p.id not in (select post_id from dismissed_posts where user_id = ?)";
@@ -101,6 +103,7 @@ async function hydrate(rows: Row[], viewerId: string | null): Promise<Post[]> {
     return {
       id,
       text: locked ? "" : (r.text as string),
+      links: Boolean(r.advanced),
       cover: locked ? null : (image ?? video?.thumbnail ?? playlists[row]?.thumbnail ?? null),
       images: locked ? [] : images,
       video: locked || !video ? null : { ...video, description: String(descriptions?.rows.find((d) => d.id === video.id)?.text ?? "") },

@@ -3,6 +3,7 @@ import type { Moment } from "@/components/search/KeyMoments";
 import { withTests } from "./abTests";
 import { parseChapters } from "./chapters";
 import { run } from "./db";
+import { advanced } from "./features";
 import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
 import { localizeChannels } from "./translations";
@@ -66,7 +67,7 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
   const order = filters.sort === "popularity" ? "v.views desc" : "bm25(videos_fts, 0, 10, 2, 4, 3) - log(v.views + 10) * 0.15";
   const select = (terms: string) =>
     run(
-      `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description, v.width, v.height, v.license, v.storyboard,
+      `select ${CARD_COLUMNS}, ${progressColumn(viewerId)} position, v.description, v.width, v.height, v.license, v.storyboard, ${advanced()},
          exists (select 1 from captions cap where cap.video_id = v.id and cap.auto = 0) has_captions
        from videos_fts f join videos v on v.id = f.id join channels c on c.id = v.channel_id
        where ${where.join(" and ")} order by ${order} limit 60`,
@@ -86,7 +87,7 @@ export async function searchVideos(q: string, viewerId: string | null, filters: 
       ...(Math.min(Number(r.width), Number(r.height)) >= 2160 ? ["4K"] : []),
       ...(r.has_captions ? ["CC"] : []),
     ];
-    return { ...card, description: r.description as string, badges, moments: moments(card.id, card.duration, r.description as string, r.storyboard as string | null) };
+    return { ...card, description: r.description as string, badges, moments: r.advanced ? moments(card.id, card.duration, r.description as string, r.storyboard as string | null) : [] };
   });
   const shorts = all.filter((v) => v.isShort);
   const videos = all.filter((v) => !v.isShort);

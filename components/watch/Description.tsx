@@ -31,6 +31,7 @@ type Props = {
   publishedAt: number;
   now: number;
   text: string;
+  links: boolean;
   tags: string[];
   location: string | null;
   ageRestricted: boolean;
@@ -125,7 +126,7 @@ function jump(time: number) {
 
 const LINE = 20;
 
-function Snippet({ text }: { text: string }) {
+function Snippet({ text, links }: { text: string; links: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ x: number; y: number; cut: boolean } | null>(null);
@@ -154,7 +155,7 @@ function Snippet({ text }: { text: string }) {
         translate="no"
         className={`max-h-[60px] min-h-5 overflow-hidden break-words whitespace-pre-wrap ${at?.cut ? "[mask:linear-gradient(#000_0_0)_top/100%_calc(100%-20px)_no-repeat,linear-gradient(to_left,transparent_48px,#000_72px)_bottom/100%_20px_no-repeat]" : ""}`}
       >
-        <Linkified text={text} event="video_description" />
+        <Linkified text={text} links={links} event="video_description" />
       </div>
       <span ref={more} className={`absolute font-medium ${at ? "" : "invisible"}`} style={{ left: at?.x ?? 0, top: at?.y ?? 0 }}>
         ...more
@@ -163,14 +164,15 @@ function Snippet({ text }: { text: string }) {
   );
 }
 
-export function Linkified({ text, times = true, event = "comments" }: { text: string; times?: boolean; event?: string }) {
+export function Linkified({ text, links = true, times = true, event = "comments" }: { text: string; links?: boolean; times?: boolean; event?: string }) {
   const parts: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(TOKEN)) {
     if (m.index > last) parts.push(text.slice(last, m.index));
     const [whole, url, stamp, tag, mention] = m;
     const key = m.index;
-    if (url)
+    if (url && !links) parts.push(url);
+    else if (url)
       parts.push(
         <a key={key} href={leave(url, event)} target="_blank" rel="nofollow" className="text-blue" onClick={(e) => e.stopPropagation()}>
           {url.length > 40 ? `${url.slice(0, 37)}...` : url}
@@ -381,7 +383,7 @@ function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen:
       {open ? (
         <>
           <div translate="no" className="break-words whitespace-pre-wrap">
-            <Linkified text={p.text} event="video_description" />
+            <Linkified text={p.text} links={p.links} event="video_description" />
           </div>
 
           <div className="mt-4">
@@ -491,7 +493,7 @@ function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen:
           </button>
         </>
       ) : (
-        <Snippet text={p.text} />
+        <Snippet text={p.text} links={p.links} />
       )}
     </div>
   );

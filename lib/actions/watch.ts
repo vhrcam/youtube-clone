@@ -1,7 +1,6 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { parseChapters } from "../chapters";
 import { creditLine } from "../credits";
 import { run } from "../db";
 import { relatedVideos, type RelatedFilter } from "../feed";
@@ -73,7 +72,7 @@ export async function queueVideo(videoId: string) {
       storyboard: video.storyboard,
       captions: video.captions,
       audioLang: video.audioLang,
-      chapters: parseChapters(video.description, video.duration),
+      chapters: video.chapters,
       start: 0,
       next: null,
       live: live || undefined,

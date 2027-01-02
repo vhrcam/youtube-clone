@@ -49,7 +49,7 @@ export default function DescriptionPanel({ short, likes, onClose }: { short: Sho
       </div>
       {short.description && (
         <p translate="no" className="mb-4 rounded-xl bg-chip p-3 text-sm leading-5 break-words whitespace-pre-wrap">
-          <Linkified text={short.description} event="video_description" />
+          <Linkified text={short.description} links={false} times={false} />
         </p>
       )}
       <HowItWasMade made={short.altered ? "ai" : short.autoDubbed ? "dubbed" : null} />
