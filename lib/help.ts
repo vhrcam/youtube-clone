@@ -38,7 +38,7 @@ export const HELP: HelpArticle[] = [
     title: "Add video thumbnails",
     intro: "Thumbnails give viewers a quick look at your video. Pick one of three automatic options or upload your own.",
     steps: ["Go to YouTube Studio, then Content.", "Select the video.", "Under Thumbnail, choose an automatic option or select Upload file.", "Select Save."],
-    notes: ["Use a JPG or PNG under 50 MB, ideally 3840 x 2160.", "Select A/B Testing to compare up to three thumbnails."],
+    notes: ["Use a JPG or PNG under 50 MB, ideally 3840 x 2160.", "Select Experiments to A/B test up to three thumbnails, or to show each viewer the one that works best for them."],
   },
   {
     id: "playlists",

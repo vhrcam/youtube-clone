@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { MenuItem } from "@/components/Menu";
 import type { AbTest } from "@/lib/abStudio";
-import type { AbKind } from "@/lib/abTests";
 import type { Details } from "@/lib/actions/studio";
 import { CATEGORIES } from "@/lib/categories";
 import { LANGUAGES } from "@/lib/languages";
 import { CERTIFICATES, type Remix, REMIXES } from "@/lib/videoOptions";
-import { AbReport, AbSetup, isOpen, type OnTest } from "./AbTesting";
+import { AbReport, AbSetup, isOpen, ManageTest, type OnTest, type Start } from "./AbTesting";
+import ActionMenu from "./ActionMenu";
 import { useCan } from "./Access";
 import CollaborationField from "./Collaboration";
 import CommentRules from "./CommentRules";
@@ -99,10 +100,12 @@ export default function DetailsForm({
   const canEdit = useCan("edit");
   const [more, setMore] = useState(!canEdit);
   const [ages, setAges] = useState(value.ageRestricted);
-  const [testing, setTesting] = useState<AbKind | null>(null);
+  const [testing, setTesting] = useState<Start | null>(null);
+  const [viewing, setViewing] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Details>(key: K, v: Details[K]) => onChange({ ...value, [key]: v });
   const all = [...(customThumb ? [{ key: "custom", url: customThumb }] : []), ...thumbnails];
+  const dynamic = ab.test?.kind === "dynamic" && ab.test.used != null ? ab.test : null;
   const canTest = !ab.blocked && !vertical && !value.madeForKids && !value.ageRestricted && !isOpen(ab.test);
   const onTest: OnTest = (test, applied) => {
     ab.onTest(test, applied);
@@ -171,30 +174,48 @@ export default function DetailsForm({
             }}
           />
           {canTest && (
-            <button type="button" onClick={() => setTesting("thumbnail")} className={empty}>
-              <Icon name="compare" />
-              A/B Testing
+            <button type="button" onClick={() => setTesting("choose")} className={empty}>
+              <Icon name="flask" />
+              Experiments
             </button>
           )}
-          {all.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => set("thumb", t.key)}
-              aria-label={`Thumbnail ${t.key}`}
-              className={`${tile} ${value.thumb === t.key ? "outline-2 outline-offset-1 outline-text" : "opacity-60 hover:opacity-100"}`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={t.url} alt="" className="size-full object-cover" />
-            </button>
-          ))}
+          {all.map((t) => {
+            // eslint-disable-next-line @next/next/no-img-element
+            const picture = <img src={t.url} alt="" className="size-full object-cover" />;
+            const on = value.thumb === t.key;
+            const look = `${tile} ${on ? "outline-2 outline-offset-1 outline-text" : "opacity-60 hover:opacity-100"}`;
+            return on && dynamic ? (
+              <ActionMenu
+                key={t.key}
+                label="Dynamic thumbnails"
+                className={look}
+                trigger={
+                  <>
+                    {picture}
+                    <span className="absolute right-1 bottom-1 flex items-center rounded bg-black/80 p-0.5 text-white">
+                      <Icon name="flask" size={16} />
+                    </span>
+                  </>
+                }
+              >
+                <MenuItem icon={<Icon name="flask" />} onClick={() => setViewing(true)}>
+                  View Experiment
+                </MenuItem>
+              </ActionMenu>
+            ) : (
+              <button key={t.key} type="button" onClick={() => set("thumb", t.key)} aria-label={`Thumbnail ${t.key}`} className={look}>
+                {picture}
+              </button>
+            );
+          })}
           {!thumbnails.length && [0, 1, 2].map((i) => <div key={i} className={`${tile} bg-skeleton`} />)}
         </div>
-        {ab.test && (
+        {ab.test && ab.test.kind !== "dynamic" && (
           <div className="mt-4">
             <AbReport videoId={videoId} test={ab.test} onTest={onTest} />
           </div>
         )}
+        {dynamic && viewing && <ManageTest videoId={videoId} test={dynamic} onClose={() => setViewing(false)} onTest={onTest} />}
         {testing && (
           <AbSetup
             videoId={videoId}
