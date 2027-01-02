@@ -348,7 +348,7 @@ async function seedShopping() {
   console.log(`shopping: ${made} new products`);
 }
 
-async function seedAudioTrack(t: { id: string; kind: "music" | "sfx"; title: string; artist: string | null; genre: string | null; mood: string | null; category: string | null; attribution: string | null; source: string; url: string; added: string }) {
+async function seedAudioTrack(t: { id: string; kind: "music" | "sfx"; title: string; artist: string | null; genre: string | null; mood: string | null; category: string | null; bpm?: number; vocals?: boolean; attribution: string | null; source: string; url: string; added: string }) {
   const out = audioFile(t.id);
   if (!(await exists(out))) {
     const src = await download(t.url, path.join(SOURCES, "audio", slug(decodeURIComponent(path.basename(new URL(t.url).pathname)))));
@@ -360,11 +360,11 @@ async function seedAudioTrack(t: { id: string; kind: "music" | "sfx"; title: str
   const { stdout } = await exec("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out]);
   const duration = Number(stdout.trim());
   await run(
-    `insert into audio_tracks (id, kind, title, artist, genre, mood, category, duration, attribution, source, added_at)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `insert into audio_tracks (id, kind, title, artist, genre, mood, category, bpm, vocals, duration, attribution, source, added_at)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      on conflict (id) do update set title = excluded.title, artist = excluded.artist, genre = excluded.genre, mood = excluded.mood,
-       category = excluded.category, duration = excluded.duration, attribution = excluded.attribution, source = excluded.source`,
-    [t.id, t.kind, t.title, t.artist, t.genre, t.mood, t.category, duration, t.attribution, t.source, Date.parse(t.added)],
+       category = excluded.category, bpm = excluded.bpm, vocals = excluded.vocals, duration = excluded.duration, attribution = excluded.attribution, source = excluded.source`,
+    [t.id, t.kind, t.title, t.artist, t.genre, t.mood, t.category, t.bpm ?? null, Number(t.vocals ?? false), duration, t.attribution, t.source, Date.parse(t.added)],
   );
 }
 
@@ -378,7 +378,9 @@ async function seedAudio() {
       genre: t.genre,
       mood: t.mood,
       category: null,
-      attribution: `${t.title} by ${t.artist} is licensed under a Creative Commons Attribution 4.0 license. https://creativecommons.org/licenses/by/4.0/\nSource: https://archive.org/details/${t.archive}\nArtist: https://incompetech.com/`,
+      bpm: t.bpm,
+      vocals: t.vocals,
+      attribution: t.free ? null : `${t.title} by ${t.artist} is licensed under a Creative Commons Attribution 4.0 license. https://creativecommons.org/licenses/by/4.0/\nSource: https://archive.org/details/${t.archive}\nArtist: https://incompetech.com/`,
       source: `https://archive.org/details/${t.archive}`,
       url: `https://archive.org/download/${t.archive}/${encodeURIComponent(t.file)}`,
       added: t.added,
@@ -417,8 +419,9 @@ async function seedChannel(handle: string) {
 }
 
 async function main() {
-  // "seed.ts <handle>" adds one channel and its videos to an existing database.
+  // "seed.ts audio" refreshes the audio library, "seed.ts <handle>" adds one channel and its videos to an existing database.
   const only = process.argv[2];
+  if (only === "audio") return seedAudio();
   if (only) return seedChannel(only);
   const fresh = VIDEOS.filter((v) => v.fresh != null).map((v) => v.id);
   for (const r of (await run(`select id, published_at from videos where id in (${placeholders(fresh.length)})`, fresh)).rows) freshDates.set(r.id as string, Number(r.published_at));

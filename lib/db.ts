@@ -614,6 +614,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "banner_video", "text references videos(id) on delete set null"],
   ["channels", "banner_start", "integer"],
   ["channels", "banner_end", "integer"],
+  ["audio_tracks", "bpm", "integer"],
+  ["audio_tracks", "vocals", "integer not null default 0"],
 ];
 
 async function addMissingColumns() {
