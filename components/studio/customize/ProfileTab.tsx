@@ -214,7 +214,7 @@ export default function ProfileTab({
         title="Picture"
         help="Your profile picture will appear where your channel is presented on YouTube, like next to your videos and comments"
         spec="It's recommended to use a picture that's at least 98 x 98 pixels and 4MB or less. Use a PNG or GIF (no animations) file. Make sure your picture follows the YouTube Community Guidelines."
-        limit={4}
+        limit={15}
         least={[98, 98]}
         shape={PICTURE}
         filled={avatar != null}
