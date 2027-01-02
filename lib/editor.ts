@@ -3,6 +3,7 @@ import { access, copyFile, link, mkdir, readdir, readFile, rename, rm, writeFile
 import { placeBreaks, videoAds } from "./adBreaks";
 import { cutDubs, packageTracks } from "./audioTracks";
 import { autoCaptions } from "./autocaptions";
+import { findClaims } from "./claims";
 import { scanCopyright } from "./copyright";
 import { batch, run } from "./db";
 import { blurAt, louder, lower, type Blur, type EditState, type Range, type Song } from "./editTypes";
@@ -233,6 +234,7 @@ async function applyEdit(id: string, edit: Edit) {
     const lowest = Math.min(...qualities);
     await fingerprint(id, lowest, `${version}/${lowest}p`)
       .then(() => scanCopyright(id))
+      .then(() => findClaims(id))
       .catch((e) => console.error(`copyright scan ${id} failed:`, (e as Error).message));
   } catch (e) {
     console.error(`edit ${id} failed:`, (e as Error).message);

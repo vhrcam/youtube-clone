@@ -2,9 +2,10 @@ import type { Contact, Counter, Reported, RequestStatus, Work } from "./copyrigh
 import { run } from "./db";
 import { newId } from "./ids";
 import { notify, type NotificationType } from "./notifications";
-import { thumbnailUrl } from "./videos";
+import { BLOCKED_FOR, CLAIMED, thumbnailUrl } from "./videos";
 
 const NEAR = 10;
+const NEW_SCENE = 16;
 const MIN_FRAMES = 10;
 const COVERAGE = 0.6;
 const WHOLE = 0.9;
@@ -16,7 +17,7 @@ function bits(x: number) {
   return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
 }
 
-function decode(json: string) {
+export function decode(json: string) {
   const hashes = JSON.parse(json) as string[];
   const out = new Uint32Array(hashes.length * 2);
   hashes.forEach((h, i) => {
@@ -26,34 +27,42 @@ function decode(json: string) {
   return out;
 }
 
+const gap = (a: Uint32Array, i: number, b: Uint32Array, j: number) => bits(a[i * 2] ^ b[j * 2]) + bits(a[i * 2 + 1] ^ b[j * 2 + 1]);
+
 const informative = (f: Uint32Array, i: number) => {
   const n = bits(f[i * 2]) + bits(f[i * 2 + 1]);
   return n > 6 && n < 58;
 };
 
-export function compare(a: Uint32Array, b: Uint32Array) {
+function varied(f: Uint32Array, frames: number[], scenes: number) {
+  const seen: number[] = [];
+  return frames.some((i) => {
+    if (seen.every((k) => gap(f, k, f, i) > NEW_SCENE)) seen.push(i);
+    return seen.length >= scenes;
+  });
+}
+
+// The longest part two videos share. Plain skies all look alike, so "scenes" asks for that many different pictures in it.
+export function overlap(a: Uint32Array, b: Uint32Array, scenes = 1) {
   const na = a.length / 2;
   const nb = b.length / 2;
-  let best = { frames: 0, aStart: 0, bStart: 0, length: 0 };
+  let best = null;
   for (let d = -(nb - 1); d < na; d++) {
     const from = Math.max(0, d);
     const to = Math.min(na, nb + d);
     if (to - from < MIN_FRAMES) continue;
-    let frames = 0;
-    let first = -1;
-    let last = -1;
-    for (let i = from; i < to; i++) {
-      const j = i - d;
-      if (!informative(a, i)) continue;
-      if (bits(a[i * 2] ^ b[j * 2]) + bits(a[i * 2 + 1] ^ b[j * 2 + 1]) > NEAR) continue;
-      frames++;
-      if (first < 0) first = i;
-      last = i;
-    }
-    if (frames > best.frames) best = { frames, aStart: first, bStart: first - d, length: last - first + 1 };
+    const same: number[] = [];
+    for (let i = from; i < to; i++) if (informative(a, i) && gap(a, i, b, i - d) <= NEAR) same.push(i);
+    if (same.length < MIN_FRAMES || same.length <= (best?.frames ?? 0)) continue;
+    const length = same.at(-1)! - same[0] + 1;
+    if (same.length >= length * COVERAGE && varied(a, same, scenes)) best = { frames: same.length, aStart: same[0], bStart: same[0] - d, length };
   }
-  const shorter = Math.min(na, nb);
-  return best.frames >= MIN_FRAMES && best.frames >= shorter * COVERAGE ? best : null;
+  return best;
+}
+
+function compare(a: Uint32Array, b: Uint32Array) {
+  const best = overlap(a, b);
+  return best && best.frames >= (Math.min(a.length, b.length) / 2) * COVERAGE ? best : null;
 }
 
 const HELD = "('removed', 'countered')";
@@ -141,7 +150,7 @@ export type MatchRow = {
   original: Bit & { channel: string };
 };
 
-const bit = (r: Record<string, unknown>, p: string): Bit => ({
+export const bit = (r: Record<string, unknown>, p: string): Bit => ({
   id: r[`${p}_id`] as string,
   title: r[`${p}_title`] as string,
   thumbnail: thumbnailUrl(r[`${p}_id`] as string, r[`${p}_updated`], "mqdefault"),
@@ -254,6 +263,7 @@ export async function takeDown(requestId: string) {
   );
   const r = rows[0];
   if (!r) return;
+  await run("delete from content_claims where video_id = ? and channel_id = ?", [r.video_id, r.channel_id]);
   await run("update videos set visibility = 'private', scheduled_at = null, updated_at = ? where id = ?", [Date.now(), r.video_id]);
   await tell(r.uploader_id, "copyright_removed", r.channel_id, r.video_id);
 }
@@ -329,8 +339,8 @@ export async function strikes(channelId: string, now: number): Promise<Strike[]>
     .filter((s) => s.expiresAt === null || s.expiresAt > now);
 }
 
-export const CLAIM = `case when v.blocked_by is not null then 'blocked' else (select case r.status when 'scheduled' then 'scheduled' else 'removed' end from removal_requests r
-  where r.video_id = v.id and r.status in ('scheduled', 'removed', 'countered') order by r.status = 'scheduled' limit 1) end`;
+export const CLAIM = `case when v.blocked_by is not null then 'blocked' else coalesce((select case r.status when 'scheduled' then 'scheduled' else 'removed' end from removal_requests r
+  where r.video_id = v.id and r.status in ('scheduled', 'removed', 'countered') order by r.status = 'scheduled' limit 1), iif(${BLOCKED_FOR} is not null, 'claim_blocked', iif(${CLAIMED}, 'claimed', null))) end`;
 
 export async function removedBy(videoId: string) {
   const { rows } = await run(

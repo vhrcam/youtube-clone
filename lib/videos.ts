@@ -48,6 +48,7 @@ export type VideoDetail = VideoCard & {
   audioLang: string | null;
   music: { id: string; title: string; artist: string | null }[];
   description: string;
+  blockedFor: string | null;
   links: boolean;
   chapters: Chapter[];
   likes: number;
@@ -112,7 +113,11 @@ export const progressColumn = (viewerId: string | null | undefined) =>
        (select h.position from watch_history h where h.user_id = '${viewerId}' and h.video_id = v.id)`
     : "null reminder, null";
 
-export const PUBLIC = "v.visibility = 'public' and v.status = 'ready' and v.published_at <= unixepoch('subsec') * 1000 and v.channel_id not in (select id from channels where hidden_at is not null)";
+const OPEN_CLAIM = "from content_claims k join channels o on o.id = k.channel_id where k.video_id = v.id and k.status != 'released'";
+export const BLOCKS = "(k.policy = 'block' or (v.is_short = 1 and v.duration > 60))";
+export const CLAIMED = `exists (select 1 ${OPEN_CLAIM})`;
+export const BLOCKED_FOR = `(select o.name ${OPEN_CLAIM} and ${BLOCKS} limit 1)`;
+export const PUBLIC = `v.visibility = 'public' and v.status = 'ready' and v.published_at <= unixepoch('subsec') * 1000 and v.channel_id not in (select id from channels where hidden_at is not null) and ${BLOCKED_FOR} is null`;
 export const LISTED = PUBLIC.replace("v.visibility = 'public'", "v.visibility in ('public', 'members')");
 
 export const thumbnailUrl = (id: string, version: unknown, size: "hq720" | "mqdefault" = "hq720") => `/vi/${id}/${size}.jpg?v=${version}`;
@@ -171,7 +176,8 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const { rows } = await run(
     `select v.*, ${progressColumn(viewerId)} position,
        c.id channel_id, c.handle, c.name channel_name, c.avatar_id, c.verified, c.user_id owner_id,
-       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, c.watch_terms_at, c.clips_off, ${PAID}, ${COLLABS}, ${advanced()}
+       c.watermark_id, c.watermark_mode, c.watermark_start, c.hidden_at, c.partner, c.watch_terms_at, c.clips_off, ${PAID}, ${COLLABS}, ${advanced()},
+       ${CLAIMED} claimed, ${BLOCKED_FOR} blocked_for
      from videos v join channels c on c.id = v.channel_id where v.id = ?`,
     [id],
   );
@@ -196,12 +202,14 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
   const ads = videoAds(r);
   const stream = streamSettings(r.stream);
   const replay = Boolean(stream) && r.live === "ended" && r.status === "processing" && Number(r.duration) > 0;
-  const monetized = r.partner === "partner" && r.watch_terms_at != null && adState(ads.on, ads.rating, Boolean(r.age_restricted)) === "on" && (r.live == null || r.live === "ended");
+  const earns = r.partner === "partner" && r.watch_terms_at != null && adState(ads.on, ads.rating, Boolean(r.age_restricted)) === "on";
+  const monetized = (r.claimed ? !r.age_restricted : earns) && (r.live == null || r.live === "ended");
   return {
     ...card,
     channel,
     title: (text?.title ?? tested ?? r.title) as string,
     description,
+    blockedFor: r.blocked_for as string | null,
     links: Boolean(r.advanced),
     chapters: r.advanced ? parseChapters(description, card.duration) : [],
     language: original,
@@ -225,7 +233,7 @@ export async function getVideo(id: string, viewerId?: string | null): Promise<Vi
     commentsSort: r.comments_sort === "newest" ? "newest" : "top",
     monetized,
     adBreaks: monetized && !r.is_short ? adTimes(ads) : [],
-    locked: r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId)),
+    locked: r.blocked_for != null || (r.visibility === "members" && !(await canWatchMembersOnly(id, viewerId))),
     status: r.status as VideoDetail["status"],
     width: Number(r.width),
     height: Number(r.height),

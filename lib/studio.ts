@@ -6,6 +6,7 @@ import { access } from "./access";
 import type { Details } from "./actions/studio";
 import { archive, sweepLiveFolders } from "./broadcast";
 import { communityFor, type Community } from "./community";
+import { settleClaims } from "./claims";
 import { CLAIM, settleRemovals, tellMatches } from "./copyright";
 import type { ClaimState } from "./copyrightTypes";
 import { run } from "./db";
@@ -56,7 +57,7 @@ export async function publishScheduled() {
 export async function resumeProcessing() {
   await run("update videos set status = 'failed', error = 'This upload was interrupted.' where status = 'uploading'");
   const { rows } = await run(
-    "select id, stream, status from videos where (status = 'processing' or finishing = 1) and id not in (select video_id from podcast_episodes where video_id is not null)",
+    "select id, stream, status from videos where (status = 'processing' or finishing > 0) and id not in (select video_id from podcast_episodes where video_id is not null)",
   );
   for (const r of rows) {
     const id = r.id as string;
@@ -71,7 +72,9 @@ const g = globalThis as typeof globalThis & { __ytScheduler?: ReturnType<typeof 
 export function startScheduler() {
   g.__ytScheduler ??= setInterval(() => {
     publishScheduled().catch(() => {});
-    settleRemovals().catch(() => {});
+    settleRemovals()
+      .then(settleClaims)
+      .catch(() => {});
     startPremieres().catch(() => {});
     remindSoon().catch(() => {});
     syncFeeds().catch(() => {});

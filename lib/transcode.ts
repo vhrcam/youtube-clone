@@ -3,6 +3,7 @@ import { mkdir, readdir, rm } from "node:fs/promises";
 import { promisify } from "node:util";
 import { placeBreaks } from "./adBreaks";
 import { autoCaptions } from "./autocaptions";
+import { findClaims } from "./claims";
 import { scanCopyright } from "./copyright";
 import { run } from "./db";
 import { locked } from "./features";
@@ -258,12 +259,14 @@ async function checkCopyright(id: string) {
   const { rows } = await run("select qualities from videos where id = ?", [id]);
   await fingerprint(id, Math.min(...(JSON.parse(rows[0].qualities as string) as number[])));
   await scanCopyright(id);
+  await findClaims(id);
+  await run("update videos set finishing = 2 where id = ? and finishing = 1", [id]);
 }
 
 export async function finishVideo(id: string) {
   const { rows } = await run("select * from videos where id = ?", [id]);
   if (!rows[0]) return;
-  if (!rows[0].fingerprint) await step(id, "copyright scan", checkCopyright(id));
+  if (!rows[0].fingerprint || rows[0].finishing === 1) await step(id, "copyright scan", checkCopyright(id));
   await step(id, "auto captions", autoCaptions(id));
   await step(id, "ad breaks", placeBreaks(id));
   await run("update videos set finishing = 0 where id = ?", [id]);

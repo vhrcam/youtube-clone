@@ -320,6 +320,12 @@ const TABLES = [
     video_id text not null references videos(id) on delete cascade, text text not null, created_at integer not null)`,
   `create index if not exists copyright_messages_channel on copyright_messages (channel_id, created_at)`,
   `create index if not exists copyright_messages_video on copyright_messages (video_id, created_at)`,
+  `create table if not exists content_claims (
+    id text primary key, video_id text not null references videos(id) on delete cascade,
+    reference_id text not null references videos(id) on delete cascade, channel_id text not null references channels(id) on delete cascade,
+    kind text not null, start real not null, seconds real not null, policy text not null, status text not null default 'active',
+    dispute text, due integer, created_at integer not null, unique (video_id, reference_id))`,
+  `create index if not exists content_claims_channel on content_claims (channel_id, status)`,
 
   `create table if not exists audio_tracks (
     id text primary key, kind text not null, title text not null, artist text, genre text, mood text, category text,
@@ -628,6 +634,7 @@ const COLUMNS: [table: string, column: string, type: string, fill?: string][] = 
   ["users", "brand_of", "text references users(id) on delete cascade"],
   ["watch_history", "finished", "integer not null default 0"],
   ["videos", "blocked_by", "text references removal_requests(id) on delete set null"],
+  ["videos", "match_policy", "text"],
   ["memberships", "trial", "integer not null default 0"],
   ["memberships", "next_level_id", "text references membership_levels(id) on delete set null"],
   ["users", "member_trial_used", "integer not null default 0"],

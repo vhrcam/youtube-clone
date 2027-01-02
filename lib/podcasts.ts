@@ -110,7 +110,7 @@ async function updateEpisode(feedId: string, e: Episode, old: string | null, id:
 
 export async function resumeEpisodes() {
   const { rows } = await run(
-    "select e.feed_id, e.guid, e.video_id, f.url, v.status from podcast_episodes e join podcast_feeds f on f.id = e.feed_id join videos v on v.id = e.video_id where v.status = 'processing' or v.finishing = 1 order by v.created_at",
+    "select e.feed_id, e.guid, e.video_id, f.url, v.status from podcast_episodes e join podcast_feeds f on f.id = e.feed_id join videos v on v.id = e.video_id where v.status = 'processing' or v.finishing > 0 order by v.created_at",
   );
   const feeds = new Map<string, Feed | null>();
   for (const r of rows) {

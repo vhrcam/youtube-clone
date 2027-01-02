@@ -2,20 +2,14 @@
 
 import { access, DENIED } from "../access";
 import { channelMatches, giveBack, reportable, takeDown, tell } from "../copyright";
-import { type Address, addressDone, type Contact, type Counter, letter, MATCH_LIMIT, type RemovalForm, sameName, type Work, WORKS } from "../copyrightTypes";
+import { type Address, addressDone, type Contact, type Counter, letter, MATCH_LIMIT, type RemovalForm, sameName, tidyAddress, type Work, WORKS } from "../copyrightTypes";
 import { run } from "../db";
 import { newId } from "../ids";
 import { videoIdFrom } from "../links";
-import { REGION_CODES } from "../regions";
 import { startScheduler, studioVideo } from "../studio";
 
 const DAY = 86_400_000;
 const clean = (text: string, max = 200) => text.trim().slice(0, max);
-
-function address(a: Address): Address {
-  const { name, email, phone, street, city, state, zip } = a;
-  return { name: clean(name), email: clean(email), phone: clean(phone, 40), country: REGION_CODES.includes(a.country) ? a.country : "", street: clean(street), city: clean(city), state: clean(state), zip: clean(zip, 20) };
-}
 
 function checkWork(w: Work, duration: number): Work | null {
   const title = clean(w.title);
@@ -51,7 +45,7 @@ export async function findReported(link: string) {
 export async function requestRemoval(form: RemovalForm) {
   const me = await access("edit");
   if (!me) return { error: DENIED };
-  const contact: Contact = { ...address(form.contact), owner: clean(form.contact.owner) };
+  const contact: Contact = { ...tidyAddress(form.contact), owner: clean(form.contact.owner) };
   if (!contact.owner || !addressDone(contact)) return { error: "Fill in all required contact info" };
   if (!form.agreed) return { error: "Agree to the statements to continue" };
   if (!sameName(form.signature, contact.name)) return { error: "Your signature must match your full legal name" };
@@ -107,7 +101,7 @@ async function againstMe(id: string) {
 }
 
 export async function sendCounter(ids: string[], form: Address & { reason: string; agreed: boolean; signature: string }) {
-  const contact = address(form);
+  const contact = tidyAddress(form);
   const reason = clean(form.reason, 2000);
   if (!addressDone(contact)) return { error: "Fill in all required contact info" };
   if (!reason) return { error: "Tell us why the video shouldn't have been removed" };

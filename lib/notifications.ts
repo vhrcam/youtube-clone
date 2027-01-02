@@ -5,9 +5,9 @@ import { handlesIn } from "./handles";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { membersToTell } from "./memberships";
-import { thumbnailUrl } from "./videos";
+import { BLOCKED_FOR, thumbnailUrl } from "./videos";
 
-export type NotificationType = "upload" | "members_upload" | "members_first" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_pin" | "comment_mention" | "post_mention" | "video_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "copyright_restored" | "copyright_blocked" | "copyright_match" | "copyright_message" | "copyright_counter" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift" | "channel_invite" | "family_invite" | "family_joined" | "private_video" | "partner_eligible" | "partner_accepted" | "partner_rejected" | "banner_gone" | "podcast_ready";
+export type NotificationType = "upload" | "members_upload" | "members_first" | "post" | "live" | "comment_reply" | "comment_heart" | "comment_pin" | "comment_mention" | "post_mention" | "video_mention" | "video_comment" | "copyright_notice" | "copyright_removed" | "copyright_restored" | "copyright_blocked" | "copyright_match" | "copyright_message" | "copyright_counter" | "copyright_claim" | "copyright_claim_gone" | "copyright_claim_released" | "copyright_claim_kept" | "copyright_dispute" | "copyright_appeal" | "premiere_upcoming" | "premiere" | "premiere_soon" | "live_soon" | "membership_gift" | "channel_invite" | "family_invite" | "family_joined" | "private_video" | "partner_eligible" | "partner_accepted" | "partner_rejected" | "banner_gone" | "podcast_ready";
 
 const MENTIONS = "notify_mentions and allow_mentions";
 const FROM_PEOPLE: NotificationType[] = ["comment_reply", "comment_heart", "comment_pin", "comment_mention", "post_mention", "video_mention", "video_comment", "family_invite"];
@@ -53,7 +53,7 @@ export async function notify({
 const DAILY = 3;
 
 export async function notifySubscribers(videoId: string) {
-  const { rows } = await run("select channel_id, title, description, premiere_at, public_at, visibility, member_levels, is_short, notify_subscribers from videos where id = ?", [videoId]);
+  const { rows } = await run(`select v.channel_id, v.title, v.description, v.premiere_at, v.public_at, v.visibility, v.member_levels, v.is_short, v.notify_subscribers from videos v where v.id = ? and ${BLOCKED_FOR} is null`, [videoId]);
   const channelId = rows[0]?.channel_id as string | undefined;
   if (!channelId) return;
   if (rows[0].visibility === "public") {
