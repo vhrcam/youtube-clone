@@ -16,6 +16,12 @@ import type { PlaylistEntry, PlaylistKind, PlaylistSort } from "@/lib/playlists"
 import { PlaylistIcon } from "./icons";
 import { SORTS } from "./labels";
 
+const ORDERS: [PlaylistSort, string][] = [
+  ["published_new", "Latest"],
+  ["published_old", "Oldest"],
+  ["popular", "Popular"],
+];
+
 export function sorted(items: PlaylistEntry[], sort: PlaylistSort) {
   const by: Record<PlaylistSort, (a: PlaylistEntry, b: PlaylistEntry) => number> = {
     manual: () => 0,
@@ -114,6 +120,7 @@ export default function PlaylistEntries({
   items,
   list,
   kind,
+  podcast,
   title,
   own,
   collab,
@@ -136,6 +143,7 @@ export default function PlaylistEntries({
   items: PlaylistEntry[];
   list: string;
   kind: PlaylistKind;
+  podcast: boolean;
   title: string;
   own: boolean;
   collab: boolean;
@@ -156,30 +164,45 @@ export default function PlaylistEntries({
   ref: Ref<HTMLDivElement>;
 }) {
   const [dragging, setDragging] = useState<string | null>(null);
-  const movable = own && kind !== "liked" && sort === "manual";
+  const [order, setOrder] = useState(sort);
+  const sortable = own && kind !== "liked";
+  const movable = sortable && sort === "manual";
+  const options = sortable ? SORTS.filter(([key]) => key !== "votes" || ranked) : ORDERS.some(([key]) => key === sort) ? ORDERS : [...ORDERS, [sort, "Creator provided"] as const];
+  const active = sortable ? sort : order;
 
   return (
     <div className="min-w-0 flex-1 pt-4 max-[1096px]:px-8 max-[1096px]:pt-2 max-[600px]:px-4">
-      {own && kind !== "liked" && items.length > 1 && (
+      {(sortable ? items.length > 1 : podcast && items.length > 0) && (
         <PopMenu
           label="Sort"
           icon={
-            <>
-              <SortIcon className="size-6" />
-              Sort
-            </>
+            sortable ? (
+              <>
+                <SortIcon className="size-6" />
+                Sort
+              </>
+            ) : (
+              <>
+                {options.find(([key]) => key === order)![1]}
+                <Icon name="chevronDown" size={20} />
+              </>
+            )
           }
-          button="flex h-9 items-center gap-2 rounded-full pr-4 pl-2 text-sm font-medium hover:bg-hover"
+          button={
+            sortable
+              ? "flex h-9 items-center gap-2 rounded-full pr-4 pl-2 text-sm font-medium hover:bg-hover"
+              : "flex h-8 items-center gap-1 rounded-lg bg-chip px-3 text-sm font-medium hover:bg-chip-hover"
+          }
           align="left"
-          className="relative mb-2"
+          className={`relative ${sortable ? "mb-2" : "mb-4"}`}
         >
-          {SORTS.filter(([key]) => key !== "votes" || ranked).map(([key, label]) => (
+          {options.map(([key, label]) => (
             <button
               key={key}
               role="menuitemradio"
-              aria-checked={key === sort}
-              onClick={() => key !== sort && onSort(key)}
-              className={`flex h-12 w-full items-center px-4 text-left text-sm hover:bg-hover ${key === sort ? "bg-chip" : ""}`}
+              aria-checked={key === active}
+              onClick={() => key !== active && (sortable ? onSort(key) : setOrder(key))}
+              className={`flex h-12 w-full items-center px-4 text-left text-sm hover:bg-hover ${key === active ? "bg-chip" : ""}`}
             >
               {label}
             </button>
@@ -193,8 +216,8 @@ export default function PlaylistEntries({
       )}
       {!items.length && <p className="pt-2 text-sm">No videos in this playlist yet</p>}
       <div ref={ref} className="flex flex-col gap-4 pb-10 [overflow-anchor:none]">
-        {items.map((video, i) => {
-          const href = `/watch?v=${video.id}&list=${list}&index=${i + 1}`;
+        {(podcast && !sortable ? sorted(items, order) : items).map((video) => {
+          const href = `/watch?v=${video.id}&list=${list}&index=${items.indexOf(video) + 1}`;
           return (
             <div
               key={video.id}

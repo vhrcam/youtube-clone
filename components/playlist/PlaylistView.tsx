@@ -114,6 +114,7 @@ export default function PlaylistView({ playlist, entries, finished, now, signedI
         items={items}
         list={playlist.id}
         kind={playlist.kind}
+        podcast={playlist.format === "podcast"}
         title={playlist.title}
         own={playlist.own}
         collab={playlist.collab.on || playlist.collab.people.length > 0}
