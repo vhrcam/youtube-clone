@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { saveVideoAds } from "@/lib/actions/monetization";
 import { type Details, type loadDraft, reuseDetails, saveDetails, uploadThumbnail } from "@/lib/actions/studio";
+import { needs, TOO_LONG } from "@/lib/featureTypes";
 import { languageName } from "@/lib/languages";
 import DetailsForm from "./DetailsForm";
 import { useEditorOptions, VideoPicker } from "./EditorParts";
@@ -20,7 +21,7 @@ import { useUploads } from "./uploads";
 import VisibilityPick from "./VisibilityPick";
 
 type Draft = NonNullable<Awaited<ReturnType<typeof loadDraft>>>;
-type Status = { status: string; checked: boolean; blocked: boolean; progress: number; duration: number; isShort: boolean; preview: string; thumbnails: { key: string; url: string }[] };
+type Status = { status: string; error: string | null; checked: boolean; blocked: boolean; progress: number; duration: number; isShort: boolean; preview: string; thumbnails: { key: string; url: string }[] };
 
 const STEPS = ["Details", "Video elements", "Checks", "Visibility"];
 const PARTNER_STEPS = ["Details", "Monetization", "Ad suitability", "Video elements", "Checks", "Visibility"];
@@ -109,7 +110,7 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
   const checked = ready && status.checked;
   const blocked = Boolean(status?.blocked);
   const result = blocked ? "This is a copy of a video that was removed for copyright, so it can't be published." : "No issues found";
-  const failed = upload?.error ?? (status?.status === "failed" ? "Processing abandoned. The video could not be processed." : null);
+  const failed = upload?.error ?? (status?.status === "failed" ? `Processing abandoned. ${status.error === TOO_LONG ? `${TOO_LONG}. ${needs("longVideos")}.` : "The video could not be processed."}` : null);
   const steps = partner ? PARTNER_STEPS : STEPS;
   const current = steps[step];
   const skip = ads.on ? null : "Ad suitability";

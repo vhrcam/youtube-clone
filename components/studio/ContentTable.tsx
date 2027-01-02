@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
+import { TOO_LONG } from "@/lib/featureTypes";
 import { formatDate, formatDuration, formatPrice } from "@/lib/format";
 import { noticesFor } from "@/lib/notices";
 import type { StudioVideo } from "@/lib/studio";
@@ -202,7 +203,7 @@ export default function ContentTable({ videos: all, now, live = false, partner =
                           {processing ? (
                             <p>{v.status === "uploading" ? "Uploading ..." : `Processing ${Math.round(v.progress)}% ...`}</p>
                           ) : v.status === "failed" ? (
-                            <p className="text-[#cc0000] dark:text-[#ff4e45]">Processing abandoned</p>
+                            <p className="text-[#cc0000] dark:text-[#ff4e45]">{v.error === TOO_LONG ? `Processing abandoned: ${TOO_LONG}` : "Processing abandoned"}</p>
                           ) : (
                             <p className="line-clamp-2">{v.description || "Add description"}</p>
                           )}

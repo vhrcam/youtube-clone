@@ -5,6 +5,8 @@ import { placeBreaks } from "./adBreaks";
 import { autoCaptions } from "./autocaptions";
 import { scanCopyright } from "./copyright";
 import { run } from "./db";
+import { locked } from "./features";
+import { TOO_LONG } from "./featureTypes";
 import { videoDir, VIDEOS } from "./media";
 import path from "./path";
 
@@ -206,10 +208,13 @@ export async function render(source: string, dir: string, onProgress?: (percent:
   return { info, qualities, sheets, storyboard };
 }
 
+const LONGEST = 15 * 60 + 1;
+
 export async function processVideo(id: string, source = path.join(videoDir(id), "source"), onProgress?: (percent: number) => void, onReady?: (id: string) => Promise<unknown>) {
   const dir = videoDir(id);
-  await run("update videos set status = 'processing', progress = 0, error = null, updated_at = ? where id = ?", [Date.now(), id]);
+  const { rows } = await run("update videos set status = 'processing', progress = 0, error = null, updated_at = ? where id = ? returning channel_id", [Date.now(), id]);
   try {
+    if ((await probe(source)).duration > LONGEST && (await locked(rows[0].channel_id as string, "longVideos"))) throw new Error(TOO_LONG);
     const { info, qualities, sheets, storyboard } = await render(source, dir, (percent) => {
       onProgress?.(percent);
       run("update videos set progress = ? where id = ?", [percent, id]).catch(() => {});
