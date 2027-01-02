@@ -7,6 +7,7 @@ import { MenuItem } from "@/components/Menu";
 import { PlaylistIcon } from "@/components/playlist/icons";
 import { SORTS } from "@/components/playlist/labels";
 import { toast } from "@/components/Toast";
+import { reuploadPodcastEpisode } from "@/lib/actions/podcasts";
 import { addStudioVideos, moveStudioVideo, removeStudioVideo, restoreStudioVideo } from "@/lib/actions/studioPlaylists";
 import { formatDate, formatDuration } from "@/lib/format";
 import type { PlaylistVideo, StudioPlaylist } from "@/lib/studioPlaylists";
@@ -38,6 +39,10 @@ export default function PlaylistVideos({ playlist, videos }: { playlist: StudioP
   const remove = async (video: PlaylistVideo) => {
     if (!(await removeStudioVideo(id, video.id).catch(() => false))) return toast("Something went wrong");
     toast(`Removed from ${playlist.title}`, { action: { label: "Undo", onClick: () => void restoreStudioVideo(id, video.id) } });
+  };
+  const reupload = async (video: PlaylistVideo) => {
+    const { error } = await reuploadPodcastEpisode(video.id).catch(() => ({ error: "Something went wrong" }));
+    toast(error ?? "Re-uploading from your RSS feed");
   };
 
   return (
@@ -145,6 +150,11 @@ export default function PlaylistVideos({ playlist, videos }: { playlist: StudioP
                                 {movable && i < list.length - 1 && (
                                   <MenuItem icon={<PlaylistIcon name="bottom" />} onClick={() => void save(v.id, place(v.id, list.length - 1))}>
                                     Move to bottom
+                                  </MenuItem>
+                                )}
+                                {v.episode && (v.status === "ready" || v.status === "failed") && (
+                                  <MenuItem icon={<Icon name="rss" />} onClick={() => void reupload(v)}>
+                                    Re-upload from RSS feed
                                   </MenuItem>
                                 )}
                                 <MenuItem icon={<Icon name="trash" />} onClick={() => void remove(v)}>

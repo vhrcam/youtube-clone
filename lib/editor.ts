@@ -2,6 +2,7 @@ import "server-only";
 import { access, copyFile, link, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { placeBreaks, videoAds } from "./adBreaks";
 import { cutDubs, packageTracks } from "./audioTracks";
+import { autoCaptions } from "./autocaptions";
 import { scanCopyright } from "./copyright";
 import { batch, run } from "./db";
 import { blurAt, louder, lower, type Blur, type EditState, type Range, type Song } from "./editTypes";
@@ -13,7 +14,7 @@ import path from "./path";
 import { trackBox } from "./tracking";
 import { ffmpeg, fingerprint, firstFrame, probe, render, runJob, type Probe } from "./transcode";
 
-export type Edit = { keep: Range[] } | { blurs: Blur[] } | { songs: Song[] };
+export type Edit = { keep: Range[] } | { blurs: Blur[] } | { songs: Song[] } | { build: (out: string) => Promise<unknown> };
 
 const exists = (file: string) => access(file).then(() => true, () => false);
 
@@ -175,6 +176,12 @@ async function moveElements(id: string, keep: Range[], before: number, after: nu
   if (quizzes.rows.length) await batch(quizzes.rows.map((q) => ({ sql: "update video_quizzes set at = ? where id = ?", args: [moved(Number(q.at)), q.id as string] })));
 }
 
+async function redoCaptions(id: string) {
+  const { rows } = await run("delete from captions where video_id = ? and auto = 1 returning path", [id]);
+  await Promise.all(rows.map((r) => rm(path.join(UPLOADS, r.path as string), { force: true })));
+  await autoCaptions(id).catch((e) => console.error(`auto captions ${id} failed:`, (e as Error).message));
+}
+
 async function applyEdit(id: string, edit: Edit) {
   const dir = videoDir(id);
   const version = `v${Date.now().toString(36)}`;
@@ -189,9 +196,12 @@ async function applyEdit(id: string, edit: Edit) {
     const out = path.join(stage, "edited.mkv");
     const late = await firstFrame(await topStream(id));
     const parts = "keep" in edit ? edit.keep.map(([a, b]): Range => [Math.max(0, a - late), b > before.duration - 0.05 ? before.duration : b - late]) : [];
-    const work = "blurs" in edit ? await blurArgs(id, source, edit.blurs, before, late, stage, out) : "songs" in edit ? mixArgs(source, edit.songs, before, out) : cutArgs(source, parts, before.audio, out);
-    const length = "keep" in edit ? edit.keep.reduce((sum, [a, b]) => sum + b - a, 0) : before.duration;
-    await ffmpeg(work, length, (f) => progress(f * 40));
+    if ("build" in edit) await edit.build(out);
+    else {
+      const work = "blurs" in edit ? await blurArgs(id, source, edit.blurs, before, late, stage, out) : "songs" in edit ? mixArgs(source, edit.songs, before, out) : cutArgs(source, parts, before.audio, out);
+      const length = "keep" in edit ? edit.keep.reduce((sum, [a, b]) => sum + b - a, 0) : before.duration;
+      await ffmpeg(work, length, (f) => progress(f * 40));
+    }
     const { info, qualities, sheets, storyboard } = await render(out, stage, (p) => progress(40 + p * 0.6));
     const previous = /^(v[\w]+)\//m.exec(await readFile(path.join(dir, "hls", "master.m3u8"), "utf8").catch(() => ""))?.[1] ?? null;
     await rename(path.join(stage, "hls"), path.join(dir, "hls", version));
@@ -217,6 +227,7 @@ async function applyEdit(id: string, edit: Edit) {
       [info.duration, info.width, info.height, JSON.stringify(qualities), JSON.stringify({ ...storyboard, sheets }), Date.now(), Date.now(), id],
     );
     if ("keep" in edit) await Promise.all([moveBreaks(id, edit.keep), moveElements(id, edit.keep, before.duration, info.duration)]);
+    if ("build" in edit) await redoCaptions(id);
     if ("songs" in edit) await batch(edit.songs.map((s) => ({ sql: "insert or replace into video_music (video_id, track_id, start, created_at) values (?, ?, ?, ?)", args: [id, s.track, s.start, Date.now()] })));
     await ("keep" in edit ? cutDubs(id, parts) : packageTracks(id)).catch((e) => console.error(`dubs ${id} failed:`, (e as Error).message));
     const lowest = Math.min(...qualities);

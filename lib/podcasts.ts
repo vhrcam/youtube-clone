@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebStream } from "node:stream/web";
 import { promisify } from "node:util";
 import { run } from "./db";
+import { startEdit } from "./editor";
 import { newId } from "./ids";
 import { mediaFile, saveImage, videoDir } from "./media";
 import { notify, notifySubscribers } from "./notifications";
@@ -256,6 +257,22 @@ export const updateFeed = (channelId: string, playlistId: string, { visibility, 
   run("update podcast_feeds set visibility = ?, paid = ? where playlist_id = ? and channel_id = ?", [visibility, paid ? 1 : 0, playlistId, channelId]);
 
 export const disconnectFeed = (channelId: string, playlistId: string) => run("delete from podcast_feeds where playlist_id = ? and channel_id = ?", [playlistId, channelId]);
+
+export async function reuploadEpisode(channelId: string, videoId: string) {
+  const { rows } = await run("select e.feed_id, e.guid, f.url, v.status from podcast_episodes e join podcast_feeds f on f.id = e.feed_id join videos v on v.id = e.video_id where e.video_id = ? and f.channel_id = ?", [videoId, channelId]);
+  const r = rows[0];
+  if (!r) return { error: "This video isn't from an RSS feed" };
+  if (r.status !== "ready" && r.status !== "failed") return { error: "This episode is still uploading" };
+  const feed = await fetchFeed(r.url as string).catch((e: Error) => ({ error: `We couldn't read your RSS feed. ${e.message}` }));
+  if ("error" in feed) return feed;
+  const episode = feed.episodes.find((e) => e.guid === r.guid);
+  if (!episode) return { error: "This episode is no longer in your RSS feed" };
+  const feedId = r.feed_id as string;
+  if (r.status === "ready") return (await startEdit(videoId, { build: (out) => drawEpisode(feedId, episode, out) })) ? { ok: true as const } : { error: "This episode is still uploading" };
+  await run("update videos set status = 'processing', progress = 0, error = null, updated_at = ? where id = ?", [Date.now(), videoId]);
+  renderEpisode(feedId, episode, videoId);
+  return { ok: true as const };
+}
 
 export async function syncFeeds() {
   const { rows } = await run("select id from podcast_feeds where checked_at is null or checked_at < ?", [Date.now() - HOUR]);

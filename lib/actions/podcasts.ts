@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { access, DENIED } from "../access";
-import { disconnectFeed, publishFeed, readFeed, submitFeed } from "../podcasts";
+import { disconnectFeed, publishFeed, readFeed, reuploadEpisode, submitFeed } from "../podcasts";
 
 const BAD_URL = { error: "Enter a valid RSS feed URL" };
 
@@ -41,4 +41,12 @@ export async function disconnectPodcast(id: string) {
   await disconnectFeed(me.channel.id, id);
   refresh();
   return true;
+}
+
+export async function reuploadPodcastEpisode(videoId: string): Promise<{ error?: string }> {
+  const me = await access("edit");
+  if (!me) return { error: DENIED };
+  const result = await reuploadEpisode(me.channel.id, videoId);
+  refresh();
+  return result;
 }
