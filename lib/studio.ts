@@ -17,7 +17,6 @@ import { notifySubscribers } from "./notifications";
 import { settlePartners } from "./partner";
 import { publishPosts } from "./posts";
 import { settlePromotions } from "./promotions";
-import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import type { Ability } from "./roles";
 import { streamSettings } from "./streamTypes";
 import { enqueue, finishVideo, runJob, videoDir } from "./transcode";
@@ -179,35 +178,6 @@ export const optionsVideo = (v: Record<string, unknown>) => ({
   status: v.status as string,
   visibility: v.visibility as string,
 });
-
-export type StudioPlaylist = PlaylistCard & { format: "podcast" | "course" | null };
-
-export async function studioPlaylists(userId: string): Promise<StudioPlaylist[]> {
-  const items = "from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and v.status = 'ready'";
-  const { rows } = await run(
-    `select p.id, p.title, p.visibility, p.updated_at, p.format, c.name, c.handle,
-       (select count(*) ${items}) count,
-       (select v.id || ':' || v.updated_at ${items} order by ${PLAYLIST_ORDER} limit 1) first
-     from playlists p left join channels c on c.user_id = p.user_id
-     where p.user_id = ? and p.kind = 'custom' order by p.updated_at desc`,
-    [userId],
-  );
-  return rows.map((r) => {
-    const [first, version] = typeof r.first === "string" ? r.first.split(":") : [null, null];
-    return {
-      id: r.id as string,
-      title: r.title as string,
-      visibility: r.visibility as PlaylistCard["visibility"],
-      kind: "custom",
-      count: Number(r.count),
-      thumbnail: first ? thumbnailUrl(first, version) : null,
-      firstVideo: first,
-      updatedAt: Number(r.updated_at),
-      owner: { name: (r.name as string | null) ?? "", handle: (r.handle as string | null) ?? null },
-      format: r.format === "podcast" || r.format === "course" ? r.format : null,
-    };
-  });
-}
 
 export function videoDetails(v: Record<string, unknown>): Details {
   return {

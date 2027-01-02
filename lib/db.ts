@@ -621,6 +621,10 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "banner_end", "integer"],
   ["audio_tracks", "bpm", "integer"],
   ["audio_tracks", "vocals", "integer not null default 0"],
+  ["playlists", "language", "text"],
+  ["playlists", "image_id", "text references media(id) on delete set null"],
+  ["podcast_feeds", "visibility", "text not null default 'public'"],
+  ["podcast_feeds", "paid", "integer not null default 0"],
 ];
 
 async function addMissingColumns() {
@@ -677,6 +681,7 @@ function setup() {
         `insert into member_events (id, user_id, channel_id, level_id, kind, created_at)
          select lower(hex(randomblob(16))), user_id, channel_id, level_id, 'join', started_at from memberships m
          where not exists (select 1 from member_events e where e.user_id = m.user_id and e.channel_id = m.channel_id)`,
+        `update playlists set image_id = f.image_id from podcast_feeds f where f.playlist_id = playlists.id and playlists.image_id is null and f.image_id is not null`,
         `update channels set base_terms_at = coalesce(base_terms_at, t.at), watch_terms_at = coalesce(watch_terms_at, t.at), shorts_terms_at = coalesce(shorts_terms_at, t.at), commerce_terms_at = coalesce(commerce_terms_at, t.at),
            payee = json_object('id', printf('pub-%016d', abs(random()) % 10000000000000000), 'type', 'individual', 'name', t.name, 'country', 'US', 'linkedAt', t.at)
          from (select c.id, trim(u.first_name || ' ' || coalesce(u.last_name, '')) name,

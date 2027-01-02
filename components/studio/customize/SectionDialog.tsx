@@ -33,6 +33,8 @@ export function VideoDialog({
   note,
   empty = "Upload a public video to feature it here",
   anyone = false,
+  has = [],
+  picked,
   actions,
   onClose,
   onPick,
@@ -42,6 +44,8 @@ export function VideoDialog({
   note?: React.ReactNode;
   empty?: string;
   anyone?: boolean;
+  has?: string[];
+  picked?: string[];
   actions?: React.ReactNode;
   onClose: () => void;
   onPick: (video: Video) => void;
@@ -75,14 +79,21 @@ export function VideoDialog({
       {!found.length && <p className="py-10 text-center text-sm text-muted">{hint}</p>}
       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
         {found.map((v) => (
-          <button key={v.id} type="button" onClick={() => onPick(v)} className="group self-start text-left">
+          <button key={v.id} type="button" disabled={has.includes(v.id)} aria-pressed={picked?.includes(v.id)} onClick={() => onPick(v)} className="group self-start text-left disabled:opacity-60">
             <span className="relative block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={v.thumbnail} alt="" loading="lazy" className="aspect-video w-full rounded-lg object-cover group-hover:opacity-80" />
               <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 text-xs leading-[18px] font-medium text-white">{clock(v.duration)}</span>
+              {picked?.includes(v.id) && (
+                <span className="absolute inset-0 rounded-lg bg-black/30 ring-2 ring-text ring-inset">
+                  <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-text text-bg">
+                    <Icon name="check" size={18} />
+                  </span>
+                </span>
+              )}
             </span>
             <span className="mt-2 line-clamp-2 text-sm font-medium">{v.title}</span>
-            <span className="mt-0.5 block truncate text-xs text-muted">{v.channel ?? formatViews(v.views ?? 0)}</span>
+            <span className="mt-0.5 block truncate text-xs text-muted">{has.includes(v.id) ? "Already in this playlist" : (v.channel ?? formatViews(v.views ?? 0))}</span>
           </button>
         ))}
       </div>

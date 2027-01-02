@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
-import { useOrigin } from "@/components/useOrigin";
 import type { AbTest } from "@/lib/abStudio";
 import { type Details, saveDetails, uploadThumbnail } from "@/lib/actions/studio";
 import { formatDate } from "@/lib/format";
 import type { Notice } from "@/lib/notices";
+import CopyLink from "./CopyLink";
 import DetailsForm from "./DetailsForm";
 import Notices from "./Notices";
 import PreviewPlayer from "./PreviewPlayer";
@@ -20,32 +20,7 @@ import VisibilityPick, { VISIBILITY } from "./VisibilityPick";
 const field = "text-xs text-muted";
 const boxed = "rounded-lg border border-studio-border px-3 py-2";
 
-export function VideoLink({ id, short }: { id: string; short: boolean }) {
-  const origin = useOrigin();
-  const url = `${origin}/${short ? `shorts/${id}` : `watch?v=${id}`}`;
-  return (
-    <div className="flex items-center gap-2">
-      <div className="min-w-0 flex-1">
-        <p className={field}>Video link</p>
-        <a href={url} target="_blank" rel="noreferrer" className="block truncate text-base text-blue">
-          {url.replace(/^https?:\/\//, "")}
-        </a>
-      </div>
-      <button
-        type="button"
-        aria-label="Copy video link"
-        title="Copy video link"
-        onClick={() => {
-          navigator.clipboard?.writeText(url);
-          toast("Link copied to clipboard");
-        }}
-        className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover"
-      >
-        <Icon name="copy" />
-      </button>
-    </div>
-  );
-}
+export const VideoLink = ({ id, short }: { id: string; short: boolean }) => <CopyLink label="Video link" path={short ? `/shorts/${id}` : `/watch?v=${id}`} />;
 
 export default function EditVideo({
   video,

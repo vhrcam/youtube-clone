@@ -1,7 +1,6 @@
 "use server";
 
 import { readdir, rm } from "node:fs/promises";
-import { textError } from "@/components/playlist/labels";
 import { abReport, detailsChanged, startTest } from "../abStudio";
 import { access, DENIED } from "../access";
 import { videoAds } from "../adBreaks";
@@ -15,7 +14,7 @@ import path from "../path";
 import { INSTANT_COUNTDOWN } from "../premieres";
 import { run } from "../db";
 import { LANGUAGES } from "../languages";
-import { addToPlaylist, createPlaylist, removeFromPlaylist } from "../playlists";
+import { addToPlaylist, removeFromPlaylist } from "../playlists";
 import type { Ability } from "../roles";
 import { channelSettings, type ChannelSettings, openToAll, publishIfReady, startScheduler, studioVideo, videoDetails, videoPlaylists } from "../studio";
 import { videoDir, writeThumbnail } from "../transcode";
@@ -196,13 +195,6 @@ export async function deleteVideo(id: string) {
   return { ok: true as const };
 }
 
-export async function setPlaylistFormat(id: string, format: "podcast" | "course" | null) {
-  const me = await access("edit");
-  if (!me) throw new Error(DENIED);
-  await run("update playlists set format = ?, updated_at = ? where id = ? and user_id = ? and kind = 'custom'", [format, Date.now(), id, me.ownerId]);
-  return { ok: true as const };
-}
-
 export async function loadSettings() {
   const me = await access("view");
   return me && channelSettings(me.channel.id);
@@ -251,15 +243,4 @@ export async function saveSettings(s: ChannelSettings) {
     posts: { on: Boolean(c?.posts?.on), hold: c?.posts?.hold in POST_HOLDS ? c.posts.hold : "basic", wait: isWait(c?.posts?.wait) ? c.posts.wait : 86_400_000 },
   });
   return { ok: true as const };
-}
-
-export async function createStudioPlaylist(title: string, description: string, visibility: "public" | "unlisted" | "private") {
-  const me = await access("edit");
-  if (!me) return { error: DENIED };
-  const name = title.trim().slice(0, 150);
-  if (!name) return { error: "Your playlist needs a title" };
-  const wrong = textError("title", name) ?? textError("description", description);
-  if (wrong) return { error: wrong };
-  const id = await createPlaylist(me.ownerId, name, ["public", "unlisted", "private"].includes(visibility) ? visibility : "private", description.slice(0, 5000));
-  return { id };
 }

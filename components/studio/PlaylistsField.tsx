@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { loadVideoPlaylists } from "@/lib/actions/studio";
 import { LearnMore } from "./Hint";
-import NewPlaylistDialog from "./NewPlaylistDialog";
+import PlaylistDialog from "./playlists/PlaylistDialog";
 import { input, primary, secondary } from "./styles";
 
 export type PlaylistRow = Awaited<ReturnType<typeof loadVideoPlaylists>>[number];
@@ -62,9 +62,9 @@ export function PlaylistPicker({ id, rows, picked, onChange, onMade, onDone }: {
         </div>
       </div>
       {creating && (
-        <NewPlaylistDialog
+        <PlaylistDialog
           onClose={() => setCreating(false)}
-          onCreated={(playlist) => {
+          onDone={(playlist) => {
             setCreating(false);
             onMade({ ...playlist, has: false });
             onChange([...picked, playlist.id]);

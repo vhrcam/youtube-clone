@@ -9,6 +9,44 @@ import { openStudioSettings } from "./SettingsDialog";
 
 export type NavItem = { label: string; href: string; icon: IconName };
 
+export function NavHead({
+  back,
+  href,
+  image,
+  square = false,
+  name,
+  title,
+  children,
+}: {
+  back: [label: string, href: string];
+  href: string;
+  image: string | null;
+  square?: boolean;
+  name: string;
+  title: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <>
+      <Link href={back[1]} className="mx-5 flex h-12 shrink-0 items-center gap-6 px-3 font-medium mini:mx-3">
+        <Icon name="back" className="shrink-0" />
+        <span className="mini:sr-only">{back[0]}</span>
+      </Link>
+      <div className="px-6 pt-1 pb-5 mini:hidden">
+        <a href={href} target="_blank" rel="noreferrer" title="View on YouTube" className={`relative block overflow-hidden rounded-lg bg-skeleton ${square ? "mx-auto size-32" : "aspect-video w-52"}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {image && <img src={image} alt="" className="size-full object-cover" />}
+          {children}
+        </a>
+        <p className="mt-[15px] px-2 text-xs font-medium">{name}</p>
+        <p className="mt-1 truncate px-2 text-xs text-muted" title={title}>
+          {title}
+        </p>
+      </div>
+    </>
+  );
+}
+
 const row = "mx-5 flex h-10 shrink-0 items-center gap-6 rounded-lg px-3 text-left text-sm whitespace-nowrap mini:mx-3";
 const label = "mini:sr-only";
 

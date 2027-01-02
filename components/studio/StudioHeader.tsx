@@ -11,8 +11,8 @@ import AccountMenu from "@/components/shell/AccountMenu";
 import type { SignedInAccount } from "@/lib/session";
 import { Only } from "./Access";
 import { openUpload } from "./events";
-import NewPlaylistDialog from "./NewPlaylistDialog";
-import PodcastDialog from "./PodcastDialog";
+import PlaylistDialog from "./playlists/PlaylistDialog";
+import PodcastDialog from "./playlists/PodcastDialog";
 import { secondary } from "./styles";
 
 export default function StudioHeader({
@@ -101,7 +101,7 @@ export default function StudioHeader({
         </div>
       </Only>
       <AccountMenu me={me} accounts={accounts} />
-      {newList && <NewPlaylistDialog onClose={() => setNewList(false)} />}
+      {newList && <PlaylistDialog onClose={() => setNewList(false)} />}
       {podcast && <PodcastDialog onClose={() => setPodcast(false)} />}
     </header>
   );

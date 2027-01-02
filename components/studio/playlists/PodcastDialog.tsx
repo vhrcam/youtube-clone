@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "@/components/Toast";
 import { submitPodcastFeed } from "@/lib/actions/podcasts";
-import { Box } from "./DetailsForm";
-import StudioDialog from "./StudioDialog";
-import { primary, secondary } from "./styles";
+import { Box } from "../DetailsForm";
+import StudioDialog from "../StudioDialog";
+import { primary, secondary } from "../styles";
 
 export default function PodcastDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();

@@ -5,7 +5,7 @@ import PageSuspense from "@/components/PageSuspense";
 import CollabTable, { CollabShelf } from "@/components/studio/CollabTable";
 import ContentTable from "@/components/studio/ContentTable";
 import NoAccess from "@/components/studio/NoAccess";
-import PlaylistTable from "@/components/studio/PlaylistTable";
+import PlaylistTable from "@/components/studio/playlists/PlaylistTable";
 import PostTable from "@/components/studio/PostTable";
 import PromotionsTable from "@/components/studio/PromotionsTable";
 import { tab as tabStyle, tabs } from "@/components/studio/styles";
@@ -15,7 +15,8 @@ import { channelPosts } from "@/lib/posts";
 import { averageCosts, channelPromotions, promotableVideos } from "@/lib/promotions";
 import { topEarning } from "@/lib/revenue";
 import { isPartner, runsAds } from "@/lib/partner";
-import { studioPlaylists, studioVideos } from "@/lib/studio";
+import { studioVideos } from "@/lib/studio";
+import { studioPlaylists } from "@/lib/studioPlaylists";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel content" };
@@ -27,6 +28,7 @@ const TABS = [
   ["posts", "Posts"],
   ["playlists", "Playlists"],
   ["podcasts", "Podcasts"],
+  ["courses", "Courses"],
   ["promotions", "Promotions"],
 ] as const;
 
@@ -62,11 +64,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
     );
   }
   const tab = TABS.find(([key]) => key === params.tab)?.[0] ?? "videos";
-  const lists = tab === "playlists" || tab === "podcasts";
+  const format = tab === "podcasts" ? "podcast" : tab === "courses" ? "course" : null;
   const q = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
   const posts = tab === "posts" ? (await channelPosts(me.channel.id, me.id, { limit: 100, view: "all" })).items : [];
   const collabs = tab === "videos" && !q ? await collabVideos(me.channel.id) : [];
-  const playlists = lists ? (await studioPlaylists(me.ownerId)).filter((p) => tab === "playlists" || p.format === "podcast") : [];
+  const playlists = format || tab === "playlists" ? (await studioPlaylists(me.ownerId)).filter((p) => !format || p.format === format) : [];
   return (
     <div className="px-8 pt-6 pb-10">
       <h1 className="text-[32px] leading-10 font-bold">Channel content</h1>
@@ -86,7 +88,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
       ) : tab === "posts" ? (
         <PostTable posts={posts} handle={me.channel.handle} />
       ) : (
-        <PlaylistTable playlists={playlists} podcasts={tab === "podcasts"} />
+        <PlaylistTable key={tab} playlists={playlists} format={format} />
       )}
     </div>
   );

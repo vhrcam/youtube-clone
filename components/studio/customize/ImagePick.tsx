@@ -50,6 +50,7 @@ export default function ImagePick({
   least,
   shape,
   filled,
+  required = false,
   preview,
   onPick,
   children,
@@ -62,6 +63,7 @@ export default function ImagePick({
   least?: [width: number, height: number];
   shape?: Shape;
   filled: boolean;
+  required?: boolean;
   preview: React.ReactNode;
   onPick: (image: Picked | null) => void;
   children?: React.ReactNode;
@@ -108,7 +110,7 @@ export default function ImagePick({
                 }}
               />
             </label>
-            {filled && (
+            {filled && !required && (
               <button type="button" onClick={() => onPick(null)} className={secondary}>
                 Remove
               </button>

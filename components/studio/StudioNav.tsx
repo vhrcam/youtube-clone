@@ -23,7 +23,7 @@ const ITEMS: (NavItem & { needs?: Ability })[] = [
 export default function StudioNav({ channel }: { channel: { name: string; handle: string; avatar: string | null; verified: boolean } }) {
   const pathname = usePathname();
   const role = useRole();
-  if (/^\/studio\/(video|live)(\/|$)/.test(pathname)) return null;
+  if (/^\/studio\/(video|playlist|live)(\/|$)/.test(pathname)) return null;
   return (
     <NavFrame items={ITEMS.filter((item) => !item.needs || can(role, item.needs))} active={(href) => (href === "/studio" ? pathname === href : pathname.startsWith(href))}>
       <div className="flex flex-col items-center px-5 pt-6 pb-5 text-center mini:px-0 mini:pt-3">

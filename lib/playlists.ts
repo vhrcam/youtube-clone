@@ -43,8 +43,8 @@ export const VOTING_OPTIONS = ["everyone", "collaborators", "off"] as const;
 export type Voting = (typeof VOTING_OPTIONS)[number];
 
 const VOTING = "coalesce(p.voting, case when p.collab_token is null then 'off' else 'collaborators' end)";
-const RANKED = `(p.visibility != 'private' and ${VOTING} != 'off')`;
-const SORT = `case when coalesce(p.sort, 'votes') != 'votes' then p.sort when ${RANKED} then 'votes' else 'manual' end`;
+export const RANKED = `(p.visibility != 'private' and ${VOTING} != 'off')`;
+export const SORT = `case when coalesce(p.sort, 'votes') != 'votes' then p.sort when ${RANKED} then 'votes' else 'manual' end`;
 const VOTES = "from playlist_votes pv where pv.playlist_id = i.playlist_id and pv.video_id = i.video_id";
 const OF_ITEM = "from playlists p where p.id = i.playlist_id";
 
@@ -603,10 +603,19 @@ export async function removeWatched(userId: string) {
   return rowsAffected;
 }
 
-export type PlaylistPatch = { title?: string; description?: string; visibility?: Visibility; voting?: Voting };
+export type PlaylistPatch = {
+  title?: string;
+  description?: string;
+  visibility?: Visibility;
+  voting?: Voting;
+  sort?: PlaylistSort;
+  language?: string;
+  format?: PlaylistFormat | null;
+  image_id?: string;
+};
 
 export async function updatePlaylist(userId: string, id: string, patch: PlaylistPatch) {
-  const fields = (["title", "description", "visibility", "voting"] as const).filter((k) => patch[k] !== undefined);
+  const fields = (["title", "description", "visibility", "voting", "sort", "language", "format", "image_id"] as const).filter((k) => patch[k] !== undefined);
   if (!fields.length) return false;
   const { rowsAffected } = await run(
     `update playlists set ${fields.map((k) => `${k} = ?`).join(", ")}, updated_at = ? where id = ? and user_id = ? and kind = 'custom'`,
