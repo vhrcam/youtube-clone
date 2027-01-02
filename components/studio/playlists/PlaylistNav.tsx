@@ -12,6 +12,7 @@ export default function PlaylistNav({ playlist }: { playlist: StudioPlaylist }) 
     <NavFrame
       items={[
         { label: "Details", href: `${base}/edit`, icon: "edit" },
+        { label: "Videos", href: `${base}/videos`, icon: "content" },
       ]}
       active={(href) => pathname === href}
     >

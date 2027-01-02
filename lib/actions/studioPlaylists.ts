@@ -11,9 +11,12 @@ import {
   addAllToPlaylist,
   createPlaylist,
   deletePlaylist,
+  moveEntry,
   PLAYLIST_SORTS,
   type PlaylistFormat,
   type PlaylistPatch,
+  removeEntry,
+  restoreEntry,
   updatePlaylist,
   VISIBILITIES,
 } from "../playlists";
@@ -91,4 +94,34 @@ export async function deleteStudioPlaylist(id: string) {
 export async function studioUploads() {
   const me = await access("view");
   return me ? (await pickerUploads(me.channel.id)).map(({ id, title, thumbnail, duration, views }) => ({ id, title, thumbnail, duration, views })) : [];
+}
+
+export async function addStudioVideos(id: string, videos: string[]) {
+  const me = await access("edit");
+  const playlist = me && (await studioPlaylist(id));
+  if (!playlist) return { error: DENIED };
+  const error = playlist.format === "course" && (await courseError(me.channel.id, videos));
+  if (error) return { error };
+  await addAllToPlaylist(me, id, videos.slice(0, 200));
+  refresh();
+  return { id };
+}
+
+export async function removeStudioVideo(id: string, videoId: string) {
+  const me = await access("edit");
+  if (!me || (await removeEntry(me, id, videoId)) === null) return false;
+  refresh();
+  return true;
+}
+
+export async function restoreStudioVideo(id: string, videoId: string) {
+  const me = await access("edit");
+  if (!me || !(await restoreEntry(me, id, videoId))) return false;
+  refresh();
+  return true;
+}
+
+export async function moveStudioVideo(id: string, videoId: string, before: string | null) {
+  const me = await access("edit");
+  return Boolean(me) && moveEntry(me!, id, videoId, before);
 }

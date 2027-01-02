@@ -70,6 +70,7 @@ export default function PlaylistTable({ playlists, format = null }: { playlists:
                           {(
                             [
                               ["edit", "Details", `${base}/edit`],
+                              ["content", "Videos", `${base}/videos`],
                               ["playSmall", "View on YouTube", `/playlist?list=${p.id}`],
                             ] as [IconName, string, string][]
                           ).map(([name, text, href]) => (

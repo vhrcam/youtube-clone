@@ -62,3 +62,43 @@ export const studioPlaylist = cache(async (id: string) => {
   const me = await access("view");
   return me ? (await studioPlaylists(me.ownerId, id))[0] ?? null : null;
 });
+
+export type PlaylistVideo = {
+  id: string;
+  title: string;
+  description: string;
+  thumbnail: string;
+  duration: number;
+  short: boolean;
+  status: string;
+  visibility: string;
+  views: number;
+  published: number | null;
+  channel: string | null;
+  episode: boolean;
+};
+
+export async function playlistVideos(id: string, channelId: string): Promise<PlaylistVideo[]> {
+  const { rows } = await run(
+    `select v.id, v.title, v.description, v.updated_at, v.duration, v.is_short, v.status, v.scheduled_at, v.visibility, v.views, v.published_at, case when v.channel_id != ? then c.name end channel,
+       exists (select 1 from podcast_episodes e where e.video_id = v.id) episode
+     from playlist_items i join videos v on v.id = i.video_id join channels c on c.id = v.channel_id
+     where i.playlist_id = ? and (v.channel_id = ? or (v.status = 'ready' and v.visibility in ('public', 'unlisted') and c.hidden_at is null))
+     order by ${PLAYLIST_ORDER}`,
+    [channelId, id, channelId],
+  );
+  return rows.map((r) => ({
+    id: r.id as string,
+    title: r.title as string,
+    description: r.description as string,
+    thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"),
+    duration: Number(r.duration),
+    short: Boolean(r.is_short),
+    status: r.status as string,
+    visibility: r.scheduled_at == null ? (r.visibility as string) : "scheduled",
+    views: Number(r.views),
+    published: r.published_at == null ? null : Number(r.published_at),
+    channel: r.channel as string | null,
+    episode: Boolean(r.episode),
+  }));
+}

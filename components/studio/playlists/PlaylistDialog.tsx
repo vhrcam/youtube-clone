@@ -40,7 +40,7 @@ export default function PlaylistDialog({ format = null, playlist, onClose, onDon
       toast(playlist ? "Playlist set as podcast" : `${kind[0].toUpperCase()}${kind.slice(1)} created`);
       if (onDone) return onDone({ id: result.id, title: value.title.trim(), visibility: value.visibility });
       onClose();
-      router.push(format ? `/studio/playlist/${result.id}/edit` : "/studio/content?tab=playlists");
+      router.push(format ? `/studio/playlist/${result.id}/videos` : "/studio/content?tab=playlists");
     });
 
   return (
