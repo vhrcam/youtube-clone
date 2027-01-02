@@ -5,6 +5,8 @@ import Avatar from "@/components/Avatar";
 import { useDismiss } from "@/components/Menu";
 import { EmojiPicker } from "@/components/watch/emoji";
 import { EmojiIcon } from "@/components/watch/icons";
+import Modal from "@/components/watch/Modal";
+import { mayOffend } from "@/lib/risky";
 import { useComments } from "./context";
 
 type Props = {
@@ -35,6 +37,7 @@ export default function Composer({ size, placeholder, submit, initial = "", auto
   const [open, setOpen] = useState(autoFocus);
   const [pending, setPending] = useState(false);
   const [picker, setPicker] = useState(false);
+  const [reminder, setReminder] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const closePicker = useCallback(() => setPicker(false), []);
@@ -84,8 +87,10 @@ export default function Composer({ size, placeholder, submit, initial = "", auto
     onCancel?.();
   };
 
-  const send = async () => {
+  const send = async (sure = false) => {
     if (!text.trim() || pending) return;
+    if (!sure && mayOffend(text)) return setReminder(true);
+    setReminder(false);
     setPending(true);
     const ok = await onSubmit(text).catch(() => false);
     setPending(false);
@@ -135,13 +140,40 @@ export default function Composer({ size, placeholder, submit, initial = "", auto
             <button
               disabled={!text.trim() || pending}
               className="h-9 rounded-full bg-blue px-4 text-sm font-medium text-white disabled:bg-chip disabled:text-muted dark:text-[#0f0f0f] dark:disabled:text-muted"
-              onClick={send}
+              onClick={() => send()}
             >
               {submit}
             </button>
           </div>
         )}
       </div>
+      {reminder && (
+        <Modal label="Keep comments respectful" onClose={() => setReminder(false)} className="w-[400px] p-6">
+          <h2 className="text-xl leading-7 font-bold">Keep comments respectful</h2>
+          <p className="mt-3 text-sm leading-5 text-muted">
+            If you&apos;re not sure whether your comment is respectful, review our{" "}
+            <a href="https://www.youtube.com/howyoutubeworks/policies/community-guidelines/" target="_blank" rel="noreferrer" className="text-blue">
+              Community Guidelines
+            </a>
+            .
+          </p>
+          <div className="mt-6 flex justify-end gap-2">
+            <button className="h-9 rounded-full px-4 text-sm font-medium hover:bg-chip-hover" onClick={() => send(true)}>
+              Post anyway
+            </button>
+            <button
+              autoFocus
+              className="h-9 rounded-full bg-blue px-4 text-sm font-medium text-white dark:text-[#0f0f0f]"
+              onClick={() => {
+                setReminder(false);
+                area.current?.focus();
+              }}
+            >
+              Edit
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
