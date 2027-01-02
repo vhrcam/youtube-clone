@@ -2,10 +2,9 @@
 
 import type { ReactNode } from "react";
 import Avatar from "@/components/Avatar";
+import { MENTION, TYPED_MENTION } from "@/lib/handles";
 
 type Person = { id: string; handle: string; name: string; avatar: string | null };
-
-const MENTION = /(@[\p{L}\p{N}_](?:[\p{L}\p{N}_.-]*[\p{L}\p{N}_])?)/u;
 
 export function mentionText(text: string, handle: string | null | undefined): ReactNode {
   if (!handle || !text.toLowerCase().includes(`@${handle.toLowerCase()}`)) return text;
@@ -21,7 +20,7 @@ export function mentionText(text: string, handle: string | null | undefined): Re
 }
 
 export function mentionQuery(text: string, caret: number) {
-  const word = /(?:^|\s)@([\p{L}\p{N}_.-]*)$/u.exec(text.slice(0, caret));
+  const word = TYPED_MENTION.exec(text.slice(0, caret));
   return word ? { query: word[1].toLowerCase(), from: caret - word[1].length } : null;
 }
 

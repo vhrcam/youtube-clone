@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { access, DENIED } from "../access";
 import { actAs } from "../auth";
 import { run } from "../db";
+import { cleanHandle, handleProblem } from "../handles";
 import { channelId, newId } from "../ids";
 import { saveUpload } from "../media";
 import { MAX_PRONOUNS, PRONOUNS } from "../pronouns";
@@ -13,15 +14,6 @@ import { indexVideo } from "../videos";
 
 const HOLD = 14 * 86_400_000;
 const MAX_CHANNELS = 100;
-const RESERVED = new Set(["youtube", "studio", "shorts", "watch", "feed", "results", "channel", "playlist", "signin", "signup", "admin", "help"]);
-
-function handleProblem(handle: string) {
-  if (handle.length < 3 || handle.length > 30) return "Handle must be between 3 and 30 characters";
-  if (!/^[a-z0-9._-]+$/i.test(handle)) return "Handles can only contain letters, numbers, periods (.), hyphens (-) and underscores (_)";
-  if (/^[.]|[.]$/.test(handle)) return "Handles can't start or end with a period";
-  if (RESERVED.has(handle.toLowerCase())) return "This handle isn't available";
-  return null;
-}
 
 async function taken(handle: string, own = "") {
   const { rows } = await run(
@@ -37,7 +29,8 @@ async function changedTwice(channelId: string, field: "name" | "handle") {
   return Number(rows[0].n) >= 2;
 }
 
-export async function checkHandle(handle: string, fresh = false) {
+export async function checkHandle(raw: string, fresh = false) {
+  const handle = cleanHandle(raw);
   const own = fresh ? undefined : (await viewer())?.channel?.id;
   const problem = handleProblem(handle) ?? ((await taken(handle, own)) ? "This handle isn't available" : null);
   return problem ?? (own && (await changedTwice(own, "handle")) ? "You can change your handle twice within a 14-day period" : null);
@@ -73,7 +66,7 @@ export async function createChannel(form: FormData, extra = false): Promise<{ er
   if (!me) return { error: "Sign in to create a channel" };
   if (me.channel && !extra) return { channel: me.channel };
   const name = String(form.get("name") ?? "").trim();
-  const handle = String(form.get("handle") ?? "").trim().replace(/^@/, "");
+  const handle = cleanHandle(String(form.get("handle") ?? ""));
   if (!name) return { error: "Enter a name" };
   if (name.length > 50) return { error: "Name must be 50 characters or fewer" };
   const problem = await checkHandle(handle, extra);
@@ -96,7 +89,7 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
   const me = await access("edit");
   if (!me) return { error: DENIED };
   const name = String(form.get("name") ?? "").trim();
-  const handle = String(form.get("handle") ?? "").trim().replace(/^@/, "");
+  const handle = cleanHandle(String(form.get("handle") ?? ""));
   const description = String(form.get("description") ?? "").slice(0, 1000);
   const email = String(form.get("email") ?? "").trim();
   const links = (JSON.parse(String(form.get("links") ?? "[]")) as { title: string; url: string }[])

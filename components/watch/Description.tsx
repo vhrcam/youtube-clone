@@ -14,6 +14,7 @@ import { type Chapter, chapterAt } from "@/lib/chapters";
 import type { ShownCard } from "@/lib/endscreens";
 import type { Course } from "@/lib/playlists";
 import { formatAgo, formatAgoShort, formatCount, formatDate, formatDuration, formatFullViews, formatSubscribers, formatViews } from "@/lib/format";
+import { MENTION } from "@/lib/handles";
 import type { HypeState } from "@/lib/hype";
 import { leave } from "@/lib/leave";
 import CourseSection from "./CourseSection";
@@ -111,7 +112,7 @@ function Streaming({ since, now }: { since: number; now: number }) {
   return <>Started streaming {formatAgo(since, clock)}</>;
 }
 
-const TOKEN = /(https?:\/\/[^\s]+)|(?<![\w:/])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\w:])|(?<![\w/])(#[\p{L}\p{N}_]+)|(?<![\w/])(@[\w.-]+)/gu;
+const TOKEN = new RegExp(`${/(https?:\/\/[^\s]+)|(?<![\w:/])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\w:])|(?<![\w/])(#[\p{L}\p{N}_]+)/u.source}|${MENTION.source}`, "gu");
 
 function seconds(stamp: string) {
   return stamp.split(":").reduce((total, part) => total * 60 + Number(part), 0);

@@ -3,6 +3,7 @@
 import { run } from "../db";
 import type { EndScreenElement, InfoCard } from "../endscreenLayout";
 import { cleanCards, cleanElements, saveCardsRow, saveEndScreenRow, videoElements } from "../endscreens";
+import { handlesIn } from "../handles";
 import { mediaUrl } from "../media";
 import { PLAYLIST_ORDER } from "../playlists";
 import { searchVideos } from "../search";
@@ -87,9 +88,9 @@ export async function findVideos(q: string): Promise<PickVideo[]> {
 
 export async function findChannels(q: string): Promise<PickChannel[]> {
   if (!(await viewer()) || !q.trim()) return [];
-  const [handle, id] = [q.match(/@([\w.-]+)/)?.[1], q.match(/\/channel\/([\w-]+)/)?.[1]];
+  const [handle, id] = [handlesIn(q)[0], q.match(/\/channel\/([\w-]+)/)?.[1]];
   if (handle || id) {
-    const { rows } = await run("select id, name, handle, avatar_id from channels where lower(handle) like ? or id = ? order by length(handle) limit 10", [handle ? `${handle.toLowerCase()}%` : "", id ?? ""]);
+    const { rows } = await run("select id, name, handle, avatar_id from channels where lower(handle) like ? or id = ? order by length(handle) limit 10", [handle ? `${handle}%` : "", id ?? ""]);
     return rows.map(toChannel);
   }
   const words = q.toLowerCase().slice(0, 100).match(/[\p{L}\p{N}]+/gu) ?? [];

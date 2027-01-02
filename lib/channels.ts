@@ -1,6 +1,7 @@
 import "server-only";
 import { withTests } from "./abTests";
 import { run } from "./db";
+import { cleanHandle } from "./handles";
 import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
 import { CARD_COLUMNS, LISTED, progressColumn, PUBLIC, toCard } from "./videos";
@@ -66,7 +67,7 @@ async function load(where: string, value: string): Promise<Channel | null> {
 
 export const getChannel = (id: string) => load("c.id = ?", id);
 export async function getChannelByHandle(raw: string) {
-  const handle = raw.replace(/^@/, "");
+  const handle = cleanHandle(raw);
   return (await load("c.handle = ?", handle)) ?? (await load(`c.id = (${HELD} order by created_at desc limit 1)`, handle));
 }
 export const getChannelByUser = (userId: string) => load("c.user_id = ?", userId);
