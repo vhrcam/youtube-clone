@@ -2,7 +2,7 @@
 
 import { abReport, applyOption, cantTest, copyThumb, createTest, endTest } from "../abStudio";
 import type { AbKind, AbOption } from "../abTests";
-import { videoDir } from "../media";
+import { readThumbnail, videoDir } from "../media";
 import { studioVideo } from "../studio";
 import { writeThumbnail } from "../transcode";
 
@@ -32,10 +32,9 @@ export async function startAbTest(videoId: string, form: FormData) {
       if (!/^(auto[123]|custom)$/.test(thumb)) return { error: "Every option needs a thumbnail" };
       options.push({ title, thumb, save: (name) => copyThumb(videoId, thumb, name) });
     } else {
-      if (!/^image\/(jpeg|png|gif|webp)$/.test(thumb.type)) return { error: "Choose a JPG, PNG or GIF image" };
-      if (thumb.size > 2 * 1024 * 1024) return { error: "Thumbnails can be up to 2 MB" };
-      const bytes = Buffer.from(await thumb.arrayBuffer());
-      options.push({ title, thumb: "custom", save: (name) => writeThumbnail(bytes, videoDir(videoId), name, false) });
+      const file = await readThumbnail(thumb);
+      if ("error" in file) return file;
+      options.push({ title, thumb: "custom", save: (name) => writeThumbnail(file.image, videoDir(videoId), name, false) });
     }
   }
   if (kind === "title" && new Set(options.map((o) => o.title)).size < count) return { error: "Use a different title for each option" };

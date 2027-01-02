@@ -9,6 +9,7 @@ import { CATEGORIES } from "../categories";
 import { saveCommunity } from "../community";
 import { removedBy } from "../copyright";
 import { publish } from "../live";
+import { readThumbnail } from "../media";
 import { channelLevels, membershipsOpen } from "../memberships";
 import path from "../path";
 import { INSTANT_COUNTDOWN } from "../premieres";
@@ -174,10 +175,9 @@ export async function saveDetails(id: string, d: Details, draft = false) {
 export async function uploadThumbnail(id: string, form: FormData) {
   const video = await studioVideo(id);
   if (!video) return { error: DENIED };
-  const file = form.get("file");
-  if (!(file instanceof File) || !/^image\/(jpeg|png|gif|webp)$/.test(file.type)) return { error: "Choose a JPG, PNG or GIF image" };
-  if (file.size > 2 * 1024 * 1024) return { error: "Thumbnails can be up to 2 MB" };
-  await writeThumbnail(Buffer.from(await file.arrayBuffer()), videoDir(id), "custom", Number(video.height) > Number(video.width));
+  const file = await readThumbnail(form.get("file"));
+  if ("error" in file) return file;
+  await writeThumbnail(file.image, videoDir(id), "custom", Number(video.height) > Number(video.width));
   await run("update videos set thumb = 'custom', updated_at = ? where id = ?", [Date.now(), id]);
   await detailsChanged(id);
   return { ok: true as const };

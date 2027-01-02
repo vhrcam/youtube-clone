@@ -8,7 +8,7 @@ export const UPLOADS = path.join(process.cwd(), "uploads");
 export const VIDEOS = path.join(UPLOADS, "videos");
 export const videoDir = (id: string) => path.join(VIDEOS, id);
 export const audioFile = (id: string) => path.join(UPLOADS, "audio", `${id}.mp3`);
-export const MAX_IMAGE = 10 * 1024 * 1024;
+const MAX_IMAGE = 50 * 1024 * 1024;
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "image/avif"]);
 
 export type Media = { id: string; url: string; width: number; height: number };
@@ -20,6 +20,11 @@ type Fit = { width: number; height: number; cover?: boolean; alpha?: boolean; an
 export async function saveUpload(file: File, ownerId: string, fit?: Fit): Promise<Media> {
   if (!TYPES.has(file.type) || file.size > MAX_IMAGE) throw new Error("This file type isn't supported.");
   return saveImage(Buffer.from(await file.arrayBuffer()), ownerId, fit);
+}
+
+export async function readThumbnail(file: unknown): Promise<{ error: string } | { image: Buffer }> {
+  if (!(file instanceof File) || !/^image\/(jpeg|png|gif|webp)$/.test(file.type)) return { error: "Choose a JPG, PNG or GIF image" };
+  return file.size > MAX_IMAGE ? { error: "File is larger than 50MB" } : { image: Buffer.from(await file.arrayBuffer()) };
 }
 
 export async function saveImage(input: Buffer, ownerId: string | null, fit: Fit = { width: 2048, height: 2048 }, folder?: string): Promise<Media> {

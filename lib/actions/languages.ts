@@ -6,7 +6,7 @@ import { DENIED } from "../access";
 import { removeDub } from "../audioTracks";
 import { run } from "../db";
 import { isLanguage, languageName } from "../languages";
-import { videoDir } from "../media";
+import { readThumbnail, videoDir } from "../media";
 import path from "../path";
 import { studioVideo } from "../studio";
 import { writeThumbnail } from "../transcode";
@@ -29,9 +29,9 @@ async function saveThumb(videoId: string, name: string, image: FormDataEntryValu
     await Promise.all(["", "_mq"].map((size) => rm(path.join(videoDir(videoId), "thumbs", `${name}${size}.jpg`), { force: true })));
     return null;
   }
-  if (!/^image\/(jpeg|png|gif|webp)$/.test(image.type)) return "Choose a JPG, PNG or GIF image";
-  if (image.size > 2 * 1024 * 1024) return "Thumbnails can be up to 2 MB";
-  return writeThumbnail(Buffer.from(await image.arrayBuffer()), videoDir(videoId), name, false).then(() => null, () => "We couldn't read that image");
+  const file = await readThumbnail(image);
+  if ("error" in file) return file.error;
+  return writeThumbnail(file.image, videoDir(videoId), name, false).then(() => null, () => "We couldn't read that image");
 }
 
 // The form has a "thumb" only when the thumbnail changes: a new file, or an empty text to remove it.

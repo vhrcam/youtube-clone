@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+// Room for an A/B test with three 50 MB thumbnails.
+const BIGGEST_FORM = "160mb";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   devIndicators: false,
@@ -7,7 +10,8 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   serverExternalPackages: ["sharp"],
   experimental: {
-    serverActions: { bodySizeLimit: "12mb" },
+    serverActions: { bodySizeLimit: BIGGEST_FORM },
+    proxyClientMaxBodySize: BIGGEST_FORM,
     // Server Fast Refresh kept old copies of edited lib files until a restart.
     turbopackServerFastRefresh: false,
   },
