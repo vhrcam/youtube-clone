@@ -54,6 +54,17 @@ export default function CropDialog({ source, shape, onClose, onDone }: { source:
     return { w, x: right ? far.x : far.x - w, y: bottom ? far.y : far.y - w / ratio };
   };
 
+  const arrows = (right: number, bottom: number) => (e: React.KeyboardEvent) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]?.map((n) => (n * source.width) / 100);
+    if (!step) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const [dx, dy] = step;
+    if (right < 0) return setCrop(move(dx, dy));
+    const grow = (right ? dx : -dx) + (bottom ? dy : -dy);
+    setCrop(resize(right, bottom)(right ? grow : -grow, (bottom ? grow : -grow) / ratio));
+  };
+
   const done = () => {
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(Math.min(shape.width, crop.w));
@@ -86,9 +97,13 @@ export default function CropDialog({ source, shape, onClose, onDone }: { source:
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img ref={image} src={source.url} alt="" draggable={false} className="block max-h-[min(460px,calc(100vh-280px))] max-w-full" />
           <div
+            role="group"
+            tabIndex={0}
+            aria-label="Crop area. Use the arrow keys to move it"
             onPointerDown={(e) => drag(e, move)}
+            onKeyDown={arrows(-1, -1)}
             style={{ left: percent(crop.x, source.width), top: percent(crop.y, source.height), width: percent(crop.w, source.width), aspectRatio: ratio }}
-            className="absolute cursor-move touch-none shadow-[0_0_0_2000px_rgba(0,0,0,0.6)] outline outline-white"
+            className="absolute cursor-move touch-none shadow-[0_0_0_2000px_rgba(0,0,0,0.6)] outline outline-white focus-visible:outline-2 focus-visible:outline-blue"
           >
             {shape.areas && (
               <>
@@ -100,7 +115,11 @@ export default function CropDialog({ source, shape, onClose, onDone }: { source:
             {CORNERS.map(([right, bottom, cursor]) => (
               <span
                 key={`${right}${bottom}`}
+                role="group"
+                tabIndex={0}
+                aria-label={`${bottom ? "Bottom" : "Top"} ${right ? "right" : "left"} corner. Use the arrow keys to resize`}
                 onPointerDown={(e) => drag(e, resize(right, bottom))}
+                onKeyDown={arrows(right, bottom)}
                 className={`absolute flex size-8 touch-none ${cursor} ${right ? "right-0 justify-end" : "left-0"} ${bottom ? "bottom-0 items-end" : "top-0"}`}
               >
                 <span className="size-3 bg-white" />
