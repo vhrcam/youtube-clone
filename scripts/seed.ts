@@ -511,6 +511,10 @@ async function main() {
   console.log(`playlists: ${PLAYLISTS.length}`);
 
   const grab = async ({ video, at }: Frame) => grabFrame((await fetchSource(VIDEOS.find((v) => v.id === video)!.source)).video, at);
+  for (const { id, cover } of PLAYLISTS) {
+    const { rows } = cover ? await run("select user_id from playlists where id = ? and image_id is null", [id]) : { rows: [] };
+    if (rows.length) await run("update playlists set image_id = ? where id = ?", [(await saveImage(await grab(cover!), rows[0].user_id as string, { width: 1280, height: 1280, cover: true }, "seed/art")).id, id]);
+  }
   await seedPosts(grab);
   await seedAnalytics(seeded);
   await seedViewers();

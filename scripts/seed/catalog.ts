@@ -1529,7 +1529,7 @@ ${NASA_CREDIT}
   },
 ];
 
-export const PLAYLISTS: { id: string; channel: string; title: string; description: string; videos: string[]; format?: "podcast" | "course" }[] = [
+export const PLAYLISTS: { id: string; channel: string; title: string; description: string; videos: string[]; format?: "podcast" | "course"; cover?: Frame }[] = [
   {
     id: "PLcFNCViW8rzUTeNY5hzkyiih1M4xZ4gYo",
     channel: "orbitdaily",
@@ -1572,6 +1572,7 @@ export const PLAYLISTS: { id: string; channel: string; title: string; descriptio
     description: "Long conversations about space science with the people who do it.",
     videos: ["O6xGB_z9A_g", "l5EZbb-XhaZ", "ROFMgl8ycCp"],
     format: "podcast",
+    cover: { video: "l5EZbb-XhaZ", at: 300 },
   },
   {
     id: "PLnrez3nDF9zaF8AnA0HYtLI5JOaoFH5Vn",
