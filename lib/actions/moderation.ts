@@ -3,7 +3,7 @@
 import { access, DENIED } from "../access";
 import type { CommentFilters } from "../commentFilters";
 import { deleteComment, heartComment, pinComment, reactToComment, replyAsCreator, setCommentStatus } from "../comments";
-import { COMMUNITY, type Role, setPerson } from "../community";
+import { COMMENTED, COMMUNITY, type Role, setPerson } from "../community";
 import { placeholders, run } from "../db";
 import { viewerPosts } from "../posts";
 import { channelMentions, studioComment, studioComments, studioReplies } from "../studioComments";
@@ -60,7 +60,7 @@ export async function setAuthors(commentIds: string[], role: Role) {
   const { channelId } = await team("edit");
   const ids = commentIds.slice(0, MOST);
   const { rows } = await run(
-    `select distinct c.channel_id author from comments c left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
+    `select distinct c.channel_id author from comments c ${COMMENTED}
      where c.id in (${placeholders(ids.length)}) and ${COMMUNITY} = ?`,
     [...ids, channelId],
   );

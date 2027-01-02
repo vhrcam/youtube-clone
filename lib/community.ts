@@ -1,4 +1,5 @@
 import "server-only";
+import type { InStatement } from "@libsql/client";
 import { batch, placeholders, run } from "./db";
 import { mediaUrl } from "./media";
 import { membership } from "./memberships";
@@ -50,11 +51,26 @@ export async function communityFor(channelId: string): Promise<Community> {
   };
 }
 
-export const COMMUNITY = "coalesce(v.channel_id, p.community_id, p.channel_id)";
+// Joins what a comment (c) is on: a video (v), a post (p) or a course (l).
+export const COMMENTED = `left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
+  left join playlists l on l.id = c.playlist_id left join channels lc on lc.user_id = l.user_id`;
+export const COMMUNITY = "coalesce(v.channel_id, p.community_id, p.channel_id, lc.id)";
 export const notHidden = (community: string, person: string) => `not exists (select 1 from channel_people cp where cp.channel_id = ${community} and cp.person_id = ${person} and cp.role = 'hidden')`;
 
-const COMMENT_TARGETS = `select c.id, c.parent_id, c.video_id, c.post_id from comments c
-  left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id`;
+const COMMENT_TARGETS = `select c.id, c.parent_id, c.video_id, c.post_id, c.playlist_id from comments c ${COMMENTED}`;
+
+const COUNTED_ON = { video_id: "videos", post_id: "posts", playlist_id: "playlists" };
+
+export function recount(comments: Record<string, unknown>[], delta: 1 | -1): InStatement[] {
+  const found = new Map<string, number>();
+  for (const c of comments) {
+    for (const [column, table] of Object.entries(COUNTED_ON)) if (c[column]) found.set(`${table} ${c[column]}`, (found.get(`${table} ${c[column]}`) ?? 0) + delta);
+  }
+  return [...found].map(([key, n]) => {
+    const [table, id] = key.split(" ");
+    return { sql: `update ${table} set comment_count = max(0, comment_count + ?) where id = ?`, args: [n, id] };
+  });
+}
 
 async function syncHidden(channelId: string, personId: string, hide: boolean) {
   if (!hide && (await run("select 1 from channels where id = ? and hidden_at is not null", [personId])).rows.length) return;
@@ -79,19 +95,12 @@ export async function syncOwnComments(channelId: string, hide: boolean) {
 async function flip(rows: Record<string, unknown>[], to: "published" | "hidden") {
   if (!rows.length) return;
   const delta = to === "hidden" ? -1 : 1;
-  const videos = new Map<string, number>();
-  const posts = new Map<string, number>();
   const parents = new Map<string, number>();
-  const tally = (m: Map<string, number>, id: unknown) => m.set(id as string, (m.get(id as string) ?? 0) + delta);
-  for (const r of rows) {
-    tally(r.post_id ? posts : videos, r.post_id ?? r.video_id);
-    if (r.parent_id) tally(parents, r.parent_id);
-  }
+  for (const r of rows) if (r.parent_id) parents.set(r.parent_id as string, (parents.get(r.parent_id as string) ?? 0) + delta);
   const ids = rows.map((r) => r.id as string);
   await batch([
     { sql: `update comments set status = ?, pinned_at = case when ? = 'published' then pinned_at end where id in (${placeholders(ids.length)})`, args: [to, to, ...ids] },
-    ...[...videos].map(([id, n]) => ({ sql: "update videos set comment_count = max(0, comment_count + ?) where id = ?", args: [n, id] })),
-    ...[...posts].map(([id, n]) => ({ sql: "update posts set comment_count = max(0, comment_count + ?) where id = ?", args: [n, id] })),
+    ...recount(rows, delta),
     ...[...parents].map(([id, n]) => ({ sql: "update comments set reply_count = max(0, reply_count + ?) where id = ?", args: [n, id] })),
   ]);
 }

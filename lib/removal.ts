@@ -1,6 +1,6 @@
 import "server-only";
 import { rm } from "node:fs/promises";
-import { COMMUNITY, syncOwnComments } from "./community";
+import { COMMENTED, COMMUNITY, recount, syncOwnComments } from "./community";
 import { batch, placeholders, run } from "./db";
 import { UPLOADS, videoDir } from "./media";
 import path from "./path";
@@ -43,24 +43,20 @@ export async function deleteChannel(channelId: string, userId: string) {
     column("select id from videos where channel_id = ?", [channelId]),
     column(media, [channelId]),
     run(
-      `select c.id, c.parent_id, c.video_id, c.post_id, c.status from comments c
-       left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
+      `select c.id, c.parent_id, c.video_id, c.post_id, c.playlist_id, c.status from comments c ${COMMENTED}
        where ${COMMUNITY} != ? and (c.channel_id = ? or c.parent_id in (select id from comments where channel_id = ?))`,
       [channelId, channelId, channelId],
     ),
   ]);
   const files = mediaIds.length ? await column(`select path from media where id in (${placeholders(mediaIds.length)})`, mediaIds) : [];
   const gone = new Set(doomed.map((c) => c.id as string));
-  const targets = new Map<string, { table: string; n: number }>();
+  const shown = doomed.filter((c) => c.status === "published");
   const parents = new Map<string, number>();
-  for (const c of doomed) {
-    if (c.status !== "published") continue;
-    const key = c.post_id ? `posts ${c.post_id}` : `videos ${c.video_id}`;
-    targets.set(key, { table: c.post_id ? "posts" : "videos", n: (targets.get(key)?.n ?? 0) + 1 });
+  for (const c of shown) {
     if (c.parent_id && !gone.has(c.parent_id as string)) parents.set(c.parent_id as string, (parents.get(c.parent_id as string) ?? 0) + 1);
   }
   await batch([
-    ...[...targets].map(([key, t]) => ({ sql: `update ${t.table} set comment_count = max(0, comment_count - ?) where id = ?`, args: [t.n, key.slice(t.table.length + 1)] })),
+    ...recount(shown, -1),
     ...[...parents].map(([id, n]) => ({ sql: "update comments set reply_count = max(0, reply_count - ?) where id = ?", args: [n, id] })),
     ...(videos.length ? [{ sql: `delete from videos_fts where id in (${placeholders(videos.length)})`, args: videos }] : []),
     { sql: "delete from comments where channel_id = ?", args: [channelId] },

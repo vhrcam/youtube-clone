@@ -512,6 +512,9 @@ const COLUMNS: [table: string, column: string, type: string, fill?: string][] = 
   ["users", "private_subscriptions", "integer not null default 0"],
   ["users", "private_playlists", "integer not null default 1"],
   ["notifications", "post_id", "text references posts(id) on delete cascade"],
+  ["notifications", "playlist_id", "text references playlists(id) on delete cascade"],
+  ["comments", "playlist_id", "text references playlists(id) on delete cascade"],
+  ["playlists", "comment_count", "integer not null default 0"],
   ["notifications", "invite_id", "text references channel_members(id) on delete cascade"],
   ["sessions", "channel_id", "text references channels(id) on delete set null"],
   ["sessions", "user_agent", "text"],
@@ -718,6 +721,7 @@ function setup() {
     await db.batch(
       [
         "create index if not exists video_views_list on video_views (list_id) where list_id is not null",
+        "create index if not exists comments_playlist on comments (playlist_id, parent_id, created_at) where playlist_id is not null",
         "create index if not exists posts_community on posts (community_id, status, created_at) where community_id is not null",
         `insert into member_events (id, user_id, channel_id, level_id, kind, created_at)
          select lower(hex(randomblob(16))), user_id, channel_id, level_id, 'join', started_at from memberships m
