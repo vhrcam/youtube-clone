@@ -11,7 +11,8 @@ import { getChannel } from "@/lib/channels";
 import { placeholders, run } from "@/lib/db";
 import { mediaUrl } from "@/lib/media";
 import { channelTexts } from "@/lib/translations";
-import { thumbnailUrl } from "@/lib/videos";
+import { BANNERABLE } from "@/lib/videoBanner";
+import { PUBLIC, thumbnailUrl, videoFiles } from "@/lib/videos";
 
 export const metadata: Metadata = { title: "Channel customization" };
 
@@ -22,9 +23,14 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cust
   if (!channel) return <NoAccess />;
   const layout = await homeLayout(id);
   const featured = [...new Set(layout.sections.flatMap((s) => s.channelIds ?? []))];
-  const [extra, videos, playlists, previews, channels, translations] = await Promise.all([
+  const [extra, videos, banners, playlists, previews, channels, translations] = await Promise.all([
     run("select language, contact_email, watermark_id, watermark_mode, watermark_start, show_collabs from channels where id = ?", [id]),
-    run("select id, title, duration, views, updated_at from videos where channel_id = ? and visibility = 'public' and status = 'ready' and is_short = 0 order by published_at desc", [id]),
+    run(
+      `select v.id, v.title, v.duration, v.views, v.updated_at, v.channel_id from videos v
+       where (v.channel_id = ? or v.id = ?) and ${PUBLIC} and v.is_short = 0 order by v.published_at desc`,
+      [id, layout.featured],
+    ),
+    run(`select v.id, v.title, v.duration, v.views, v.updated_at, v.edited_at, v.storyboard from videos v where v.channel_id = ? and ${BANNERABLE} order by v.created_at desc`, [id]),
     playlistPreviews(id),
     sectionPreviews(id),
     run(`select id, name, handle, avatar_id from channels where id in (${placeholders(featured.length)})`, featured),
@@ -46,6 +52,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cust
     links: channel.links,
     email: (x.contact_email as string | null) ?? "",
     banner: channel.banner,
+    bannerVideo: channel.bannerVideo,
     avatar: channel.avatar,
     watermark: mediaUrl(x.watermark_id as string | null),
     watermarkMode: x.watermark_mode === "custom" || x.watermark_mode === "entire" ? x.watermark_mode : "end",
@@ -65,6 +72,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cust
           playlists,
           previews,
         }}
+        bannerVideos={banners.rows.map((r) => ({ ...toVideo(r), storyboard: videoFiles(r).storyboard }))}
         channels={channels.rows.map((r) => ({ id: r.id as string, name: r.name as string, handle: r.handle as string, avatar: mediaUrl(r.avatar_id as string | null) }))}
       />
     </ReadOnly>

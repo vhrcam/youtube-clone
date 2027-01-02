@@ -1,6 +1,7 @@
 import "server-only";
+import { CHANNEL_NEWS } from "./channelNews";
 import { NEWS, newsLink } from "./copyrightTypes";
-import { run } from "./db";
+import { placeholders, run } from "./db";
 import { formatDuration } from "./format";
 import type { IconName } from "@/components/icons";
 import { mediaUrl } from "./media";
@@ -8,6 +9,7 @@ import { type StoredPoll } from "./posts";
 import { thumbnailUrl } from "./videos";
 
 const DAY = 86_400_000;
+const CHANNEL_TYPES = Object.keys(CHANNEL_NEWS);
 
 export type Trend = "up" | "same" | "down";
 export type Stat = { label: string; value: string; trend: Trend | null };
@@ -160,9 +162,9 @@ export async function dashboard(channelId: string, handle: string, ownerId: stri
     recentSubscribers(channelId, month),
     run("select id, text, images, image_id, poll, likes, comment_count, created_at from posts where channel_id = ? and community_id is null and scheduled_at is null order by created_at desc limit 1", [channelId]),
     run(
-      `select n.id, n.type, n.created_at, v.id video_id, v.title, a.name from notifications n join videos v on v.id = n.video_id left join channels a on a.id = n.actor_channel_id
-       where n.user_id = ? and n.type like 'copyright_%' and n.created_at >= ? order by n.created_at desc limit 3`,
-      [ownerId, month],
+      `select n.id, n.type, n.created_at, v.id video_id, v.title, a.name from notifications n left join videos v on v.id = n.video_id left join channels a on a.id = n.actor_channel_id
+       where n.user_id = ? and n.created_at >= ? and ((n.type like 'copyright_%' and v.id is not null) or n.type in (${placeholders(CHANNEL_TYPES.length)})) order by n.created_at desc limit 3`,
+      [ownerId, month, ...CHANNEL_TYPES],
     ),
     ideas(channelId, handle, now),
   ]);
@@ -211,8 +213,7 @@ export async function dashboard(channelId: string, handle: string, ownerId: stri
     notices: notices.rows.map((n) => ({
       id: n.id as string,
       at: Number(n.created_at),
-      text: NEWS[n.type as string](n.name as string, n.title as string),
-      href: newsLink(n.type as string, n.video_id as string),
+      ...(CHANNEL_NEWS[n.type as string] ?? { text: NEWS[n.type as string](n.name as string, n.title as string), href: newsLink(n.type as string, n.video_id as string) }),
     })),
     achievement: achievement([
       ["subscribers", Number(c.subscriber_count), Number(c.gained)],

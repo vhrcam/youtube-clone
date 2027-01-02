@@ -611,6 +611,9 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "shorts_terms_at", "integer"],
   ["channels", "commerce_terms_at", "integer"],
   ["comments", "spam", "integer"],
+  ["channels", "banner_video", "text references videos(id) on delete set null"],
+  ["channels", "banner_start", "integer"],
+  ["channels", "banner_end", "integer"],
 ];
 
 async function addMissingColumns() {

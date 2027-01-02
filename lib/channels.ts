@@ -1,9 +1,11 @@
 import "server-only";
 import { withTests } from "./abTests";
+import type { BannerClip } from "./bannerTypes";
 import { run } from "./db";
 import { cleanHandle } from "./handles";
 import { restrictedFilter } from "./restricted";
 import { mediaUrl } from "./media";
+import { BANNER } from "./videoBanner";
 import { CARD_COLUMNS, LISTED, progressColumn, PUBLIC, toCard } from "./videos";
 
 export type Channel = {
@@ -12,6 +14,7 @@ export type Channel = {
   name: string;
   avatar: string | null;
   banner: string | null;
+  bannerVideo: BannerClip | null;
   description: string;
   subscriberCount: number;
   videoCount: number;
@@ -36,7 +39,8 @@ async function load(where: string, value: string): Promise<Channel | null> {
   const { rows } = await run(
     `select c.*,
        (select count(*) from videos v where v.channel_id = c.id and ${PUBLIC}) video_count,
-       (select coalesce(sum(v.views), 0) from videos v where v.channel_id = c.id and ${PUBLIC}) view_count
+       (select coalesce(sum(v.views), 0) from videos v where v.channel_id = c.id and ${PUBLIC}) view_count,
+       ${BANNER} banner_clip
      from channels c where ${where}`,
     [value],
   );
@@ -48,6 +52,7 @@ async function load(where: string, value: string): Promise<Channel | null> {
     name: r.name as string,
     avatar: mediaUrl(r.avatar_id as string | null),
     banner: mediaUrl(r.banner_id as string | null),
+    bannerVideo: r.banner_clip ? { id: r.banner_clip as string, start: Number(r.banner_start) / 1000, end: Number(r.banner_end) / 1000 } : null,
     description: r.description as string,
     subscriberCount: Number(r.subscriber_count),
     videoCount: Number(r.video_count),

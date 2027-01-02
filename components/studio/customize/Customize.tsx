@@ -9,13 +9,14 @@ import { updateChannel } from "@/lib/actions/channel";
 import { saveHomeTab } from "@/lib/actions/homeTab";
 import type { HomeLayout } from "@/lib/channelHome";
 import { primary, secondary, tab, tabs } from "../styles";
+import type { BannerChoice } from "./BannerVideoPick";
 import HomeTab, { type HomeOptions } from "./HomeTab";
 import type { Picked } from "./ImagePick";
 import ProfileTab, { type Images, type Profile } from "./ProfileTab";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-export default function Customize({ active, profile, layout, options, channels }: { active: "profile" | "home"; profile: Profile; layout: HomeLayout; options: HomeOptions; channels: PickChannel[] }) {
+export default function Customize({ active, profile, layout, options, bannerVideos, channels }: { active: "profile" | "home"; profile: Profile; layout: HomeLayout; options: HomeOptions; bannerVideos: BannerChoice[]; channels: PickChannel[] }) {
   const router = useRouter();
   const [p, setP] = useState(profile);
   const [images, setImages] = useState<Images>({});
@@ -44,6 +45,7 @@ export default function Customize({ active, profile, layout, options, channels }
     form.set("translations", JSON.stringify(p.translations));
     form.set("email", p.email);
     form.set("links", JSON.stringify(p.links));
+    form.set("banner_video", JSON.stringify(p.bannerVideo));
     form.set("watermark_mode", p.watermarkMode);
     form.set("watermark_start", String(p.watermarkStart));
     form.set("show_collabs", p.showCollabs ? "1" : "0");
@@ -100,6 +102,7 @@ export default function Customize({ active, profile, layout, options, channels }
             value={p}
             saved={profile}
             images={images}
+            bannerVideos={bannerVideos}
             handleError={handleError}
             onChange={(patch) => setP((v) => ({ ...v, ...patch }))}
             onImage={(kind, image) => setImages((v) => ({ ...v, [kind]: image }))}

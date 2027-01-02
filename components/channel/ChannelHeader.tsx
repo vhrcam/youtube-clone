@@ -6,6 +6,7 @@ import { formatCount, formatDate, formatSubscribers } from "@/lib/format";
 import { leave } from "@/lib/leave";
 import type { Notify } from "@/lib/subscriptions";
 import AboutDialog, { type About } from "./AboutDialog";
+import BannerVideo from "./BannerVideo";
 import ChannelSubscribe from "./ChannelSubscribe";
 import JoinButton from "./JoinButton";
 
@@ -49,10 +50,11 @@ export default function ChannelHeader({
   const firstLine = channel.description.split("\n").find((l) => l.trim()) ?? "";
   return (
     <header>
-      {channel.banner && (
-        <div className="aspect-[6.2/1] overflow-hidden rounded-2xl bg-skeleton">
+      {(channel.banner || channel.bannerVideo) && (
+        <div className="relative aspect-[6.2/1] overflow-hidden rounded-2xl bg-skeleton">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={channel.banner} alt="" className="size-full object-cover" />
+          {channel.banner && <img src={channel.banner} alt="" className="size-full object-cover" />}
+          {channel.bannerVideo && <BannerVideo {...channel.bannerVideo} />}
         </div>
       )}
       <div className="flex items-center gap-4 pt-4 pb-2">

@@ -49,10 +49,4 @@ export const DAY = 86_400_000;
 export const REAPPLY = 30 * DAY;
 export const RELINK = 32 * DAY;
 
-export const PARTNER_NEWS: Record<string, string> = {
-  partner_eligible: "Your channel is now eligible to apply to the YouTube Partner Program",
-  partner_accepted: "Congratulations! Your channel was accepted into the YouTube Partner Program. Choose how you want to earn.",
-  partner_rejected: "Your channel wasn't accepted into the YouTube Partner Program. See what you can do next.",
-};
-
 export const videoEarns = (v: Record<string, unknown>) => v.partner === "partner" && (v.is_short ? v.shorts_terms_at : v.watch_terms_at) != null;

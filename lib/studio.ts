@@ -21,6 +21,7 @@ import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import type { Ability } from "./roles";
 import { streamSettings } from "./streamTypes";
 import { enqueue, finishVideo, runJob, videoDir } from "./transcode";
+import { settleBanners } from "./videoBanner";
 import { type CommentMode, readDefaults, type Remix, type UploadDefaults } from "./videoOptions";
 import { thumbnailUrl } from "./videos";
 
@@ -79,6 +80,7 @@ export function startScheduler() {
     settleTests().catch(() => {});
     publishPosts().catch(() => {});
     settlePartners().catch(() => {});
+    settleBanners().catch(() => {});
     sweepLiveFolders().catch(() => {});
   }, 60_000);
 }

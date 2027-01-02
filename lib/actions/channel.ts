@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { access, DENIED } from "../access";
 import { actAs } from "../auth";
+import { type BannerClip, MAX_BANNER, MIN_BANNER } from "../bannerTypes";
 import { run } from "../db";
 import { cleanHandle, handleProblem } from "../handles";
 import { channelId, newId } from "../ids";
@@ -10,6 +11,7 @@ import { saveUpload } from "../media";
 import { MAX_PRONOUNS, PRONOUNS } from "../pronouns";
 import { viewer, type ChannelRef } from "../session";
 import { saveChannelTexts } from "../translations";
+import { BANNERABLE } from "../videoBanner";
 import { indexVideo } from "../videos";
 
 const HOLD = 14 * 86_400_000;
@@ -120,6 +122,13 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
       updates.push([column, (await saveUpload(file, me.ownerId, fit)).id]);
     } else if (form.get(`remove_${field}`) === "1") updates.push([column, null]);
   }
+  const clip = JSON.parse(String(form.get("banner_video") ?? "null")) as BannerClip | null;
+  const [from, to] = clip ? [Math.round(clip.start * 1000), Math.round(clip.end * 1000)] : [null, null];
+  if (clip) {
+    const { rows } = await run(`select v.duration from videos v where v.id = ? and v.channel_id = ? and ${BANNERABLE}`, [String(clip.id), me.channel.id]);
+    const length = to! - from!;
+    if (!rows[0] || !(from! >= 0 && to! <= Number(rows[0].duration) * 1000 && length >= MIN_BANNER * 1000 && length <= MAX_BANNER * 1000)) return { error: "Choose another video or segment for your banner" };
+  }
   const mode = String(form.get("watermark_mode") ?? "end");
   const start = Math.max(0, Math.floor(Number(form.get("watermark_start")) || 0));
   for (const [field, old, changed] of [
@@ -128,7 +137,7 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
   ] as const)
     if (changed) await run("insert into channel_changes (channel_id, field, old, created_at) values (?, ?, ?, ?)", [me.channel.id, field, old, Date.now()]);
   await run(
-    `update channels set name = ?, handle = ?, description = ?, links = ?, contact_email = ?, pronouns = ?, pronouns_who = ?, watermark_mode = ?, watermark_start = ?, show_collabs = ?${renamed ? ", verified = 0" : ""}${updates.map(([c]) => `, ${c} = ?`).join("")} where id = ?`,
+    `update channels set name = ?, handle = ?, description = ?, links = ?, contact_email = ?, pronouns = ?, pronouns_who = ?, watermark_mode = ?, watermark_start = ?, show_collabs = ?, banner_video = ?, banner_start = ?, banner_end = ?${renamed ? ", verified = 0" : ""}${updates.map(([c]) => `, ${c} = ?`).join("")} where id = ?`,
     [
       name,
       handle,
@@ -140,6 +149,9 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
       ["end", "custom", "entire"].includes(mode) ? mode : "end",
       start,
       Number(form.get("show_collabs") === "1"),
+      clip && String(clip.id),
+      from,
+      to,
       ...updates.map(([, v]) => v),
       me.channel.id,
     ],

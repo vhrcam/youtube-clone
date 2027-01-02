@@ -7,13 +7,15 @@ import { fit } from "@/components/Menu";
 import { toast } from "@/components/Toast";
 import { useOrigin } from "@/components/useOrigin";
 import { checkHandle } from "@/lib/actions/channel";
+import type { BannerClip } from "@/lib/bannerTypes";
 import { MAX_PRONOUNS, PRONOUNS } from "@/lib/pronouns";
 import type { ChannelText } from "@/lib/translations";
 import { Box, Radio } from "../DetailsForm";
 import ChannelTranslations from "../languages/ChannelTranslations";
 import Switch from "../Switch";
-import { input, secondary } from "../styles";
+import { chip, input, secondary } from "../styles";
 import BannerPreview from "./BannerPreview";
+import BannerVideoPick, { type BannerChoice } from "./BannerVideoPick";
 import type { Shape } from "./CropDialog";
 import ImagePick, { type Picked } from "./ImagePick";
 import { moved, useReorder } from "./useReorder";
@@ -33,6 +35,7 @@ export type Profile = {
   links: { title: string; url: string }[];
   email: string;
   banner: string | null;
+  bannerVideo: BannerClip | null;
   avatar: string | null;
   watermark: string | null;
   watermarkMode: "end" | "custom" | "entire";
@@ -172,6 +175,7 @@ export default function ProfileTab({
   value: p,
   saved,
   images,
+  bannerVideos,
   handleError,
   onChange,
   onImage,
@@ -180,16 +184,28 @@ export default function ProfileTab({
   value: Profile;
   saved: Profile;
   images: Images;
+  bannerVideos: BannerChoice[];
   handleError: string | null;
   onChange: (patch: Partial<Profile>) => void;
   onImage: (kind: ImageKind, image: Picked | null) => void;
   onHandleError: (error: string | null) => void;
 }) {
   const [naming, setNaming] = useState(false);
+  const [bannerKind, setBannerKind] = useState<"image" | "video">(saved.bannerVideo ? "video" : "image");
   const origin = useOrigin();
   const url = `${origin}/channel/${p.id}`;
   const shown = (kind: ImageKind) => (kind in images ? (images[kind]?.url ?? null) : p[kind]);
   const [banner, avatar, watermark] = [shown("banner"), shown("avatar"), shown("watermark")];
+
+  const kinds = (
+    <div className="mt-3 mb-4 flex gap-2">
+      {(["image", "video"] as const).map((kind) => (
+        <button key={kind} type="button" aria-pressed={bannerKind === kind} onClick={() => setBannerKind(kind)} className={chip(bannerKind === kind)}>
+          {kind === "image" ? "Image" : "Video"}
+        </button>
+      ))}
+    </div>
+  );
 
   useEffect(() => {
     if (p.handle.toLowerCase() === saved.handle.toLowerCase()) return;
@@ -199,17 +215,22 @@ export default function ProfileTab({
 
   return (
     <>
-      <ImagePick
-        title="Banner image"
-        help="This image will appear across the top of your channel"
-        spec="For the best results on all devices, use an image that's at least 2048 x 1152 pixels and 6MB or less."
-        limit={6}
-        least={[2048, 1152]}
-        shape={BANNER}
-        filled={banner != null}
-        preview={<BannerPreview src={banner} />}
-        onPick={(image) => onImage("banner", image)}
-      />
+      {bannerKind === "video" ? (
+        <BannerVideoPick value={p.bannerVideo} videos={bannerVideos} head={kinds} onChange={(bannerVideo) => onChange({ bannerVideo })} />
+      ) : (
+        <ImagePick
+          title="Banner"
+          help="This image will appear across the top of your channel"
+          head={kinds}
+          spec="For the best results on all devices, use an image that's at least 2048 x 1152 pixels and 6MB or less."
+          limit={6}
+          least={[2048, 1152]}
+          shape={BANNER}
+          filled={banner != null}
+          preview={<BannerPreview src={banner} />}
+          onPick={(image) => onImage("banner", image)}
+        />
+      )}
       <ImagePick
         title="Picture"
         help="Your profile picture will appear where your channel is presented on YouTube, like next to your videos and comments"

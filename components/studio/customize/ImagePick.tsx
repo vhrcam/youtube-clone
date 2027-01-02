@@ -7,9 +7,44 @@ import CropDialog, { type Shape, type Source } from "./CropDialog";
 
 export type Picked = { file: Blob; url: string };
 
+export function PickRow({
+  title,
+  help,
+  head,
+  spec,
+  preview,
+  buttons,
+  children,
+}: {
+  title: string;
+  help: string;
+  head?: React.ReactNode;
+  spec: string;
+  preview: React.ReactNode;
+  buttons: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <section className="mt-6">
+      <h3 className="text-base leading-[22px] font-medium">{title}</h3>
+      <p className="text-sm leading-5 text-muted">{help}</p>
+      {head}
+      <div className="mt-2 flex flex-wrap gap-x-[30px] gap-y-4">
+        <div className="flex h-40 w-[290px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-chip">{preview}</div>
+        <div className="max-w-[340px]">
+          <p className="text-sm leading-5 text-muted">{spec}</p>
+          <div className="mt-2 flex gap-2">{buttons}</div>
+          {children}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function ImagePick({
   title,
   help,
+  head,
   spec,
   limit,
   least,
@@ -21,6 +56,7 @@ export default function ImagePick({
 }: {
   title: string;
   help: string;
+  head?: React.ReactNode;
   spec: string;
   limit: number;
   least?: [width: number, height: number];
@@ -49,14 +85,15 @@ export default function ImagePick({
   };
 
   return (
-    <section className="mt-6">
-      <h3 className="text-base leading-[22px] font-medium">{title}</h3>
-      <p className="text-sm leading-5 text-muted">{help}</p>
-      <div className="mt-2 flex flex-wrap gap-x-[30px] gap-y-4">
-        <div className="flex h-40 w-[290px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-chip">{preview}</div>
-        <div className="max-w-[340px]">
-          <p className="text-sm leading-5 text-muted">{spec}</p>
-          <div className="mt-2 flex gap-2">
+    <>
+      <PickRow
+        title={title}
+        help={help}
+        head={head}
+        spec={spec}
+        preview={preview}
+        buttons={
+          <>
             <label className={`${secondary} cursor-pointer in-disabled:cursor-default in-disabled:opacity-50`}>
               {filled ? "Change" : "Upload"}
               <input
@@ -76,10 +113,11 @@ export default function ImagePick({
                 Remove
               </button>
             )}
-          </div>
-          {children}
-        </div>
-      </div>
+          </>
+        }
+      >
+        {children}
+      </PickRow>
       {source && shape && (
         <CropDialog
           source={source}
@@ -91,6 +129,6 @@ export default function ImagePick({
           }}
         />
       )}
-    </section>
+    </>
   );
 }
