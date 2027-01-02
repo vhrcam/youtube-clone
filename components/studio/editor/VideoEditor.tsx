@@ -8,7 +8,7 @@ import { toast } from "@/components/Toast";
 import { openFeedback } from "@/components/shell/FeedbackPanel";
 import { videoEditState } from "@/lib/actions/editor";
 import { adTimes, MID_ROLL_SECONDS } from "@/lib/adTypes";
-import type { EditState } from "@/lib/editTypes";
+import type { EditState, Fix } from "@/lib/editTypes";
 import type { EditorData } from "@/lib/editorData";
 import { elementName, endScreenStart, MIN_DURATION } from "@/lib/endscreenLayout";
 import { useEditor } from "./context";
@@ -75,12 +75,14 @@ function Marks({ at }: { at: number[] }) {
   ));
 }
 
-export default function VideoEditor({ data, initial }: { data: EditorData; initial: EditState }) {
+const FIXES = { trim: "Trim out segment", audio: "Replace song", mute: "Erase song" };
+
+export default function VideoEditor({ data, initial, fix }: { data: EditorData; initial: EditState; fix?: Fix }) {
   const router = useRouter();
   const { video, quizzes, cards, endScreen, ads, targets } = data;
   const { duration } = video;
   const slots = ads?.on ? adTimes(ads) : [];
-  const [tool, setTool] = useState<ToolName | null>(null);
+  const [tool, setTool] = useState<ToolName | null>(fix?.tool ?? null);
   const [state, setState] = useState(initial);
   const busy = state.status === "processing";
 
@@ -97,8 +99,12 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
     return () => clearInterval(timer);
   }, [busy, video.id, router]);
 
-  const saved = (next?: EditState) => {
+  const close = () => {
     setTool(null);
+    if (fix) router.replace(`/studio/video/${video.id}/editor`);
+  };
+  const saved = (next?: EditState) => {
+    close();
     if (next) setState(next);
     else router.refresh();
   };
@@ -121,8 +127,8 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
   return (
     <Editor
       video={video}
-      title={tool ? TOOLS[tool].title : "Video editor"}
-      sound={tool !== "audio"}
+      title={tool && fix ? FIXES[fix.tool] : tool ? TOOLS[tool].title : "Video editor"}
+      sound={tool !== "audio" && tool !== "mute"}
       menu={<More videoId={video.id} />}
       panel={
         !tool && (
@@ -179,7 +185,7 @@ export default function VideoEditor({ data, initial }: { data: EditorData; initi
         )
       }
     >
-      {tool && <Tool name={tool} data={data} onClose={() => setTool(null)} onSaved={saved} />}
+      {tool && <Tool name={tool} data={data} fix={fix} onClose={close} onSaved={saved} />}
     </Editor>
   );
 }

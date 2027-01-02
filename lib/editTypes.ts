@@ -11,7 +11,8 @@ export type Blur = {
 };
 export type Moves = [t: number, x: number, y: number][];
 export type Face = Pick<Blur, "box" | "at" | "start" | "end"> & { image: string; moves: Moves };
-export type Change = { trim: Range; cuts: Range[] } | { blurs: Blur[] } | { songs: Song[] };
+export type Change = { trim: Range; cuts: Range[] } | { blurs: Blur[] } | { songs: Song[]; mute?: Range };
+export type Fix = { tool: "trim" | "audio" | "mute"; range: Range; title: string };
 export type EditState = { status: "idle" | "processing" | "failed"; progress: number };
 
 export const MAX_BLURS = 50;

@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
-import { type EditState, MIN_LENGTH, type Range } from "@/lib/editTypes";
+import { type EditState, type Fix, MIN_LENGTH, type Range } from "@/lib/editTypes";
 import { secondary } from "../styles";
 import ClockInput from "./ClockInput";
 import { Handle, Panel, Slot, useEditor, useTime } from "./context";
 import SaveEdit from "./SaveEdit";
+import { ClaimNote } from "./Timeline";
 import { UndoRedo, useHistory } from "./useHistory";
 
 type Edits = { trim: Range; cuts: Range[]; draft: { index: number; range: Range } | null };
@@ -48,10 +49,10 @@ function Frame({ name, range: [a, b], max, gap, colors, onChange }: { name: stri
   );
 }
 
-export default function Trim({ onClose, onSaved }: { onClose: () => void; onSaved: (state?: EditState) => void }) {
+export default function Trim({ fix, onClose, onSaved }: { fix?: Fix; onClose: () => void; onSaved: (state?: EditState) => void }) {
   const { video, player, scale, seek } = useEditor();
   const { duration } = video;
-  const { value, change, steps } = useHistory<Edits>({ trim: [0, duration], cuts: [], draft: null });
+  const { value, change, steps } = useHistory<Edits>({ trim: [0, duration], cuts: fix ? [fix.range] : [], draft: null });
   const [preview, setPreview] = useState(false);
   const { trim, cuts, draft } = value;
   const rows = draft ? [...cuts.slice(0, draft.index), draft.range, ...cuts.slice(draft.index + 1)] : cuts;
@@ -82,7 +83,7 @@ export default function Trim({ onClose, onSaved }: { onClose: () => void; onSave
 
   return (
     <>
-      <SaveEdit ready={ready} change={() => ({ trim, cuts })} onClose={onClose} onSaved={onSaved} />
+      <SaveEdit ready={ready} action={fix && "Trim"} change={() => ({ trim, cuts })} onClose={onClose} onSaved={onSaved} />
       <Slot name="steps">
         <UndoRedo steps={steps} />
       </Slot>
@@ -100,6 +101,7 @@ export default function Trim({ onClose, onSaved }: { onClose: () => void; onSave
           </>
         }
       >
+        {fix && <ClaimNote fix={fix} />}
         {rows.map((cut, i) => {
           const editing = draft?.index === i;
           return (

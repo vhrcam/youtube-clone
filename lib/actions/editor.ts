@@ -3,7 +3,7 @@
 import { placeholders, run } from "../db";
 import { editorData } from "../editorData";
 import { editState, keepRanges, startEdit, type Edit } from "../editor";
-import { MAX_BLURS, MAX_SONGS, MIN_LENGTH, type Blur, type Change, type Song } from "../editTypes";
+import { MAX_BLURS, MAX_SONGS, MIN_LENGTH, type Blur, type Change, type Range, type Song } from "../editTypes";
 import { studioVideo } from "../studio";
 
 const VIEW_LIMIT = 100_000;
@@ -59,8 +59,11 @@ export async function saveVideoEdit(videoId: string, change: Change) {
     if (left < MIN_LENGTH) return { error: "Your video needs to be at least 1 second long" };
     edit = { keep: left > duration - 0.05 ? [] : keep };
   } else if ("blurs" in change) edit = { blurs: cleanBlurs(change.blurs, duration) };
-  else edit = { songs: await cleanSongs(change.songs, duration) };
-  if (!Object.values(edit)[0].length) return { error: "There are no changes to save" };
+  else {
+    const mute = change.mute?.map((t) => between(t, 0, duration)) as Range | undefined;
+    edit = { songs: await cleanSongs(change.songs, duration), mute: mute && mute[1] > mute[0] ? mute : null };
+  }
+  if (!Object.values(edit).some((part) => part?.length)) return { error: "There are no changes to save" };
   if (!(await startEdit(videoId, edit))) return { error: "Your last changes are still processing" };
   return { state: await editState(videoId) };
 }

@@ -15,7 +15,7 @@ import path from "./path";
 import { trackBox } from "./tracking";
 import { ffmpeg, fingerprint, firstFrame, probe, render, runJob, type Probe } from "./transcode";
 
-export type Edit = { keep: Range[] } | { blurs: Blur[] } | { songs: Song[] } | { build: (out: string) => Promise<unknown> };
+export type Edit = { keep: Range[] } | { blurs: Blur[] } | { songs: Song[]; mute: Range | null } | { build: (out: string) => Promise<unknown> };
 
 const exists = (file: string) => access(file).then(() => true, () => false);
 
@@ -121,8 +121,9 @@ async function blurArgs(id: string, source: string, blurs: Blur[], info: Probe, 
   return args([source, ...masks], `[0:v]${moves.length ? `sendcmd=f='${plan}',` : ""}${chain.join(";")}`, output, out);
 }
 
-function mixArgs(source: string, songs: Song[], info: Probe, out: string) {
-  const quiet = songs.filter((s) => lower(s.mix) < 1).map((s) => `volume=${lower(s.mix).toFixed(2)}:enable='between(t,${s.start},${s.start + s.length})'`);
+function mixArgs(source: string, songs: Song[], mute: Range | null, info: Probe, out: string) {
+  const turnDown = (level: number, from: number, to: number) => `volume=${level.toFixed(2)}:enable='between(t,${from},${to})'`;
+  const quiet = [...(mute ? [turnDown(0, ...mute)] : []), ...songs.filter((s) => lower(s.mix) < 1).map((s) => turnDown(lower(s.mix), s.start, s.start + s.length))];
   const own = info.audio ? `[0:a]${quiet.join(",") || "anull"}[own]` : `anullsrc=r=48000:cl=stereo,atrim=duration=${info.duration}[own]`;
   const added = songs.map((s, i) => `[${i + 1}:a]atrim=start=${s.from}:duration=${s.length},asetpts=PTS-STARTPTS,volume=${louder(s.mix).toFixed(2)},adelay=${Math.round(s.start * 1000)}:all=1[s${i}]`);
   const mix = `[own]${songs.map((_, i) => `[s${i}]`).join("")}amix=inputs=${songs.length + 1}:duration=first:dropout_transition=0:normalize=0[a]`;
@@ -199,7 +200,7 @@ async function applyEdit(id: string, edit: Edit) {
     const parts = "keep" in edit ? edit.keep.map(([a, b]): Range => [Math.max(0, a - late), b > before.duration - 0.05 ? before.duration : b - late]) : [];
     if ("build" in edit) await edit.build(out);
     else {
-      const work = "blurs" in edit ? await blurArgs(id, source, edit.blurs, before, late, stage, out) : "songs" in edit ? mixArgs(source, edit.songs, before, out) : cutArgs(source, parts, before.audio, out);
+      const work = "blurs" in edit ? await blurArgs(id, source, edit.blurs, before, late, stage, out) : "songs" in edit ? mixArgs(source, edit.songs, edit.mute, before, out) : cutArgs(source, parts, before.audio, out);
       const length = "keep" in edit ? edit.keep.reduce((sum, [a, b]) => sum + b - a, 0) : before.duration;
       await ffmpeg(work, length, (f) => progress(f * 40));
     }

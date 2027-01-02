@@ -8,7 +8,7 @@ import StudioDialog from "../StudioDialog";
 import { primary, secondary } from "../styles";
 import { Actions, useEditor } from "./context";
 
-export default function SaveEdit({ ready, change, onClose, onSaved }: { ready: boolean; change: () => Change; onClose: () => void; onSaved: (state?: EditState) => void }) {
+export default function SaveEdit({ ready, action = "Save", change, onClose, onSaved }: { ready: boolean; action?: string; change: () => Change; onClose: () => void; onSaved: (state?: EditState) => void }) {
   const { video } = useEditor();
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -34,7 +34,7 @@ export default function SaveEdit({ ready, change, onClose, onSaved }: { ready: b
                 Cancel
               </button>
               <button type="button" disabled={saving} onClick={save} className={primary}>
-                Save
+                {action}
               </button>
             </>
           }

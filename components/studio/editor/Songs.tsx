@@ -4,14 +4,14 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { loadTracks } from "@/lib/actions/audio";
 import type { AudioTrack } from "@/lib/audio";
-import { type EditState, louder, lower, MAX_SONGS, type Range, type Song } from "@/lib/editTypes";
+import { type EditState, type Fix, louder, lower, MAX_SONGS, type Range, type Song } from "@/lib/editTypes";
 import { formatDuration } from "@/lib/format";
 import { tab } from "../styles";
 import { Slot, useEditor, useTime } from "./context";
 import { MixIcon, NoteIcon, RoundPauseIcon, RoundPlayIcon } from "./icons";
 import Popup from "./Popup";
 import SaveEdit from "./SaveEdit";
-import { Bar, Lane, type Part, ROW, Sound, Wave } from "./Timeline";
+import { Bar, ClaimNote, Claimed, Lane, type Part, ROW, Sound, Wave } from "./Timeline";
 import { UndoRedo, useHistory } from "./useHistory";
 
 type Item = Song & { id: string };
@@ -35,10 +35,10 @@ function Heard({ song, url }: { song: Song; url: string }) {
   return <audio ref={audio} src={url} preload="auto" />;
 }
 
-function Volume({ songs }: { songs: Song[] }) {
+function Volume({ songs, mute }: { songs: Song[]; mute?: Range }) {
   const { setVolume } = useEditor();
   const time = useTime();
-  const level = songs.filter((s) => playingAt(s, time)).reduce((low, s) => Math.min(low, lower(s.mix)), 1);
+  const level = songs.filter((s) => playingAt(s, time)).reduce((low, s) => Math.min(low, lower(s.mix)), mute && time >= mute[0] && time < mute[1] ? 0 : 1);
   useEffect(() => {
     setVolume(level);
     return () => setVolume(1);
@@ -75,7 +75,7 @@ function Mix({ id, value, onChange }: { id: string; value: number; onChange: (mi
   );
 }
 
-export default function Songs({ onClose, onSaved }: { onClose: () => void; onSaved: (state?: EditState) => void }) {
+export default function Songs({ fix, onClose, onSaved }: { fix?: Fix; onClose: () => void; onSaved: (state?: EditState) => void }) {
   const { video, player, playing, from, scale, seek } = useEditor();
   const { duration } = video;
   const { value: songs, change, steps } = useHistory<Item[]>([]);
@@ -94,9 +94,10 @@ export default function Songs({ onClose, onSaved }: { onClose: () => void; onSav
   const shown = tracks.filter((t) => (saved ? t.saved : t.kind === "music") && [t.title, t.artist, t.genre, t.mood].some((v) => v?.toLowerCase().includes(q)));
 
   const add = (track: AudioTrack) => {
-    const now = player.current!.currentTime;
-    const start = duration - now < 1 ? 0 : now;
-    const song: Item = { id: crypto.randomUUID(), track: track.id, start, from: 0, length: Math.min(track.duration, duration - start), mix: 0.5 };
+    const at = fix ? songs.reduce((t, s) => Math.max(t, s.start + s.length), fix.range[0]) : player.current!.currentTime;
+    const start = duration - at < 1 ? 0 : at;
+    const end = fix && start < fix.range[1] ? fix.range[1] : duration;
+    const song: Item = { id: crypto.randomUUID(), track: track.id, start, from: 0, length: Math.min(track.duration, end - start), mix: fix ? 1 : 0.5 };
     change((list) => [...list, song]);
     setOpen(song.id);
     setSample(null);
@@ -110,11 +111,12 @@ export default function Songs({ onClose, onSaved }: { onClose: () => void; onSav
 
   return (
     <>
-      <SaveEdit ready={songs.length > 0} change={() => ({ songs })} onClose={onClose} onSaved={onSaved} />
+      <SaveEdit ready={songs.length > 0} change={() => ({ songs, mute: fix?.range })} onClose={onClose} onSaved={onSaved} />
       <Slot name="steps">
         <UndoRedo steps={steps} />
       </Slot>
       <Slot name="panel">
+        {fix && <ClaimNote fix={fix} />}
         <div className="flex h-12 shrink-0 items-center gap-10 border-b border-studio-border px-6">
           {["Music", "Saved"].map((name, i) => (
             <button key={name} type="button" role="tab" aria-selected={saved === Boolean(i)} onClick={() => setSaved(Boolean(i))} className={tab(saved === Boolean(i))}>
@@ -167,9 +169,10 @@ export default function Songs({ onClose, onSaved }: { onClose: () => void; onSav
       {songs.map((s) => (
         <Heard key={s.id} song={s} url={trackOf(s).url} />
       ))}
-      <Volume songs={songs} />
+      <Volume songs={songs} mute={fix?.range} />
       <Slot name="lanes">
         <Lane icon={<NoteIcon />} active rows={songs.length + 1}>
+          {fix && <Claimed range={fix.range} />}
           <Sound />
           {songs.map((s, i) => {
             const { title, duration: full } = trackOf(s);

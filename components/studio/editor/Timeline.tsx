@@ -1,7 +1,8 @@
 "use client";
 
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
-import type { Range } from "@/lib/editTypes";
+import type { Fix, Range } from "@/lib/editTypes";
+import { formatDuration } from "@/lib/format";
 import type { Storyboard } from "@/lib/videos";
 import { Handle, Outlet, pull, useClock, useEditor, useTime } from "./context";
 import { FilmIcon, NoteIcon } from "./icons";
@@ -160,6 +161,18 @@ export function Band({ range: [a, b], row = 0, className = "bg-[#909090] dark:bg
     </span>
   );
 }
+
+export function Claimed({ range: [a, b] }: { range: Range }) {
+  const { from, scale } = useEditor();
+  return <span title="Claimed content" className="absolute top-1.5 h-9 rounded bg-[#ff4e45]/30" style={{ left: (a - from) * scale, width: (b - a) * scale }} />;
+}
+
+export const ClaimNote = ({ fix: { title, range } }: { fix: Fix }) => (
+  <p className="shrink-0 border-b border-studio-border px-6 py-3 text-muted">
+    <span className="font-medium text-text">{`Claimed content: ${title}, ${formatDuration(range[0])} – ${formatDuration(range[1])}. `}</span>
+    If some of it stays in your video, the claim won&apos;t be removed.
+  </p>
+);
 
 export function Sound() {
   const { video, from, scale } = useEditor();
