@@ -208,6 +208,24 @@ export const HELP: HelpArticle[] = [
     ],
   },
   {
+    id: "claims",
+    title: "Learn about copyright claims",
+    intro: "YouTube compares every upload with songs and films from copyright owners. If your video uses one of them, it gets a copyright claim. A claim isn't a copyright strike, and it usually doesn't affect your channel.",
+    steps: [
+      "Go to YouTube Studio, then Content, and filter by Claims.",
+      "Point to the Claims notice on the video and select See details.",
+      "Select Take action next to the claim.",
+      "Trim out the segment, replace or erase the song, or dispute the claim if you have the rights to the content.",
+    ],
+    notes: [
+      "The copyright owner decides what happens: the video stays up and they earn its ad revenue, or the video is blocked.",
+      "Shorts over 1 minute are blocked while they have a claim.",
+      "The claimant has 30 days to respond to a dispute and 7 days to respond to an appeal. If they don't, the claim is released.",
+      "You can't cancel a dispute. You can cancel an appeal once, and then you can't appeal that claim again.",
+      "Ad revenue is held during a dispute, and paid to whoever the claim is settled for.",
+    ],
+  },
+  {
     id: "strikes",
     title: "Understand copyright strikes",
     intro: "You get a copyright strike when one of your videos is removed because of a valid copyright removal request. With 3 active strikes, your channel can be terminated.",
