@@ -1,5 +1,5 @@
 import "server-only";
-import { run } from "./db";
+import { placeholders, run } from "./db";
 import { thumbnailUrl } from "./videos";
 
 const DAY = 86_400_000;
@@ -50,6 +50,17 @@ export async function topContent(scope: Scope, from: number, to: number, limit =
     avgDuration: Number(r.seconds) / Math.max(1, Number(r.views)),
     duration: Number(r.duration),
   }));
+}
+
+export async function playlistTotals(channelId: string, ids: string[], from: number, to: number) {
+  const { rows } = ids.length
+    ? await run(
+        `select pi.playlist_id id, count(*) views, sum(vv.watch_seconds) / 3600 hours from playlist_items pi join videos v on v.id = pi.video_id join video_views vv on vv.video_id = v.id
+         where pi.playlist_id in (${placeholders(ids.length)}) and v.channel_id = ? and vv.created_at >= ? and vv.created_at < ? group by 1`,
+        [...ids, channelId, from, to],
+      )
+    : { rows: [] };
+  return new Map(rows.map((r) => [r.id as string, { views: Number(r.views), hours: Number(r.hours) }]));
 }
 
 export const SOURCE_LABELS: Record<string, string> = {

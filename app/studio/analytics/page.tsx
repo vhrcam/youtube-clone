@@ -9,21 +9,24 @@ import ContentReport from "@/components/studio/ContentReport";
 import Highlights from "@/components/studio/insights/Highlights";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
 import { Audience, Revenue } from "@/components/studio/insights/Sections";
+import Shows, { type Show } from "@/components/studio/insights/Shows";
+import TopPlaylists from "@/components/studio/insights/TopPlaylists";
 import MetricTabs from "@/components/studio/MetricTabs";
 import NoAccess from "@/components/studio/NoAccess";
 import ResearchReport from "@/components/studio/ResearchReport";
 import { secondary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
-import { realtime, topContent } from "@/lib/analytics";
+import { playlistTotals, realtime, topContent } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
 import { highlights } from "@/lib/highlights";
 import { breakdowns, getReport, insightPeriod, published, recentMonths, trend } from "@/lib/insights";
-import { isPeriod, parseReport, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
+import { isPeriod, parseReport, type Period, periodPhrase, type ReportQuery, reportHref } from "@/lib/insightTypes";
 import { membershipsOpen } from "@/lib/memberships";
 import { isPartner } from "@/lib/partner";
 import { researchVideos, searchTrends } from "@/lib/research";
 import { parseResearch, type ResearchQuery } from "@/lib/researchTypes";
 import { can } from "@/lib/roles";
+import { studioPlaylists } from "@/lib/studioPlaylists";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel insights" };
@@ -32,6 +35,7 @@ type Tab = { channelId: string; period: Period; now: number };
 
 const HOUR = 3_600_000;
 const TYPES: Record<string, string> = { Videos: "video", Shorts: "short", Live: "live" };
+const LISTS = ["Playlists", "Podcasts"];
 const count = (n: number) => n.toLocaleString("en-US");
 
 function headline(views: number, usual: { low: number; high: number } | undefined, { period, days }: Period, more: boolean) {
@@ -51,10 +55,10 @@ async function Cards({ channelId, period, now }: Tab) {
   return <Highlights shelves={await highlights(channelId, period, now)} />;
 }
 
-async function Overview({ channelId, period: p, now, partner }: Tab & { partner: boolean }) {
+async function Overview({ channelId, ownerId, period: p, now, partner }: Tab & { ownerId: string; partner: boolean }) {
   const { period, from, to } = p;
   const scope = { channelId };
-  const [{ values, usual, days, ...series }, hours, latest, top, channel, videos, earlier] = await Promise.all([
+  const [{ values, usual, days, ...series }, hours, latest, top, channel, videos, earlier, playlists] = await Promise.all([
     trend(channelId, { period }, ["views", "hours", "subscribers", ...(partner ? (["revenue"] as const) : [])], now),
     realtime(scope, now),
     topContent(scope, now - 48 * HOUR, now, 3),
@@ -62,7 +66,11 @@ async function Overview({ channelId, period: p, now, partner }: Tab & { partner:
     getChannel(channelId),
     published(channelId, from, to),
     published(channelId, from - (to - from), from),
+    studioPlaylists(ownerId),
   ]);
+  const totals = await playlistTotals(channelId, playlists.filter((l) => l.format).map((l) => l.id), from, to);
+  const shows = (format: string): Show[] => playlists.filter((l) => l.format === format).map(({ id, title, image, thumbnail }) => ({ id, title, image, thumbnail, ...(totals.get(id) ?? { views: 0, hours: 0 }) }));
+  const [podcasts, courses] = [shows("podcast"), shows("course")];
   const marks = days.map((day, at) => ({ at, videos: videos.filter((v) => v.day === day) })).filter((d) => d.videos.length);
   return (
     <>
@@ -73,7 +81,11 @@ async function Overview({ channelId, period: p, now, partner }: Tab & { partner:
             <MetricTabs {...series} published={marks} more={{ period }} />
           </Panel>
         </div>
-        <Realtime subscribers={channel?.subscriberCount ?? 0} hours={hours} top={latest} more={reportHref({ special: "realtime" })} />
+        <div className="space-y-6">
+          <Realtime subscribers={channel?.subscriberCount ?? 0} hours={hours} top={latest} more={reportHref({ special: "realtime" })} />
+          {podcasts.length > 0 && <Shows name="Podcast" more="See Podcast Insights" shows={podcasts} text={p.text} />}
+          {courses.length > 0 && <Shows name="Course" more="See Courses Insights" shows={courses} text={p.text} />}
+        </div>
       </div>
       <div className="mt-6 space-y-8">
         <TopContent rows={top} more={reportHref({ period })} />
@@ -105,6 +117,13 @@ async function Content({ channelId, period: { period }, now, type }: Tab & { typ
   );
 }
 
+async function Lists({ channelId, ownerId, period: { period }, now, type }: Tab & { ownerId: string; type: string }) {
+  const q = { period, by: "playlist", metric: "listViews", sort: "listViews", columns: ["listViews", "listHours", "listAverage"] } satisfies Partial<ReportQuery>;
+  const [report, playlists] = await Promise.all([getReport(channelId, { ...parseReport({}), ...q }, now), studioPlaylists(ownerId)]);
+  const rows = report.rows.flatMap(({ key, values }) => playlists.filter((p) => p.id === key && (type === "Playlists" || p.format === "podcast")).map((p) => ({ ...p, values })));
+  return <TopPlaylists title={`Top ${type.toLowerCase()}`} rows={rows.slice(0, 5)} more={reportHref(q)} />;
+}
+
 async function Research({ channelId, userId, now, query }: { channelId: string; userId: string; now: number; query: ResearchQuery }) {
   const since = now - 28 * 24 * HOUR;
   const { q } = query;
@@ -123,7 +142,7 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
   const { id } = me.channel;
   const partner = can(me.role, "revenue") && (await isPartner(id));
   const tab = params.tab === "content" || params.tab === "audience" || params.tab === "research" || (partner && params.tab === "revenue") ? params.tab : "overview";
-  const chips = ["All", ...Object.keys(TYPES)];
+  const chips = ["All", ...Object.keys(TYPES), ...LISTS];
   const type = chips.find((t) => t === params.type) ?? "All";
   const period = await insightPeriod(id, { period: typeof params.period === "string" && isPeriod(params.period) ? params.period : "28" }, now);
   const props = { channelId: id, period, now };
@@ -143,13 +162,19 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
       >
         {tab !== "research" && <PeriodMenu now={period} months={recentMonths(now)} standard="28" />}
       </AnalyticsTabs>
-      {tab === "overview" && <Overview {...props} partner={partner} />}
+      {tab === "overview" && <Overview {...props} ownerId={me.ownerId} partner={partner} />}
       {tab === "content" && (
         <>
           <div className="mt-6">
             <Chips chips={chips} active={type} param="type" />
           </div>
-          <Content {...props} type={type} />
+          {LISTS.includes(type) ? (
+            <div className="mt-6">
+              <Lists {...props} ownerId={me.ownerId} type={type} />
+            </div>
+          ) : (
+            <Content {...props} type={type} />
+          )}
         </>
       )}
       {tab === "audience" && <Audience {...props} members={partner && (await membershipsOpen(id))} />}

@@ -8,6 +8,7 @@ import { openFeedback } from "@/components/shell/FeedbackPanel";
 import type { Idea } from "@/lib/dashboard";
 import { secondary } from "../styles";
 import Card from "./Card";
+import Steps from "./Steps";
 
 const KEY = "studio-ideas-dismissed";
 const read = () => localStorage.getItem(KEY) ?? "";
@@ -31,23 +32,10 @@ export default function Ideas({ channelId, ideas }: { channelId: string; ideas: 
     localStorage.setItem(KEY, [...dismissed.filter(Boolean), `${channelId}:${idea.id}`].join(" "));
     window.dispatchEvent(new Event(KEY));
   };
-  const arrow = "flex size-8 items-center justify-center rounded-full enabled:hover:bg-hover disabled:text-muted";
   return (
     <Card
       title="Ideas for you"
-      end={
-        list.length > 1 && (
-          <div className="-mr-2 flex items-center gap-1 text-xs text-muted">
-            <button aria-label="Previous" disabled={!page} onClick={() => setAt(page - 1)} className={`${arrow} text-text`}>
-              <Icon name="chevronLeft" />
-            </button>
-            {page + 1} / {list.length}
-            <button aria-label="Next" disabled={page === list.length - 1} onClick={() => setAt(page + 1)} className={`${arrow} text-text`}>
-              <Icon name="chevronRight" />
-            </button>
-          </div>
-        )
-      }
+      end={list.length > 1 && <Steps at={page} total={list.length} onChange={setAt} />}
     >
       <h3 className="mt-6 text-base leading-[22px] font-medium">{idea.title}</h3>
       <div className="mt-3 flex min-h-[116px] items-start justify-between gap-4">
