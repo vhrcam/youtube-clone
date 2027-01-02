@@ -220,7 +220,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   const covered = grid.open || grid.scrolling;
   const jumpTo = video.jump && !mini && !embed ? nextJump(video.heat, time, duration) : null;
 
-  useViewTracking(media, video.id, live ? 0 : initial.duration, undefined, embed?.privacy ? cpn : undefined);
+  useViewTracking(media, video.id, live ? 0 : initial.duration, { anon: embed?.privacy ? cpn : undefined, subtitles: caption && (captionTo?.lang ?? caption) });
   const lines = caption ? cues.filter((c) => c.start <= time && time < c.end) : [];
 
   const begin = useEffectEvent((el: HTMLVideoElement) => {

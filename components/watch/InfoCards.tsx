@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
+import { openedFrom } from "@/components/player/tracking";
 import { creditLine } from "@/lib/credits";
 import type { ShownCard } from "@/lib/endscreens";
 import { formatDuration, formatSubscribers } from "@/lib/format";
@@ -11,6 +12,7 @@ function Card({ card: { video, playlist, channel, message }, owner }: { card: Sh
   return (
     <Link
       href={channel ? `/@${channel.handle}` : video ? `/watch?v=${video.id}` : `/watch?v=${playlist!.firstVideo}&list=${playlist!.id}`}
+      onClick={(e) => media && openedFrom("card", video?.id ?? playlist!.firstVideo, e)}
       className="flex h-16 gap-4"
     >
       <span className="relative flex w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black">

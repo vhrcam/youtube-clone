@@ -71,6 +71,12 @@ export const SOURCE_LABELS: Record<string, string> = {
   channel: "Channel pages",
   playlist: "Playlists",
   shorts: "Shorts feed",
+  sound: "Sound pages",
+  endscreen: "End screens",
+  card: "Video cards",
+  notification: "Notifications",
+  inbox: "Other app notifications",
+  external: "External",
   direct: "Direct or unknown",
   ad: "YouTube advertising",
 };

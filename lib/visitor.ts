@@ -31,14 +31,14 @@ function client(ua: string) {
   return { os, device: /Mobi/.test(ua) ? "Mobile phone" : "Computer" };
 }
 
-type NewView = { id: string; videoId: string; userId: string | null; viewer: string | null; source: string; listId?: string | null; seconds?: number; at: number };
+type NewView = { id: string; videoId: string; userId: string | null; viewer: string | null; source: string; detail?: string | null; listId?: string | null; seconds?: number; at: number };
 
 export async function newView(v: NewView): Promise<InStatement> {
   const [who, head] = await Promise.all([visitor(), headers()]);
   const { device, os } = client(head.get("user-agent") ?? "");
   return {
-    sql: `insert into video_views (id, video_id, user_id, viewer, source, list_id, watch_seconds, created_at, country, device, os, age, gender, subscribed)
-          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (select count(*) from subscriptions s join videos v on v.channel_id = s.channel_id where v.id = ? and s.user_id = ?))`,
-    args: [v.id, v.videoId, v.userId, v.viewer, v.source, v.listId ?? null, v.seconds ?? 0, v.at, who.country, device, os, v.userId ? who.age : null, v.userId ? who.gender : "unknown", v.videoId, v.userId],
+    sql: `insert into video_views (id, video_id, user_id, viewer, source, detail, list_id, watch_seconds, created_at, country, device, os, age, gender, subscribed)
+          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (select count(*) from subscriptions s join videos v on v.channel_id = s.channel_id where v.id = ? and s.user_id = ?))`,
+    args: [v.id, v.videoId, v.userId, v.viewer, v.source, v.detail ?? null, v.listId ?? null, v.seconds ?? 0, v.at, who.country, device, os, v.userId ? who.age : null, v.userId ? who.gender : "unknown", v.videoId, v.userId],
   };
 }

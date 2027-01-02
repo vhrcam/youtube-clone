@@ -1,34 +1,45 @@
 "use client";
 
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useEffectEvent } from "react";
 import { markFinished } from "./finished";
 
-type Nav = { entries(): { url: string | null }[]; currentEntry: { index: number } | null };
+type Nav = { entries(): { url: string | null }[]; currentEntry: { index: number; key: string } | null };
 
-const landing = typeof location === "undefined" ? "" : location.href;
+const nav = () => (window as Window & { navigation?: Nav }).navigation;
+const entry = () => nav()?.currentEntry?.key ?? location.href;
+const landing = typeof window === "undefined" ? "" : entry();
 
 function previous() {
-  if (location.href === landing) return document.referrer || null;
-  const nav = (window as Window & { navigation?: Nav }).navigation;
-  return nav?.currentEntry ? nav.entries()[nav.currentEntry.index - 1]?.url : null;
+  if (entry() === landing) return document.referrer || null;
+  const now = nav()?.currentEntry;
+  return now ? nav()!.entries()[now.index - 1]?.url : null;
 }
 
-let promoted: string | null = null;
-export const openedFromAd = (videoId: string) => void (promoted = videoId);
-export const fromAd = (videoId: string) => promoted === videoId;
+type Click = { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean };
+type Origin = { source: string; detail?: string | null };
 
-function source() {
-  if (new URLSearchParams(location.search).has("list")) return "playlist";
+let opened: { source: string; videoId: string } | null = null;
+export const openedFrom = (source: string, videoId: string, e?: Click) => {
+  if (!e?.metaKey && !e?.ctrlKey && !e?.shiftKey) opened = { source, videoId };
+};
+export const fromAd = (videoId: string) => opened?.source === "ad" && opened.videoId === videoId;
+
+function cameFrom(videoId: string): Origin {
   const prev = previous();
   const url = prev ? new URL(prev) : null;
-  if (!url || url.origin !== location.origin) return "direct";
+  const here = url?.origin === location.origin;
+  const before = here ? url.searchParams.get("v") : null;
+  if (opened?.videoId === videoId) return { source: opened.source, detail: before };
+  if (new URLSearchParams(location.search).has("list")) return { source: "playlist" };
+  if (!url) return { source: "direct" };
+  if (!here) return { source: "external", detail: url.hostname };
   const path = url.pathname;
-  if (path === "/watch") return "suggested";
-  if (path === "/results") return "search";
-  if (path === "/playlist") return "playlist";
-  if (path.startsWith("/shorts")) return "shorts";
-  if (path.startsWith("/@") || path.startsWith("/channel/")) return "channel";
-  return "browse";
+  if (path === "/watch") return { source: "suggested", detail: before };
+  if (path === "/results") return { source: "search", detail: url.searchParams.get("search_query") };
+  if (path === "/playlist") return { source: "playlist" };
+  if (path.startsWith("/shorts")) return { source: "shorts" };
+  if (path.startsWith("/source/")) return { source: "sound" };
+  return { source: path.startsWith("/@") || path.startsWith("/channel/") ? "channel" : "browse" };
 }
 
 const list = () => (location.pathname === "/watch" || location.pathname.startsWith("/embed/") ? new URLSearchParams(location.search).get("list") : null);
@@ -39,11 +50,14 @@ const post = (body: object, beacon = false) => {
   else return fetch("/api/watch", { method: "POST", headers: { "content-type": "application/json" }, body: data, keepalive: true });
 };
 
-export function useViewTracking(media: RefObject<HTMLVideoElement | null>, videoId: string, duration: number, from?: string, anon?: string) {
+type Options = { short?: boolean; anon?: string; subtitles?: string | null };
+
+export function useViewTracking(media: RefObject<HTMLVideoElement | null>, videoId: string, duration: number, { short = false, anon, subtitles }: Options) {
+  const reading = useEffectEvent(() => subtitles);
   useEffect(() => {
     const el = media.current;
     if (!el || !videoId) return;
-    const origin = fromAd(videoId) ? "ad" : (from ?? source());
+    const origin = short && location.pathname !== `/shorts/${videoId}` ? { source: "shorts" } : cameFrom(videoId);
     const playlist = list();
     let view: string | null = null;
     let starting = false;
@@ -66,7 +80,7 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
       const buckets = [...fresh];
       for (const b of buckets) sent.add(b);
       fresh.clear();
-      post({ type: "beat", view, v: videoId, t: el.currentTime, watched, buckets, anon }, beacon)
+      post({ type: "beat", view, v: videoId, t: el.currentTime, watched, buckets, subtitles: reading(), anon }, beacon)
         ?.then((r) => (r.ok ? r.json() : null))
         .then((d: { finished: boolean } | null) => d?.finished && markFinished(videoId))
         .catch(() => {});
@@ -77,8 +91,8 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
       since = performance.now();
       if (view || starting) return;
       starting = true;
-      promoted = null;
-      post({ type: "start", v: videoId, source: origin, list: playlist, t: el.currentTime, anon })
+      opened = null;
+      post({ type: "start", v: videoId, ...origin, list: playlist, t: el.currentTime, anon })
         ?.then((r) => (r.ok ? r.json() : null))
         .then((d: { view: string | null } | null) => (view = d?.view ?? null))
         .catch(() => {})
@@ -118,5 +132,5 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
       el.removeEventListener("seeked", onSeeked);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [media, videoId, duration, from, anon]);
+  }, [media, videoId, duration, short, anon]);
 }

@@ -12,7 +12,7 @@ export function parseStart(t: unknown) {
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
 }
 
-export const SOURCES = ["browse", "search", "suggested", "channel", "playlist", "shorts", "ad", "direct"];
+const SOURCES = ["browse", "search", "suggested", "channel", "playlist", "shorts", "sound", "endscreen", "card", "notification", "inbox", "external", "ad", "direct"];
 
 export type Watcher = { userId: string | null; viewer: string | null; record: boolean };
 
@@ -33,13 +33,22 @@ async function viewList(list: string | null, videoId: string, userId: string | n
   return rows.length ? id : null;
 }
 
-export async function startView(videoId: string, who: Watcher, source: string, position: number, list: string | null = null) {
-  const [{ rows }, listId] = await Promise.all([run("select is_short from videos where id = ? and (status = 'ready' or live = 'ended')", [videoId]), viewList(list, videoId, who.userId)]);
+// What's behind the source: the words searched for, the other site, or the video that led here.
+function detailOf(source: string, detail: unknown) {
+  if (typeof detail !== "string") return null;
+  if (source === "search") return detail.trim().toLowerCase().slice(0, 100) || null;
+  if (source === "external") return /^[\w.-]{1,100}$/.test(detail) ? detail.toLowerCase().replace(/^www\./, "") : null;
+  return ["suggested", "endscreen", "card"].includes(source) && /^[\w-]{11}$/.test(detail) ? detail : null;
+}
+
+export async function startView(videoId: string, who: Watcher, from: { source: string; detail: unknown; list: string | null }, position: number) {
+  const [{ rows }, listId] = await Promise.all([run("select is_short from videos where id = ? and (status = 'ready' or live = 'ended')", [videoId]), viewList(from.list, videoId, who.userId)]);
   if (!rows[0]) return null;
   const id = newId();
   const now = Date.now();
+  const source = SOURCES.includes(from.source) ? from.source : "direct";
   const statements: InStatement[] = [
-    await newView({ id, videoId, userId: who.userId, viewer: who.userId ? null : who.viewer, source: SOURCES.includes(source) ? source : "direct", listId, at: now }),
+    await newView({ id, videoId, userId: who.userId, viewer: who.userId ? null : who.viewer, source, detail: detailOf(source, from.detail), listId, at: now }),
   ];
   if (rows[0].is_short) statements.push({ sql: "update videos set views = views + 1 where id = ?", args: [videoId] });
   if (who.userId && who.record) statements.push(history(who.userId, videoId, position, false, now));
@@ -47,7 +56,7 @@ export async function startView(videoId: string, who: Watcher, source: string, p
   return id;
 }
 
-export async function trackView(viewId: string, videoId: string, who: Watcher, beat: { position: number; watched: number; buckets: number[] }) {
+export async function trackView(viewId: string, videoId: string, who: Watcher, beat: { position: number; watched: number; buckets: number[]; subtitles: string | null }) {
   const { rows } = await run(
     `select w.watch_seconds, v.duration, v.is_short, v.live from video_views w join videos v on v.id = w.video_id
      where w.id = ? and w.video_id = ? and (w.user_id = ? or w.viewer = ?)`,
@@ -58,7 +67,7 @@ export async function trackView(viewId: string, videoId: string, who: Watcher, b
   const before = Number(row.watch_seconds);
   const after = before + Math.min(30, Math.max(0, beat.watched));
   const threshold = countsAfter(Number(row.duration), Boolean(row.is_short));
-  const statements: InStatement[] = [{ sql: "update video_views set watch_seconds = ? where id = ?", args: [after, viewId] }];
+  const statements: InStatement[] = [{ sql: "update video_views set watch_seconds = ?, subtitles = coalesce(?, subtitles) where id = ?", args: [after, beat.subtitles, viewId] }];
   if (before < threshold && after >= threshold) statements.push({ sql: "update videos set views = views + 1 where id = ?", args: [videoId] });
   for (const bucket of new Set(beat.buckets)) {
     if (!Number.isInteger(bucket) || bucket < 0 || bucket > 99) continue;

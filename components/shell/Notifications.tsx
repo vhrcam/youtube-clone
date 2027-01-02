@@ -7,12 +7,15 @@ import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { PlayMark } from "@/components/Logo";
 import { MenuItem, MenuPanel, useDismiss } from "@/components/Menu";
+import { openedFrom } from "@/components/player/tracking";
 import { hideNotification, markAllSeen, markRead } from "@/lib/actions/notifications";
 import { CHANNEL_NEWS } from "@/lib/channelNews";
 import { NEWS, newsLink } from "@/lib/copyrightTypes";
 import { formatAgo } from "@/lib/format";
-import type { NotificationItem } from "@/lib/notifications";
+import type { NotificationItem, NotificationType } from "@/lib/notifications";
 import useTitleCount from "./useTitleCount";
+
+const FROM_SUBSCRIPTIONS: NotificationType[] = ["upload", "live", "premiere_upcoming", "members_upload", "members_first"];
 
 function message(n: NotificationItem) {
   const who = n.actor?.name ?? "Someone";
@@ -177,6 +180,7 @@ export default function Notifications({ initial }: { initial: number }) {
                   onOpen={() => {
                     close();
                     markRead(n.id);
+                    if (n.video) openedFrom(FROM_SUBSCRIPTIONS.includes(n.type) ? "notification" : "inbox", n.video.id);
                     if (n.inviteId) router.push(`/channel_invite/${n.inviteId}`);
                     else if (n.type === "family_invite" || n.type === "family_joined") router.push("/myaccount/family");
                     else if (n.type in CHANNEL_NEWS) router.push(CHANNEL_NEWS[n.type].href);

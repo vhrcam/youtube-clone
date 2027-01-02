@@ -33,6 +33,7 @@ type MediaProps = {
   active: boolean;
   sound: Sound;
   rate: number;
+  subtitles: string | null;
   onElement: (el: HTMLVideoElement | null) => void;
   onHls: (hls: HlsType | null) => void;
   onLanguages: (languages: AudioLanguage[]) => void;
@@ -42,7 +43,7 @@ type MediaProps = {
   onStarted: () => void;
 };
 
-function Media({ short, active, sound, rate, onElement, onHls, onLanguages, onLanguage, onBlocked, onPlaying, onStarted }: MediaProps) {
+function Media({ short, active, sound, rate, subtitles, onElement, onHls, onLanguages, onLanguage, onBlocked, onPlaying, onStarted }: MediaProps) {
   const media = useRef<HTMLVideoElement>(null);
   const player = useRef<HlsType | null>(null);
   const [ready, setReady] = useState(false);
@@ -50,7 +51,7 @@ function Media({ short, active, sound, rate, onElement, onHls, onLanguages, onLa
   const setHls = useEffectEvent((hls: HlsType | null) => onHls((player.current = hls)));
   const pickAudio = useEffectEvent(() => player.current && onLanguages(openAudio(player.current, short.audioLang)));
   const spoken = useEffectEvent(onLanguage);
-  useViewTracking(media, short.ad ? "" : short.id, short.duration, "shorts");
+  useViewTracking(media, short.ad ? "" : short.id, short.duration, { short: true, subtitles });
   useAdTracking(media, short.ad ?? null);
 
   useEffect(() => {
@@ -297,6 +298,7 @@ export default function ShortPlayer({ short, overlayWidth, active, near, panelOp
               active={active}
               sound={sound}
               rate={rate}
+              subtitles={captionTrack?.lang ?? null}
               onElement={(el) => void (media.current = el)}
               onHls={(instance) => void (hls.current = instance)}
               onLanguages={setLanguages}

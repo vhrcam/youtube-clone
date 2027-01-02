@@ -19,12 +19,13 @@ export async function POST(request: Request) {
   if (body.type === "start") {
     const video = await getVideo(body.v, me?.id);
     if (!video || (video.status !== "ready" && !video.replay) || video.locked) return new Response(null, { status: 404 });
-    const view = await startView(video.id, who, String(body.source), Number(body.t) || 0, typeof body.list === "string" ? body.list : null);
+    const view = await startView(video.id, who, { source: String(body.source), detail: body.detail, list: typeof body.list === "string" ? body.list : null }, Number(body.t) || 0);
     return Response.json({ view });
   }
   if (body.type === "beat" && typeof body.view === "string") {
     const buckets = Array.isArray(body.buckets) ? body.buckets.slice(0, 100).map(Number) : [];
-    const finished = await trackView(body.view, body.v, who, { position: Number(body.t) || 0, watched: Number(body.watched) || 0, buckets });
+    const subtitles = typeof body.subtitles === "string" && /^[\w-]{2,20}$/.test(body.subtitles) ? body.subtitles : null;
+    const finished = await trackView(body.view, body.v, who, { position: Number(body.t) || 0, watched: Number(body.watched) || 0, buckets, subtitles });
     return Response.json({ finished });
   }
   return new Response(null, { status: 400 });

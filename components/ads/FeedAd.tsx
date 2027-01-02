@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type MouseEvent, useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
-import { openedFromAd } from "@/components/player/tracking";
+import { openedFrom } from "@/components/player/tracking";
 import HoverPreview from "@/components/video/HoverPreview";
 import Thumbnail from "@/components/video/Thumbnail";
 import type { Ad } from "@/lib/adTypes";
@@ -46,7 +46,7 @@ export default function FeedAd({ ad, layout = "card" }: { ad: Ad; layout?: "card
   const watch = `/watch?v=${ad.videoId}`;
   const open = (e: MouseEvent) => {
     hit();
-    if (!e.metaKey && !e.ctrlKey && !e.shiftKey) openedFromAd(ad.videoId);
+    openedFrom("ad", ad.videoId, e);
   };
   const info = (
     <button aria-label="My Ad Center" title="My Ad Center" onClick={() => openAdCenter(ad)} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
