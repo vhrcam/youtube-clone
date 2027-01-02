@@ -106,6 +106,7 @@ export default function PlaylistView({ playlist, entries, finished, now, signedI
         first={items[0] ? { id: items[0].id, thumbnail: items[0].thumbnail } : null}
         ids={items.map((v) => v.id)}
         course={course}
+        now={now}
         signedIn={signedIn}
       />
       <PlaylistEntries

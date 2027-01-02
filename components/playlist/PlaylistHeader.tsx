@@ -13,7 +13,7 @@ import { MoreVertIcon, PlayTriangleIcon, SaveFilledIcon, SaveIcon, ShareIcon, Ed
 import Modal, { Confirm } from "@/components/watch/Modal";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { editPlaylist, joinCollaboration, playlistColor, removePlaylist, removeWatchedVideos, setPlaylistSaved } from "@/lib/actions/playlists";
-import { formatFullViews } from "@/lib/format";
+import { formatDate, formatFullViews, formatUpdated } from "@/lib/format";
 import type { PlaylistDetail, Visibility } from "@/lib/playlists";
 import AboutCourse from "./AboutCourse";
 import AddVideosDialog from "./AddVideosDialog";
@@ -30,6 +30,7 @@ export default function PlaylistHeader({
   first,
   ids,
   course,
+  now,
   signedIn,
 }: {
   playlist: PlaylistDetail;
@@ -37,6 +38,7 @@ export default function PlaylistHeader({
   first: { id: string; thumbnail: string } | null;
   ids: string[];
   course: { done: number; next?: string; started: boolean; seconds: number } | null;
+  now: number;
   signedIn: boolean;
 }) {
   const router = useRouter();
@@ -80,7 +82,7 @@ export default function PlaylistHeader({
   const custom = playlist.kind === "custom";
   const editable = playlist.own && custom;
   const play = first ? `/watch?v=${course?.next ?? first.id}&list=${playlist.id}` : null;
-  const playLabel = !course ? "Play all" : course.started && course.next ? "Continue" : "Play";
+  const playLabel = !playlist.format ? "Play all" : course?.started && course.next ? "Continue" : "Play";
   const shuffle = () => {
     if (!ids.length) return;
     router.push(`/watch?v=${ids[Math.floor(Math.random() * ids.length)]}&list=${playlist.id}&shuffle=1`);
@@ -126,11 +128,19 @@ export default function PlaylistHeader({
   const collaborative = playlist.collab.on && people.length > 0;
 
   const chart = playlist.kind === "chart";
-  const videos = count === 1 ? "1 video" : `${count} videos`;
+  const podcast = playlist.format === "podcast";
+  const total = `${count} ${podcast ? "episode" : "video"}${count === 1 ? "" : "s"}`;
   const views = playlist.views ? formatFullViews(playlist.views) : "No views";
+  const updated = formatUpdated(playlist.updatedAt, now) ?? `Last updated on ${formatDate(playlist.updatedAt)}`;
   const meta = chart
-    ? [videos, views, "Updated today"]
-    : [course ? "Course" : "Playlist", ...(editable || (custom && visibility === "public") ? [] : [VIS[visibility].label]), videos, ...(custom ? [views] : [])];
+    ? [total, views, "Updated today"]
+    : [
+        podcast ? "Podcast" : course ? "Course" : "Playlist",
+        !editable && (!custom || visibility !== "public") && VIS[visibility].label,
+        total,
+        custom && !podcast && views,
+        playlist.format && updated,
+      ].filter(Boolean);
 
   return (
     <>
@@ -152,7 +162,7 @@ export default function PlaylistHeader({
               <img src={picture} alt="" className="absolute inset-0 size-full object-cover" />
               <span className="absolute inset-0 hidden items-center justify-center gap-2 bg-black/60 text-sm font-medium group-hover:flex">
                 <PlayTriangleIcon className="size-5" />
-                {playLabel}
+                Play all
               </span>
             </Link>
           ) : (
@@ -294,7 +304,7 @@ export default function PlaylistHeader({
                   <ShareIcon className="size-6" />
                 </button>
               )}
-              {!chart && (
+              {!chart && (!playlist.format || editable || playlist.collab.member) && (
                 <PopMenu label="More actions" icon={<MoreVertIcon className="size-6" />} button={round} align="left" menu="min-w-[200px]">
                   {(editable || playlist.collab.member) && (
                     <MenuItem icon={<PlaylistIcon name="add" />} onClick={() => setDialog("add")}>
