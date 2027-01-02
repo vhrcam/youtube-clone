@@ -3,16 +3,15 @@
 import { type RefObject, useEffect, useEffectEvent } from "react";
 import { markFinished } from "./finished";
 
-type Nav = { entries(): { url: string | null }[]; currentEntry: { index: number; key: string } | null };
-
-const nav = () => (window as Window & { navigation?: Nav }).navigation;
-const entry = () => nav()?.currentEntry?.key ?? location.href;
-const landing = typeof window === "undefined" ? "" : entry();
+type Entry = { url: string | null; index: number; sameDocument: boolean };
+type Nav = { entries(): Entry[]; currentEntry: Entry | null };
 
 function previous() {
-  if (entry() === landing) return document.referrer || null;
-  const now = nav()?.currentEntry;
-  return now ? nav()!.entries()[now.index - 1]?.url : null;
+  const nav = (window as Window & { navigation?: Nav }).navigation;
+  const now = nav?.currentEntry;
+  const entries = nav?.entries() ?? [];
+  const landed = now ? entries.find((e) => e.sameDocument)?.index === now.index : performance.getEntriesByType("navigation")[0]?.name === location.href;
+  return landed ? document.referrer || null : entries[(now?.index ?? 0) - 1]?.url;
 }
 
 type Click = { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean };
