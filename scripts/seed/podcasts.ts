@@ -1,5 +1,5 @@
 import { run } from "../../lib/db";
-import { submitFeed } from "../../lib/podcasts";
+import { publishFeed, readFeed, submitFeed } from "../../lib/podcasts";
 import { jobsIdle } from "../../lib/transcode";
 
 const FEEDS = [
@@ -10,15 +10,21 @@ const FEEDS = [
   },
 ];
 
+const EPISODES = 3;
+
 export async function seedPodcasts() {
   for (const f of FEEDS) {
     const { rows } = await run("select c.id, c.user_id, (select count(*) from podcast_feeds p where p.channel_id = c.id and p.url = ?) have from channels c where c.handle = ?", [f.url, f.handle]);
     const c = rows[0];
     if (!c || Number(c.have)) continue;
-    const result = await submitFeed(c.id as string, c.user_id as string, f.url);
+    const [channel, user] = [c.id as string, c.user_id as string];
+    const feed = await readFeed(channel, f.url);
+    const since = "error" in feed ? 0 : (feed.episodes.map((e) => e.published).sort((a, b) => b - a)[EPISODES] ?? 0);
+    const result = await submitFeed(channel, user, f.url, { since, paid: false });
     console.log("error" in result ? `podcast ${f.handle}: ${result.error}` : `podcast ${f.handle}: ${result.title}, ${result.episodes} episodes`);
+    await jobsIdle();
+    if ("id" in result) await publishFeed(channel, user, result.id);
   }
-  await jobsIdle();
   for (const f of FEEDS)
     await run(
       `update videos set description = description || ? where description not like ? and id in (

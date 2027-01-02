@@ -9,6 +9,7 @@ import type { PlaylistFormat } from "@/lib/playlists";
 import type { StudioPlaylist } from "@/lib/studioPlaylists";
 import FilterBar, { type Filter, type FilterKind, passes } from "../FilterBar";
 import usePages from "../Pager";
+import FeedStatus from "./FeedStatus";
 import PlaylistOptions from "./PlaylistOptions";
 
 const TYPES = { podcast: "Podcast", course: "Course" };
@@ -91,7 +92,10 @@ export default function PlaylistTable({ playlists, format = null }: { playlists:
                     </span>
                   </td>
                   <td className="pt-3 pl-3">{formatDate(p.updatedAt)}</td>
-                  <td className="pt-3 pr-8 pl-3 text-right">{p.count}</td>
+                  <td className="pt-3 pr-8 pl-3 text-right">
+                    {p.count}
+                    {p.feed && <FeedStatus playlist={p} />}
+                  </td>
                 </tr>
               );
             })}

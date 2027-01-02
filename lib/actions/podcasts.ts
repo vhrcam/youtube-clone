@@ -2,19 +2,43 @@
 
 import { refresh } from "next/cache";
 import { access, DENIED } from "../access";
-import { submitFeed } from "../podcasts";
+import { disconnectFeed, publishFeed, readFeed, submitFeed } from "../podcasts";
 
-export async function submitPodcastFeed(raw: string): Promise<{ error: string } | { title: string; episodes: number }> {
+const BAD_URL = { error: "Enter a valid RSS feed URL" };
+
+function feedUrl(raw: string) {
+  const url = URL.parse(raw.trim());
+  return url && /^https?:$/.test(url.protocol) ? url.toString() : null;
+}
+
+export async function checkPodcastFeed(raw: string): Promise<{ error: string } | { title: string; image: string | null; dates: number[] }> {
   const me = await access("edit");
-  if (!me) return { error: DENIED };
-  let url: URL;
-  try {
-    url = new URL(raw.trim());
-  } catch {
-    return { error: "Enter a valid RSS feed URL" };
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return { error: "Enter a valid RSS feed URL" };
-  const result = await submitFeed(me.channel.id, me.ownerId, url.toString());
+  const url = feedUrl(raw);
+  if (!me || !url) return me ? BAD_URL : { error: DENIED };
+  const feed = await readFeed(me.channel.id, url);
+  return "error" in feed ? feed : { title: feed.title, image: feed.image, dates: feed.episodes.map((e) => e.published) };
+}
+
+export async function submitPodcastFeed(raw: string, since: number, paid: boolean): Promise<{ error: string } | { title: string; episodes: number }> {
+  const me = await access("edit");
+  const url = feedUrl(raw);
+  if (!me || !url) return me ? BAD_URL : { error: DENIED };
+  const result = await submitFeed(me.channel.id, me.ownerId, url, { since: Number(since) || 0, paid: Boolean(paid) });
   if (!("error" in result)) refresh();
   return result;
+}
+
+export async function publishPodcast(id: string) {
+  const me = await access("edit");
+  if (!me || !(await publishFeed(me.channel.id, me.ownerId, id))) return false;
+  refresh();
+  return true;
+}
+
+export async function disconnectPodcast(id: string) {
+  const me = await access("edit");
+  if (!me) return false;
+  await disconnectFeed(me.channel.id, id);
+  refresh();
+  return true;
 }

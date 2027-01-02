@@ -4,9 +4,10 @@ import { access } from "./access";
 import { run } from "./db";
 import { mediaUrl } from "./media";
 import { PLAYLIST_ORDER, type PlaylistFormat, type PlaylistSort, RANKED, SORT, type Visibility } from "./playlists";
+import { UNPUBLISHED, WAITING } from "./podcasts";
 import { thumbnailUrl } from "./videos";
 
-export type Feed = { url: string; visibility: Visibility; paid: boolean; waiting: number; ready: number };
+export type Feed = { url: string; visibility: Visibility; paid: boolean; waiting: number; unpublished: boolean };
 
 export type StudioPlaylist = {
   id: string;
@@ -25,13 +26,12 @@ export type StudioPlaylist = {
 };
 
 const ITEMS = "from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and v.status = 'ready'";
-const EPISODES = "(select count(*) from podcast_episodes e join videos v on v.id = e.video_id where e.feed_id = f.id and v.status";
 
 export async function studioPlaylists(userId: string, id?: string): Promise<StudioPlaylist[]> {
   const { rows } = await run(
     `select p.id, p.title, p.description, p.visibility, p.format, p.language, p.image_id, p.updated_at, ${SORT} sort, ${RANKED} ranked,
        (select count(*) ${ITEMS}) count, (select v.id || ':' || v.updated_at ${ITEMS} order by ${PLAYLIST_ORDER} limit 1) first,
-       f.url, f.visibility feed_visibility, f.paid, ${EPISODES} not in ('ready', 'failed')) waiting, ${EPISODES} = 'ready') ready
+       f.url, f.visibility feed_visibility, f.paid, ${WAITING} waiting, ${UNPUBLISHED} unpublished
      from playlists p left join podcast_feeds f on f.playlist_id = p.id
      where p.user_id = ? and p.kind = 'custom'${id ? " and p.id = ?" : ""} order by p.updated_at desc`,
     id ? [userId, id] : [userId],
@@ -52,7 +52,7 @@ export async function studioPlaylists(userId: string, id?: string): Promise<Stud
       image: r.format === "podcast" ? mediaUrl(r.image_id as string | null) : null,
       updatedAt: Number(r.updated_at),
       feed: r.url
-        ? { url: r.url as string, visibility: r.feed_visibility as Visibility, paid: Boolean(r.paid), waiting: Number(r.waiting), ready: Number(r.ready) }
+        ? { url: r.url as string, visibility: r.feed_visibility as Visibility, paid: Boolean(r.paid), waiting: Number(r.waiting), unpublished: Boolean(r.unpublished) }
         : null,
     };
   });

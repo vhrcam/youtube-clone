@@ -18,8 +18,10 @@ import {
   removeEntry,
   restoreEntry,
   updatePlaylist,
+  type Visibility,
   VISIBILITIES,
 } from "../playlists";
+import { updateFeed } from "../podcasts";
 import { studioPlaylist } from "../studioPlaylists";
 
 async function read(form: FormData, ownerId: string): Promise<{ error: string } | { patch: PlaylistPatch }> {
@@ -73,6 +75,8 @@ export async function saveStudioPlaylist(id: string, form: FormData): Promise<{ 
   if (error) return { error };
   if ((patch.format ?? playlist.format) === "podcast" && !playlist.image && !patch.image_id) return { error: "Add a square podcast thumbnail" };
   await updatePlaylist(me.ownerId, id, patch);
+  const { episodes, paid } = JSON.parse(String(form.get("details"))) as { episodes?: Visibility; paid?: boolean };
+  if (playlist.feed) await updateFeed(me.channel.id, id, { visibility: VISIBILITIES.find((v) => v === episodes) ?? playlist.feed.visibility, paid: Boolean(paid ?? playlist.feed.paid) });
   refresh();
   return { id };
 }

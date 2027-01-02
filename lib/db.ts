@@ -627,7 +627,9 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["playlists", "language", "text"],
   ["playlists", "image_id", "text references media(id) on delete set null"],
   ["podcast_feeds", "visibility", "text not null default 'public'"],
+  ["podcast_feeds", "since", "integer not null default 0"],
   ["podcast_feeds", "paid", "integer not null default 0"],
+  ["podcast_episodes", "text", "text"],
 ];
 
 async function addMissingColumns() {

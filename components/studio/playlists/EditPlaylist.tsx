@@ -12,12 +12,13 @@ import type { Picked } from "../customize/ImagePick";
 import Select from "../Select";
 import { primary, secondary } from "../styles";
 import { invalid, PodcastImage, TextFields, VISIBILITIES } from "./fields";
+import FeedSettings from "./FeedSettings";
 import PlaylistOptions from "./PlaylistOptions";
 
 export default function EditPlaylist({ playlist }: { playlist: StudioPlaylist }) {
   const router = useRouter();
-  const { title, description, visibility, sort, language, format, ranked } = playlist;
-  const initial = { title, description, visibility, sort, language: language ?? "" };
+  const { title, description, visibility, sort, language, format, ranked, feed } = playlist;
+  const initial = { title, description, visibility, sort, language: language ?? "", episodes: feed?.visibility ?? "private", paid: feed?.paid ?? false };
   const [value, setValue] = useState(initial);
   const [image, setImage] = useState<Picked | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,6 +66,7 @@ export default function EditPlaylist({ playlist }: { playlist: StudioPlaylist })
               {!picture && <p className="text-sm text-[#cc0000] dark:text-[#ff4e45]">To edit your podcast details, add a square podcast thumbnail.</p>}
             </>
           )}
+          {feed && <FeedSettings id={playlist.id} url={feed.url} value={value} onChange={({ episodes, paid }) => setValue({ ...value, episodes, paid })} />}
         </div>
         <aside className="w-full shrink-0 space-y-6 xl:w-[352px]">
           <div className="overflow-hidden rounded-lg bg-chip">
