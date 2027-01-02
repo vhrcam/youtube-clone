@@ -9,6 +9,7 @@ import { toast } from "@/components/Toast";
 import { useEscape } from "@/components/useEscape";
 import { contactEmail } from "@/lib/actions/channel";
 import { leave } from "@/lib/leave";
+import { shortUrl } from "@/lib/links";
 
 export type About = {
   id: string;
@@ -23,14 +24,6 @@ export type About = {
   country: string | null;
   email: boolean;
   signedIn: boolean;
-};
-
-const host = (url: string) => {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
 };
 
 function Row({ icon, children }: { icon: IconName; children: React.ReactNode }) {
@@ -95,7 +88,7 @@ export default function AboutDialog({ about, children, className = "" }: { about
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium">{l.title}</span>
-                        <span className="block truncate text-sm text-blue">{host(l.url)}</span>
+                        <span className="block truncate text-sm text-blue">{shortUrl(l.url)}</span>
                       </span>
                     </a>
                   ))}

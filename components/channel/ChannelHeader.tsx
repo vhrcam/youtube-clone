@@ -4,19 +4,12 @@ import { Icon } from "@/components/icons";
 import type { Channel } from "@/lib/channels";
 import { formatCount, formatDate, formatSubscribers } from "@/lib/format";
 import { leave } from "@/lib/leave";
+import { shortUrl } from "@/lib/links";
 import type { Notify } from "@/lib/subscriptions";
 import AboutDialog, { type About } from "./AboutDialog";
 import BannerVideo from "./BannerVideo";
 import ChannelSubscribe from "./ChannelSubscribe";
 import JoinButton from "./JoinButton";
-
-const host = (url: string) => {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-};
 
 export const videoCountLabel = (n: number) => (n === 1 ? "1 video" : `${formatCount(n)} videos`);
 
@@ -88,9 +81,9 @@ export default function ChannelHeader({
           )}
           {channel.links.length > 0 && (
             <p className="mt-3 flex flex-wrap text-sm leading-5">
-              <a href={leave(channel.links[0].url, "channel_header")} target="_blank" rel="nofollow" className="flex items-center gap-1 text-blue">
-                <Icon name="link" size={14} />
-                {host(channel.links[0].url)}
+              <a href={leave(channel.links[0].url, "channel_header")} target="_blank" rel="nofollow" className="flex min-w-0 items-center gap-1 text-blue">
+                <Icon name="link" size={14} className="shrink-0" />
+                <span className="truncate">{shortUrl(channel.links[0].url)}</span>
               </a>
               {channel.links.length > 1 && (
                 <AboutDialog about={about} className="ml-1 font-medium text-text">

@@ -6,3 +6,5 @@ export function webAddress(text: string) {
   const url = URL.parse(/^https?:\/\//i.test(text) ? text : `https://${text}`);
   return url?.hostname.includes(".") && !url.username ? url.href : null;
 }
+
+export const shortUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
