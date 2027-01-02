@@ -10,6 +10,7 @@ import { useCan } from "../Access";
 import ActionMenu from "../ActionMenu";
 import StudioDialog from "../StudioDialog";
 import { primary, secondary } from "../styles";
+import { useGate } from "../useGate";
 import PlaylistDialog from "./PlaylistDialog";
 
 type Task = "podcast" | "course" | "playlist" | "delete";
@@ -71,6 +72,7 @@ export function PlaylistTask({ playlist, task, onClose, onDone }: { playlist: St
 
 export default function PlaylistOptions({ playlist, side = "left", onDeleted }: { playlist: StudioPlaylist; side?: "left" | "right"; onDeleted?: () => void }) {
   const canEdit = useCan("edit");
+  const canPodcast = useGate("podcasts");
   const [task, setTask] = useState<Task | null>(null);
   const { id, format } = playlist;
   const path = `/playlist?list=${id}`;
@@ -100,7 +102,7 @@ export default function PlaylistOptions({ playlist, side = "left", onDeleted }: 
           choices
             .filter(([key]) => key !== (format ?? "playlist"))
             .map(([key, icon, label]) => (
-              <MenuItem key={key} icon={<Icon name={icon} />} onClick={() => setTask(key)}>
+              <MenuItem key={key} icon={<Icon name={icon} />} onClick={() => (key !== "podcast" || canPodcast()) && setTask(key)}>
                 {label}
               </MenuItem>
             ))}

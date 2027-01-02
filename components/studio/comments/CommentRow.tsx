@@ -18,6 +18,7 @@ import { Radio } from "../DetailsForm";
 import { Dropdown } from "../insights/Pickers";
 import StudioDialog from "../StudioDialog";
 import { input, primary, secondary } from "../styles";
+import { useGate } from "../useGate";
 import PlaceLink from "./PlaceLink";
 import { suggestionsFor } from "./suggestions";
 
@@ -93,6 +94,7 @@ function ReplyBox({ me, text, onChange, busy, onCancel, onSend }: { me: Me; text
 export default function CommentRow({ c: initial, now, me, single, onAct, onHide, nested = false }: RowProps & { c: StudioComment; nested?: boolean }) {
   const router = useRouter();
   const canEdit = useCan("edit");
+  const canPin = useGate("pins");
   const [c, setC] = useState(initial);
   const [replies, setReplies] = useState<StudioComment[] | null>(null);
   const [open, setOpen] = useState(false);
@@ -143,7 +145,7 @@ export default function CommentRow({ c: initial, now, me, single, onAct, onHide,
     );
     return (
       <>
-        {single && !c.held && !c.parent && item(c.pinned ? "Unpin" : "Pin", () => mark(c.pinned ? "unpin" : "pin"))}
+        {single && !c.held && !c.parent && item(c.pinned ? "Unpin" : "Pin", () => (c.pinned ? mark("unpin") : canPin() && mark("pin")))}
         {c.own ? (
           item("Delete", () => act("delete"))
         ) : (

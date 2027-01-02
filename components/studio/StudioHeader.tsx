@@ -14,6 +14,7 @@ import { openUpload } from "./events";
 import NewShow from "./playlists/NewShow";
 import PlaylistDialog from "./playlists/PlaylistDialog";
 import { secondary } from "./styles";
+import { useGate } from "./useGate";
 
 export default function StudioHeader({
   me,
@@ -27,6 +28,7 @@ export default function StudioHeader({
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss<HTMLDivElement>(open, close);
   const [q, setQ] = useState("");
+  const canPodcast = useGate("podcasts");
   const [making, setMaking] = useState<"playlist" | "podcast" | "course" | null>(null);
   return (
     <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2 bg-studio-bg px-4 sm:gap-4 lg:pl-6">
@@ -83,7 +85,7 @@ export default function StudioHeader({
                   icon={<Icon name={`${kind}s`} />}
                   onClick={() => {
                     close();
-                    setMaking(kind);
+                    if (kind !== "podcast" || canPodcast()) setMaking(kind);
                   }}
                 >
                   {`New ${kind}`}

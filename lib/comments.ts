@@ -2,6 +2,7 @@ import "server-only";
 import type { InStatement } from "@libsql/client";
 import { COMMUNITY, commentBlock, isModerator, screenText } from "./community";
 import { batch, run } from "./db";
+import { locked } from "./features";
 import { handlesIn } from "./handles";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
@@ -287,15 +288,17 @@ export async function heartComment(channelId: string, commentId: string, on: boo
   return true;
 }
 
-export async function pinComment(channelId: string, commentId: string, on: boolean) {
+export async function pinComment(channelId: string, commentId: string, on: boolean): Promise<{ error?: string }> {
   const c = await context(commentId);
-  if (!c || c.target_channel !== channelId || c.parent_id || c.status !== "published") return false;
+  if (!c || c.target_channel !== channelId || c.parent_id || c.status !== "published") return { error: "This comment can't be pinned" };
+  const lock = on ? await locked(channelId, "pins") : null;
+  if (lock) return lock;
   await batch([
     { sql: `update comments set pinned_at = null where ${column(targetOf(c))} = ? and pinned_at is not null`, args: [targetOf(c).id] },
     ...(on ? [{ sql: "update comments set pinned_at = ? where id = ?", args: [Date.now(), commentId] }] : []),
   ]);
   if (on) await notify({ userId: c.author_user as string, type: "comment_pin", actorChannelId: channelId, ...about(targetOf(c)), commentId });
-  return true;
+  return {};
 }
 
 export async function setCommentStatus(channelId: string, commentId: string, status: CommentStatus) {

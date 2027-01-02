@@ -15,6 +15,7 @@ import ActionMenu from "./ActionMenu";
 import usePages from "./Pager";
 import PromoteDialog from "./PromoteDialog";
 import { primary, secondary } from "./styles";
+import { useGate } from "./useGate";
 
 const STATUS: Record<PromotionStatus, [label: string, dot: string]> = {
   active: ["Active", "bg-[#2ba640]"],
@@ -87,13 +88,14 @@ export default function PromotionsTable({
   promote?: string;
 }) {
   const canEdit = useCan("edit");
+  const canPromote = useGate("promotions");
   const [dialog, setDialog] = useState<Dialog | null>(canEdit && promote && videos.some((v) => v.id === promote) ? { videoId: promote } : null);
   const { shown, pager } = usePages(promotions);
   const close = () => {
     setDialog(null);
     if (promote) window.history.replaceState(null, "", "/studio/content?tab=promotions");
   };
-  const create = () => (videos.length ? setDialog({}) : toast("Publish a video that's at least 10 seconds long first"));
+  const create = () => canPromote() && (videos.length ? setDialog({}) : toast("Publish a video that's at least 10 seconds long first"));
   const number = (n: number) => n.toLocaleString("en-US");
   const visits = promotions.some((p) => p.goal === "visits");
   const head = "w-[100px] text-right font-medium";
@@ -159,7 +161,7 @@ export default function PromotionsTable({
                           Details
                         </button>
                       ) : (
-                        <button onClick={() => setDialog({ from: p })} className={secondary}>
+                        <button onClick={() => canPromote() && setDialog({ from: p })} className={secondary}>
                           Promote again
                         </button>
                       )}

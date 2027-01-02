@@ -8,6 +8,7 @@ import { discardBroadcast } from "../broadcast";
 import { CATEGORIES } from "../categories";
 import { saveCommunity } from "../community";
 import { removedBy } from "../copyright";
+import { locked } from "../features";
 import { publish } from "../live";
 import { readThumbnail } from "../media";
 import { channelLevels, membershipsOpen } from "../memberships";
@@ -175,6 +176,8 @@ export async function saveDetails(id: string, d: Details, draft = false) {
 export async function uploadThumbnail(id: string, form: FormData) {
   const video = await studioVideo(id);
   if (!video) return { error: DENIED };
+  const lock = await locked(video.channel_id as string, "thumbnails");
+  if (lock) return lock;
   const file = await readThumbnail(form.get("file"));
   if ("error" in file) return file;
   await writeThumbnail(file.image, videoDir(id), "custom", Number(video.height) > Number(video.width));

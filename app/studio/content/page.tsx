@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Icon } from "@/components/icons";
 import PageSuspense from "@/components/PageSuspense";
 import CollabTable, { CollabShelf } from "@/components/studio/CollabTable";
@@ -11,6 +12,7 @@ import PromotionsTable from "@/components/studio/PromotionsTable";
 import { tab as tabStyle, tabs } from "@/components/studio/styles";
 import { access } from "@/lib/access";
 import { collabVideos } from "@/lib/collabs";
+import { locked } from "@/lib/features";
 import { channelPosts } from "@/lib/posts";
 import { averageCosts, channelPromotions, promotableVideos } from "@/lib/promotions";
 import { earnings } from "@/lib/revenue";
@@ -33,6 +35,7 @@ const TABS = [
 ] as const;
 
 async function Promotions({ channel, promote }: { channel: { id: string; name: string; avatar: string | null }; promote?: string }) {
+  if (promote && (await locked(channel.id, "promotions"))) redirect("/studio/content?tab=promotions&settings=advanced");
   const now = await requestTime();
   const [promotions, videos, costs] = await Promise.all([channelPromotions(channel.id, now), promotableVideos(channel.id), averageCosts(now)]);
   return <PromotionsTable key={promote} promotions={promotions} videos={videos} channel={{ name: channel.name, avatar: channel.avatar }} costs={costs} now={now} promote={promote} />;

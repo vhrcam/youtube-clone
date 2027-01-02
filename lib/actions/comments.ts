@@ -70,7 +70,7 @@ export async function heart(commentId: string, on: boolean) {
 
 export async function pin(commentId: string, on: boolean) {
   const { channel } = await me();
-  return channel ? pinComment(channel.id, commentId, on) : false;
+  return channel ? pinComment(channel.id, commentId, on) : { error: "Something went wrong" };
 }
 
 export async function buySuperThanks(videoId: string, amount: number, text: string) {

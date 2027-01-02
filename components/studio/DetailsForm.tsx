@@ -17,6 +17,7 @@ import Hint, { LearnMore } from "./Hint";
 import PlaylistsField from "./PlaylistsField";
 import Select from "./Select";
 import { input, secondary } from "./styles";
+import { useGate } from "./useGate";
 import TagsInput from "./TagsInput";
 
 export function Box({ label, hint, count, max, error, action, children }: { label: string; hint?: React.ReactNode; count?: number; max?: number; error?: string | null; action?: React.ReactNode; children: React.ReactNode }) {
@@ -98,6 +99,8 @@ export default function DetailsForm({
   ab: { test: AbTest | null; blocked: boolean; onTest: OnTest };
 }) {
   const canEdit = useCan("edit");
+  const canUpload = useGate("thumbnails");
+  const canExperiment = useGate("tests");
   const [more, setMore] = useState(!canEdit);
   const [ages, setAges] = useState(value.ageRestricted);
   const [testing, setTesting] = useState<Start | null>(null);
@@ -128,7 +131,7 @@ export default function DetailsForm({
         error={value.title.trim() ? null : "Your video needs a title"}
         action={
           canTest && (
-            <button type="button" onClick={() => setTesting("title")} className={`${secondary} mb-1`}>
+            <button type="button" onClick={() => canExperiment() && setTesting("title")} className={`${secondary} mb-1`}>
               <Icon name="compare" size={20} />
               A/B Testing
             </button>
@@ -158,7 +161,7 @@ export default function DetailsForm({
       </Box>
       <Field title="Thumbnail" text="Set a thumbnail that stands out and draws viewers' attention." article="thumbnails">
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => file.current?.click()} className={empty}>
+          <button type="button" onClick={() => canUpload() && file.current?.click()} className={empty}>
             <Icon name="images" />
             Upload file
           </button>
@@ -174,7 +177,7 @@ export default function DetailsForm({
             }}
           />
           {canTest && (
-            <button type="button" onClick={() => setTesting("choose")} className={empty}>
+            <button type="button" onClick={() => canExperiment() && setTesting("choose")} className={empty}>
               <Icon name="flask" />
               Experiments
             </button>

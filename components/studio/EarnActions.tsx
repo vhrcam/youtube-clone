@@ -11,6 +11,7 @@ import { Box, Check, Radio } from "./DetailsForm";
 import Select from "./Select";
 import StudioDialog from "./StudioDialog";
 import { primary, secondary } from "./styles";
+import { useGate } from "./useGate";
 
 export function NotifyButton({ on }: { on: boolean }) {
   const router = useRouter();
@@ -43,6 +44,7 @@ export const Terms = ({ kind }: { kind: Agreement }) => (
 
 export function TermsButton({ kind, label = "Get started", then }: { kind: Agreement; label?: string; then?: string }) {
   const router = useRouter();
+  const canApply = useGate("partner");
   const [open, setOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [pending, start] = useTransition();
@@ -56,7 +58,7 @@ export function TermsButton({ kind, label = "Get started", then }: { kind: Agree
     });
   return (
     <>
-      <button onClick={() => setOpen(true)} className={primary}>
+      <button onClick={() => (kind !== "base" || canApply()) && setOpen(true)} className={primary}>
         {label}
       </button>
       {open && (

@@ -1,12 +1,13 @@
 "use server";
 
 import { access, DENIED } from "../access";
+import { locked } from "../features";
 import { createPromotion, promotionDays, type PromotionInput, type PromotionStatus, setPromotionStatus, updatePromotion } from "../promotions";
 
 export async function promote(input: PromotionInput): Promise<{ error?: string }> {
   const me = await access("edit");
   if (!me) return { error: DENIED };
-  return createPromotion(me.id, me.channel.id, input);
+  return (await locked(me.channel.id, "promotions")) ?? createPromotion(me.id, me.channel.id, input);
 }
 
 export async function savePromotion(id: string, input: PromotionInput): Promise<{ error?: string }> {

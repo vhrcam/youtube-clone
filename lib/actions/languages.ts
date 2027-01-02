@@ -5,6 +5,7 @@ import { rm } from "node:fs/promises";
 import { DENIED } from "../access";
 import { removeDub } from "../audioTracks";
 import { run } from "../db";
+import { locked } from "../features";
 import { isLanguage, languageName } from "../languages";
 import { readThumbnail, videoDir } from "../media";
 import path from "../path";
@@ -42,6 +43,8 @@ export async function saveTranslation(videoId: string, lang: string, form: FormD
   const description = String(form.get("description") ?? "").trim().slice(0, 5000);
   if (!title && description) return { error: "Add a title" };
   const image = form.get("thumb");
+  const lock = image instanceof File ? await locked(video.channel_id as string, "languages") : null;
+  if (lock) return { error: lock.error };
   const name = `lang-${lang}`;
   const error = image === null || video.is_short ? null : await saveThumb(videoId, name, image);
   if (error) return { error };

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { refresh } from "next/cache";
 import { access, DENIED } from "../access";
 import { run } from "../db";
+import { locked } from "../features";
 import { earnProgress, eligible, partnership } from "../partner";
 import { type Agreement, AGREEMENTS, type Payee, REAPPLY, RELINK } from "../partnerTypes";
 import { REGION_CODES } from "../regions";
@@ -19,6 +20,8 @@ export async function setEarnNotify(on: boolean) {
 export async function applyToPartnerProgram(): Promise<Result> {
   const me = await access("manage");
   if (!me) return { error: DENIED };
+  const lock = await locked(me.channel.id, "partner");
+  if (lock) return lock;
   const now = Date.now();
   const { status, decidedAt, payee } = await partnership(me.channel.id);
   if (status === "partner" || status === "review") return {};

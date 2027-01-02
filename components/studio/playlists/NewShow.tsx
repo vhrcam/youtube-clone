@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { plainPlaylists } from "@/lib/actions/studioPlaylists";
 import type { StudioPlaylist } from "@/lib/studioPlaylists";
 import StudioDialog from "../StudioDialog";
+import { useGate } from "../useGate";
 import FeedDialog from "./FeedDialog";
 import PlaylistDialog from "./PlaylistDialog";
 import { PlaylistTask } from "./PlaylistOptions";
@@ -24,10 +25,12 @@ const WAYS = {
 
 export default function NewShow({ format, onClose }: { format: "podcast" | "course"; onClose: () => void }) {
   const router = useRouter();
+  const canFeed = useGate("rss");
   const [way, setWay] = useState<string | null>(null);
   const [playlists, setPlaylists] = useState<StudioPlaylist[] | null>(null);
   const [playlist, setPlaylist] = useState<StudioPlaylist | null>(null);
   const choose = (key: string) => {
+    if (key === "feed" && !canFeed()) return onClose();
     setWay(key);
     if (key === "set") plainPlaylists().then(setPlaylists, () => setPlaylists([]));
   };

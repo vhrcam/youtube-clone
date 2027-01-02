@@ -5,6 +5,7 @@ import { access, DENIED } from "../access";
 import { addStreamKey, bindEncoder, closePreview, createBroadcast, discardBroadcast, finishBroadcast, resetStreamKey, saveStream, startBroadcast, streamKeys } from "../broadcast";
 import { CATEGORIES } from "../categories";
 import { run } from "../db";
+import { locked } from "../features";
 import { connected } from "../ingest";
 import { publish } from "../live";
 import { currentStream, lastStream, liveStats, roomStream } from "../liveroom";
@@ -60,7 +61,7 @@ const saveChat = (id: string, form: StreamForm) =>
 export async function createStream(source: StreamSettings["source"], input: StreamForm): Promise<{ id: string } | { error: string }> {
   const me = await access("edit");
   if (!me) return { error: DENIED };
-  const form = await check(me.channel.id, input);
+  const form = (await locked(me.channel.id, "live")) ?? (await check(me.channel.id, input));
   if ("error" in form) return form;
   const webcam = source === "webcam";
   const id = await createBroadcast(me.channel.id, { ...form, settings: { source: webcam ? "webcam" : "encoder", latency: webcam ? "low" : "normal", autoStart: webcam || !form.at, autoStop: webcam || !form.at, redirect: form.redirect } });
@@ -70,7 +71,7 @@ export async function createStream(source: StreamSettings["source"], input: Stre
 
 export async function reuseStream(source: StreamSettings["source"]) {
   const me = await access("edit");
-  if (!me) return null;
+  if (!me || (await locked(me.channel.id, "live"))) return null;
   const [current, last] = await Promise.all([currentStream(me.channel.id, source), lastStream(me.channel.id, source)]);
   if (current || !last) return current?.id ?? null;
   const id = await createBroadcast(me.channel.id, { ...last, at: null, settings: { ...last.settings, redirect: null } });

@@ -14,6 +14,7 @@ import Hint from "../Hint";
 import PreviewPlayer from "../PreviewPlayer";
 import Select from "../Select";
 import { primary, secondary } from "../styles";
+import { useGate } from "../useGate";
 import Options, { type Option } from "./Options";
 import { audioStatus, subtitleStatus } from "./status";
 
@@ -44,6 +45,7 @@ type Part = { options: Option[]; onAdd: () => void };
 export default function LanguageDialog({ video, language, audio, subtitles, onClose }: { video: LanguageVideo; language: VideoLanguage; audio: Part; subtitles: Part; onClose: () => void }) {
   const canEdit = useCan("edit");
   const canCaption = useCan("subtitles");
+  const canTranslate = useGate("languages");
   const [picked, setPicked] = useState<string | null>(null);
   const [title, setTitle] = useState(language.title ?? "");
   const [description, setDescription] = useState(language.description ?? "");
@@ -59,6 +61,7 @@ export default function LanguageDialog({ video, language, audio, subtitles, onCl
   useEscape(onClose);
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
 
+  const choose = () => canTranslate() && chooser.current!.click();
   const save = async () => {
     setSaving(true);
     const form = new FormData();
@@ -129,10 +132,10 @@ export default function LanguageDialog({ video, language, audio, subtitles, onCl
                 note={thumbnail && <img src={thumbnail} alt="" className="h-9 w-16 rounded object-cover" />}
                 status={thumbnail && (url ? "Not saved yet" : "Published")}
                 options={[
-                  ["Change", "edit", () => chooser.current!.click()],
+                  ["Change", "edit", choose],
                   ["Delete", "trash", () => setImage(language.thumbnail ? "removed" : null)],
                 ]}
-                onAdd={() => chooser.current!.click()}
+                onAdd={choose}
               />
             )}
             <input

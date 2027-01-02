@@ -179,7 +179,9 @@ export default function Comment({ item: initial, size, top, onRemoved, onPosted 
 
   const togglePin = async () => {
     setDialog(null);
-    if (await pin(item.id, !item.pinned)) env.reload();
+    const { error } = await pin(item.id, !item.pinned);
+    if (error) toast(error);
+    else env.reload();
   };
 
   const hideUser = async () => {

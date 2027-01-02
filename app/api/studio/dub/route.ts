@@ -6,6 +6,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebStream } from "node:stream/web";
 import { addDub, dubPreview } from "@/lib/audioTracks";
+import { locked } from "@/lib/features";
 import { isLanguage } from "@/lib/languages";
 import path from "@/lib/path";
 import { studioVideo } from "@/lib/studio";
@@ -41,6 +42,8 @@ export async function PUT(req: Request) {
   const [id, lang] = read(req);
   const video = await studioVideo(id);
   if (!video?.language || video.status !== "ready" || !isLanguage(lang) || lang === video.language) return problem("Not found", 404);
+  const lock = await locked(video.channel_id as string, "languages");
+  if (lock) return problem(lock.error, 403);
   if (!req.body) return problem("No file");
   if (Number(req.headers.get("content-length")) > MAX) return problem(TOO_BIG, 413);
   const file = path.join(tmpdir(), `dub-${randomUUID()}`);

@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { access, DENIED } from "../access";
+import { locked } from "../features";
 import { disconnectFeed, publishFeed, readFeed, reuploadEpisode, submitFeed } from "../podcasts";
 
 const BAD_URL = { error: "Enter a valid RSS feed URL" };
@@ -15,7 +16,7 @@ export async function checkPodcastFeed(raw: string): Promise<{ error: string } |
   const me = await access("edit");
   const url = feedUrl(raw);
   if (!me || !url) return me ? BAD_URL : { error: DENIED };
-  const feed = await readFeed(me.channel.id, url);
+  const feed = (await locked(me.channel.id, "rss")) ?? (await readFeed(me.channel.id, url));
   return "error" in feed ? feed : { title: feed.title, image: feed.image, dates: feed.episodes.map((e) => e.published) };
 }
 
@@ -23,7 +24,7 @@ export async function submitPodcastFeed(raw: string, since: number, paid: boolea
   const me = await access("edit");
   const url = feedUrl(raw);
   if (!me || !url) return me ? BAD_URL : { error: DENIED };
-  const result = await submitFeed(me.channel.id, me.ownerId, url, { since: Number(since) || 0, paid: Boolean(paid) });
+  const result = (await locked(me.channel.id, "rss")) ?? (await submitFeed(me.channel.id, me.ownerId, url, { since: Number(since) || 0, paid: Boolean(paid) }));
   if (!("error" in result)) refresh();
   return result;
 }

@@ -11,6 +11,7 @@ import { useCan } from "../Access";
 import Select from "../Select";
 import StudioDialog from "../StudioDialog";
 import { primary, secondary } from "../styles";
+import { useGate } from "../useGate";
 import AddLanguage from "./AddLanguage";
 import AddSubtitles from "./AddSubtitles";
 import AudioDialog from "./AudioDialog";
@@ -94,6 +95,7 @@ function PickVideoLanguage({ video, onClose }: { video: LanguageVideo; onClose: 
 export default function VideoLanguages({ video }: { video: LanguageVideo }) {
   const canEdit = useCan("edit");
   const canDub = canEdit && video.ready;
+  const canTranslate = useGate("languages");
   const canCaption = useCan("subtitles") && video.ready;
   const [added, setAdded] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -102,6 +104,7 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
   const rows = [...translations, ...added.filter((lang) => lang !== own?.lang && !translations.some((t) => t.lang === lang)).map(newLanguage)].sort((a, b) => a.name.localeCompare(b.name));
   const opened = rows.find((l) => l.lang === open);
   const close = () => setTask(null);
+  const addAudio = (lang: string) => canTranslate() && setTask({ kind: "audio", lang });
 
   const audioOptions = ({ lang, name, audio }: VideoLanguage): Option[] => [
     audio === "published"
@@ -169,7 +172,7 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
                       {l.name}
                     </button>
                   </td>
-                  <Cell label={`${l.name} audio`} status={audioStatus(l)} onAdd={canDub ? () => setTask({ kind: "audio", lang: l.lang }) : undefined} options={canDub ? audioOptions(l) : []} />
+                  <Cell label={`${l.name} audio`} status={audioStatus(l)} onAdd={canDub ? () => addAudio(l.lang) : undefined} options={canDub ? audioOptions(l) : []} />
                   <Cell
                     label={`${l.name} subtitles`}
                     status={subtitleStatus(l)}
@@ -207,7 +210,7 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
           key={opened.lang}
           video={video}
           language={opened}
-          audio={{ options: audioOptions(opened), onAdd: () => setTask({ kind: "audio", lang: opened.lang }) }}
+          audio={{ options: audioOptions(opened), onAdd: () => addAudio(opened.lang) }}
           subtitles={{ options: subtitleOptions(opened), onAdd: () => setTask({ kind: "add", lang: opened.lang }) }}
           onClose={() => setOpen(null)}
         />

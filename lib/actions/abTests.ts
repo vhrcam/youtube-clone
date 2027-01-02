@@ -2,6 +2,7 @@
 
 import { abReport, applyOption, cantTest, copyThumb, createTest, stopTest } from "../abStudio";
 import type { AbKind, AbOption } from "../abTests";
+import { locked } from "../features";
 import { readThumbnail, videoDir } from "../media";
 import { studioVideo } from "../studio";
 import { writeThumbnail } from "../transcode";
@@ -14,6 +15,8 @@ async function mine(videoId: string) {
 
 export async function startAbTest(videoId: string, form: FormData) {
   const video = await mine(videoId);
+  const lock = await locked(video.channel_id as string, "tests");
+  if (lock) return lock;
   const kind = String(form.get("kind")) as AbKind;
   const count = Number(form.get("count"));
   if (!["title", "thumbnail", "both", "dynamic"].includes(kind) || ![2, 3].includes(count)) return { error: "Add at least 2 options to compare" };
