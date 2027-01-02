@@ -79,6 +79,9 @@ export default function StudioHeader({
               <MenuItem href="/studio/live" icon={<Icon name="goLive" />}>
                 Go live
               </MenuItem>
+              <MenuItem href={`/@${me?.studio}/posts`} icon={<Icon name="createPost" />}>
+                Create post
+              </MenuItem>
               {(["playlist", "podcast", "course"] as const).map((kind) => (
                 <MenuItem
                   key={kind}
