@@ -50,6 +50,8 @@ export async function notify({
   );
 }
 
+const DAILY = 3;
+
 export async function notifySubscribers(videoId: string) {
   const { rows } = await run("select channel_id, title, description, premiere_at, public_at, visibility, member_levels, is_short, notify_subscribers from videos where id = ?", [videoId]);
   const channelId = rows[0]?.channel_id as string | undefined;
@@ -60,6 +62,8 @@ export async function notifySubscribers(videoId: string) {
     for (const r of named?.rows ?? []) await notify({ userId: r.user_id as string, type: "video_mention", actorChannelId: channelId, videoId });
   }
   if (rows[0].notify_subscribers === 0) return;
+  const { rows: sent } = await run("select count(distinct video_id) n from notifications where actor_channel_id = ? and type in ('upload', 'premiere_upcoming', 'members_upload', 'members_first') and created_at > ?", [channelId, Date.now() - 86_400_000]);
+  if (Number(sent[0].n) >= DAILY) return;
   if (rows[0].visibility === "members") {
     if (rows[0].is_short) return;
     const type = rows[0].public_at == null ? "members_upload" : "members_first";
