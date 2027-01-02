@@ -55,7 +55,7 @@ export async function seedInsights() {
        and created_at < (select v.published_at from videos v where v.id = video_views.video_id) + ${3 * DAY}`,
   );
   const { rows } = await run(
-    `select v.id, v.title, v.tags, v.category, v.channel_id, v.is_short, c.name from videos v join channels c on c.id = v.channel_id
+    `select v.id, v.title, v.tags, v.category, v.channel_id, v.is_short, v.published_at, c.name from videos v join channels c on c.id = v.channel_id
      where v.visibility = 'public' and v.status = 'ready' and v.is_short = 0 or exists (select 1 from video_views vv where vv.video_id = v.id and vv.viewer = 'seed')`,
   );
   for (const v of rows) {
@@ -69,6 +69,15 @@ export async function seedInsights() {
     for (const [sources, weights] of [["'search'", falling(words)], ["'suggested', 'endscreen'", falling(near.map((x) => x.id))]] as const) {
       await run(`update video_views set detail = ${pick(weights)} where video_id = ? and viewer = 'seed' and detail is null and source in (${sources})`, [v.id]);
     }
+  }
+
+  const { rows: joins } = await run(
+    "select e.id, e.channel_id, e.created_at from member_events e join users u on u.id = e.user_id where e.kind = 'join' and e.video_id is null and u.email like '%@example.com' and u.email != 'tot@example.com'",
+  );
+  for (const e of joins) {
+    const random = rng(`join${e.id}`);
+    const out = rows.filter((v) => v.channel_id === e.channel_id && !v.is_short && Number(v.published_at) < Number(e.created_at));
+    if (out.length && random() < 0.7) await run("update member_events set video_id = ? where id = ?", [out[Math.floor(random() ** 2 * out.length)].id, e.id]);
   }
 
   const { rows: screens } = await run(
