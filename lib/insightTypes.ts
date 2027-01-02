@@ -37,7 +37,11 @@ export const METRICS = {
   stayed: { label: "Stayed to watch", group: "Reach" },
   likes: { label: "Likes", group: "Interactions" },
   dislikes: { label: "Dislikes", group: "Interactions" },
+  liked: { label: "Likes (vs. dislikes)", group: "Interactions" },
+  shares: { label: "Shares", group: "Interactions" },
   comments: { label: "Comments added", group: "Interactions" },
+  subsGained: { label: "Subscribers gained", group: "Interactions" },
+  subsLost: { label: "Subscribers lost", group: "Interactions" },
   revenue: { label: "Estimated revenue", group: "Revenue" },
   rpm: { label: "RPM", group: "Revenue" },
   cpm: { label: "CPM", group: "Revenue" },
@@ -51,14 +55,34 @@ export const METRICS = {
   supers: { label: "Supers revenue", group: "Revenue" },
   sold: { label: "Transactions revenue", group: "Revenue" },
   transactions: { label: "Transactions", group: "Revenue" },
-  listViews: { label: "Views from playlist", group: "Playlist" },
-  listHours: { label: "Playlist watch time (hours)", group: "Playlist" },
-  listAverage: { label: "Playlist average view duration", group: "Playlist" },
-  members: { label: "Total members", group: "Memberships" },
-  active: { label: "Active members", group: "Memberships" },
-  gained: { label: "Members gained", group: "Memberships" },
-  canceled: { label: "Members canceled", group: "Memberships" },
-  lost: { label: "Members lost", group: "Memberships" },
+  members: { label: "Total members", group: "Members" },
+  active: { label: "Active members", group: "Members" },
+  gained: { label: "Members gained", group: "Members" },
+  canceled: { label: "Members canceled", group: "Members" },
+  lost: { label: "Members lost", group: "Members" },
+  productClicks: { label: "Product clicks", group: "Shopping" },
+  premiumViews: { label: "YouTube Premium views", group: "Premium" },
+  premiumHours: { label: "YouTube Premium watch time (hours)", group: "Premium" },
+  listViews: { label: "Views from playlist", group: "Playlists" },
+  listHours: { label: "Playlist watch time (hours)", group: "Playlists" },
+  listAverage: { label: "Playlist average view duration", group: "Playlists" },
+  listSaves: { label: "Playlist saves", group: "Playlists" },
+  concurrent: { label: "Average concurrent viewers", group: "Live" },
+  peak: { label: "Peak concurrent viewers", group: "Live" },
+  postImpressions: { label: "Post impressions", group: "Posts" },
+  postLikes: { label: "Post likes", group: "Posts" },
+  postSubscribers: { label: "Post subscribers", group: "Posts" },
+  clipsMade: { label: "Clips created", group: "Clips" },
+  clipViews: { label: "Clip views", group: "Clips" },
+  cardsShown: { label: "Cards shown", group: "Cards" },
+  cardClicks: { label: "Card clicks", group: "Cards" },
+  cardRate: { label: "Clicks per card shown", group: "Cards" },
+  teasersShown: { label: "Card teasers shown", group: "Cards" },
+  teaserClicks: { label: "Card teaser clicks", group: "Cards" },
+  teaserRate: { label: "Clicks per card teaser shown", group: "Cards" },
+  endShown: { label: "End screen elements shown", group: "End screens" },
+  endClicks: { label: "End screen element clicks", group: "End screens" },
+  endRate: { label: "Clicks per end screen element shown", group: "End screens" },
 } as const;
 
 export type Metric = keyof typeof METRICS;
@@ -181,14 +205,18 @@ export const reportHref = (q: Partial<ReportQuery> = {}) => {
   return `/studio/analytics/advanced${params ? `?${params}` : ""}`;
 };
 
+const BY_SOURCE: Metric[] = ["views", "engaged", "hours", "average", "percentage", "viewers", "stayed", "premiumViews", "premiumHours", "impressions", "ctr"];
+
 export function metricHref(metric: Metric, q: Partial<ReportQuery>) {
   const columns = q.columns ?? COLUMNS;
-  const byDate = METRICS[metric].group === "Memberships" || ["memberRevenue", "sold"].includes(metric) || (q.entity?.startsWith("video") && [...MONEY_METRICS, "subscribers"].includes(metric));
+  const byDate = ["Members", "Posts"].includes(METRICS[metric].group) || ["memberRevenue", "sold"].includes(metric) || (q.entity?.startsWith("video") && !BY_SOURCE.includes(metric));
   return reportHref({ ...q, metric, columns: columns.includes(metric) ? columns : [metric, ...columns], ...(byDate && { by: "date", sort: "name" }) });
 }
 
-const TIMES: Metric[] = ["average", "listAverage"];
-const PERCENTS: Metric[] = ["percentage", "ctr", "stayed"];
+export const TIMES: Metric[] = ["average", "listAverage"];
+export const HOURS: Metric[] = ["hours", "listHours", "premiumHours"];
+export const PERCENTS: Metric[] = ["percentage", "ctr", "stayed", "liked", "cardRate", "teaserRate", "endRate"];
+export const RATES: Metric[] = [...PERCENTS, ...TIMES, "rpm", "cpm", "playbackCpm", "members", "active", "concurrent", "peak"];
 const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export function formatMetric(metric: Metric, value: number | null | undefined) {
@@ -196,7 +224,7 @@ export function formatMetric(metric: Metric, value: number | null | undefined) {
   if (TIMES.includes(metric)) return formatDuration(value);
   if (PERCENTS.includes(metric)) return `${value.toFixed(1)}%`;
   if (CENTS.includes(metric)) return USD.format(value / 100);
-  if (metric === "hours" || metric === "listHours") return value.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  if (HOURS.includes(metric)) return value.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   return Math.round(value).toLocaleString("en-US");
 }
 

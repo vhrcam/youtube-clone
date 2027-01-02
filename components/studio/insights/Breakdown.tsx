@@ -5,7 +5,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { formatDuration } from "@/lib/format";
 import type { Report as Data, ReportRow, SpecialReport, Values } from "@/lib/insights";
-import { bucketLabel, CENTS, CHARTS, DETAILED, dimensionName, FILTERS, formatMetric, formatTick, GRAINS, isMoney, type Metric, METRICS, type ReportQuery, type Sort, type Special } from "@/lib/insightTypes";
+import { bucketLabel, CENTS, CHARTS, DETAILED, dimensionName, FILTERS, formatMetric, formatTick, GRAINS, HOURS, isMoney, type Metric, METRICS, PERCENTS, RATES, type ReportQuery, type Sort, type Special, TIMES } from "@/lib/insightTypes";
 import { secondary } from "../styles";
 import { Choice, MetricPicker } from "./Pickers";
 import ReportChart, { type Line, seriesColor } from "./ReportChart";
@@ -13,7 +13,8 @@ import ReportChart, { type Line, seriesColor } from "./ReportChart";
 const SHOWN = 5;
 const SLOTS = 8;
 const SHARED: Metric[] = ["views", "hours", "subscribers", "revenue", "adRevenue", "supers"];
-const DECIMAL: Metric[] = ["hours", "average", "percentage", "ctr", "stayed", ...CENTS];
+const DECIMAL = [...HOURS, ...TIMES, ...PERCENTS, ...CENTS];
+const APART: Metric[] = [...RATES, "viewers"];
 const cell = "h-10 border-r border-studio-border px-5 text-right tabular-nums whitespace-nowrap";
 const head = "border-r border-studio-border px-5 py-2 text-xs font-normal text-muted";
 
@@ -135,10 +136,10 @@ export function Breakdown({ q, data, names, own, go }: { q: ReportQuery; data: D
               labels={data.buckets.map((b) => bucketLabel(b, q.grain))}
               tips={data.buckets.map((b, i) => `${bucketLabel(b, q.grain, true)}${compared && data.beforeBuckets[i] && data.beforeBuckets[i] !== b ? ` vs ${bucketLabel(data.beforeBuckets[i], q.grain, true)}` : ""}`)}
               kind={q.chart}
-              stack={!compared && !(total && plottable) && !["average", "listAverage", "percentage", "ctr", "stayed", "viewers", "rpm", "cpm", "playbackCpm"].includes(metric)}
-              time={metric === "average" || metric === "listAverage"}
+              stack={!compared && !(total && plottable) && !APART.includes(metric)}
+              time={TIMES.includes(metric)}
               whole={!DECIMAL.includes(metric)}
-              cap={metric === "percentage" || metric === "stayed" ? 100 : undefined}
+              cap={["percentage", "stayed", "liked"].includes(metric) ? 100 : undefined}
               format={(v) => formatMetric(metric, v)}
               tick={(v) => formatTick(metric, v)}
               hover={hover}

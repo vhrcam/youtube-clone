@@ -41,10 +41,10 @@ export async function newView(v: NewView): Promise<InStatement> {
   const { device, os } = client(head.get("user-agent") ?? "");
   const before = v.at - 28 * DAY;
   return {
-    sql: `insert into video_views (id, video_id, user_id, viewer, source, detail, list_id, watch_seconds, created_at, country, device, os, age, gender, subscribed, months)
-          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (select count(*) from subscriptions s join videos v on v.channel_id = s.channel_id where v.id = ? and s.user_id = ?),
+    sql: `insert into video_views (id, video_id, user_id, viewer, source, detail, list_id, watch_seconds, created_at, country, device, os, age, gender, premium, subscribed, months)
+          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (select count(*) from subscriptions s join videos v on v.channel_id = s.channel_id where v.id = ? and s.user_id = ?),
             (select count(distinct cast((? - p.created_at) / ${MONTH} as integer)) from video_views p join videos o on o.id = p.video_id
              where p.${v.userId ? "user_id" : "viewer"} = ? and p.created_at < ? and p.created_at >= ? and o.channel_id = (select channel_id from videos where id = ?)))`,
-    args: [v.id, v.videoId, v.userId, v.viewer, v.source, v.detail ?? null, v.listId ?? null, v.seconds ?? 0, v.at, who.country, device, os, v.userId ? who.age : null, v.userId ? who.gender : "unknown", v.videoId, v.userId, before, v.userId ?? v.viewer, before, before - 365 * DAY, v.videoId],
+    args: [v.id, v.videoId, v.userId, v.viewer, v.source, v.detail ?? null, v.listId ?? null, v.seconds ?? 0, v.at, who.country, device, os, v.userId ? who.age : null, v.userId ? who.gender : "unknown", Number(Boolean(v.userId && who.me?.premium)), v.videoId, v.userId, before, v.userId ?? v.viewer, before, before - 365 * DAY, v.videoId],
   };
 }

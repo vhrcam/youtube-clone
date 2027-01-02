@@ -543,6 +543,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["ab_tests", "chances", "text"],
   ["video_views", "detail", "text"],
   ["video_views", "subtitles", "text"],
+  ["video_views", "premium", "integer not null default 0"],
   ["video_views", "months", "integer"],
   ["retention", "started", "integer not null default 0"],
   ["playlists", "collab_open", "integer not null default 1"],

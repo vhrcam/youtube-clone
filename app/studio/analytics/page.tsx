@@ -22,7 +22,7 @@ import { access } from "@/lib/access";
 import { acrossFormats, funnel, liveAudiences, playlistTotals, postImpressions, publishedCounts, realtime, topContent } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
 import { highlights } from "@/lib/highlights";
-import { audienceTrend, breakdowns, getReport, insightPeriod, postTrend, published, recentMonths, trend } from "@/lib/insights";
+import { audienceTrend, breakdowns, getReport, insightPeriod, published, recentMonths, trend } from "@/lib/insights";
 import { isPeriod, type Metric, parseReport, type Period, periodPhrase, type ReportQuery, reportHref } from "@/lib/insightTypes";
 import { membershipsOpen } from "@/lib/memberships";
 import { isPartner } from "@/lib/partner";
@@ -103,14 +103,14 @@ async function Overview({ channelId, ownerId, period: p, now, partner }: Tab & {
 }
 
 async function WholeChannel({ channelId, period: { period, from, to }, now }: Tab) {
-  const q = { period, by: "type", metric: "subscribers", sort: "subscribers", columns: ["subscribers"] } satisfies Partial<ReportQuery>;
+  const q = { period, by: "type", metric: "subsGained", sort: "subsGained", columns: ["subsGained"] } satisfies Partial<ReportQuery>;
   const [gained, viewers, counts, [everyone, ...groups]] = await Promise.all([
     getReport(channelId, { ...parseReport({}), ...q }, now),
     acrossFormats({ channelId }, from, to),
     publishedCounts(channelId, from, to),
     audienceTrend(channelId, { period }, now),
   ]);
-  const all = Number(gained.total.values.subscribers);
+  const all = Number(gained.total.values.subsGained);
   return (
     <>
       <Shares
@@ -122,7 +122,7 @@ async function WholeChannel({ channelId, period: { period, from, to }, now }: Ta
       <Shares
         title="Subscribers"
         empty="No new subscribers in this period"
-        rows={all ? gained.rows.flatMap(({ label, values: { subscribers: n } }) => (n ? [{ label: `${label} (+${count(n)})`, share: n / all }] : [])) : []}
+        rows={all ? gained.rows.flatMap(({ label, values: { subsGained: n } }) => (n ? [{ label: `${label} (+${count(n)})`, share: n / all }] : [])) : []}
         more={reportHref(q)}
       />
       <AcrossFormats viewers={viewers} />
@@ -176,12 +176,12 @@ async function Content({ channelId, period, now, type }: Tab & { type: string })
 const liked = ({ likes, poll }: Post) => likes + (poll?.total ?? 0);
 
 async function Posts({ channelId, ownerId, period: { period, from, to }, now }: Tab & { ownerId: string }) {
-  const [trends, { items }, shown] = await Promise.all([postTrend(channelId, period, now), channelPosts(channelId, ownerId, { limit: 100 }), postImpressions(channelId, from, to)]);
+  const [trends, { items }, shown] = await Promise.all([trend(channelId, { period }, ["postImpressions", "postLikes", "postSubscribers"], now), channelPosts(channelId, ownerId, { limit: 100 }), postImpressions(channelId, from, to)]);
   const top = items.sort((a, b) => liked(b) - liked(a)).slice(0, 5);
   return (
     <div className="mt-6 space-y-6">
       <Panel>
-        <MetricTabs {...trends} />
+        <MetricTabs {...trends} metrics={trends.metrics.map((m, i) => ({ ...m, label: ["Impressions", "Likes", "Subscribers"][i] }))} more={{ period }} />
       </Panel>
       <TopPosts posts={top.map((p) => ({ ...p, impressions: shown.get(p.id) ?? 0 }))} />
     </div>

@@ -5,7 +5,7 @@ import { type Scope, scopeOf, SOURCE_LABELS, TYPE, WHO } from "./analytics";
 import { type Groups, viewerGroups } from "./audience";
 import { placeholders, run } from "./db";
 import { formatDate } from "./format";
-import { bucketLabel, CENTS, compare, DETAILED, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, isMoney, type Metric, METRIC_KEYS, METRICS, MONEY_COLUMNS, MONEY_METRICS, type MoneyDimension, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
+import { bucketLabel, CENTS, compare, DETAILED, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, HOURS, isMetric, isMoney, type Metric, METRIC_KEYS, METRICS, MONEY_COLUMNS, MONEY_METRICS, type MoneyDimension, parseReport, PERCENTS, type Period, type Range as Usual, RATES, type ReportQuery, shortMetric, type Special, TIMES } from "./insightTypes";
 import { languageName } from "./languages";
 import { memberHistory, membershipsOpen } from "./memberships";
 import { isPartner } from "./partner";
@@ -18,11 +18,33 @@ import { thumbnailUrl } from "./videos";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const VIEW_METRICS: Metric[] = ["views", "engaged", "hours", "average", "percentage", "viewers", "stayed"];
-const RATES: Metric[] = ["average", "percentage", "stayed", "ctr", "listAverage", "rpm", "cpm", "playbackCpm", "members", "active"];
+const VIEW_METRICS: Metric[] = ["views", "engaged", "hours", "average", "percentage", "viewers", "stayed", "premiumViews", "premiumHours"];
 const ADDITIVE = METRIC_KEYS.filter((m) => !RATES.includes(m));
 const LIST_METRICS: Metric[] = ["listViews", "listHours", "listAverage"];
 const MEMBER_METRICS: Metric[] = ["members", "active", "gained", "canceled", "lost"];
+const SUBSCRIBER_METRICS: Metric[] = ["subscribers", "subsGained", "subsLost"];
+const POSTS = {
+  postImpressions: "select i.day at, i.count n from post_impressions i join posts p on p.id = i.post_id where p.channel_id = ?",
+  postLikes: "select r.created_at at, 1 n from post_reactions r join posts p on p.id = r.post_id where p.channel_id = ? and r.value = 1",
+  postSubscribers: "select day at, gained n from subscriber_days where channel_id = ? and page like 'post:%'",
+} satisfies Partial<Record<Metric, string>>;
+const VIDEO = "join videos v on v.id = x.video_id";
+const counted = (kind: string, column: "shown" | "clicked") => `sum(x.${column} * (substr(x.element_id, 1, instr(x.element_id, ':')) = '${kind}'))`;
+const rate = (kind: string) => `100.0 * ${counted(kind, "clicked")} / nullif(${counted(kind, "shown")}, 0)`;
+const ELEMENTS = {
+  shares: counted("share:", "clicked"),
+  productClicks: counted("product:", "clicked"),
+  clipViews: counted("clip:", "shown"),
+  cardsShown: counted("card:", "shown"),
+  cardClicks: counted("card:", "clicked"),
+  cardRate: rate("card:"),
+  teasersShown: counted("teaser:", "shown"),
+  teaserClicks: counted("teaser:", "clicked"),
+  teaserRate: rate("teaser:"),
+  endShown: counted("", "shown"),
+  endClicks: counted("", "clicked"),
+  endRate: rate(""),
+} satisfies Partial<Record<Metric, string>>;
 const FROM = `case when s.page like 'post:%' then 'post' when v.id is null then 'other' else ${TYPE} end`;
 const ENGAGED = "vv.watch_seconds >= 3";
 const TYPES: Record<string, string> = { video: "Videos", short: "Shorts", live: "Live streams", post: "Posts", other: "Others" };
@@ -158,9 +180,11 @@ function works(metric: Metric, by: Dimension | null, c: Context) {
   if (isMoney(by)) return c.partner && !filters.length && (MONEY_COLUMNS[by] as Metric[]).includes(metric);
   if (VIEW_METRICS.includes(metric)) return true;
   if (metric === "impressions" || metric === "ctr") return only("content", "source", "type", "date") && filters.every((f) => f === "source" || f === "type");
-  if (metric === "subscribers") return only("content", "type", "date") && !c.entity.startsWith("playlist:") && filters.every((f) => f === "type");
+  if (SUBSCRIBER_METRICS.includes(metric)) return only("content", "type", "date") && !c.entity.startsWith("playlist:") && filters.every((f) => f === "type");
   if (MEMBER_METRICS.includes(metric)) return c.members && only("date") && c.entity === "channel" && !filters.length;
   if (MONEY_METRICS.includes(metric)) return c.partner && !filters.length && only("content", "date") && (by !== "content" || !["memberRevenue", "sold"].includes(metric));
+  if (metric in POSTS) return c.entity === "channel" && only("date") && !filters.length;
+  if (metric === "listSaves") return !filters.length && (c.entity.startsWith("playlist:") ? only("date") : c.entity === "channel" && only("playlist", "date"));
   if (LIST_METRICS.includes(metric)) return c.entity.startsWith("playlist:") ? by !== "playlist" : c.entity === "channel" && only("playlist", "date");
   return only("content", "type", "date") && filters.every((f) => f === "type");
 }
@@ -186,13 +210,13 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
     jobs.push(
       run(
         `select ${key()} k, ${at("vv.created_at")} b, count(*) views, coalesce(sum(vv.watch_seconds), 0) seconds, sum(${ENGAGED}) engaged, avg(case when ${ENGAGED} then vv.watch_seconds end) average,
-           avg(case when ${ENGAGED} and v.duration > 0 then min(1, vv.watch_seconds / v.duration) end) part, avg(case when v.is_short = 1 then ${ENGAGED} end) * 100 stayed${has("viewers") ? `, count(distinct ${WHO}) viewers` : ""}
+           avg(case when ${ENGAGED} and v.duration > 0 then min(1, vv.watch_seconds / v.duration) end) part, avg(case when v.is_short = 1 then ${ENGAGED} end) * 100 stayed, sum(vv.premium) premium, sum(vv.premium * vv.watch_seconds) paid${has("viewers") ? `, count(distinct ${WHO}) viewers` : ""}
          from video_views vv join videos v on v.id = vv.video_id
          where ${scope} and vv.created_at >= ? and vv.created_at < ?${by === "playlist" ? " and vv.list_id is not null" : ""}${filters} group by 1, 2`,
         [...ids, ...span, ...values],
       ).then(({ rows }) => {
         for (const r of rows) {
-          add(r.k, r.b, { views: Number(r.views), engaged: Number(r.engaged), hours: Number(r.seconds) / 3600, average: Number(r.average ?? 0), percentage: Number(r.part ?? 0) * 100, stayed: r.stayed as number | null, ...(has("viewers") && { viewers: Number(r.viewers) }) });
+          add(r.k, r.b, { views: Number(r.views), engaged: Number(r.engaged), hours: Number(r.seconds) / 3600, average: Number(r.average ?? 0), percentage: Number(r.part ?? 0) * 100, stayed: r.stayed as number | null, premiumViews: Number(r.premium), premiumHours: Number(r.paid) / 3600, ...(has("viewers") && { viewers: Number(r.viewers) }) });
         }
       }),
     );
@@ -224,29 +248,38 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
     );
   }
   const [typed, types] = filterSql(c);
-  if (has("comments")) {
-    jobs.push(
-      run(`select ${key()} k, ${at("c.created_at")} b, count(*) n from comments c join videos v on v.id = c.video_id where ${scope} and c.created_at >= ? and c.created_at < ? and c.status = 'published'${typed} group by 1, 2`, [
-        ...ids, ...span, ...types,
-      ]).then(({ rows }) => rows.forEach((r) => add(r.k, r.b, { comments: Number(r.n) }))),
-    );
-  }
-  if (has("likes", "dislikes")) {
-    jobs.push(
-      run(`select ${key()} k, ${at("r.created_at")} b, sum(r.value = 1) likes, sum(r.value = -1) dislikes from video_reactions r join videos v on v.id = r.video_id where ${scope} and r.created_at >= ? and r.created_at < ?${typed} group by 1, 2`, [
-        ...ids, ...span, ...types,
-      ]).then(({ rows }) => rows.forEach((r) => add(r.k, r.b, { likes: Number(r.likes), dislikes: Number(r.dislikes) }))),
-    );
-  }
-  if (has("subscribers")) {
+  const tally = (metrics: Metric[], from: string, time: string, what: string) => {
+    if (has(...metrics)) {
+      jobs.push(
+        run(`select ${key()} k, ${at(time)} b, ${what} from ${from} and ${scope} and ${time} >= ? and ${time} < ?${typed} group by 1, 2`, [...ids, ...span, ...types]).then(({ rows }) => rows.forEach(({ k, b, ...values }) => add(k, b, values as Values))),
+      );
+    }
+  };
+  tally(["comments"], `comments x ${VIDEO} where x.status = 'published'`, "x.created_at", "count(*) comments");
+  tally(["likes", "dislikes", "liked"], `video_reactions x ${VIDEO} where x.value != 0`, "x.created_at", "sum(x.value = 1) likes, sum(x.value = -1) dislikes, avg(x.value = 1) * 100 liked");
+  tally(Object.keys(ELEMENTS) as Metric[], `element_stats x ${VIDEO} where true`, "x.day", Object.entries(ELEMENTS).map(([m, sql]) => `${sql} ${m}`).join(", "));
+  tally(["clipsMade"], `clips x ${VIDEO} where true`, "x.created_at", "count(*) clipsMade");
+  tally(["concurrent", "peak"], "videos v left join live_samples x on x.video_id = v.id where v.live is not null", "v.live_started_at", "avg(x.viewers) concurrent, max(v.peak_viewers) peak");
+  if (has(...SUBSCRIBER_METRICS)) {
     const [filters, values] = filterSql(c, { type: FROM });
     const whole = c.entity === "channel";
     jobs.push(
       run(
-        `select ${key({ type: FROM })} k, ${at("s.day")} b, sum(s.gained - s.lost) n from subscriber_days s left join videos v on v.id = s.page
+        `select ${key({ type: FROM })} k, ${at("s.day")} b, sum(s.gained - s.lost) subscribers, sum(s.gained) subsGained, sum(s.lost) subsLost from subscriber_days s left join videos v on v.id = s.page
          where s.channel_id = ?${whole ? "" : ` and ${scope}`} and s.day >= ? and s.day < ?${filters} group by 1, 2`,
         [c.channelId, ...(whole ? [] : ids), ...span, ...values],
-      ).then(({ rows }) => rows.forEach((r) => add(r.k, r.b, { subscribers: Number(r.n) }))),
+      ).then(({ rows }) => rows.forEach(({ k, b, ...counts }) => add(k, b, counts as Values))),
+    );
+  }
+  for (const [metric, from] of Object.entries(POSTS) as [keyof typeof POSTS, string][]) {
+    if (has(metric)) jobs.push(run(`select ${at("x.at")} b, sum(x.n) n from (${from}) x where x.at >= ? and x.at < ? group by 1`, [c.channelId, ...span]).then(({ rows }) => rows.forEach((r) => add("", r.b, { [metric]: Number(r.n) }))));
+  }
+  if (has("listSaves")) {
+    const [lists, owner] = listScope(c);
+    jobs.push(
+      run(`select ${key()} k, ${at("vv.saved_at")} b, count(*) listSaves from (select playlist_id list_id, saved_at from saved_playlists) vv where ${lists} and vv.saved_at >= ? and vv.saved_at < ? group by 1, 2`, [...owner, ...span]).then(({ rows }) =>
+        rows.forEach((r) => add(r.k, r.b, { listSaves: Number(r.listSaves) })),
+      ),
     );
   }
   if (has(...MEMBER_METRICS)) {
@@ -512,7 +545,7 @@ async function usualRanges(c: Context, metrics: Metric[]): Promise<Partial<Recor
   );
 }
 
-const UNITS: Partial<Record<Metric, Unit>> = { hours: "hours", average: "time", percentage: "%", ctr: "%", stayed: "%", listHours: "hours", listAverage: "time", ...Object.fromEntries(CENTS.map((m) => [m, "$"])) };
+const UNITS: Partial<Record<Metric, Unit>> = Object.fromEntries(([[HOURS, "hours"], [TIMES, "time"], [PERCENTS, "%"], [CENTS, "$"]] as const).flatMap(([list, unit]) => list.map((m) => [m, unit])));
 
 export async function trend(channelId: string, q: Partial<ReportQuery>, metrics: Metric[], now: number) {
   const query = { ...parseReport({ by: "date" }), ...q, columns: metrics, vs: "previous" };
@@ -548,32 +581,6 @@ export async function audienceTrend(channelId: string, q: { entity?: string; per
     const total = values.at(-1)!;
     return { key, label: GROUPS[key], count: total, total: shortMetric("viewers", total), values, ...compare("viewers", total, null, q.period === "lifetime" ? null : count(key, before), daysBetween(c.from, c.to)) };
   });
-}
-
-const POSTS = {
-  impressions: "select i.day at, i.count n from post_impressions i join posts p on p.id = i.post_id where p.channel_id = ?",
-  likes: "select r.created_at at, 1 n from post_reactions r join posts p on p.id = r.post_id where p.channel_id = ? and r.value = 1",
-  subscribers: "select day at, gained n from subscriber_days where channel_id = ? and page like 'post:%'",
-};
-
-export async function postTrend(channelId: string, period: string, now: number) {
-  const c = await context(channelId, parseReport({ period }), now);
-  const { from } = previous(period, c) ?? c;
-  const days = buckets(c, "day");
-  return {
-    labels: days.map((d) => bucketLabel(d, "day")),
-    tips: days.map((d) => bucketLabel(d, "day", true)),
-    metrics: await Promise.all(
-      (["impressions", "likes", "subscribers"] as const).map(async (key) => {
-        const { rows } = await run(`select ${bucketOf("day", "at")} day, sum(n) n from (${POSTS[key]}) where at >= ? and at < ? group by 1`, [channelId, from, c.to]);
-        const counts = new Map(rows.map((r) => [r.day as string, Number(r.n)]));
-        const values = days.map((d) => counts.get(d) ?? 0);
-        const total = values.reduce((a, b) => a + b, 0);
-        const before = [...counts.values()].reduce((a, b) => a + b, 0) - total;
-        return { key, label: METRICS[key].label, total: `${key === "subscribers" ? "+" : ""}${shortMetric(key, total)}`, values, ...compare(key, total, null, from < c.from ? before : null, daysBetween(c.from, c.to)) };
-      }),
-    ),
-  };
 }
 
 const percent = (n: number, all: number) => `${((n / Math.max(1, all)) * 100).toFixed(1)}%`;
