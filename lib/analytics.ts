@@ -1,5 +1,7 @@
 import "server-only";
 import { placeholders, run } from "./db";
+import { PICK_LABEL } from "./endscreenLayout";
+import { getEndScreen } from "./endscreens";
 import { thumbnailUrl } from "./videos";
 
 const DAY = 86_400_000;
@@ -103,6 +105,25 @@ export async function funnel(scope: Scope, from: number, to: number) {
   );
   const [impressions, clicks] = [Number(rows[0].shown), Number(rows[0].clicks)];
   return { impressions, clicks, ctr: impressions ? Math.min(100, (clicks / impressions) * 100) : 0, hours: Number(rows[0].seconds) / 3600 };
+}
+
+export async function elementRates(videoId: string, from: number, to: number) {
+  const [elements, { rows }] = await Promise.all([
+    getEndScreen(videoId),
+    run("select element_id, sum(shown) shown, sum(clicked) clicked from element_stats where video_id = ? and day >= ? and day < ? group by 1", [videoId, from, to]),
+  ]);
+  const targets = elements.flatMap((e) => e.target ?? []);
+  const names = targets.length
+    ? await run(
+        `select id, title name from videos where id in (${placeholders(targets.length)}) union all select id, title from playlists where id in (${placeholders(targets.length)}) union all select id, name from channels where id in (${placeholders(targets.length)})`,
+        [...targets, ...targets, ...targets],
+      )
+    : { rows: [] };
+  return elements.map((e) => {
+    const r = rows.find((x) => x.element_id === e.id);
+    const name = names.rows.find((x) => x.id === e.target)?.name as string | undefined;
+    return { label: e.kind === "subscribe" ? "Subscribe" : (name ?? PICK_LABEL[e.pick ?? "best"]), share: Math.min(1, Number(r?.clicked ?? 0) / Math.max(1, Number(r?.shown ?? 0))), shown: Number(r?.shown ?? 0) };
+  });
 }
 
 export async function publishedCounts(channelId: string, from: number, to: number) {

@@ -1,11 +1,15 @@
-import { countImpressions, countPostImpressions, SURFACES } from "@/lib/impressions";
+import { countElement, countImpressions, countPostImpressions, SURFACES } from "@/lib/impressions";
 import { viewer } from "@/lib/session";
 import { ensureViewerKey } from "@/lib/viewerKey";
 
 type Item = { id: string; ab?: string };
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => null)) as { source?: string; items?: Item[]; posts?: string[] } | null;
+  const body = (await req.json().catch(() => null)) as { source?: string; items?: Item[]; posts?: string[]; video?: string; element?: string; clicked?: boolean } | null;
+  if (typeof body?.video === "string" && typeof body.element === "string") {
+    await countElement(body.video, body.element, body.clicked === true);
+    return new Response(null, { status: 204 });
+  }
   if (Array.isArray(body?.posts)) {
     await countPostImpressions(body.posts.filter((id) => typeof id === "string").slice(0, 100));
     return new Response(null, { status: 204 });

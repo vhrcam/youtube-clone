@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import Avatar from "@/components/Avatar";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import { Icon } from "@/components/icons";
@@ -11,6 +11,7 @@ import type { ShownCard, ShownElement } from "@/lib/endscreens";
 import { formatDuration, formatSubscribers } from "@/lib/format";
 import type { Notify } from "@/lib/subscriptions";
 import { HideIcon, ShowIcon } from "./icons";
+import { openedFrom } from "./tracking";
 
 export type EndScreenData = { elements: ShownElement[]; cards: ShownCard[]; notify: Notify | null; signedIn: boolean; own: boolean };
 
@@ -18,7 +19,12 @@ type Frame = { x: number; y: number; w: number; h: number };
 
 const TEASE = 5;
 
-function Element({ e, frame, visible, data }: { e: ShownElement; frame: Frame; visible: boolean; data: EndScreenData }) {
+function Element({ e, videoId, frame, visible, data }: { e: ShownElement; videoId: string; frame: Frame; visible: boolean; data: EndScreenData }) {
+  const report = (clicked: boolean) => navigator.sendBeacon("/api/impressions", JSON.stringify({ video: videoId, element: e.id, clicked }));
+  const shown = useEffectEvent(() => report(false));
+  useEffect(() => {
+    if (visible) shown();
+  }, [visible]);
   const box = { left: frame.x + e.left * frame.w, top: frame.y + e.top * frame.h, width: e.width * frame.w, height: e.height * frame.h };
   const big = frame.w > 1100;
   const shell = `absolute shadow-[0_0_4px_rgba(0,0,0,0.5)] transition-opacity duration-200 hover:z-20 ${visible ? "" : "pointer-events-none opacity-0"}`;
@@ -29,6 +35,11 @@ function Element({ e, frame, visible, data }: { e: ShownElement; frame: Frame; v
     return (
       <Link
         href={e.video ? `/watch?v=${e.video.id}` : `/watch?v=${e.playlist!.firstVideo}&list=${e.playlist!.id}`}
+        inert={!visible}
+        onClick={(click) => {
+          report(true);
+          openedFrom("endscreen", e.video?.id ?? e.playlist!.firstVideo, click);
+        }}
         className={`${shell} z-10 overflow-hidden rounded-xl border border-white/40 bg-[#272727] text-white/80 hover:border-white ${big ? "text-lg leading-[23px]" : "text-sm leading-[18px]"}`}
         style={box}
       >
@@ -52,7 +63,7 @@ function Element({ e, frame, visible, data }: { e: ShownElement; frame: Frame; v
   const unit = big ? 16 : 8;
   const [near, far] = e.left + e.width / 2 > 0.5 ? (["right", "left"] as const) : (["left", "right"] as const);
   return (
-    <div className={`${shell} group/ce z-10 rounded-full`} style={box}>
+    <div className={`${shell} group/ce z-10 rounded-full`} style={box} inert={!visible} onClick={(click) => (click.target as HTMLElement).closest("a, button") && report(true)}>
       <div
         className="absolute hidden items-center rounded-lg bg-white text-[#0f0f0f] shadow-[0_0_4px_#000] [--chip-hover:rgba(0,0,0,0.1)] [--chip:rgba(0,0,0,0.05)] [--cta-text:#0f0f0f] [--cta:#fff] [--text:#0f0f0f] group-hover/ce:flex"
         style={{
@@ -82,9 +93,9 @@ function Element({ e, frame, visible, data }: { e: ShownElement; frame: Frame; v
 
 const cardText = (c: ShownCard) => c.teaser || c.video?.title || c.playlist?.title || c.channel?.name || "";
 
-type Props = { data: EndScreenData; time: number; size: { w: number; h: number }; show: boolean; hidden: boolean; channelName: string };
+type Props = { videoId: string; data: EndScreenData; time: number; size: { w: number; h: number }; show: boolean; hidden: boolean; channelName: string };
 
-export default function EndScreen({ data, time, size, show, hidden, channelName }: Props) {
+export default function EndScreen({ videoId, data, time, size, show, hidden, channelName }: Props) {
   const [off, setOff] = useState(false);
   const [cards] = useState(() => stored("player-cards", true));
   const fw = Math.min(size.w, (size.h * 16) / 9);
@@ -97,7 +108,7 @@ export default function EndScreen({ data, time, size, show, hidden, channelName 
 
   return (
     <>
-      {!off && data.elements.map((e) => <Element key={e.id} e={e} frame={frame} visible={showing(e)} data={data} />)}
+      {!off && data.elements.map((e) => <Element key={e.id} e={e} videoId={videoId} frame={frame} visible={showing(e)} data={data} />)}
       {ending && (
         <button
           aria-label={off ? "Show endscreen cards" : "Hide endscreen cards"}

@@ -10,7 +10,7 @@ import NoAccess from "@/components/studio/NoAccess";
 import { secondary } from "@/components/studio/styles";
 import { abReport } from "@/lib/abStudio";
 import { access } from "@/lib/access";
-import { audience, funnel, realtime, retentionCurve, watchFromSubscribers } from "@/lib/analytics";
+import { audience, elementRates, funnel, realtime, retentionCurve, watchFromSubscribers } from "@/lib/analytics";
 import { analyticsVideo } from "@/lib/collabs";
 import { breakdowns, insightPeriod, recentMonths, trend } from "@/lib/insights";
 import { isPeriod, type Metric, type Period, reportHref } from "@/lib/insightTypes";
@@ -93,23 +93,31 @@ async function Reach(tab: Tab) {
   );
 }
 
-function Engagement(tab: Tab) {
+async function Engagement(tab: Tab) {
   const [likes, dislikes] = [Number(tab.video.likes), Number(tab.video.dislikes)];
+  const elements = await elementRates(tab.id, tab.period.from, tab.period.to);
   return (
     <Columns
       side={
-        <Shares
-          title="Likes (vs. dislikes)"
-          empty="No likes or dislikes yet"
-          rows={
-            likes + dislikes
-              ? [
-                  { label: `Likes (${count(likes)})`, share: likes / (likes + dislikes) },
-                  { label: `Dislikes (${count(dislikes)})`, share: dislikes / (likes + dislikes) },
-                ]
-              : []
-          }
-        />
+        <>
+          <Shares
+            title="Likes (vs. dislikes)"
+            empty="No likes or dislikes yet"
+            rows={
+              likes + dislikes
+                ? [
+                    { label: `Likes (${count(likes)})`, share: likes / (likes + dislikes) },
+                    { label: `Dislikes (${count(dislikes)})`, share: dislikes / (likes + dislikes) },
+                  ]
+                : []
+            }
+          />
+          <Shares
+            title="End screen element click rate"
+            empty={elements.length ? "Nobody has seen your end screen in this period" : "This video doesn't have an end screen"}
+            rows={elements.some((e) => e.shown) ? elements : []}
+          />
+        </>
       }
     >
       <Chart tab={tab} metrics={["hours", "average"]} />
