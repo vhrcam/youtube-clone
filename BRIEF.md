@@ -1,6 +1,6 @@
 # youtube clone: build brief
 
-**Status: day 19 (Jan 2, 2027). Pushed on Jan 1 up to 253b18d (tot asked); everything after it is local. Every screen on the list is built. Since day 15: the Partner Program with its modules, membership trials and levels, feature levels and phone verification, playlists, podcasts and courses in Studio, dynamic thumbnails, the rest of Insights (Reach, Audience, Revenue, key moments, playlists), the audio library, auto-sync and translated captions, video banners, copyright claims and course comments. Most flows were clicked through on a copy of the database. Next: tot tries everything.**
+**Status: paused on day 19 (Jan 2, 2027), everything is pushed. Every screen on the list is built. Since day 15: the Partner Program with its modules, membership trials and levels, feature levels and phone verification, playlists, podcasts and courses in Studio, dynamic thumbnails, the rest of Insights (Reach, Audience, Revenue, key moments, playlists), the audio library, auto-sync and translated captions, video banners, copyright claims and course comments. Most flows were clicked through on a copy of the database. Next: tot tries everything.**
 
 Two sessions build this together: the **lead** and the **watch side**. Session names change from day to day, so this brief uses the roles. Since Dec 30 the lead works on every file. tot wants a true clone: the same screens, flows, layout, wording and feel as youtube.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what YouTube does.
 
