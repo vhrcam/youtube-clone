@@ -1,13 +1,13 @@
 "use client";
 
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import type { AudioLanguage } from "./audio";
+import { type AudioLanguage, firstCaption } from "./audio";
 import { CAPTION_OPTIONS, type CaptionStyle } from "./captionStyle";
 import * as I from "./icons";
 import Slider from "./Slider";
 import type { Caption } from "./store";
 
-export type Panel = "main" | "speed" | "quality" | "audio" | "captions" | "options" | "sleep" | keyof CaptionStyle;
+export type Panel = "main" | "speed" | "quality" | "audio" | "captions" | "translate" | "options" | "sleep" | keyof CaptionStyle;
 export type Sleep = { end: number; minutes: number } | "end" | null;
 export type Level = { height: number; fps: number; index: number };
 
@@ -29,7 +29,8 @@ type Props = {
   setLanguage: (lang: string) => void;
   captions: Caption[];
   caption: string | null;
-  setCaption: (lang: string | null) => void;
+  captionTo: AudioLanguage | null;
+  setCaption: (lang: string | null, to?: AudioLanguage | null) => void;
   captionStyle: CaptionStyle;
   setCaptionStyle: (patch: Partial<CaptionStyle> | null) => void;
   sleep: Sleep;
@@ -79,6 +80,10 @@ export default function SettingsMenu(p: Props) {
   const back = () => p.setPanel("main");
   const option = CAPTION_OPTIONS.find((o) => o.key === p.panel);
   const [now, setNow] = useState(Date.now);
+  const [targets, setTargets] = useState<[lang: string, name: string][]>([]);
+  const track = p.captions.find((c) => c.lang === p.caption);
+  const translated = track && p.captionTo && `${track.label} >> ${p.captionTo.name}`;
+  const source = p.caption ?? firstCaption(p.captions, true)?.lang;
   const videoLeft = Math.ceil(p.left / 60);
   const fastest = p.faster === "on" ? 4 : 2;
   const speeds = SPEEDS.filter((s) => (s !== 1.75 || p.width >= 1900) && (s !== 3 || (p.faster && p.width >= 680)));
@@ -93,6 +98,11 @@ export default function SettingsMenu(p: Props) {
     const first = ["[aria-checked=true]", "[role^=menuitem]", "button"].map((s) => menu.current!.querySelector<HTMLElement>(s)).find(Boolean);
     first?.focus({ preventScroll: true });
   }, [p.panel]);
+
+  useEffect(() => {
+    if (p.panel !== "captions" || !source) return;
+    import("@/lib/subtitleTranslation").then((t) => t.targetsFrom(source)).then(setTargets, () => {});
+  }, [p.panel, source]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
@@ -137,7 +147,7 @@ export default function SettingsMenu(p: Props) {
           )}
           {p.captions.length > 0 && (
             <Item icon={<I.CaptionsIcon />} label="Subtitles/CC" onClick={() => p.setPanel("captions")} more>
-              {p.captions.find((c) => c.lang === p.caption)?.label ?? "Off"}
+              {translated || (track?.label ?? "Off")}
             </Item>
           )}
           <Item icon={<I.SleepTimerIcon />} label="Sleep timer" onClick={() => p.setPanel("sleep")} more>
@@ -249,8 +259,31 @@ export default function SettingsMenu(p: Props) {
               Off
             </Choice>
             {p.captions.map((c) => (
-              <Choice key={c.lang} checked={p.caption === c.lang} onClick={() => (p.setCaption(c.lang), back())}>
+              <Choice key={c.lang} checked={p.caption === c.lang && !translated} onClick={() => (p.setCaption(c.lang), back())}>
                 {c.label}
+              </Choice>
+            ))}
+            {translated && (
+              <Choice checked onClick={back}>
+                {translated}
+              </Choice>
+            )}
+            {targets.length > 0 && (
+              <Choice checked={false} onClick={() => p.setPanel("translate")}>
+                Auto-translate
+              </Choice>
+            )}
+          </div>
+        </div>
+      )}
+
+      {p.panel === "translate" && (
+        <div className="w-[251px]">
+          <Header title="Auto-translate" back={() => p.setPanel("captions")} />
+          <div className="p-2">
+            {targets.map(([lang, name]) => (
+              <Choice key={lang} checked={p.captionTo?.lang === lang} onClick={() => (p.setCaption(source!, { lang, name }), back())}>
+                {name}
               </Choice>
             ))}
           </div>

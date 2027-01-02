@@ -154,6 +154,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     return firstCaption(video.captions, auto)?.lang ?? null;
   });
   const [cues, setCues] = useState<Cue[]>([]);
+  const [captionTo, setCaptionTo] = useState(() => stored<AudioLanguage | null>("player-captions-to", null));
   const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(() => ({ ...DEFAULT_STYLE, ...stored<Partial<CaptionStyle>>("player-caption-style", {}) }));
   const [sample, setSample] = useState(false);
   const [aspect, setAspect] = useState(16 / 9);
@@ -355,14 +356,22 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
   useEffect(() => {
     const track = video.captions.find((c) => c.lang === caption);
     if (!track) return;
-    let live = true;
+    const stop = new AbortController();
+    const { signal } = stop;
     (video.offline ? storedFile(video.offline, video.id, `captions/${track.lang}`).catch(() => null) : Promise.resolve(null))
       .then((blob) => blob?.text() ?? fetch(track.url).then((r) => r.text()))
-      .then((text) => live && setCues(parseCues(text)));
-    return () => {
-      live = false;
-    };
-  }, [caption, video.captions, video.offline, video.id]);
+      .then(async (text) => {
+        if (signal.aborted) return;
+        const list = parseCues(text);
+        setCues(list);
+        if (!captionTo) return;
+        const { translateCues } = await import("@/lib/subtitleTranslation");
+        const done = await translateCues(list, track.lang, captionTo.lang, { at: media.current?.currentTime, signal, onPart: setCues });
+        if (!signal.aborted) setCues(done);
+      })
+      .catch(() => captionTo && !signal.aborted && toast("Couldn't translate the subtitles"));
+    return () => stop.abort();
+  }, [caption, captionTo, video.captions, video.offline, video.id]);
 
   useEffect(() => {
     const el = media.current;
@@ -496,8 +505,10 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     flash(el.muted ? <I.VolumeMutedIcon /> : <I.VolumeHighIcon />);
   };
 
-  const chooseCaption = (lang: string | null) => {
+  const chooseCaption = (lang: string | null, to: AudioLanguage | null = null) => {
     setCaption(lang);
+    setCaptionTo(to);
+    keep("player-captions-to", to);
     if (lang) keep("player-captions", lang);
     else localStorage.removeItem("player-captions");
   };
@@ -507,7 +518,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
     const last = stored<string | null>("player-captions-last", null);
     const next = caption ? null : (video.captions.find((c) => c.lang === last) ?? firstCaption(video.captions, true)!).lang;
     if (caption) keep("player-captions-last", caption);
-    chooseCaption(next);
+    chooseCaption(next, captionTo);
   };
 
   const styleCaptions = (patch: Partial<CaptionStyle> | null, preview: number) => {
@@ -1231,6 +1242,7 @@ export default function Player({ video, mini, embed }: { video: PlayerVideo; min
           setLanguage={(lang) => chooseAudio(hls.current, lang)}
           captions={tracks}
           caption={caption}
+          captionTo={captionTo}
           setCaption={chooseCaption}
           captionStyle={captionStyle}
           setCaptionStyle={(patch) => styleCaptions(patch, 3000)}
