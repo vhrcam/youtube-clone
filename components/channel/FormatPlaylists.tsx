@@ -12,7 +12,7 @@ export default async function FormatPlaylists({ handle, format }: { handle: stri
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-x-4 gap-y-8 pt-6">
       {playlists.map((p) => (
-        <PlaylistCard key={p.id} playlist={p} unit={format === "podcast" ? "episode" : "lesson"} />
+        <PlaylistCard key={p.id} playlist={p} unit={format === "podcast" ? "episode" : "lesson"} square={format === "podcast"} />
       ))}
     </div>
   );

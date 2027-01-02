@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import type { PlaylistCard as Card } from "@/lib/playlists";
+import PlaylistPicture from "./PlaylistPicture";
 
-export default function PlaylistCard({ playlist, showOwner = false, unit = "video" }: { playlist: Card; showOwner?: boolean; unit?: "video" | "episode" | "lesson" }) {
+type Props = { playlist: Card; showOwner?: boolean; unit?: "video" | "episode" | "lesson"; square?: boolean };
+
+export default function PlaylistCard({ playlist, showOwner = false, unit = "video", square }: Props) {
   const href = `/playlist?list=${playlist.id}`;
   const play = playlist.firstVideo ? `/watch?v=${playlist.firstVideo}&list=${playlist.id}` : href;
   return (
@@ -10,11 +13,8 @@ export default function PlaylistCard({ playlist, showOwner = false, unit = "vide
       <Link href={play} className="block" aria-label={`Play all: ${playlist.title}`}>
         <div className="mx-4 h-1 rounded-t-md bg-muted/30" />
         <div className="mx-2 h-1 rounded-t-md bg-muted/50" />
-        <div className="relative aspect-video overflow-hidden rounded-xl bg-skeleton">
-          {playlist.thumbnail && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={playlist.thumbnail} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-          )}
+        <div className={`relative overflow-hidden rounded-xl bg-skeleton ${square ? "aspect-square" : "aspect-video"}`}>
+          <PlaylistPicture playlist={playlist} />
           <span className="absolute right-2 bottom-2 flex items-center gap-1 rounded px-1 text-xs leading-[18px] font-medium text-white [background:rgba(0,0,0,0.6)]">
             <Icon name="playlists" size={16} />
             {`${playlist.count} ${unit}${playlist.count === 1 ? "" : "s"}`}

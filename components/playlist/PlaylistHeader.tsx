@@ -69,12 +69,14 @@ export default function PlaylistHeader({
 
   const firstId = first?.id ?? null;
   useEffect(() => {
-    if (firstId === paint.id) return;
+    if (playlist.image || firstId === paint.id) return;
     let stale = false;
     void playlistColor(firstId).then((color) => !stale && setPaint({ id: firstId, color }));
     return () => void (stale = true);
-  }, [firstId, paint.id]);
+  }, [firstId, paint.id, playlist.image]);
 
+  const picture = playlist.image ?? first?.thumbnail ?? null;
+  const shape = playlist.image ? "aspect-square min-[840px]:max-[1096px]:w-[240px]" : "aspect-video min-[840px]:max-[1024px]:w-[284px] min-[1024px]:max-[1096px]:w-[427px]";
   const custom = playlist.kind === "custom";
   const editable = playlist.own && custom;
   const play = first ? `/watch?v=${course?.next ?? first.id}&list=${playlist.id}` : null;
@@ -136,25 +138,25 @@ export default function PlaylistHeader({
         style={{ background: paint.color }}
         className="relative shrink-0 px-4 py-6 text-white min-[792px]:px-[107px] min-[1096px]:sticky min-[1096px]:top-20 min-[1096px]:h-[calc(100vh-104px)] min-[1096px]:w-[360px] min-[1096px]:overflow-y-auto min-[1096px]:rounded-2xl min-[1096px]:px-6 min-[1096px]:[scrollbar-width:none]"
       >
-        {first && (
+        {picture && (
           <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={first.thumbnail} alt="" className="absolute top-1/2 left-1/2 w-[200%] max-w-none -translate-1/2 blur-2xl min-[1096px]:top-[180px]" />
+            <img src={picture} alt="" className="absolute top-1/2 left-1/2 w-[200%] max-w-none -translate-1/2 blur-2xl min-[1096px]:top-[180px]" />
             <div className="absolute inset-0" style={{ background: `linear-gradient(color-mix(in srgb, ${paint.color} 80%, transparent), color-mix(in srgb, ${paint.color} 30%, transparent) 33%, color-mix(in srgb, ${paint.color} 80%, transparent))` }} />
           </div>
         )}
         <div className="relative flex flex-col gap-4 min-[840px]:max-[1096px]:flex-row min-[840px]:max-[1096px]:items-center">
-          {play && first ? (
-            <Link href={play} className="group relative block aspect-video w-full shrink-0 overflow-hidden rounded-lg min-[840px]:max-[1024px]:w-[284px] min-[1024px]:max-[1096px]:w-[427px]">
+          {play && picture ? (
+            <Link href={play} className={`group relative block w-full shrink-0 overflow-hidden rounded-lg ${shape}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={first.thumbnail} alt="" className="absolute inset-0 size-full object-cover" />
+              <img src={picture} alt="" className="absolute inset-0 size-full object-cover" />
               <span className="absolute inset-0 hidden items-center justify-center gap-2 bg-black/60 text-sm font-medium group-hover:flex">
                 <PlayTriangleIcon className="size-5" />
                 {playLabel}
               </span>
             </Link>
           ) : (
-            <div className="grid aspect-video w-full shrink-0 place-items-center rounded-lg bg-black/20 min-[840px]:max-[1024px]:w-[284px] min-[1024px]:max-[1096px]:w-[427px]">
+            <div className={`grid w-full shrink-0 place-items-center rounded-lg bg-black/20 ${shape}`}>
               <Icon name="playlists" size={40} className="text-white/70" />
             </div>
           )}
@@ -249,7 +251,7 @@ export default function PlaylistHeader({
             )}
             {chart && (
               <div className="mt-4 flex gap-2">
-                <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, first?.thumbnail ?? null)} className={round}>
+                <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, picture)} className={round}>
                   <ShareIcon className="size-6" />
                 </button>
               </div>
@@ -288,7 +290,7 @@ export default function PlaylistHeader({
                 </button>
               )}
               {custom && visibility !== "private" && (
-                <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, first?.thumbnail ?? null, editable ? () => setDialog("collab") : undefined)} className={round}>
+                <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, picture, editable ? () => setDialog("collab") : undefined)} className={round}>
                   <ShareIcon className="size-6" />
                 </button>
               )}
@@ -379,7 +381,7 @@ export default function PlaylistHeader({
       {editing && (
         <SettingsDialog
           playlist={{ title, description, visibility, voting: playlist.voting }}
-          thumbnail={first?.thumbnail ?? null}
+          thumbnail={picture}
           collaborative={collab.on}
           covered={dialog === "collab"}
           onCollaborate={() => setDialog("collab")}

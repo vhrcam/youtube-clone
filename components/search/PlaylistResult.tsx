@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import PlaylistPicture from "@/components/video/PlaylistPicture";
 import { formatDuration } from "@/lib/format";
 import type { PlaylistCard } from "@/lib/playlists";
 
@@ -12,10 +13,7 @@ export default function PlaylistResult({ playlist: p, videos }: { playlist: Play
         <div className="mx-4 h-1 rounded-t-md bg-muted/30" />
         <div className="mx-2 h-1 rounded-t-md bg-muted/50" />
         <div className="relative aspect-video overflow-hidden rounded-xl bg-skeleton">
-          {p.thumbnail && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.thumbnail} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-          )}
+          <PlaylistPicture playlist={p} />
           <span className="absolute right-2 bottom-2 flex items-center gap-1 rounded px-1 text-xs leading-[18px] font-medium text-white [background:rgba(0,0,0,0.6)]">
             <Icon name="playlists" size={16} />
             {`${p.count} video${p.count === 1 ? "" : "s"}`}

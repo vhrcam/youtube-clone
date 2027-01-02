@@ -18,7 +18,7 @@ async function Charts() {
   const sections = [
     { title: "Daily charts", items: charts.filter((c) => c.period === "daily").map((c) => <ChartCard key={c.id} chart={c} />) },
     { title: "Weekly charts", items: charts.filter((c) => c.period === "weekly").map((c) => <ChartCard key={c.id} chart={c} />) },
-    { title: "Weekly top podcast shows", items: podcasts.map((p) => <PlaylistCard key={p.id} playlist={p} showOwner unit="episode" />) },
+    { title: "Weekly top podcast shows", items: podcasts.map((p) => <PlaylistCard key={p.id} playlist={p} showOwner unit="episode" square />) },
   ].filter((s) => s.items.length);
   if (!sections.length)
     return (

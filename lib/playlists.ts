@@ -5,7 +5,7 @@ import { channelsOf } from "./access";
 import { chartList } from "./charts";
 import { batch, run } from "./db";
 import { newId, playlistId } from "./ids";
-import { mediaUrl, videoDir } from "./media";
+import { mediaFile, mediaUrl, videoDir } from "./media";
 import path from "./path";
 import { setVideoReaction } from "./reactions";
 import { localizePlaylists } from "./translations";
@@ -32,6 +32,7 @@ export type PlaylistCard = {
   updatedAt: number;
   owner: { name: string; handle: string | null };
   format?: PlaylistFormat | null;
+  image?: string | null;
   completed?: boolean;
 };
 
@@ -76,7 +77,7 @@ const writer = (by: Actor) => [...own(by), by.id];
 
 const CARD_SQL = (where: string, order: string, join = "") => `
   with me (id) as (select ?)
-  select p.id, p.title, p.visibility, p.kind, p.format, p.updated_at, c.id channel_id, c.hidden_at, p.collab_token, p.collab_open,
+  select p.id, p.title, p.visibility, p.kind, p.format, p.image_id, p.updated_at, c.id channel_id, c.hidden_at, p.collab_token, p.collab_open,
     (select count(*) from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${VISIBLE}) count,
     (select v.id || ':' || v.updated_at from playlist_items i join videos v on v.id = i.video_id
       where i.playlist_id = p.id and ${VISIBLE} order by ${PLAYLIST_ORDER} limit 1) first,
@@ -105,6 +106,7 @@ function toPlaylistCard(r: Record<string, unknown>): PlaylistCard {
     updatedAt: Number(r.updated_at),
     owner: { name: ownerName(r), handle: (r.handle as string | null) ?? null },
     format: r.format as PlaylistFormat | null,
+    image: r.format === "podcast" ? mediaUrl(r.image_id as string | null) : null,
   };
 }
 
@@ -353,17 +355,13 @@ export type PlaylistEntry = VideoCard & {
 const listId = (list: string, userId: string | null) => (list === "WL" ? (userId ? `WL${userId}` : null) : list);
 
 const colors = new Map<string, string>();
+const GRAY = "rgb(72, 72, 72)";
 
-export async function thumbColor(videoId: string | null) {
-  const fallback = "rgb(72, 72, 72)";
-  if (!videoId) return fallback;
-  const { rows } = await run("select thumb, updated_at from videos where id = ?", [videoId]);
-  if (!rows[0]) return fallback;
-  const key = `${videoId}:${rows[0].updated_at}`;
+async function pictureColor(key: string, file: string) {
   if (colors.has(key)) return colors.get(key)!;
   try {
     const sharp = (await import("sharp")).default;
-    const { channels } = await sharp(path.join(videoDir(videoId), "thumbs", `${rows[0].thumb}_mq.jpg`)).stats();
+    const { channels } = await sharp(file).stats();
     const [r, g, b] = channels.map((c) => c.mean / 255);
     const max = Math.max(r, g, b);
     const min = Math.min(r, g, b);
@@ -374,9 +372,16 @@ export async function thumbColor(videoId: string | null) {
     colors.set(key, color);
     return color;
   } catch {
-    return fallback;
+    return GRAY;
   }
 }
+
+export async function thumbColor(videoId: string | null) {
+  const { rows } = videoId ? await run("select thumb, updated_at from videos where id = ?", [videoId]) : { rows: [] };
+  return rows[0] ? pictureColor(`${videoId}:${rows[0].updated_at}`, path.join(videoDir(videoId!), "thumbs", `${rows[0].thumb}_mq.jpg`)) : GRAY;
+}
+
+const podcastColor = async (image: string) => pictureColor(image, (await mediaFile(image))?.file ?? "");
 
 async function ownerOf(userId: string) {
   const { rows } = await run("select u.first_name, u.last_name, c.name channel_name, c.handle, c.avatar_id from users u left join channels c on c.user_id = u.id where u.id = ?", [userId]);
@@ -435,7 +440,7 @@ export async function getPlaylist(list: string, viewerId: string | null, { owner
   const own = r.user_id === (custom ? ownerId : viewerId);
   const on = r.collab_token != null;
   const open = Boolean(Number(r.collab_open));
-  const [people, views, color] = await Promise.all([on ? collaboratorsOf(id) : [], card.kind === "custom" ? playlistViews(id) : 0, thumbColor(card.firstVideo)]);
+  const [people, views, color] = await Promise.all([on ? collaboratorsOf(id) : [], card.kind === "custom" ? playlistViews(id) : 0, card.image ? podcastColor(r.image_id as string) : thumbColor(card.firstVideo)]);
   const member = people.some((p) => p.userId === viewerId);
   const original = { id, title: card.title, description: r.description as string };
   const [{ title, description }] = own ? [original] : await localizePlaylists([original]);

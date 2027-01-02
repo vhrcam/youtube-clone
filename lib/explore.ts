@@ -2,6 +2,7 @@ import "server-only";
 import { run } from "./db";
 import { restrictedFilter } from "./restricted";
 import type { Destination, Tab } from "./destinations";
+import { mediaUrl } from "./media";
 import { type MovieCard, movies } from "./movies";
 import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import { categoryPosts, type Post } from "./posts";
@@ -68,7 +69,7 @@ export async function formatPlaylists(
 ): Promise<PlaylistCard[]> {
   const items = `from playlist_items i join videos v on v.id = i.video_id where i.playlist_id = p.id and ${PUBLIC}`;
   const { rows } = await run(
-    `select p.id, p.title, p.visibility, p.kind, p.updated_at, c.name channel_name, c.handle,
+    `select p.id, p.title, p.visibility, p.kind, p.updated_at, p.image_id, c.name channel_name, c.handle,
        (select count(*) ${items}) count,
        (select v.id || ':' || v.updated_at ${items} order by ${PLAYLIST_ORDER} limit 1) first
      from playlists p join channels c on c.user_id = p.user_id
@@ -90,6 +91,7 @@ export async function formatPlaylists(
       firstVideo: first,
       updatedAt: Number(r.updated_at),
       owner: { name: r.channel_name as string, handle: r.handle as string },
+      image: format === "podcast" ? mediaUrl(r.image_id as string | null) : null,
     };
   });
   return localizePlaylists(cards);

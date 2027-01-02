@@ -15,7 +15,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/playlist">)
   if (typeof list === "string" && isChart(list)) await requestTime();
   const playlist = typeof list !== "string" ? null : isChart(list) ? await chartList(list, viewerId) : await getPlaylist(list, viewerId);
   if (!playlist) return { title: { absolute: BRAND } };
-  const [description, image] = "videos" in playlist ? ["", playlist.videos[0]?.thumbnail] : [playlist.description, playlist.thumbnail];
+  const [description, image] = "videos" in playlist ? ["", playlist.videos[0]?.thumbnail] : [playlist.description, playlist.image ?? playlist.thumbnail];
   if ("dbId" in playlist && playlist.visibility === "private") return { title: playlist.title };
   return {
     title: playlist.title,
