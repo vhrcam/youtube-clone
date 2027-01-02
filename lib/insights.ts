@@ -11,7 +11,7 @@ import { memberHistory, membershipsOpen } from "./memberships";
 import { isPartner } from "./partner";
 import { COUNTED } from "./playlists";
 import { regionName } from "./regions";
-import { curves, type KeyMoments, partOf, videoRetention } from "./retention";
+import { curves, type KeyMoments, partOf, videoRetention, VIEWERS } from "./retention";
 import { addUp, adTypes, ledger, salesByKind } from "./revenue";
 import { studioPlaylists } from "./studioPlaylists";
 import { thumbnailUrl } from "./videos";
@@ -63,6 +63,7 @@ const KEYS: Record<Exclude<Dimension, "date" | MoneyDimension>, string> = {
   age: "coalesce(vv.age, '')",
   gender: "coalesce(vv.gender, 'unknown')",
   subscription: "cast(coalesce(vv.subscribed, 0) as text)",
+  loyalty: "case when vv.months > 5 then 'regular' when vv.months > 0 then 'casual' else 'fresh' end",
   type: TYPE,
   playlist: "vv.list_id",
   device: "coalesce(vv.device, '')",
@@ -83,6 +84,7 @@ export function labelFor(dimension: Exclude<Dimension, "date" | "content" | "pla
   if (dimension === "age") return key === "under 18" ? "13–17 years" : key ? `${key.replace("-", "–")} years` : "Unknown";
   if (dimension === "gender") return GENDERS[key] ?? "User-specified";
   if (dimension === "subscription") return key === "1" ? "Subscribed" : "Not subscribed";
+  if (dimension === "loyalty") return VIEWERS.loyalty[key];
   if (dimension === "type") return TYPES[key] ?? key;
   if (dimension === "subtitles") return key ? languageName(key) : "No subtitles/CC";
   return key || "Unknown";
@@ -695,17 +697,17 @@ export async function specialReport(channelId: string, q: ReportQuery, kind: Spe
 }
 
 export async function filterOptions(channelId: string) {
-  const { rows } = await run(
-    `select ${KEYS.geography} geography, ${KEYS.source} source, ${KEYS.device} device, ${KEYS.os} os, count(*) n from video_views vv join videos v on v.id = vv.video_id where v.channel_id = ? group by 1, 2, 3, 4`,
-    [channelId],
-  );
-  const fixed: Partial<Record<FilterKey, string[]>> = { subscription: ["1", "0"], type: ["video", "short", "live"], age: ["under 18", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"], gender: ["female", "male", "unknown"] };
-  return Object.fromEntries(
-    FILTERS.map((f) => {
-      const seen = new Map<string, number>();
-      if (!fixed[f]) for (const r of rows) seen.set(r[f] as string, (seen.get(r[f] as string) ?? 0) + Number(r.n));
-      const values = fixed[f] ?? [...seen].filter(([k]) => k).sort((a, b) => b[1] - a[1]).map(([k]) => k);
-      return [f, values.map((value) => ({ value, label: labelFor(f, value) }))];
-    }),
-  ) as Record<FilterKey, { value: string; label: string }[]>;
+  const fixed: Partial<Record<FilterKey, string[]>> = {
+    subscription: ["1", "0"],
+    loyalty: Object.keys(VIEWERS.loyalty),
+    type: ["video", "short", "live"],
+    age: ["under 18", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"],
+    gender: ["female", "male", "unknown"],
+  };
+  const seen = async (f: FilterKey) => {
+    const { rows } = await run(`select ${KEYS[f]} k from video_views vv join videos v on v.id = vv.video_id where v.channel_id = ? group by 1 order by count(*) desc`, [channelId]);
+    return rows.map((r) => r.k as string).filter(Boolean);
+  };
+  const lists = await Promise.all(FILTERS.map((f) => fixed[f] ?? seen(f)));
+  return Object.fromEntries(FILTERS.map((f, i) => [f, lists[i].map((value) => ({ value, label: labelFor(f, value) }))])) as Record<FilterKey, { value: string; label: string }[]>;
 }

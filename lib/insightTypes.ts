@@ -9,6 +9,7 @@ export const DIMENSIONS = {
   gender: "Viewer gender",
   date: "Date",
   subscription: "Subscription status",
+  loyalty: "New, casual, and regular viewers",
   type: "Content type",
   playlist: "Playlist",
   device: "Device type",
@@ -85,7 +86,7 @@ export type Special = keyof typeof SPECIALS;
 export const RETENTION = { absolute: "Audience retention", relative: "Compared to similar videos", activity: "Detailed activity" } as const;
 export const SEGMENTS = { all: "All viewers", loyalty: "New, casual, and regular viewers", subscription: "Subscribers and non-subscribers", traffic: "Organic and paid traffic" } as const;
 
-export const FILTERS = ["geography", "source", "subscription", "type", "device", "os", "age", "gender"] as const;
+export const FILTERS = ["geography", "source", "subscription", "loyalty", "type", "device", "os", "subtitles", "age", "gender"] as const;
 export type FilterKey = (typeof FILTERS)[number];
 
 export const PERIODS = { "7": "Last 7 days", "28": "Last 28 days", "90": "Last 90 days", "365": "Last 365 days", lifetime: "Lifetime" } as const;

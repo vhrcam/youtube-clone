@@ -96,7 +96,7 @@ export function Breakdown({ q, data, names, own, go }: { q: ReportQuery; data: D
   const drill = (row: ReportRow) => {
     if (q.by === "content") return () => go({ entity: `video:${row.key}`, by: "source", vs: null });
     if (q.by === "playlist") return own.includes(row.key) ? () => go({ entity: `playlist:${row.key}`, by: "content", sort: q.sort, vs: null }) : undefined;
-    if (q.by === "date" || q.by === "detail" || isMoney(q.by)) return undefined;
+    if (!row.key || q.by === "date" || q.by === "detail" || isMoney(q.by)) return undefined;
     if (q.by === "source" && DETAILED[row.key]) return () => go({ filters: { ...q.filters, source: row.key }, by: "detail" });
     const key = q.by as (typeof FILTERS)[number];
     return () => go({ filters: { ...q.filters, [key]: row.key }, by: q.entity.startsWith("video") ? "date" : "content" });
