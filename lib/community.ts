@@ -153,34 +153,26 @@ export async function postBlock(channelId: string, by: Asking): Promise<"off" | 
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export async function screenComment(channelId: string, authorChannelId: string, text: string): Promise<Screened> {
+const TRUSTED = new Set<unknown>(["manager", "moderator", "approved"]);
+const LINK = /https?:\/\/|www\.|\b[\w-]+\.(com|net|org|io|co|tv|gg|me|ly)\b|(^|\s)#[\p{L}\p{N}_]+/iu;
+
+export async function screenText(channelId: string, authorChannelId: string, text: string, holds: (rules: Record<string, unknown>) => boolean = () => false): Promise<Screened> {
   if (authorChannelId === channelId) return "published";
   const [{ rows: roles }, { rows }, { rows: author }] = await Promise.all([
     run("select role from channel_people where channel_id = ? and person_id = ?", [channelId, authorChannelId]),
-    run("select blocked_words, block_links from channels where id = ?", [channelId]),
+    run("select blocked_words, block_links, community_hold, chat_hold from channels where id = ?", [channelId]),
     run("select hidden_at from channels where id = ?", [authorChannelId]),
   ]);
-  const has = (role: Role) => roles.some((r) => r.role === role);
-  if (has("hidden") || author[0]?.hidden_at) return "hidden";
-  if (has("manager") || has("moderator") || has("approved")) return "published";
-  const words = rows[0]?.blocked_words ? (JSON.parse(rows[0].blocked_words as string) as string[]) : [];
-  if (words.some((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escape(w)}($|[^\\p{L}\\p{N}])`, "iu").test(text))) return "held";
-  if (rows[0]?.block_links && /https?:\/\/|www\.|\b[\w-]+\.(com|net|org|io|co|tv|gg|me|ly)\b|(^|\s)#[\p{L}\p{N}_]+/iu.test(text)) return "held";
-  return "published";
-}
-
-async function screen(channelId: string, authorChannelId: string, text: string, holds: (rules: Record<string, unknown>) => boolean): Promise<Screened> {
-  const screened = await screenComment(channelId, authorChannelId, text);
-  if (screened !== "published" || channelId === authorChannelId) return screened;
-  const { rows } = await run(
-    "select community_hold, chat_hold, exists (select 1 from channel_people where channel_id = channels.id and person_id = ? and role in ('manager', 'moderator', 'approved')) trusted from channels where id = ?",
-    [authorChannelId, channelId],
-  );
-  return rows[0] && !rows[0].trusted && holds(rows[0]) ? "held" : "published";
+  if (author[0]?.hidden_at || roles.some((r) => r.role === "hidden")) return "hidden";
+  const [rules] = rows;
+  if (!rules || roles.some((r) => TRUSTED.has(r.role))) return "published";
+  const words = rules.blocked_words ? (JSON.parse(rules.blocked_words as string) as string[]) : [];
+  const blocked = words.some((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${escape(w)}($|[^\\p{L}\\p{N}])`, "iu").test(text));
+  return blocked || (rules.block_links && LINK.test(text)) || holds(rules) ? "held" : "published";
 }
 
 export const screenPost = (channelId: string, authorChannelId: string, text: string) =>
-  screen(channelId, authorChannelId, text, (r) => r.community_hold === "all" || (r.community_hold === "basic" && isRisky(text)));
+  screenText(channelId, authorChannelId, text, (r) => r.community_hold === "all" || (r.community_hold === "basic" && isRisky(text)));
 
 export const screenChat = (channelId: string, authorChannelId: string, text: string) =>
-  screen(channelId, authorChannelId, text, (r) => r.chat_hold !== "none" && isRisky(text, r.chat_hold === "strict"));
+  screenText(channelId, authorChannelId, text, (r) => r.chat_hold !== "none" && isRisky(text, r.chat_hold === "strict"));

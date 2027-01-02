@@ -1,6 +1,6 @@
 import "server-only";
 import type { InStatement } from "@libsql/client";
-import { COMMUNITY, commentBlock, isModerator, screenComment } from "./community";
+import { COMMUNITY, commentBlock, isModerator, screenText } from "./community";
 import { batch, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
@@ -159,6 +159,7 @@ async function getComment(id: string, reader: Reader) {
 async function context(commentId: string) {
   const { rows } = await run(
     `select c.id, c.video_id, c.post_id, c.parent_id, c.status, c.channel_id, a.user_id author_user, o.id target_channel,
+       coalesce(v.comments, p.comments) mode, v.made_for_kids,
        (select gp.parent_id from comments gp where gp.id = c.parent_id) grandparent
      from comments c join channels a on a.id = c.channel_id
        left join videos v on v.id = c.video_id left join posts p on p.id = c.post_id
@@ -206,9 +207,7 @@ export async function addComment(author: ChannelRef, viewerId: string, target: T
       parentId = parent.parent_id as string;
     }
   }
-  const owner = author.id === video.channel_id;
-  const screened = await screenComment(video.channel_id as string, author.id, text);
-  const status = owner ? "published" : screened === "hidden" ? "hidden" : screened === "held" || holds(mode, text) ? "held" : "published";
+  const status = await screenText(video.channel_id as string, author.id, text, () => holds(mode, text));
   const held = status !== "published";
   const id = newId();
   const statements: InStatement[] = [
@@ -234,6 +233,9 @@ export async function editComment(by: Reader, commentId: string, raw: string) {
   const text = raw.trim().slice(0, 10000);
   const c = await context(commentId);
   if (!text || !c || !wroteIt(c, by) || c.status === "removed") return null;
+  const owner = c.target_channel as string;
+  const mode = commentMode(c.mode, c.made_for_kids);
+  if (c.status === "published" && (await screenText(owner, c.channel_id as string, text, () => holds(mode, text))) === "held") await setCommentStatus(owner, commentId, "held");
   await run("update comments set text = ?, edited_at = ? where id = ?", [text, Date.now(), commentId]);
   return text;
 }

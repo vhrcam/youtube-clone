@@ -1,6 +1,7 @@
 "use server";
 
 import { MAX_CLIP, MIN_CLIP, clipId } from "../clips";
+import { screenText } from "../community";
 import { run } from "../db";
 import { viewer } from "../session";
 
@@ -11,12 +12,15 @@ export async function createClip(input: { videoId: string; title: string; start:
   const title = String(input.title ?? "").trim().slice(0, 140);
   if (!title) return { error: "Add a title for your clip" };
   const { rows } = await run(
-    "select v.duration, v.visibility, v.status, v.is_short, v.made_for_kids, v.live, c.user_id, c.clips_off from videos v join channels c on c.id = v.channel_id where v.id = ?",
+    "select v.channel_id, v.duration, v.visibility, v.status, v.is_short, v.made_for_kids, v.live, c.user_id, c.clips_off from videos v join channels c on c.id = v.channel_id where v.id = ?",
     [input.videoId],
   );
   const v = rows[0];
   if (!v || v.status !== "ready" || (v.visibility === "private" && v.user_id !== me.id)) return { error: "This video isn't available" };
   if (Number(v.is_short) || Number(v.made_for_kids) || Number(v.clips_off) || v.live === "live") return { error: "Clipping is turned off for this video" };
+  const screened = await screenText(v.channel_id as string, me.channel.id, title);
+  if (screened === "hidden") return { error: "You can't create clips from this channel" };
+  if (screened === "held") return { error: "Your title has words this channel doesn't allow" };
   const start = Math.round(Number(input.start) * 1000);
   const end = Math.round(Number(input.end) * 1000);
   const length = end - start;
