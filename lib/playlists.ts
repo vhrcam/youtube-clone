@@ -118,7 +118,9 @@ export async function channelPlaylists(channelId: string, viewerId: string | nul
   return localizePlaylists(rows.map(toPlaylistCard).filter((p) => p.count > 0));
 }
 
-export async function searchPlaylists(q: string, viewerId: string | null, limit: number) {
+export type PlaylistFound = { playlist: PlaylistCard & { description: string }; videos: { id: string; title: string; duration: number }[] };
+
+export async function searchPlaylists(q: string, viewerId: string | null, limit: number): Promise<PlaylistFound[]> {
   const words = q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   if (!words.length) return [];
   const matches = words.map(() => "(lower(p.title) like ? or lower(p.description) like ? or p.id in (select l.playlist_id from playlist_languages l where lower(l.title) like ?))").join(" and ");
@@ -127,7 +129,7 @@ export async function searchPlaylists(q: string, viewerId: string | null, limit:
     ...words.flatMap((w) => Array(3).fill(`%${w}%`)),
     limit,
   ]);
-  const found = await localizePlaylists(rows.map(toPlaylistCard).filter((p) => p.count > 0));
+  const found = await localizePlaylists(rows.map((r) => ({ ...toPlaylistCard(r), description: r.description as string })).filter((p) => p.count > 0));
   return Promise.all(
     found.map(async (playlist) => ({
       playlist,

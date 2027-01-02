@@ -70,7 +70,7 @@ async function You() {
       )}
       <Shelf title="Playlists" href="/feed/playlists">
         {playlists.map((p) => (
-          <LibraryCard key={p.id} card={p} showOwner={library.saved.includes(p)} />
+          <LibraryCard key={p.id} card={p} saved={library.saved.includes(p)} now={now} />
         ))}
       </Shelf>
       {later.length > 0 && (

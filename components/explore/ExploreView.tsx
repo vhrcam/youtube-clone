@@ -151,7 +151,7 @@ export default async function ExploreView({ d, tab, shelf = null }: { d: Destina
               key={s.title}
               title={s.title}
               full={Boolean(full)}
-              items={s.items.map((p) => <PlaylistCard key={p.id} playlist={p} showOwner unit={s.format === "podcast" ? "episode" : "lesson"} square={s.format === "podcast"} />)}
+              items={s.items.map((p) => <PlaylistCard key={p.id} playlist={p} by="owner" square />)}
             />
           ) : (
             <RichShelf key={s.title} title={s.title} kind="posts" items={s.items.map((p) => <PostTile key={p.id} post={p} ago={formatAgo(p.createdAt, now)} />)} />

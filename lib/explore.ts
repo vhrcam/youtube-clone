@@ -91,6 +91,7 @@ export async function formatPlaylists(
       firstVideo: first,
       updatedAt: Number(r.updated_at),
       owner: { name: r.channel_name as string, handle: r.handle as string },
+      format,
       image: format === "podcast" ? mediaUrl(r.image_id as string | null) : null,
     };
   });
@@ -101,7 +102,7 @@ export type ExploreShelf =
   | { kind: "videos"; title: string; items: VideoCard[]; live?: boolean }
   | { kind: "shorts"; title: string; items: VideoCard[] }
   | { kind: "posts"; title: string; items: Post[] }
-  | { kind: "playlists"; title: string; items: PlaylistCard[]; format: Format }
+  | { kind: "playlists"; title: string; items: PlaylistCard[] }
   | { kind: "products"; title: string; items: Product[] }
   | { kind: "movies"; title: string; items: MovieCard[] };
 
@@ -249,7 +250,7 @@ export async function explorePage(d: Destination, tabSlug: string | null, viewer
     const items = (dedupe ? lists[i].filter((v) => !used.has(v.id)) : lists[i]).slice(0, 12);
     if (dedupe) items.forEach((v) => used.add(v.id));
     if (!items.length) return;
-    if ("playlists" in s) shelves.push({ kind: "playlists", title: s.title, items: items as PlaylistCard[], format: s.playlists });
+    if ("playlists" in s) shelves.push({ kind: "playlists", title: s.title, items: items as PlaylistCard[] });
     else shelves.push(s.kind === "shorts" ? { kind: "shorts", title: s.title, items: items as VideoCard[] } : { kind: "videos", title: s.title, items: items as VideoCard[], live: s.query.live === "live" });
     if (i === 0 && p.posts && posts.length) shelves.push({ kind: "posts", title: p.posts, items: posts });
   });
@@ -266,7 +267,7 @@ export async function exploreShelf(d: Destination, tabSlug: string | null, slug:
   }
   const s = plan(d, tab).shelves.find((x) => shelfSlug(x.title) === slug);
   if (!s) return null;
-  if ("playlists" in s) return { kind: "playlists", title: s.title, items: await formatPlaylists(s.playlists, { sort: s.sort, now }), format: s.playlists };
+  if ("playlists" in s) return { kind: "playlists", title: s.title, items: await formatPlaylists(s.playlists, { sort: s.sort, now }) };
   const items = await videos(viewerId, { ...s.query, limit: 60 }, now);
   return s.kind === "shorts" ? { kind: "shorts", title: s.title, items } : { kind: "videos", title: s.title, items, live: s.query.live === "live" };
 }

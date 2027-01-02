@@ -1,40 +1,35 @@
 import Link from "next/link";
-import { Icon } from "@/components/icons";
+import { KINDS, VIS } from "@/components/playlist/labels";
+import { formatUpdated } from "@/lib/format";
 import type { PlaylistCard as Card } from "@/lib/playlists";
 import PlaylistPicture from "./PlaylistPicture";
 
-type Props = { playlist: Card; showOwner?: boolean; unit?: "video" | "episode" | "lesson"; square?: boolean };
+type Props = { playlist: Card; by?: "owner" | "visibility"; square?: boolean; now?: number };
 
-export default function PlaylistCard({ playlist, showOwner = false, unit = "video", square }: Props) {
-  const href = `/playlist?list=${playlist.id}`;
-  const play = playlist.firstVideo ? `/watch?v=${playlist.firstVideo}&list=${playlist.id}` : href;
+export default function PlaylistCard({ playlist: p, by, square, now }: Props) {
+  const href = `/playlist?list=${p.id}`;
+  const { name, full } = KINDS[p.format ?? "playlist"];
+  const updated = now ? formatUpdated(p.updatedAt, now) : null;
   return (
-    <div className="group min-w-0">
-      <Link href={play} className="block" aria-label={`Play all: ${playlist.title}`}>
-        <div className="mx-4 h-1 rounded-t-md bg-muted/30" />
-        <div className="mx-2 h-1 rounded-t-md bg-muted/50" />
-        <div className={`relative overflow-hidden rounded-xl bg-skeleton ${square ? "aspect-square" : "aspect-video"}`}>
-          <PlaylistPicture playlist={playlist} />
-          <span className="absolute right-2 bottom-2 flex items-center gap-1 rounded px-1 text-xs leading-[18px] font-medium text-white [background:rgba(0,0,0,0.6)]">
-            <Icon name="playlists" size={16} />
-            {`${playlist.count} ${unit}${playlist.count === 1 ? "" : "s"}`}
-          </span>
-          <span className="absolute inset-0 hidden items-center justify-center gap-2 bg-black/60 text-sm font-medium text-white group-hover:flex">
-            <Icon name="playSmall" size={20} />
-            Play all
-          </span>
-        </div>
+    <div className="group min-w-0 text-sm leading-5 text-muted">
+      <PlaylistPicture playlist={p} square={square} />
+      <Link href={href} title={p.title} className="text-text">
+        <h3 translate={p.kind === "custom" ? "no" : undefined} className="mt-3 line-clamp-2 text-base leading-[22px] font-medium">
+          {p.title}
+        </h3>
       </Link>
-      <Link href={href} title={playlist.title}>
-        <h3 translate={playlist.kind === "custom" ? "no" : undefined} className="mt-3 line-clamp-2 text-base leading-[22px] font-medium">{playlist.title}</h3>
-      </Link>
-      {showOwner && playlist.owner.handle && (
-        <Link translate="no" href={`/@${playlist.owner.handle}`} className="block text-sm leading-5 text-muted hover:text-text">
-          {playlist.owner.name}
-        </Link>
-      )}
-      <Link href={href} className="block text-sm leading-5 text-muted hover:text-text">
-        View full playlist
+      <p className="flex gap-2">
+        {by === "owner" && p.owner.handle && (
+          <Link translate="no" href={`/@${p.owner.handle}`} className="truncate hover:text-text">
+            {p.owner.name}
+          </Link>
+        )}
+        {by === "visibility" && <span>{VIS[p.visibility].label}</span>}
+        {name && <span>{name}</span>}
+      </p>
+      {updated && <p>{updated}</p>}
+      <Link href={href} className="block hover:text-text">
+        {full}
       </Link>
     </div>
   );

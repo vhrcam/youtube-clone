@@ -59,6 +59,13 @@ export function formatDuration(sec: number) {
 export const formatDate = (ms: number) =>
   new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+const midnight = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+
+export function formatUpdated(ms: number, now: number) {
+  const days = Math.max(0, Math.round((midnight(now) - midnight(ms)) / 86_400_000));
+  return days > 7 ? null : `Updated ${days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}`;
+}
+
 const SHORT: [number, string][] = [
   [365 * 86_400_000, "y"],
   [30 * 86_400_000, "mo"],

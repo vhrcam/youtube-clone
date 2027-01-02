@@ -14,7 +14,7 @@ const SORTS = [
   ["az", "A-Z"],
 ] as const;
 
-export default function LibraryGrid({ entries }: { entries: Entry[] }) {
+export default function LibraryGrid({ entries, now }: { entries: Entry[]; now: number }) {
   const [sort, setSort] = useState<"recent" | "az">("recent");
   const [filter, setFilter] = useState<Filter>(null);
   const [open, setOpen] = useState(false);
@@ -64,7 +64,7 @@ export default function LibraryGrid({ entries }: { entries: Entry[] }) {
       {shown.length ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-x-4 gap-y-8 pb-10">
           {shown.map((e) => (
-            <LibraryCard key={e.card.id} card={e.card} showOwner={e.saved} />
+            <LibraryCard key={e.card.id} {...e} now={now} />
           ))}
         </div>
       ) : (

@@ -101,7 +101,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
   const also = chip === "All" && !hasFilters(filters) && videos[0] ? (await relatedVideos(videos[0].id, me?.id ?? null, { limit: 16 })).items.filter((v) => !shown.has(v.id) && !v.isShort).slice(0, 8) : [];
   const item = (v: (typeof also)[number]) => <VideoListItem key={v.id} video={v} now={now} signedIn={signedIn} />;
   if (also.length >= 3) rows.splice(Math.min(5, rows.length), 0, <AlsoWatched key="also" first={also.slice(0, 4).map(item)} rest={also.length > 4 ? also.slice(4).map(item) : null} />);
-  rows.splice(Math.min(4, rows.length), 0, ...lists.map((l) => <PlaylistResult key={l.playlist.id} {...l} />));
+  rows.splice(Math.min(4, rows.length), 0, ...lists.map((l) => <PlaylistResult key={l.playlist.id} {...l} now={now} />));
   if (shelf) rows.splice(Math.min(3, rows.length), 0, shelf);
   const [ad] = q && chip === "All" && !hasFilters(filters) && videos[0] ? await feedAds("search", 1, videos[0].id) : [];
 
