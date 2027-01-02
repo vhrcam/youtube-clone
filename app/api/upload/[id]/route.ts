@@ -46,8 +46,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/upload/[id]">) 
   const thumbs = await readdir(path.join(videoDir(id), "thumbs")).catch(() => [] as string[]);
   return Response.json({
     status: video.status,
-    checked: Boolean(video.fingerprint) || !video.finishing,
-    blocked: video.copyright === "blocked",
+    checked: video.finishing !== 1,
+    copyright: video.copyright,
     progress: Number(video.progress),
     error: video.error,
     duration: Number(video.duration),

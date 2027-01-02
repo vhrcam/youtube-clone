@@ -6,12 +6,14 @@ import { Icon, type IconName } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { saveVideoAds } from "@/lib/actions/monetization";
 import { type Details, type loadDraft, reuseDetails, saveDetails, uploadThumbnail } from "@/lib/actions/studio";
+import type { ClaimState } from "@/lib/copyrightTypes";
 import { needs, TOO_LONG } from "@/lib/featureTypes";
 import { languageName } from "@/lib/languages";
 import DetailsForm from "./DetailsForm";
 import { useEditorOptions, VideoPicker } from "./EditorParts";
 import { VideoLink } from "./EditVideo";
 import { LearnMore } from "./Hint";
+import { ClaimsDialog } from "./copyright/ClaimsView";
 import { AdsPick, MidRolls, RatingForm, RatingResult } from "./Monetization";
 import PreviewPlayer from "./PreviewPlayer";
 import StudioDialog from "./StudioDialog";
@@ -21,12 +23,12 @@ import { useUploads } from "./uploads";
 import VisibilityPick from "./VisibilityPick";
 
 type Draft = NonNullable<Awaited<ReturnType<typeof loadDraft>>>;
-type Status = { status: string; error: string | null; checked: boolean; blocked: boolean; progress: number; duration: number; isShort: boolean; preview: string; thumbnails: { key: string; url: string }[] };
+type Status = { status: string; error: string | null; checked: boolean; copyright: ClaimState; progress: number; duration: number; isShort: boolean; preview: string; thumbnails: { key: string; url: string }[] };
 
 const STEPS = ["Details", "Video elements", "Checks", "Visibility"];
 const PARTNER_STEPS = ["Details", "Monetization", "Ad suitability", "Video elements", "Checks", "Visibility"];
 
-function Stepper({ steps, skip, step, ready, onStep }: { steps: string[]; skip: string | null; step: number; ready: boolean; onStep: (n: number) => void }) {
+function Stepper({ steps, skip, step, ready, bad, onStep }: { steps: string[]; skip: string | null; step: number; ready: boolean; bad: boolean; onStep: (n: number) => void }) {
   return (
     <ol className="grid shrink-0 auto-cols-fr grid-flow-col border-b border-studio-border px-4 pt-3 pb-2 sm:px-10">
       {steps.map((s, i) => (
@@ -35,7 +37,9 @@ function Stepper({ steps, skip, step, ready, onStep }: { steps: string[]; skip: 
           <button type="button" disabled={s === skip || (!ready && i > step)} aria-current={i === step ? "step" : undefined} onClick={() => onStep(i)} className="relative flex w-full flex-col items-center gap-1.5 text-xs sm:text-sm">
             <span className={i === step ? "font-medium" : s === skip ? "text-muted opacity-50" : "text-muted"}>{s}</span>
             <span className="flex h-[18px] items-center">
-              {i < step && s !== skip ? (
+              {bad && s === "Checks" ? (
+                <span className="flex size-[18px] items-center justify-center rounded-full bg-[#ba0c2f] text-xs font-bold text-white dark:bg-[#ff4e45] dark:text-studio-card">!</span>
+              ) : i < step && s !== skip ? (
                 <span className="flex size-[18px] items-center justify-center rounded-full bg-text text-studio-card">
                   <Icon name="check" size={14} />
                 </span>
@@ -106,10 +110,16 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [reusing, setReusing] = useState(false);
+  const [claims, setClaims] = useState(false);
   const ready = status?.status === "ready";
   const checked = ready && status.checked;
-  const blocked = Boolean(status?.blocked);
-  const result = blocked ? "This is a copy of a video that was removed for copyright, so it can't be published." : "No issues found";
+  const blocked = status?.copyright === "blocked";
+  const claimed = status?.copyright === "claimed" || status?.copyright === "claim_blocked";
+  const result = blocked
+    ? "This is a copy of a video that was removed for copyright, so it can't be published."
+    : claimed
+      ? `Copyright claim found. Your video is ${status.copyright === "claimed" ? "ineligible for monetization" : "blocked"}.`
+      : "No issues found";
   const failed = upload?.error ?? (status?.status === "failed" ? `Processing abandoned. ${status.error === TOO_LONG ? `${TOO_LONG}. ${needs("longVideos")}.` : "The video could not be processed."}` : null);
   const steps = partner ? PARTNER_STEPS : STEPS;
   const current = steps[step];
@@ -165,7 +175,7 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
   };
 
   const go = (by: number) => setStep(step + (steps[step + by] === skip ? by * 2 : by));
-  const line = failed ?? (!uploaded ? `Uploading ${upload?.sent ?? 0}% ...` : checked ? `Checks complete. ${result}${blocked ? "" : "."}` : ready ? "Processing complete ... Checking for issues" : `Upload complete ... Processing ${Math.round(status?.progress ?? 0)}%`);
+  const line = failed ?? (!uploaded ? `Uploading ${upload?.sent ?? 0}% ...` : checked ? `Checks complete. ${claimed ? "Copyright claim found." : blocked ? result : `${result}.`}` : ready ? "Processing complete ... Checking for issues" : `Upload complete ... Processing ${Math.round(status?.progress ?? 0)}%`);
   const heading = "text-2xl font-bold";
 
   return (
@@ -177,7 +187,7 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
           <Icon name="close" />
         </button>
       </div>
-      <Stepper steps={steps} skip={skip} step={step} ready={uploaded} onStep={setStep} />
+      <Stepper steps={steps} skip={skip} step={step} ready={uploaded} bad={checked && (blocked || claimed)} onStep={setStep} />
       <div className="flex min-h-0 flex-1 flex-col-reverse justify-end gap-6 overflow-y-auto px-6 py-6 md:flex-row md:justify-start">
         <div className="min-w-0 flex-1">
           {current === "Details" && (
@@ -262,7 +272,12 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
                 <span className="text-base font-medium">Copyright</span>
                 <span className="flex items-center gap-2 text-right text-sm text-muted">
                   {checked ? result : "Checking ..."}
-                  {checked && <Icon name={blocked ? "blocked" : "check"} className={`shrink-0 ${blocked ? "text-[#ba0c2f] dark:text-[#ff4e45]" : "text-[#2ba640]"}`} />}
+                  {checked && <Icon name={blocked ? "blocked" : claimed ? "moneyOff" : "check"} className={`shrink-0 ${blocked || claimed ? "text-[#ba0c2f] dark:text-[#ff4e45]" : "text-[#2ba640]"}`} />}
+                  {checked && claimed && (
+                    <button type="button" onClick={() => setClaims(true)} className={`${secondary} ml-2 text-text`}>
+                      See details
+                    </button>
+                  )}
                 </span>
               </div>
               <p className="mt-4 text-sm text-muted">Remember: These check results aren&apos;t final. Issues may come up in the future that impact your video.</p>
@@ -313,6 +328,7 @@ export default function UploadSteps({ id, draft, levels, partner, onClose, onPub
           </button>
         )}
       </div>
+      {claims && <ClaimsDialog videoId={id} onClose={() => setClaims(false)} />}
       {reusing && (
         <ReuseDialog
           videoId={id}
