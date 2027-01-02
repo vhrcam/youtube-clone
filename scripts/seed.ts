@@ -17,6 +17,7 @@ import { indexVideo } from "../lib/videos";
 import { EFFECTS, TRACKS } from "./seed/audio";
 import { seedChannelHomes } from "./seed/channelHome";
 import { seedEndScreens } from "./seed/endscreens";
+import { seedInsights } from "./seed/insights";
 import { seedAnalytics } from "./seed/analytics";
 import { seedAutoCaptions } from "./seed/captions";
 import { seedCommunity } from "./seed/community";
@@ -419,9 +420,10 @@ async function seedChannel(handle: string) {
 }
 
 async function main() {
-  // "seed.ts audio" refreshes the audio library, "seed.ts <handle>" adds one channel and its videos to an existing database.
+  // "seed.ts audio" refreshes the audio library, "seed.ts insights" fills in what Studio's Insights shows, "seed.ts <handle>" adds one channel and its videos to an existing database.
   const only = process.argv[2];
   if (only === "audio") return seedAudio();
+  if (only === "insights") return seedInsights();
   if (only) return seedChannel(only);
   const fresh = VIDEOS.filter((v) => v.fresh != null).map((v) => v.id);
   for (const r of (await run(`select id, published_at from videos where id in (${placeholders(fresh.length)})`, fresh)).rows) freshDates.set(r.id as string, Number(r.published_at));
@@ -510,6 +512,7 @@ async function main() {
   await seedAudio();
   await seedShopping();
   await seedEndScreens();
+  await seedInsights();
   await seedChannelHomes();
   await seedWatermarks();
   await seedMemberships();

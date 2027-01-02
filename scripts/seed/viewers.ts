@@ -1,7 +1,7 @@
 import { run } from "../../lib/db";
 import { rng } from "./random";
 
-type Weights = Record<string, number>;
+export type Weights = Record<string, number>;
 
 const COUNTRIES: Weights = {
   US: 34, IN: 11, GB: 7, BR: 5.5, CA: 5, DE: 4.6, MX: 3.4, JP: 3.2, AU: 3, FR: 3, PH: 2.8, ID: 2.6, ES: 2, IT: 1.9, PL: 1.7, NL: 1.6, KR: 1.4, TR: 1.3, AR: 1.2, SE: 1.1, ZA: 1, TH: 0.9, NO: 0.6, NZ: 0.6, IE: 0.6, PT: 0.6,
@@ -27,7 +27,7 @@ const TILT: Record<string, { male: number; young: number }> = {
 
 const vary = (weights: Weights, random: () => number) => Object.fromEntries(Object.entries(weights).map(([k, w]) => [k, w * (0.65 + random() * 0.7)]));
 
-function pick(weights: Weights) {
+export function pick(weights: Weights) {
   const entries = Object.entries(weights);
   let left = entries.reduce((sum, [, w]) => sum + w, 0);
   const cases = entries.slice(0, -1).map(([value, w]) => {
