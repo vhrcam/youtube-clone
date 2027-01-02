@@ -107,6 +107,19 @@ export async function funnel(scope: Scope, from: number, to: number) {
   return { impressions, clicks, ctr: impressions ? Math.min(100, (clicks / impressions) * 100) : 0, hours: Number(rows[0].seconds) / 3600 };
 }
 
+export async function bellsSent(videoId: string) {
+  const { rows } = await run(
+    `select count(distinct s.user_id) eligible, count(distinct n.user_id) sent, count(distinct vv.id) views from videos v
+       join subscriptions s on s.channel_id = v.channel_id and s.notify = 'all'
+       join users u on u.id = s.user_id and u.notify_subscriptions = 1
+       left join notifications n on n.user_id = s.user_id and n.video_id = v.id and n.type in ('upload', 'live', 'premiere_upcoming')
+       left join video_views vv on vv.user_id = s.user_id and vv.video_id = v.id and vv.source = 'notification'
+     where v.id = ? and (n.id is not null or s.created_at < coalesce(v.published_at, v.created_at))`,
+    [videoId],
+  );
+  return { eligible: Number(rows[0].eligible), sent: Number(rows[0].sent), views: Number(rows[0].views) };
+}
+
 export async function elementRates(videoId: string, from: number, to: number) {
   const [elements, { rows }] = await Promise.all([
     getEndScreen(videoId),

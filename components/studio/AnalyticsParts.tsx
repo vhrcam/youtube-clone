@@ -88,22 +88,29 @@ export function Realtime({ subscribers, hours, top, more }: { subscribers?: numb
   );
 }
 
-export function Shares({ title, rows, empty = "Not enough views to show this report", more }: { title: string; rows: { label: string; share: number }[]; empty?: string; more?: string }) {
+type Share = { label: string; share: number };
+type SharesProps = { title: string; note?: string; rows: Share[]; empty?: string; more?: string };
+
+export const Bars = ({ rows }: { rows: Share[] }) =>
+  rows.map((r, i) => (
+    <div key={i} className="py-2 text-sm">
+      <div className="flex justify-between gap-4">
+        <span className="line-clamp-2">{r.label}</span>
+        <span>{(r.share * 100).toFixed(1)}%</span>
+      </div>
+      <div className="mt-1 h-1.5 rounded-full bg-chip">
+        <div className="h-full rounded-full bg-[var(--viz-main)]" style={{ width: `${r.share * 100}%` }} />
+      </div>
+    </div>
+  ));
+
+export function Shares({ title, note, rows, empty = "Not enough views to show this report", more }: SharesProps) {
   return (
     <Panel title={title} more={rows.length ? more : undefined}>
       <div className="px-6 pb-5">
+        {note && rows.length > 0 && <p className="pb-2 text-sm text-muted">{note}</p>}
         {rows.length ? (
-          rows.map((r, i) => (
-            <div key={i} className="py-2 text-sm">
-              <div className="flex justify-between">
-                <span>{r.label}</span>
-                <span>{(r.share * 100).toFixed(1)}%</span>
-              </div>
-              <div className="mt-1 h-1.5 rounded-full bg-chip">
-                <div className="h-full rounded-full bg-[var(--viz-main)]" style={{ width: `${r.share * 100}%` }} />
-              </div>
-            </div>
-          ))
+          <Bars rows={rows} />
         ) : (
           <p className="py-6 text-center text-sm text-muted">{empty}</p>
         )}

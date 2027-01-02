@@ -3,6 +3,7 @@ import { formatDuration } from "./format";
 export const DIMENSIONS = {
   content: "Content",
   source: "Traffic source",
+  detail: "Traffic source detail",
   geography: "Geography",
   age: "Viewer age",
   gender: "Viewer gender",
@@ -15,6 +16,8 @@ export const DIMENSIONS = {
 } as const;
 
 export type Dimension = keyof typeof DIMENSIONS;
+
+export const DETAILED: Record<string, string> = { search: "YouTube search term", external: "External source", suggested: "Video", endscreen: "Video", card: "Video", playlist: "Playlist" };
 
 export const METRICS = {
   views: { label: "Views", group: "Overview" },
@@ -78,6 +81,8 @@ export type ReportQuery = {
   filters: Partial<Record<FilterKey, string>>;
   special: Special | null;
 };
+
+export const dimensionName = ({ by, filters }: ReportQuery) => (by === "detail" && DETAILED[filters.source ?? ""]) || DIMENSIONS[by];
 
 const COLUMNS: Metric[] = ["views", "hours", "average", "impressions", "ctr"];
 export const isMetric = (v: unknown): v is Metric => typeof v === "string" && v in METRICS;

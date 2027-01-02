@@ -4,7 +4,7 @@ import { access } from "./access";
 import { retentionCurve, type Scope, scopeOf, SOURCE_LABELS, TYPE, WHO } from "./analytics";
 import { placeholders, run } from "./db";
 import { formatDate } from "./format";
-import { bucketLabel, compare, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
+import { bucketLabel, compare, DETAILED, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
 import { memberHistory, membershipsOpen } from "./memberships";
 import { isPartner } from "./partner";
 import { COUNTED } from "./playlists";
@@ -50,6 +50,7 @@ type Cells = Map<string, Map<string, Values>>;
 const KEYS: Record<Exclude<Dimension, "date">, string> = {
   content: "v.id",
   source: "coalesce(vv.source, 'direct')",
+  detail: "case when vv.source in ('suggested', 'endscreen', 'card') then 'V:' || vv.detail when vv.source = 'playlist' then 'L:' || vv.list_id else vv.detail end",
   geography: "coalesce(vv.country, '')",
   age: "coalesce(vv.age, '')",
   gender: "coalesce(vv.gender, 'unknown')",
@@ -60,7 +61,7 @@ const KEYS: Record<Exclude<Dimension, "date">, string> = {
   os: "coalesce(vv.os, '')",
 };
 
-export function labelFor(dimension: Exclude<Dimension, "date" | "content" | "playlist">, key: string) {
+export function labelFor(dimension: Exclude<Dimension, "date" | "content" | "playlist" | "detail">, key: string) {
   if (dimension === "source") return SOURCE_LABELS[key] ?? "Other YouTube features";
   if (dimension === "geography") return key ? regionName(key) : "Unknown region";
   if (dimension === "age") return key === "under 18" ? "13–17 years" : key ? `${key.replace("-", "–")} years` : "Unknown";
@@ -257,8 +258,19 @@ const line = (cells: Map<string, Values> | undefined, list: string[], metric: Me
 
 async function describe(by: Dimension, keys: string[], grain: Grain, channelId: string): Promise<Map<string, Omit<ReportRow, "key" | "values" | "series">>> {
   if (by === "date") return new Map(keys.map((k) => [k, { label: bucketLabel(k, grain, true) }]));
+  if (by === "detail") {
+    const named = async (kind: Dimension, prefix: string) => {
+      const own = keys.filter((k) => k.startsWith(prefix));
+      const names = await describe(kind, own.map((k) => k.slice(prefix.length)), grain, channelId);
+      return own.map((k) => [k, names.get(k.slice(prefix.length)) ?? { label: "Private or deleted video" }] as const);
+    };
+    const [videos, lists] = await Promise.all([named("content", "V:"), named("playlist", "L:")]);
+    return new Map([...keys.map((k) => [k, { label: k || "Other" }] as const), ...videos, ...lists]);
+  }
   if (by === "content") {
-    const { rows } = keys.length ? await run(`select id, title, updated_at, duration, is_short, published_at from videos where id in (${placeholders(keys.length)})`, keys) : { rows: [] };
+    const { rows } = keys.length
+      ? await run(`select id, title, updated_at, duration, is_short, published_at from videos where (visibility = 'public' or channel_id = ?) and id in (${placeholders(keys.length)})`, [channelId, ...keys])
+      : { rows: [] };
     return new Map(
       rows.map((v) => [
         v.id as string,
@@ -382,7 +394,7 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
   };
 }
 
-type Shared = Exclude<Dimension, "date" | "content" | "playlist">;
+type Shared = Exclude<Dimension, "date" | "content" | "playlist" | "detail">;
 
 export async function breakdowns<D extends Shared>(channelId: string, q: Partial<ReportQuery>, now: number, dimensions: D[]) {
   const c = await context(channelId, { ...parseReport({}), ...q }, now);
@@ -394,6 +406,24 @@ export async function breakdowns<D extends Shared>(channelId: string, q: Partial
     }),
   );
   return Object.fromEntries(lists) as Record<D, (typeof lists)[number][1]>;
+}
+
+export async function sourceDetails(channelId: string, q: { entity: string; period: string }, now: number) {
+  const c = await context(channelId, parseReport(q), now);
+  const [scope, ids] = scopeOf(c);
+  const { rows } = await run(
+    `select ${KEYS.source} source, ${KEYS.detail} detail, count(*) n from video_views vv join videos v on v.id = vv.video_id where ${scope} and vv.created_at >= ? and vv.created_at < ? group by 1, 2 order by n desc`,
+    [...ids, c.from, c.to],
+  );
+  const sum = (list: typeof rows) => list.reduce((n, r) => n + Number(r.n), 0);
+  const found = Object.keys(DETAILED).map((source) => {
+    const list = rows.filter((r) => r.source === source);
+    return { source, total: sum(list), top: list.filter((r) => r.detail).slice(0, 5) };
+  });
+  const names = await describe("detail", found.flatMap((f) => f.top.map((r) => r.detail as string)), "day", channelId);
+  return Object.fromEntries(
+    found.map(({ source, total, top }) => [source, { part: total / Math.max(1, sum(rows)), rows: top.map((r) => ({ label: names.get(r.detail as string)!.label, share: Number(r.n) / total })) }]),
+  );
 }
 
 export async function insightPeriod(channelId: string, q: { entity?: string; period: string }, now: number): Promise<Period> {

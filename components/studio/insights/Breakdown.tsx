@@ -5,7 +5,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { formatDuration } from "@/lib/format";
 import type { Report as Data, ReportRow, SpecialReport, Values } from "@/lib/insights";
-import { bucketLabel, CHARTS, DIMENSIONS, FILTERS, formatMetric, formatTick, GRAINS, type Metric, METRICS, type ReportQuery, type Sort, type Special } from "@/lib/insightTypes";
+import { bucketLabel, CHARTS, DETAILED, dimensionName, FILTERS, formatMetric, formatTick, GRAINS, type Metric, METRICS, type ReportQuery, type Sort, type Special } from "@/lib/insightTypes";
 import { secondary } from "../styles";
 import { Choice, MetricPicker } from "./Pickers";
 import ReportChart, { type Line, seriesColor } from "./ReportChart";
@@ -96,7 +96,8 @@ export function Breakdown({ q, data, names, own, go }: { q: ReportQuery; data: D
   const drill = (row: ReportRow) => {
     if (q.by === "content") return () => go({ entity: `video:${row.key}`, by: "source", vs: null });
     if (q.by === "playlist") return own.includes(row.key) ? () => go({ entity: `playlist:${row.key}`, by: "content", sort: q.sort, vs: null }) : undefined;
-    if (q.by === "date") return undefined;
+    if (q.by === "date" || q.by === "detail") return undefined;
+    if (q.by === "source" && DETAILED[row.key]) return () => go({ filters: { ...q.filters, source: row.key }, by: "detail" });
     const key = q.by as (typeof FILTERS)[number];
     return () => go({ filters: { ...q.filters, [key]: row.key }, by: q.entity.startsWith("video") ? "date" : "content" });
   };
@@ -134,10 +135,10 @@ export function Breakdown({ q, data, names, own, go }: { q: ReportQuery; data: D
               labels={data.buckets.map((b) => bucketLabel(b, q.grain))}
               tips={data.buckets.map((b, i) => `${bucketLabel(b, q.grain, true)}${compared && data.beforeBuckets[i] && data.beforeBuckets[i] !== b ? ` vs ${bucketLabel(data.beforeBuckets[i], q.grain, true)}` : ""}`)}
               kind={q.chart}
-              stack={!compared && !(total && plottable) && !["average", "percentage", "ctr", "viewers"].includes(metric)}
-              time={metric === "average"}
+              stack={!compared && !(total && plottable) && !["average", "listAverage", "percentage", "ctr", "stayed", "viewers"].includes(metric)}
+              time={metric === "average" || metric === "listAverage"}
               whole={!DECIMAL.includes(metric)}
-              cap={metric === "percentage" ? 100 : undefined}
+              cap={metric === "percentage" || metric === "stayed" ? 100 : undefined}
               format={(v) => formatMetric(metric, v)}
               tick={(v) => formatTick(metric, v)}
               hover={hover}
@@ -152,7 +153,7 @@ export function Breakdown({ q, data, names, own, go }: { q: ReportQuery; data: D
           <thead>
             <tr className="border-b border-studio-border align-bottom">
               <th className={`${head} relative w-[390px] min-w-[300px] pl-0 text-left`} aria-sort={sorted("name")}>
-                {sorter("name", DIMENSIONS[q.by])}
+                {sorter("name", dimensionName(q))}
                 {q.by === "content" && (
                   <span className="mt-2 flex gap-3 [&>button+button]:border-l [&>button+button]:border-studio-border [&>button+button]:pl-3">
                     {sorter("duration", "Duration")}

@@ -8,7 +8,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { unsaveReport } from "@/lib/actions/insights";
 import type { Report as Data, SpecialReport } from "@/lib/insights";
-import { defaultSort, DIMENSIONS, METRICS, parseReport, periodLabel, reportHref, reportParams, type ReportQuery, SPECIALS, type Special } from "@/lib/insightTypes";
+import { defaultSort, DETAILED, type Dimension, dimensionName, DIMENSIONS, METRICS, parseReport, periodLabel, reportHref, reportParams, type ReportQuery, SPECIALS, type Special } from "@/lib/insightTypes";
 import { secondary } from "../styles";
 import Switch from "../Switch";
 import { Breakdown, Preset } from "./Breakdown";
@@ -62,8 +62,10 @@ export default function Report({ q, channel, back, months, videos, playlists, gr
     return { thumbnail: one?.thumbnail, name: one?.title ?? (kind === "group" ? groups.find((g) => g.id === id)?.name : null) ?? channel.name };
   };
   const query = reportParams(q);
+  const { detail, ...plain } = DIMENSIONS;
+  const dimensions = (q.by === "detail" || DETAILED[q.filters.source ?? ""] ? { ...plain, detail } : plain) as Record<Dimension, string>;
   const kept = saved.find((s) => s.query === query);
-  const suggested = q.special ? SPECIALS[q.special] : `${DIMENSIONS[q.by]} • ${periodLabel(q.period)}`;
+  const suggested = q.special ? SPECIALS[q.special] : `${dimensionName(q)} • ${periodLabel(q.period)}`;
   const text = report?.text ?? special?.text ?? "";
   const views = report ? `${q.by}|${q.period}|${q.entity}|${q.vs}|${q.sort}|${q.up}|${JSON.stringify(q.filters)}` : q.special;
   const chosen = find(q.entity);
@@ -209,7 +211,7 @@ export default function Report({ q, channel, back, months, videos, playlists, gr
           {report && (
             <>
               <Section title="Breakdown">
-                <Choice name="Breakdown" className={box} value={q.by} options={DIMENSIONS} onChange={(by) => go({ by })} />
+                <Choice name="Breakdown" className={box} value={q.by} options={dimensions} onChange={(by) => go({ by })} />
               </Section>
               <Section title="Metrics">
                 <MetricPicker columns={q.columns} available={report.available} onChange={(columns) => go({ columns })} />
@@ -222,7 +224,7 @@ export default function Report({ q, channel, back, months, videos, playlists, gr
         </aside>
         <main className="min-w-0 flex-1 px-6 pt-2 pb-10 lg:pl-14">
           <div className="flex h-16 items-center gap-1">
-            <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{q.special ? SPECIALS[q.special] : `${METRICS[report?.metric ?? q.metric].label} by ${DIMENSIONS[q.by]}`}</h2>
+            <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{q.special ? SPECIALS[q.special] : `${METRICS[report?.metric ?? q.metric].label} by ${dimensionName(q)}`}</h2>
             {report && (
               <div className="mr-3 flex items-center gap-2 text-sm text-muted">
                 Show chart

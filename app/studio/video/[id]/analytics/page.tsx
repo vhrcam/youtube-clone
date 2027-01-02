@@ -10,9 +10,9 @@ import NoAccess from "@/components/studio/NoAccess";
 import { secondary } from "@/components/studio/styles";
 import { abReport } from "@/lib/abStudio";
 import { access } from "@/lib/access";
-import { audience, elementRates, funnel, realtime, retentionCurve, watchFromSubscribers } from "@/lib/analytics";
+import { audience, bellsSent, elementRates, funnel, realtime, retentionCurve, watchFromSubscribers } from "@/lib/analytics";
 import { analyticsVideo } from "@/lib/collabs";
-import { breakdowns, insightPeriod, recentMonths, trend } from "@/lib/insights";
+import { breakdowns, insightPeriod, recentMonths, sourceDetails, trend } from "@/lib/insights";
 import { isPeriod, type Metric, type Period, reportHref } from "@/lib/insightTypes";
 import { studioVideo } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
@@ -81,14 +81,67 @@ async function Overview(tab: Tab) {
   );
 }
 
-async function Reach(tab: Tab) {
-  const { id, own, period, video } = tab;
-  const [steps, test] = await Promise.all([funnel({ channelId: video.channel_id as string, entity: `video:${id}` }, period.from, period.to), own ? abReport(id) : null]);
+const FOUND = [
+  ["external", "External sites or app"],
+  ["suggested", "Content suggesting this video"],
+  ["playlist", "Playlists featuring this video"],
+  ["search", "YouTube search terms"],
+] as const;
+
+function Bells({ eligible, sent, views }: Awaited<ReturnType<typeof bellsSent>>) {
   return (
-    <Columns side={<Sources {...tab} />}>
+    <Panel title="Bell notifications sent">
+      {eligible ? (
+        <dl className="space-y-3 px-6 pb-5 text-sm">
+          {[
+            ["Bell notifications sent", `${count(sent)} (${Math.round((sent / eligible) * 100)}% of ${count(eligible)} eligible subscribers)`],
+            ["Notifications CTR", sent ? `${Math.min(100, (views / sent) * 100).toFixed(1)}%` : "–"],
+            ["Views from bell notifications", count(views)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-muted">{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="px-6 pt-4 pb-10 text-center text-sm text-muted">Not enough subscribers get all notifications to show this report</p>
+      )}
+    </Panel>
+  );
+}
+
+async function Reach(tab: Tab) {
+  const { id, own, period, video, now } = tab;
+  const [steps, test, found, bells] = await Promise.all([
+    funnel({ channelId: video.channel_id as string, entity: `video:${id}` }, period.from, period.to),
+    own ? abReport(id) : null,
+    sourceDetails(video.channel_id as string, query(tab), now),
+    own ? bellsSent(id) : null,
+  ]);
+  return (
+    <Columns
+      side={
+        <>
+          <Sources {...tab} />
+          {bells && <Bells {...bells} />}
+        </>
+      }
+    >
       <Chart tab={tab} metrics={video.is_short ? ["views", "stayed", "viewers"] : ["impressions", "ctr", "views", "viewers"]} />
       {test && <AbPanel videoId={id} test={test} />}
       <Funnel {...steps} />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        {FOUND.map(([source, title]) => (
+          <Shares
+            key={source}
+            title={title}
+            note={`Proportion of your total traffic: ${(found[source].part * 100).toFixed(1)}%`}
+            rows={found[source].rows}
+            more={more(id, own, { period: period.period, filters: { source }, by: "detail" })}
+          />
+        ))}
+      </div>
     </Columns>
   );
 }
