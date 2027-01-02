@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient, type InStatement, type InValue } from "@libsql/client";
+import { io } from "next/cache";
 
 const db = createClient({ url: process.env.DATABASE_URL || "file:local.db", timeout: 5000 });
 
@@ -690,6 +691,8 @@ function setup() {
 }
 
 export async function run(sql: string, args: InValue[] = []) {
+  // SQLite answers at once, so without this Next keeps whole pages in the browser for 5 minutes.
+  await io();
   await setup();
   return db.execute({ sql, args });
 }
