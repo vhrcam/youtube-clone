@@ -1,11 +1,10 @@
 import "server-only";
 import { SHORTS_AD_SHARE, WATCH_AD_SHARE } from "./adTypes";
+import { type Scope, scopeOf } from "./analytics";
 import { run } from "./db";
 import { addMonths, PREMIUM_PLANS } from "./premium";
 import type { PurchaseKind } from "./purchases";
 import { CREATOR_SHARE } from "./supers";
-
-type Scope = { channelId: string } | { videoId: string };
 
 const DAY = 86_400_000;
 const CENT = 10_000;
@@ -19,6 +18,13 @@ const per1000 = (cents: number, n: number) => (n ? (cents / n) * 1000 : 0);
 const days = (since: number, until: number) => Math.max(1, Math.ceil((until - since) / DAY));
 const day = (column: string, since: number, until: number) => `min(${days(since, until) - 1}, cast((${column} - ${since}) / ${DAY} as integer))`;
 
+function within(scope: Scope, channel: string, video: string, kinds = ""): [string, string[]] {
+  const [where, ids] = scopeOf(scope);
+  return (scope.entity ?? "channel") === "channel" ? [`${channel} = ?`, ids] : [`${video} in (select v.id from videos v where ${where})${kinds}`, ids];
+}
+const hosted = (scope: Scope) => within(scope, "host_channel_id", "host_video_id");
+const sales = (scope: Scope) => within(scope, "channel_id", "video_id", ` and kind in ${SUPERS}`);
+
 async function shortsRates(since: number, until: number) {
   const [pool, views] = await Promise.all([
     run(`select ${day("shown_at", since, until)} i, sum(cost) cost from ad_serves where slot = 'shorts' and shown_at >= ? and shown_at < ? group by 1`, [since, until]),
@@ -30,10 +36,11 @@ async function shortsRates(since: number, until: number) {
 }
 
 async function adSeries(scope: Scope, since: number, until: number) {
-  const [mine, host, id] = "videoId" in scope ? ["v.id = ?", "host_video_id", scope.videoId] : ["v.channel_id = ?", "host_channel_id", scope.channelId];
+  const [mine, ids] = scopeOf(scope);
+  const [host, hosts] = hosted(scope);
   const [watch, shorts, rates, paid] = await Promise.all([
-    run(`select ${day("shown_at", since, until)} i, sum(cost) cost, count(*) n from ad_serves where ${host} = ? and slot in ('pre', 'mid') and shown_at >= ? and shown_at < ? group by 1`, [id, since, until]),
-    run(`select ${day("w.created_at", since, until)} i, count(*) n ${VIEWS} where ${mine} and v.is_short = 1 and ${EARNING} and w.source != 'ad' and w.created_at >= ? and w.created_at < ? group by 1`, [id, since, until]),
+    run(`select ${day("shown_at", since, until)} i, sum(cost) cost, count(*) n from ad_serves where ${host} and slot in ('pre', 'mid') and shown_at >= ? and shown_at < ? group by 1`, [...hosts, since, until]),
+    run(`select ${day("w.created_at", since, until)} i, count(*) n ${VIEWS} where ${mine} and v.is_short = 1 and ${EARNING} and w.source != 'ad' and w.created_at >= ? and w.created_at < ? group by 1`, [...ids, since, until]),
     shortsRates(since, until),
     run("select user_id, amount, created_at from purchases where kind = 'premium' and amount > 0 and created_at >= ? and created_at < ?", [since - 366 * DAY, until]),
   ]);
@@ -52,7 +59,7 @@ async function adSeries(scope: Scope, since: number, until: number) {
     const { rows } = await run(
       `select ${day("w.created_at", since, until)} i, sum(w.watch_seconds) total, sum(w.watch_seconds * (${mine})) mine ${VIEWS}
        where w.user_id = ? and ${EARNING} and w.created_at >= ? and w.created_at < ? group by 1`,
-      [id, p.user_id, Math.max(since, from), Math.min(until, end)],
+      [...ids, p.user_id, Math.max(since, from), Math.min(until, end)],
     );
     const daily = (Number(p.amount) * PREMIUM_SHARE) / ((end - from) / DAY);
     for (const r of rows) if (Number(r.total)) out.premium[Number(r.i)] += (daily * Number(r.mine)) / Number(r.total);
@@ -60,10 +67,11 @@ async function adSeries(scope: Scope, since: number, until: number) {
   return out;
 }
 
-export async function channelRevenue(channelId: string, since: number, until: number) {
+export async function revenueOf(scope: Scope, since: number, until: number) {
+  const [mine, ids] = sales(scope);
   const [{ rows }, ads] = await Promise.all([
-    run("select kind, sum(amount) total, count(*) n from purchases where channel_id = ? and refunded_at is null and created_at >= ? and created_at < ? group by kind", [channelId, since, until]),
-    adSeries({ channelId }, since, until),
+    run(`select kind, sum(amount) total, count(*) n from purchases where ${mine} and refunded_at is null and created_at >= ? and created_at < ? group by kind`, [...ids, since, until]),
+    adSeries(scope, since, until),
   ]);
   const by = (kind: PurchaseKind) => rows.find((r) => r.kind === kind);
   const net = (kind: PurchaseKind) => Math.round(Number(by(kind)?.total ?? 0) * CREATOR_SHARE);
@@ -79,27 +87,29 @@ export async function channelRevenue(channelId: string, since: number, until: nu
     ...parts,
     sold: sum(Object.values(sold)),
     counts: { membership: count("membership") + count("gift"), super_chat: count("super_chat"), super_sticker: count("super_sticker"), super_thanks: count("super_thanks") },
+    impressions: sum(ads.impressions),
     cpm: per1000(sum(ads.gross), sum(ads.impressions)),
     total: sum(Object.values(parts)),
   };
 }
 
-export async function dailyRevenue(channelId: string, since: number, until: number) {
-  const [sales, views, ads] = await Promise.all([
-    run(`select ${day("created_at", since, until)} i, sum(amount) total from purchases where channel_id = ? and refunded_at is null and created_at >= ? and created_at < ? group by 1`, [channelId, since, until]),
-    run(`select ${day("w.created_at", since, until)} i, count(*) n ${VIEWS} where v.channel_id = ? and w.created_at >= ? and w.created_at < ? group by 1`, [channelId, since, until]),
-    adSeries({ channelId }, since, until),
+export async function dailyRevenue(scope: Scope, since: number, until: number) {
+  const [[where, ids], [sold, sellers]] = [scopeOf(scope), sales(scope)];
+  const [bought, views, ads] = await Promise.all([
+    run(`select ${day("created_at", since, until)} i, sum(amount) total from purchases where ${sold} and refunded_at is null and created_at >= ? and created_at < ? group by 1`, [...sellers, since, until]),
+    run(`select ${day("w.created_at", since, until)} i, count(*) n ${VIEWS} where ${where} and w.created_at >= ? and w.created_at < ? group by 1`, [...ids, since, until]),
+    adSeries(scope, since, until),
   ]);
   const total = ads.watch.map((cents, i) => cents + ads.shorts[i] + ads.premium[i]);
-  const sold = Array<number>(total.length).fill(0);
-  for (const r of sales.rows) sold[Number(r.i)] = Number(r.total) * CREATOR_SHARE;
-  sold.forEach((cents, i) => (total[i] += cents));
+  const fans = Array<number>(total.length).fill(0);
+  for (const r of bought.rows) fans[Number(r.i)] = Number(r.total) * CREATOR_SHARE;
+  fans.forEach((cents, i) => (total[i] += cents));
   const seen = Array<number>(total.length).fill(0);
   for (const r of views.rows) seen[Number(r.i)] = Number(r.n);
   return {
     labels: total.map((_, i) => since + i * DAY),
     total: total.map((cents) => cents / 100),
-    sold: sold.map((cents) => cents / 100),
+    sold: fans.map((cents) => cents / 100),
     rpm: total.map((cents, i) => per1000(cents, seen[i]) / 100),
     cpm: ads.gross.map((cents, i) => per1000(cents, ads.impressions[i]) / 100),
     views: sum(seen),
@@ -118,40 +128,37 @@ export async function membershipIncome(channelId: string, since: number, until: 
   return rows.map((r) => ({ label: r.label as string, count: Number(r.n), amount: Math.round(Number(r.total) * CREATOR_SHARE) }));
 }
 
-export async function monthlyRevenue(channelId: string, now: number) {
+export async function monthlyRevenue(scope: Scope, now: number) {
   const today = new Date(now);
   return Promise.all(
     Array.from({ length: 6 }, async (_, i) => {
       const from = new Date(today.getFullYear(), today.getMonth() - i, 1);
       const to = new Date(today.getFullYear(), today.getMonth() - i + 1, 1);
-      const { total } = await channelRevenue(channelId, from.getTime(), Math.min(now, to.getTime()));
+      const { total } = await revenueOf(scope, from.getTime(), Math.min(now, to.getTime()));
       return { label: from.toLocaleDateString("en-US", { month: "long", year: "numeric" }), amount: total, ongoing: i === 0 };
     }),
   );
 }
 
-export async function videoRevenue(videoId: string, since: number, until: number) {
-  const [sales, views, ads] = await Promise.all([
-    run(`select sum(amount) total from purchases where video_id = ? and kind in ${SUPERS} and created_at >= ? and created_at < ?`, [videoId, since, until]),
+export async function videoRevenue(channelId: string, videoId: string, since: number, until: number) {
+  const [{ total, impressions, cpm }, { rows }] = await Promise.all([
+    revenueOf({ channelId, entity: `video:${videoId}` }, since, until),
     run("select count(*) n from video_views where video_id = ? and created_at >= ? and created_at < ?", [videoId, since, until]),
-    adSeries({ videoId }, since, until),
   ]);
-  const revenue = sum(ads.watch) + sum(ads.shorts) + sum(ads.premium) + Number(sales.rows[0].total ?? 0) * CREATOR_SHARE;
-  const impressions = sum(ads.impressions);
-  return { revenue: Math.round(revenue), rpm: Math.round(per1000(revenue, Number(views.rows[0].n))), impressions, cpm: Math.round(per1000(sum(ads.gross), impressions)) };
+  return { revenue: total, rpm: Math.round(per1000(total, Number(rows[0].n))), impressions, cpm: Math.round(cpm) };
 }
 
-export async function topEarning(channelId: string, since: number, until: number, limit = 10) {
-  const between = [channelId, since, until];
+export async function topEarning(scope: Scope, since: number, until: number, limit = 10) {
+  const [[where, ids], [host, hosts], [sold, sellers]] = [scopeOf(scope), hosted(scope), sales(scope)];
   const [videos, shorts, ads, supers, rates] = await Promise.all([
     run(
       `select v.id, v.title, v.updated_at, v.is_short, (select count(*) from video_views w where w.video_id = v.id and w.created_at >= ? and w.created_at < ?) views
-       from videos v where v.channel_id = ?`,
-      [since, until, channelId],
+       from videos v where ${where}`,
+      [since, until, ...ids],
     ),
-    run(`select v.id, ${day("w.created_at", since, until)} i, count(*) n ${VIEWS} where v.channel_id = ? and v.is_short = 1 and ${EARNING} and w.source != 'ad' and w.created_at >= ? and w.created_at < ? group by 1, 2`, between),
-    run("select host_video_id id, sum(cost) cost from ad_serves where host_channel_id = ? and slot in ('pre', 'mid') and shown_at >= ? and shown_at < ? group by 1", between),
-    run(`select video_id id, sum(amount) total from purchases where channel_id = ? and kind in ${SUPERS} and created_at >= ? and created_at < ? group by 1`, between),
+    run(`select v.id, ${day("w.created_at", since, until)} i, count(*) n ${VIEWS} where ${where} and v.is_short = 1 and ${EARNING} and w.source != 'ad' and w.created_at >= ? and w.created_at < ? group by 1, 2`, [...ids, since, until]),
+    run(`select host_video_id id, sum(cost) cost from ad_serves where ${host} and slot in ('pre', 'mid') and shown_at >= ? and shown_at < ? group by 1`, [...hosts, since, until]),
+    run(`select video_id id, sum(amount) total from purchases where ${sold} and kind in ${SUPERS} and refunded_at is null and created_at >= ? and created_at < ? group by 1`, [...sellers, since, until]),
     shortsRates(since, until),
   ]);
   return videos.rows

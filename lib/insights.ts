@@ -1,14 +1,14 @@
 import "server-only";
 import type { Unit } from "@/components/studio/TrendChart";
 import { access } from "./access";
-import { retentionCurve, SOURCE_LABELS, WHO } from "./analytics";
+import { retentionCurve, type Scope, scopeOf, SOURCE_LABELS, WHO } from "./analytics";
 import { placeholders, run } from "./db";
 import { formatDate } from "./format";
 import { bucketLabel, compare, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
 import { memberHistory, membershipsOpen } from "./memberships";
 import { isPartner } from "./partner";
 import { regionName } from "./regions";
-import { channelRevenue, dailyRevenue, topEarning, videoRevenue } from "./revenue";
+import { dailyRevenue, revenueOf, topEarning } from "./revenue";
 import { thumbnailUrl } from "./videos";
 
 const HOUR = 3_600_000;
@@ -41,7 +41,7 @@ export type SpecialReport = {
 };
 
 type Range = { from: number; to: number };
-type Context = Range & { channelId: string; entity: string; partner: boolean; members: boolean; filters: ReportQuery["filters"] };
+type Context = Range & Required<Scope> & { partner: boolean; members: boolean; filters: ReportQuery["filters"] };
 type Cells = Map<string, Map<string, Values>>;
 
 const KEYS: Record<Exclude<Dimension, "date">, string> = {
@@ -118,13 +118,6 @@ const rangeText = ({ from, to }: Range) => {
   return `${a.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(!sameYear && { year: "numeric" }) })} – ${formatDate(to - 1)}`;
 };
 
-function scopeOf({ entity, channelId }: Pick<Context, "entity" | "channelId">): [string, string[]] {
-  const [kind, id] = entity.split(":");
-  if (kind === "video") return ["v.channel_id = ? and v.id = ?", [channelId, id]];
-  if (kind === "group") return ["v.channel_id = ? and v.id in (select gi.video_id from insight_group_items gi join insight_groups g on g.id = gi.group_id where g.id = ? and g.channel_id = v.channel_id)", [channelId, id]];
-  return ["v.channel_id = ?", [channelId]];
-}
-
 function filterSql(c: Context, over: Partial<Record<FilterKey, string>> = {}): [string, string[]] {
   const used = Object.entries(c.filters) as [FilterKey, string][];
   return [used.map(([key]) => ` and ${over[key] ?? KEYS[key]} = ?`).join(""), used.map(([, value]) => value)];
@@ -137,7 +130,7 @@ function works(metric: Metric, by: Dimension | null, c: Context) {
   if (metric === "impressions" || metric === "ctr") return only("content", "source", "type", "date") && filters.every((f) => f === "source" || f === "type");
   if (metric === "subscribers") return only("date") && c.entity === "channel" && !filters.length;
   if (MEMBER_METRICS.includes(metric)) return c.members && only("date") && c.entity === "channel" && !filters.length;
-  if (metric === "revenue") return c.partner && !filters.length && (c.entity === "channel" ? only("content", "date") : c.entity.startsWith("video") && by === null);
+  if (metric === "revenue") return c.partner && !filters.length && only("content", "date");
   return only("content", "type", "date") && filters.every((f) => f === "type");
 }
 
@@ -219,11 +212,10 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
 }
 
 async function revenue(c: Context, by: Dimension | null, grain: Grain | null): Promise<[string, string, number][]> {
-  if (by === "content") return grain ? [] : (await topEarning(c.channelId, c.from, c.to, 500)).map((v) => [v.id, "", v.revenue]);
-  if (c.entity !== "channel") return grain ? [] : [["", "", (await videoRevenue(c.entity.split(":")[1], c.from, c.to)).revenue]];
-  if (!grain) return [["", "", (await channelRevenue(c.channelId, c.from, c.to)).total]];
+  if (by === "content") return grain ? [] : (await topEarning(c, c.from, c.to, 500)).map((v) => [v.id, "", v.revenue]);
+  if (!grain) return [["", "", (await revenueOf(c, c.from, c.to)).total]];
   const byBucket = new Map<string, number>();
-  const daily = await dailyRevenue(c.channelId, c.from, c.to);
+  const daily = await dailyRevenue(c, c.from, c.to);
   daily.labels.forEach((at, i) => {
     const bucket = buckets({ from: at + DAY / 2, to: at + DAY / 2 + 1 }, grain)[0];
     byBucket.set(bucket, (byBucket.get(bucket) ?? 0) + daily.total[i] * 100);

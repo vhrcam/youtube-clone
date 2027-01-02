@@ -5,17 +5,25 @@ import { thumbnailUrl } from "./videos";
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
-type Scope = { channelId: string } | { videoId: string };
+export type Scope = { channelId: string; entity?: string };
 
-const scopeSql = (scope: Scope) => ("videoId" in scope ? ["vv.video_id = ?", scope.videoId] : ["v.channel_id = ?", scope.channelId]) as [string, string];
+const SETS: Record<string, string> = {
+  video: " and v.id = ?",
+  group: " and v.id in (select gi.video_id from insight_group_items gi join insight_groups g on g.id = gi.group_id where g.id = ? and g.channel_id = v.channel_id)",
+};
+
+export function scopeOf({ channelId, entity = "channel" }: Scope): [string, string[]] {
+  const [kind, id] = entity.split(":");
+  return kind in SETS ? [`v.channel_id = ?${SETS[kind]}`, [channelId, id]] : ["v.channel_id = ?", [channelId]];
+}
 
 export async function realtime(scope: Scope, now: number) {
-  const [where, arg] = scopeSql(scope);
+  const [where, ids] = scopeOf(scope);
   const start = now - 48 * HOUR;
   const { rows } = await run(
     `select cast((vv.created_at - ?) / ${HOUR} as integer) bucket, count(*) n from video_views vv join videos v on v.id = vv.video_id
      where ${where} and vv.created_at >= ? group by bucket`,
-    [start, arg, start],
+    [start, ...ids, start],
   );
   const hours = Array<number>(48).fill(0);
   for (const r of rows) {
@@ -25,12 +33,13 @@ export async function realtime(scope: Scope, now: number) {
   return hours;
 }
 
-export async function topContent(channelId: string, from: number, to: number, limit = 5) {
+export async function topContent(scope: Scope, from: number, to: number, limit = 5) {
+  const [where, ids] = scopeOf(scope);
   const { rows } = await run(
     `select v.id, v.title, v.updated_at, v.duration, count(*) views, sum(vv.watch_seconds) seconds
-     from video_views vv join videos v on v.id = vv.video_id where v.channel_id = ? and vv.created_at >= ? and vv.created_at < ?
+     from video_views vv join videos v on v.id = vv.video_id where ${where} and vv.created_at >= ? and vv.created_at < ?
      group by v.id order by views desc limit ?`,
-    [channelId, from, to, limit],
+    [...ids, from, to, limit],
   );
   return rows.map((r) => ({
     id: r.id as string,
@@ -77,24 +86,24 @@ export async function funnel(videoId: string, from: number, to: number) {
 }
 
 export async function watchFromSubscribers(scope: Scope, from: number, to: number) {
-  const [where, arg] = scopeSql(scope);
+  const [where, ids] = scopeOf(scope);
   const { rows } = await run(
     `select sum(vv.watch_seconds) total, sum(case when s.user_id is null then 0 else vv.watch_seconds end) subscribed
      from video_views vv join videos v on v.id = vv.video_id left join subscriptions s on s.user_id = vv.user_id and s.channel_id = v.channel_id
      where ${where} and vv.created_at >= ? and vv.created_at < ?`,
-    [arg, from, to],
+    [...ids, from, to],
   );
   return Number(rows[0].total) ? Number(rows[0].subscribed) / Number(rows[0].total) : null;
 }
 
 export async function audience(scope: Scope, from: number, to: number) {
-  const [where, arg] = scopeSql(scope);
+  const [where, ids] = scopeOf(scope);
   const { rows } = await run(
     `select ${WHO} who, count(*) n, min(vv.created_at) first_seen,
        max(case when vv.user_id is not null and exists (select 1 from subscriptions s where s.user_id = vv.user_id and s.channel_id = v.channel_id) then 1 else 0 end) subscribed
      from video_views vv join videos v on v.id = vv.video_id
      where ${where} and vv.created_at >= ? and vv.created_at < ? group by who`,
-    [arg, from, to],
+    [...ids, from, to],
   );
   const unique = rows.length;
   const returning = rows.filter((r) => Number(r.n) > 1).length;
@@ -103,12 +112,13 @@ export async function audience(scope: Scope, from: number, to: number) {
   return { unique, returning, newViewers: unique - returning, subscribed, views };
 }
 
-export async function viewerHours(channelId: string, from: number, to: number) {
+export async function viewerHours(scope: Scope, from: number, to: number) {
+  const [where, ids] = scopeOf(scope);
   const { rows } = await run(
     `select cast(strftime('%w', vv.created_at / 1000, 'unixepoch', 'localtime') as integer) dow,
        cast(strftime('%H', vv.created_at / 1000, 'unixepoch', 'localtime') as integer) hour, count(*) n
-     from video_views vv join videos v on v.id = vv.video_id where v.channel_id = ? and vv.created_at >= ? and vv.created_at < ? group by dow, hour`,
-    [channelId, from, to],
+     from video_views vv join videos v on v.id = vv.video_id where ${where} and vv.created_at >= ? and vv.created_at < ? group by dow, hour`,
+    [...ids, from, to],
   );
   const grid = Array.from({ length: 7 }, () => Array<number>(24).fill(0));
   for (const r of rows) grid[Number(r.dow)][Number(r.hour)] = Number(r.n);

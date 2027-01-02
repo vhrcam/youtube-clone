@@ -1,12 +1,12 @@
 import type { breakdowns } from "@/lib/insights";
-import { reportHref } from "@/lib/insightTypes";
+import { type ReportQuery, reportHref } from "@/lib/insightTypes";
 import { Panel, Shares } from "./AnalyticsParts";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type Parts = Awaited<ReturnType<typeof breakdowns<"age" | "gender" | "geography" | "device" | "subscription">>>;
 
-export default function AudienceReport({ period, text, stats, hours, parts }: { period: string; text: string; stats: { unique: number; returning: number; newViewers: number; subscribed: number; views: number }; hours: number[][]; parts: Parts }) {
+export default function AudienceReport({ q, text, stats, hours, parts }: { q: Partial<ReportQuery>; text: string; stats: { unique: number; returning: number; newViewers: number; subscribed: number; views: number }; hours: number[][]; parts: Parts }) {
   const max = Math.max(1, ...hours.flat());
   const share = (n: number) => (stats.unique ? `${((n / stats.unique) * 100).toFixed(1)}%` : "0%");
   return (
@@ -53,11 +53,11 @@ export default function AudienceReport({ period, text, stats, hours, parts }: { 
           </div>
         </div>
       </Panel>
-      <Shares title="Age" rows={parts.age.toSorted((a, b) => a.label.localeCompare(b.label))} more={reportHref({ special: "demographics", period })} />
-      <Shares title="Top geographies" rows={parts.geography.slice(0, 7)} more={reportHref({ by: "geography", period })} />
-      <Shares title="Gender" rows={parts.gender} more={reportHref({ by: "gender", period })} />
-      <Shares title="Device type" rows={parts.device} more={reportHref({ by: "device", period })} />
-      <Shares title="Watch time from subscribers" rows={parts.subscription.map((r) => ({ label: r.label, share: r.time }))} more={reportHref({ by: "subscription", period, metric: "hours", sort: "hours" })} />
+      <Shares title="Age" rows={parts.age.toSorted((a, b) => a.label.localeCompare(b.label))} more={reportHref({ ...q, special: "demographics" })} />
+      <Shares title="Top geographies" rows={parts.geography.slice(0, 7)} more={reportHref({ ...q, by: "geography" })} />
+      <Shares title="Gender" rows={parts.gender} more={reportHref({ ...q, by: "gender" })} />
+      <Shares title="Device type" rows={parts.device} more={reportHref({ ...q, by: "device" })} />
+      <Shares title="Watch time from subscribers" rows={parts.subscription.map((r) => ({ label: r.label, share: r.time }))} more={reportHref({ ...q, by: "subscription", metric: "hours", sort: "hours" })} />
     </div>
   );
 }

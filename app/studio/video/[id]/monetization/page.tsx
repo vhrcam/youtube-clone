@@ -44,7 +44,7 @@ async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/
           ageRestricted: Boolean(v.age_restricted),
         }}
         initial={ads}
-        earned={can(me.role, "revenue") ? await videoRevenue(id, now - 28 * 86_400_000, now) : null}
+        earned={can(me.role, "revenue") ? await videoRevenue(me.channel.id, id, now - 28 * 86_400_000, now) : null}
       />
     </ReadOnly>
   );

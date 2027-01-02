@@ -69,7 +69,7 @@ async function Overview(tab: Tab) {
     <Columns
       side={
         <>
-          <Realtime hours={await realtime({ videoId: id }, now)} more={more(id, own, { special: "realtime" })} />
+          <Realtime hours={await realtime({ channelId: video.channel_id as string, entity: `video:${id}` }, now)} more={more(id, own, { special: "realtime" })} />
           <Sources {...tab} />
         </>
       }
@@ -119,7 +119,7 @@ function Engagement(tab: Tab) {
 }
 
 async function Audience(tab: Tab) {
-  const scope = { videoId: tab.id };
+  const scope = { channelId: tab.video.channel_id as string, entity: `video:${tab.id}` };
   const { from, to } = tab.period;
   const [people, subscribed] = await Promise.all([audience(scope, from, to), watchFromSubscribers(scope, from, to)]);
   const part = (n: number) => (people.unique ? n / people.unique : 0);

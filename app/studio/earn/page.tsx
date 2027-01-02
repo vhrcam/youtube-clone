@@ -19,7 +19,7 @@ import { earnProgress, eligible, type EarnProgress, partnership, TIERS } from "@
 import { type Agreement, DAY, type Payee, REAPPLY, RELINK } from "@/lib/partnerTypes";
 import { channelSupers } from "@/lib/purchases";
 import { regionsByName } from "@/lib/regions";
-import { channelRevenue } from "@/lib/revenue";
+import { revenueOf } from "@/lib/revenue";
 import { productCount } from "@/lib/shopping";
 import { introChoices } from "@/lib/studio";
 import { studioComments } from "@/lib/studioComments";
@@ -105,7 +105,7 @@ function Tier({ p, tier, title, text, children }: { p: EarnProgress; tier: keyof
 type Partnership = Awaited<ReturnType<typeof partnership>>;
 type Way = { icon: React.ComponentProps<typeof Icon>["name"]; title: string; text: string; module: Agreement; on: boolean; amount: number | null; href?: string };
 
-function Partner({ d, ads, products, memberships, supers, revenue }: { d: Partnership; ads: boolean; products: number; memberships: boolean; supers: boolean; revenue: Awaited<ReturnType<typeof channelRevenue>> }) {
+function Partner({ d, ads, products, memberships, supers, revenue }: { d: Partnership; ads: boolean; products: number; memberships: boolean; supers: boolean; revenue: Awaited<ReturnType<typeof revenueOf>> }) {
   const { watch, shorts } = d.accepted;
   const ways: Way[] = [
     { icon: "yourVideos", title: "Watch Page ads", text: "Earn from ads shown before and during your videos", module: "watch", on: true, amount: revenue.watch_ads, href: "/studio/content" },
@@ -315,7 +315,7 @@ async function Memberships({ me, now }: { me: { id: string; channel: { id: strin
 async function Supers({ channelId, now }: { channelId: string; now: number }) {
   const [supers, revenue, { rows }] = await Promise.all([
     channelSupers(channelId),
-    channelRevenue(channelId, now - 28 * DAY, now),
+    revenueOf({ channelId }, now - 28 * DAY, now),
     run(
       `select p.kind, p.amount, p.created_at, u.first_name, u.last_name, c.name channel_name, c.avatar_id, v.id video_id, v.title
        from purchases p join users u on u.id = p.user_id left join channels c on c.user_id = p.user_id left join videos v on v.id = p.video_id
@@ -386,7 +386,7 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
               products={await productCount(id)}
               memberships={Boolean(rows[0].memberships_on)}
               supers={Boolean(rows[0].supers)}
-              revenue={await channelRevenue(id, now - 28 * DAY, now)}
+              revenue={await revenueOf({ channelId: id }, now - 28 * DAY, now)}
             />
             <Account payee={d.payee} now={now} {...account} />
             {!eligible(p, "ads") && !d.accepted.watch && !d.accepted.shorts && <AdsTier p={p} />}

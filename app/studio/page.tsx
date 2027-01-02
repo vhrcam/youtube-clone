@@ -17,7 +17,7 @@ import { access } from "@/lib/access";
 import { strikes } from "@/lib/copyright";
 import { dashboard, type Trend } from "@/lib/dashboard";
 import { formatAgo } from "@/lib/format";
-import { channelRevenue } from "@/lib/revenue";
+import { revenueOf } from "@/lib/revenue";
 import { can } from "@/lib/roles";
 import { isPartner } from "@/lib/partner";
 import { formatMoney } from "@/lib/supers";
@@ -34,7 +34,7 @@ async function Dashboard() {
   if (!me) return <NoAccess />;
   const { id, handle } = me.channel;
   const [d, partner, violations] = await Promise.all([dashboard(id, handle, me.ownerId, now), isPartner(id), strikes(id, now)]);
-  const [revenue, earlier] = partner && can(me.role, "revenue") ? await Promise.all([channelRevenue(id, now - MONTH, now), channelRevenue(id, now - 2 * MONTH, now - MONTH)]) : [];
+  const [revenue, earlier] = partner && can(me.role, "revenue") ? await Promise.all([revenueOf({ channelId: id }, now - MONTH, now), revenueOf({ channelId: id }, now - 2 * MONTH, now - MONTH)]) : [];
   const revenueTrend: Trend = !revenue || !earlier || revenue.total === earlier.total ? "same" : revenue.total > earlier.total ? "up" : "down";
   const { summary, achievement, post } = d;
   return (

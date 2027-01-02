@@ -5,29 +5,25 @@ import Chips from "@/components/home/Chips";
 import PageSuspense from "@/components/PageSuspense";
 import { Headline, Panel, Realtime, Shares, TopContent } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
-import AudienceReport from "@/components/studio/AudienceReport";
 import ContentReport from "@/components/studio/ContentReport";
 import Highlights from "@/components/studio/insights/Highlights";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
+import { Audience, Revenue } from "@/components/studio/insights/Sections";
 import MetricTabs from "@/components/studio/MetricTabs";
 import NoAccess from "@/components/studio/NoAccess";
 import ResearchReport from "@/components/studio/ResearchReport";
-import RevenueReport from "@/components/studio/RevenueReport";
 import { secondary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
-import { audience, realtime, topContent, viewerHours } from "@/lib/analytics";
+import { realtime, topContent } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
-import { formatDate } from "@/lib/format";
 import { highlights } from "@/lib/highlights";
 import { breakdowns, getReport, insightPeriod, published, recentMonths, trend } from "@/lib/insights";
-import { compare, isPeriod, parseReport, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
+import { isPeriod, parseReport, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
 import { membershipsOpen } from "@/lib/memberships";
 import { isPartner } from "@/lib/partner";
 import { researchVideos, searchTrends } from "@/lib/research";
 import { parseResearch, type ResearchQuery } from "@/lib/researchTypes";
-import { channelRevenue, dailyRevenue, membershipIncome, monthlyRevenue, topEarning } from "@/lib/revenue";
 import { can } from "@/lib/roles";
-import { formatMoney } from "@/lib/supers";
 import { requestTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Channel insights" };
@@ -61,8 +57,8 @@ async function Overview({ channelId, period: p, now, partner }: Tab & { partner:
   const [{ values, usual, days, ...series }, hours, latest, top, channel, videos, earlier] = await Promise.all([
     trend(channelId, { period }, ["views", "hours", "subscribers", ...(partner ? (["revenue"] as const) : [])], now),
     realtime(scope, now),
-    topContent(channelId, now - 48 * HOUR, now, 3),
-    topContent(channelId, from, to),
+    topContent(scope, now - 48 * HOUR, now, 3),
+    topContent(scope, from, to),
     getChannel(channelId),
     published(channelId, from, to),
     published(channelId, from - (to - from), from),
@@ -97,73 +93,15 @@ async function Content({ channelId, period: { period }, now, type }: Tab & { typ
     getReport(channelId, { ...parseReport({}), ...q, vs: "previous" }, now),
   ]);
   return (
-    <>
-      <div className="mt-6">
-        <Chips chips={["All", ...Object.keys(TYPES)]} active={type} param="type" />
+    <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_340px]">
+      <div className="min-w-0 space-y-6">
+        <Panel>
+          <MetricTabs metrics={metrics} labels={labels} tips={tips} more={q} />
+        </Panel>
+        <ContentReport title={`Top ${type === "All" ? "content" : type === "Live" ? "live streams" : type === "Shorts" ? type : "videos"}`} rows={report.rows.slice(0, 10)} more={reportHref(q)} />
       </div>
-      <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_340px]">
-        <div className="min-w-0 space-y-6">
-          <Panel>
-            <MetricTabs metrics={metrics} labels={labels} tips={tips} more={q} />
-          </Panel>
-          <ContentReport title={`Top ${type === "All" ? "content" : type === "Live" ? "live streams" : type === "Shorts" ? type : "videos"}`} rows={report.rows.slice(0, 10)} more={reportHref(q)} />
-        </div>
-        <Shares title="How viewers found your content" rows={source.slice(0, 6)} more={reportHref({ ...q, by: "source" })} />
-      </div>
-    </>
-  );
-}
-
-async function Audience({ channelId, period: { period, from, to, text }, now, members }: Tab & { members: boolean }) {
-  const q = { period };
-  const [{ metrics, labels, tips }, stats, hours, parts] = await Promise.all([
-    trend(channelId, q, ["viewers", "subscribers", ...(members ? (["members"] as const) : [])], now),
-    audience({ channelId }, from, to),
-    viewerHours(channelId, from, to),
-    breakdowns(channelId, q, now, ["age", "gender", "geography", "device", "subscription"]),
-  ]);
-  return (
-    <div className="mt-6 space-y-6">
-      <Panel>
-        <MetricTabs metrics={metrics} labels={labels} tips={tips} more={{ ...q, by: "date", sort: "name", columns: ["viewers", "views", "subscribers", ...(members ? (["members", "active", "gained", "canceled", "lost"] as const) : [])] }} />
-      </Panel>
-      <AudienceReport period={period} text={text} stats={stats} hours={hours} parts={parts} />
+      <Shares title="How viewers found your content" rows={source.slice(0, 6)} more={reportHref({ ...q, by: "source" })} />
     </div>
-  );
-}
-
-async function Revenue({ channelId, period, now }: Tab) {
-  const { from, to, days } = period;
-  const before = from - (to - from);
-  const [series, current, previous, previousDays, months, top, memberships] = await Promise.all([
-    dailyRevenue(channelId, from, to),
-    channelRevenue(channelId, from, to),
-    channelRevenue(channelId, before, from),
-    dailyRevenue(channelId, before, from),
-    monthlyRevenue(channelId, now),
-    topEarning(channelId, from, to),
-    membershipIncome(channelId, from, to),
-  ]);
-  const rpm = (cents: number, views: number) => (views ? (cents / views) * 1000 : 0);
-  const metric = (cents: number, earlier: number, values: number[]) => ({ total: formatMoney(Math.round(cents)), values, ...(period.period !== "lifetime" && compare("revenue", cents, null, earlier, days)) });
-  return (
-    <RevenueReport
-      now={period}
-      labels={series.labels.map(formatDate)}
-      revenue={metric(current.total, previous.total, series.total)}
-      rpm={metric(rpm(current.total, series.views), rpm(previous.total, previousDays.views), series.rpm)}
-      cpm={metric(current.cpm, previous.cpm, series.cpm)}
-      sold={current.sold || previous.sold ? metric(current.sold, previous.sold, series.sold) : null}
-      months={months}
-      sources={[
-        { label: "Watch Page ads", amount: current.watch_ads },
-        { label: "Shorts Feed ads", amount: current.shorts_ads },
-        { label: "YouTube Premium", amount: current.premium },
-        { label: "Memberships", amount: current.membership, ...(memberships.length && { parts: memberships }) },
-        { label: "Supers", amount: current.super_chat + current.super_sticker + current.super_thanks },
-      ].sort((a, b) => b.amount - a.amount)}
-      top={top}
-    />
   );
 }
 
@@ -185,7 +123,8 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
   const { id } = me.channel;
   const partner = can(me.role, "revenue") && (await isPartner(id));
   const tab = params.tab === "content" || params.tab === "audience" || params.tab === "research" || (partner && params.tab === "revenue") ? params.tab : "overview";
-  const type = Object.keys(TYPES).find((t) => t === params.type) ?? "All";
+  const chips = ["All", ...Object.keys(TYPES)];
+  const type = chips.find((t) => t === params.type) ?? "All";
   const period = await insightPeriod(id, { period: typeof params.period === "string" && isPeriod(params.period) ? params.period : "28" }, now);
   const props = { channelId: id, period, now };
   return (
@@ -205,7 +144,14 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
         {tab !== "research" && <PeriodMenu now={period} months={recentMonths(now)} standard="28" />}
       </AnalyticsTabs>
       {tab === "overview" && <Overview {...props} partner={partner} />}
-      {tab === "content" && <Content {...props} type={type} />}
+      {tab === "content" && (
+        <>
+          <div className="mt-6">
+            <Chips chips={chips} active={type} param="type" />
+          </div>
+          <Content {...props} type={type} />
+        </>
+      )}
       {tab === "audience" && <Audience {...props} members={partner && (await membershipsOpen(id))} />}
       {tab === "revenue" && <Revenue {...props} />}
       {tab === "research" && <Research channelId={id} userId={me.ownerId} now={now} query={parseResearch(params)} />}

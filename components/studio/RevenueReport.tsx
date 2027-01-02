@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { type Compared, type Period, periodPhrase, reportHref } from "@/lib/insightTypes";
+import { type Compared, periodPhrase, reportHref } from "@/lib/insightTypes";
 import { formatMoney } from "@/lib/supers";
 import { thumbnailUrl } from "@/lib/videos";
 import { Headline, Panel } from "./AnalyticsParts";
@@ -51,16 +51,16 @@ function Bars({ rows }: { rows: { label: React.ReactNode; amount: number; parts?
   );
 }
 
-export default function RevenueReport({ now, labels, revenue, rpm, cpm, sold, months, sources, top }: { now: Period; labels: string[]; revenue: Metric; rpm: Metric; cpm: Metric; sold: Metric | null; months: Month[]; sources: Source[]; top: Top[] }) {
+export default function RevenueReport({ q, name, text, labels, revenue, rpm, cpm, sold, months, sources, top }: { q: { entity: string; period: string }; name: string; text: string; labels: string[]; revenue: Metric; rpm: Metric; cpm: Metric; sold: Metric | null; months: Month[]; sources: Source[]; top: Top[] }) {
   return (
     <>
-      <Headline title={`Your channel earned ${revenue.total} ${periodPhrase(now.period)}`} />
+      <Headline title={`Your ${name} earned ${revenue.total} ${periodPhrase(q.period)}`} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <Panel>
             <MetricTabs
               labels={labels}
-              more={{ period: now.period, by: "date", sort: "name", columns: ["revenue", "views"] }}
+              more={{ ...q, by: "date", sort: "name", columns: ["revenue", "views"] }}
               metrics={[
                 { key: "revenue", label: "Estimated revenue", unit: "$", ...revenue },
                 { key: "rpm", label: "RPM", unit: "$", ...rpm },
@@ -69,7 +69,7 @@ export default function RevenueReport({ now, labels, revenue, rpm, cpm, sold, mo
               ]}
             />
           </Panel>
-          <Panel title="Top-earning content" more={top.length ? reportHref({ period: now.period, metric: "revenue", sort: "revenue", columns: ["views", "revenue"] }) : undefined}>
+          <Panel title="Top-earning content" more={top.length ? reportHref({ ...q, metric: "revenue", sort: "revenue", columns: ["views", "revenue"] }) : undefined}>
             <div className="overflow-x-auto px-6 pb-5">
               {top.length ? (
                 <table className="w-full min-w-[520px] text-sm">
@@ -122,7 +122,7 @@ export default function RevenueReport({ now, labels, revenue, rpm, cpm, sold, mo
             />
           </Panel>
           <Panel title="How you make money">
-            <p className="px-6 pb-1 text-xs text-muted">{now.text} · Estimated</p>
+            <p className="px-6 pb-1 text-xs text-muted">{text} · Estimated</p>
             <Bars rows={sources} />
           </Panel>
         </div>
