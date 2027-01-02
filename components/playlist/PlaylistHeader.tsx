@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
+import Comments from "@/components/comments/Comments";
 import { Icon } from "@/components/icons";
 import { MenuItem, PopMenu } from "@/components/Menu";
 import SignInCard from "@/components/SignInCard";
@@ -19,9 +20,11 @@ import AboutCourse from "./AboutCourse";
 import AddVideosDialog from "./AddVideosDialog";
 import CollaborateDialog from "./CollaborateDialog";
 import { PlaylistIcon } from "./icons";
+import type { CourseComments } from "./PlaylistView";
 import SettingsDialog, { type Settings } from "./SettingsDialog";
 import { VIS } from "./labels";
 
+const pill = "flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-medium";
 const round = "grid size-10 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30";
 
 export default function PlaylistHeader({
@@ -30,6 +33,7 @@ export default function PlaylistHeader({
   first,
   ids,
   course,
+  comments,
   now,
   signedIn,
 }: {
@@ -38,6 +42,7 @@ export default function PlaylistHeader({
   first: { id: string; thumbnail: string } | null;
   ids: string[];
   course: { done: number; next?: string; started: boolean; seconds: number } | null;
+  comments?: CourseComments;
   now: number;
   signedIn: boolean;
 }) {
@@ -53,8 +58,10 @@ export default function PlaylistHeader({
   const [expanded, setExpanded] = useState(false);
   const [clamped, setClamped] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
-  const [dialog, setDialog] = useState<"about" | "add" | "delete" | "watched" | "signin" | "collab" | "join" | "joinSignIn" | "leave" | null>(
-    playlist.collab.invite === "valid" ? (signedIn ? "join" : "joinSignIn") : null,
+  const linked = useSearchParams().has("lc");
+  const [commentCount, setCommentCount] = useState(comments?.count ?? 0);
+  const [dialog, setDialog] = useState<"about" | "comments" | "add" | "delete" | "watched" | "signin" | "collab" | "join" | "joinSignIn" | "leave" | null>(
+    playlist.collab.invite === "valid" ? (signedIn ? "join" : "joinSignIn") : comments && linked ? "comments" : null,
   );
 
   useEffect(() => {
@@ -141,6 +148,60 @@ export default function PlaylistHeader({
         custom && !podcast && views,
         playlist.format && updated,
       ].filter(Boolean);
+
+  const wide = chart || Boolean(course);
+  const narrow = wide ? "" : "min-[840px]:max-[1096px]:flex-none min-[840px]:max-[1096px]:px-4 min-[1096px]:w-[168px] min-[1096px]:flex-none";
+  const buttons = (
+    <>
+      {!playlist.own && custom && (
+        <button
+          aria-label={saved ? `Remove from ${course ? "Your courses" : "library"}` : `Save ${course ? "course" : "playlist"}`}
+          aria-pressed={saved}
+          onClick={() => (saved && playlist.collab.member ? setDialog("leave") : toggleSaved())}
+          className={round}
+        >
+          {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
+        </button>
+      )}
+      {editable && (
+        <button aria-label="Edit playlist" onClick={() => setEditing(true)} className={round}>
+          <EditIcon className="size-6" />
+        </button>
+      )}
+      {(chart || (custom && visibility !== "private")) && (
+        <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, picture, editable ? () => setDialog("collab") : undefined)} className={round}>
+          <ShareIcon className="size-6" />
+        </button>
+      )}
+      {!chart && (!playlist.format || editable || playlist.collab.member) && (
+        <PopMenu label="More actions" icon={<MoreVertIcon className="size-6" />} button={round} align="left" menu="min-w-[200px]">
+          {(editable || playlist.collab.member) && (
+            <MenuItem icon={<PlaylistIcon name="add" />} onClick={() => setDialog("add")}>
+              Add videos
+            </MenuItem>
+          )}
+          <MenuItem icon={<PlaylistIcon name="shuffle" />} onClick={shuffle}>
+            Shuffle
+          </MenuItem>
+          {playlist.kind === "watch_later" && (
+            <MenuItem icon={<PlaylistIcon name="removeWatched" />} onClick={() => setDialog("watched")}>
+              Remove watched videos
+            </MenuItem>
+          )}
+          {editable && (
+            <>
+              <MenuItem icon={<PlaylistIcon name="personAdd" />} onClick={() => setDialog("collab")}>
+                Collaborate
+              </MenuItem>
+              <MenuItem icon={<Icon name="trash" />} onClick={() => setDialog("delete")}>
+                Delete playlist
+              </MenuItem>
+            </>
+          )}
+        </PopMenu>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -259,82 +320,41 @@ export default function PlaylistHeader({
                 )}
               </div>
             )}
-            {chart && (
-              <div className="mt-4 flex gap-2">
-                <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, picture)} className={round}>
-                  <ShareIcon className="size-6" />
-                </button>
-              </div>
-            )}
+            {wide && <div className="mt-4 flex gap-2">{buttons}</div>}
             <div className="mt-3 flex items-center gap-2">
               {play ? (
-                <Link href={play} className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-medium text-black hover:bg-white/90 ${chart ? "flex-1" : "max-[840px]:flex-1 min-[840px]:max-[1096px]:px-4 min-[1096px]:w-[168px]"}`}>
+                <Link href={play} className={`${pill} ${narrow} bg-white text-black hover:bg-white/90`}>
                   <PlaylistIcon name="play" />
                   {playLabel}
                 </Link>
               ) : (
-                <span className="flex h-10 items-center justify-center max-[840px]:flex-1 min-[840px]:max-[1096px]:px-4 min-[1096px]:w-[168px] gap-1.5 rounded-full bg-white/30 text-sm font-medium text-white/70">
+                <span className={`${pill} ${narrow} bg-white/30 text-white/70`}>
                   <PlaylistIcon name="play" />
                   {playLabel}
                 </span>
               )}
-              {!playlist.own && custom && (
-                <button
-                  aria-label={saved ? `Remove from ${course ? "Your courses" : "library"}` : `Save ${course ? "course" : "playlist"}`}
-                  aria-pressed={saved}
-                  onClick={() => (saved && playlist.collab.member ? setDialog("leave") : toggleSaved())}
-                  className={round}
-                >
-                  {saved ? <SaveFilledIcon className="size-6" /> : <SaveIcon className="size-6" />}
-                </button>
-              )}
-              {editable && (
-                <button aria-label="Edit playlist" onClick={() => setEditing(true)} className={round}>
-                  <EditIcon className="size-6" />
-                </button>
-              )}
               {chart && (
-                <button onClick={shuffle} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/10 text-sm font-medium hover:bg-white/20 active:bg-white/30">
+                <button onClick={shuffle} className={`${pill} bg-white/10 hover:bg-white/20 active:bg-white/30`}>
                   <PlaylistIcon name="shuffle" />
                   Shuffle
                 </button>
               )}
-              {custom && visibility !== "private" && (
-                <button aria-label="Share" onClick={() => sharePlaylist(playlist.id, title, picture, editable ? () => setDialog("collab") : undefined)} className={round}>
-                  <ShareIcon className="size-6" />
+              {comments && (
+                <button onClick={() => setDialog("comments")} className={`${pill} bg-white/10 hover:bg-white/20 active:bg-white/30`}>
+                  <Icon name="comment" />
+                  Comments
                 </button>
               )}
-              {!chart && (!playlist.format || editable || playlist.collab.member) && (
-                <PopMenu label="More actions" icon={<MoreVertIcon className="size-6" />} button={round} align="left" menu="min-w-[200px]">
-                  {(editable || playlist.collab.member) && (
-                    <MenuItem icon={<PlaylistIcon name="add" />} onClick={() => setDialog("add")}>
-                      Add videos
-                    </MenuItem>
-                  )}
-                  <MenuItem icon={<PlaylistIcon name="shuffle" />} onClick={shuffle}>
-                    Shuffle
-                  </MenuItem>
-                  {playlist.kind === "watch_later" && (
-                    <MenuItem icon={<PlaylistIcon name="removeWatched" />} onClick={() => setDialog("watched")}>
-                      Remove watched videos
-                    </MenuItem>
-                  )}
-                  {editable && (
-                    <>
-                      <MenuItem icon={<PlaylistIcon name="personAdd" />} onClick={() => setDialog("collab")}>
-                        Collaborate
-                      </MenuItem>
-                      <MenuItem icon={<Icon name="trash" />} onClick={() => setDialog("delete")}>
-                        Delete playlist
-                      </MenuItem>
-                    </>
-                  )}
-                </PopMenu>
-              )}
+              {!wide && buttons}
             </div>
           </div>
         </div>
       </header>
+      {dialog === "comments" && comments && (
+        <Modal label="Comments" onClose={() => setDialog(null)} className="h-[640px] w-[640px] overflow-hidden text-text">
+          <Comments {...comments} count={commentCount} onCount={setCommentCount} panel={{ onClose: () => setDialog(null) }} />
+        </Modal>
+      )}
       {dialog === "about" && course && (
         <AboutCourse
           description={description}

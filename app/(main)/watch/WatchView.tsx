@@ -451,7 +451,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
         closed ? null : (
           <WatchComments
             key={video.id}
-            videoId={video.id}
+            id={video.id}
             count={video.commentCount}
             mode={comments}
             owner={channel}

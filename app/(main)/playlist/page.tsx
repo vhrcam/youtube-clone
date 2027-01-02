@@ -3,9 +3,10 @@ import PageSuspense from "@/components/PageSuspense";
 import PlaylistView from "@/components/playlist/PlaylistView";
 import { BRAND } from "@/lib/brand";
 import { chartList, isChart } from "@/lib/charts";
+import { channelEmoji, membership } from "@/lib/memberships";
 import { isMix } from "@/lib/mixes";
-import { chartPlaylist, finishedLessons, getPlaylist, playlistEntries } from "@/lib/playlists";
-import { viewer } from "@/lib/session";
+import { chartPlaylist, finishedLessons, getPlaylist, type PlaylistDetail, playlistEntries } from "@/lib/playlists";
+import { type Viewer, viewer } from "@/lib/session";
 import { shareTags } from "@/lib/share";
 import { requestTime } from "@/lib/time";
 
@@ -42,6 +43,19 @@ function Skeleton() {
   );
 }
 
+async function commentsOn({ dbId, comments }: PlaylistDetail, me: Viewer | null) {
+  if (!comments) return;
+  const { owner } = comments;
+  const [list, member] = await Promise.all([channelEmoji(owner.id), me?.channel?.id === owner.id || membership(me?.id, owner.id).then(Boolean)]);
+  return {
+    kind: "course" as const,
+    id: dbId,
+    ...comments,
+    me: { signedIn: Boolean(me), name: me?.name ?? null, channel: me?.channel ?? null },
+    emoji: { channelId: owner.id, channel: { name: owner.name, avatar: owner.avatar }, list, member },
+  };
+}
+
 async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">["searchParams"] }) {
   const [{ list, jct }, me] = await Promise.all([searchParams, viewer()]);
   if (typeof list === "string" && isMix(list))
@@ -67,12 +81,13 @@ async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">
       </div>
     );
   }
-  const [entries, now, finished] = await Promise.all([
+  const [entries, now, finished, comments] = await Promise.all([
     playlistEntries(playlist, me?.id ?? null),
     requestTime(),
     playlist.format === "course" ? finishedLessons(playlist.dbId, me?.id ?? null) : undefined,
+    commentsOn(playlist, me),
   ]);
-  return <PlaylistView key={`${playlist.id}:${now}`} playlist={playlist} entries={entries} finished={finished} now={now} signedIn={Boolean(me)} />;
+  return <PlaylistView key={`${playlist.id}:${now}`} playlist={playlist} entries={entries} finished={finished} comments={comments} now={now} signedIn={Boolean(me)} />;
 }
 
 export default function PlaylistPage({ searchParams }: PageProps<"/playlist">) {

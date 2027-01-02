@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
+import type Comments from "@/components/comments/Comments";
 import { useFinished } from "@/components/player/finished";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
@@ -12,9 +13,10 @@ import PlaylistHeader from "./PlaylistHeader";
 
 const numbered = (items: PlaylistEntry[]) => items.map((v, position) => ({ ...v, position }));
 
-type Props = { playlist: PlaylistDetail; entries: PlaylistEntry[]; finished?: string[]; now: number; signedIn: boolean };
+export type CourseComments = Omit<ComponentProps<typeof Comments>, "panel">;
+type Props = { playlist: PlaylistDetail; entries: PlaylistEntry[]; finished?: string[]; comments?: CourseComments; now: number; signedIn: boolean };
 
-export default function PlaylistView({ playlist, entries, finished, now, signedIn }: Props) {
+export default function PlaylistView({ playlist, entries, finished, comments, now, signedIn }: Props) {
   const [items, setItems] = useState(entries);
   const [sort, setSort] = useState(playlist.sort);
   const [signIn, setSignIn] = useState(false);
@@ -106,6 +108,7 @@ export default function PlaylistView({ playlist, entries, finished, now, signedI
         first={items[0] ? { id: items[0].id, thumbnail: items[0].thumbnail } : null}
         ids={items.map((v) => v.id)}
         course={course}
+        comments={comments}
         now={now}
         signedIn={signedIn}
       />

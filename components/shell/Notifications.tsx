@@ -63,7 +63,7 @@ function message(n: NotificationItem) {
     case "private_video":
       return `${who} shared a private video with you: ${n.video?.title ?? ""}`;
     case "video_comment":
-      return n.post ? `${handle} commented on your post: ${quote}` : `${handle} commented: ${quote}`;
+      return n.post ? `${handle} commented on your post: ${quote}` : n.course ? `${handle} commented on your course: ${quote}` : `${handle} commented: ${quote}`;
     default:
       if (n.type in CHANNEL_NEWS) return CHANNEL_NEWS[n.type].text;
       return n.type in NEWS ? NEWS[n.type](who, n.video?.title ?? "") : `${handle} commented: ${quote}`;
@@ -74,6 +74,7 @@ function Row({ n, now, onOpen, onHide }: { n: NotificationItem; now: number; onO
   const [menu, setMenu] = useState(false);
   const close = useCallback(() => setMenu(false), []);
   const ref = useDismiss<HTMLDivElement>(menu, close);
+  const image = n.video?.thumbnail ?? n.post?.image ?? n.course?.thumbnail;
   return (
     <div role="link" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && onOpen()} className="group relative flex cursor-pointer items-start gap-4 py-4 pr-2 pl-2 hover:bg-hover">
       <span className={`mt-5 size-1 shrink-0 rounded-full ${n.read ? "" : "bg-[#3ea6ff]"}`} />
@@ -88,9 +89,9 @@ function Row({ n, now, onOpen, onHide }: { n: NotificationItem; now: number; onO
         <p className="line-clamp-3 text-sm leading-5">{message(n)}</p>
         <p className="mt-1 text-xs leading-[18px] text-muted">{formatAgo(n.createdAt, now)}</p>
       </div>
-      {(n.video?.thumbnail ?? n.post?.image) && (
+      {image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={n.video?.thumbnail ?? n.post?.image ?? ""} alt="" className="h-12 w-[86px] shrink-0 rounded-lg object-cover" />
+        <img src={image} alt="" className="h-12 w-[86px] shrink-0 rounded-lg object-cover" />
       )}
       <div ref={ref} className="relative" onClick={(e) => e.stopPropagation()}>
         <button
@@ -186,6 +187,7 @@ export default function Notifications({ initial }: { initial: number }) {
                     else if (n.type in CHANNEL_NEWS) router.push(CHANNEL_NEWS[n.type].href);
                     else if (n.type in NEWS && n.video) router.push(newsLink(n.type, n.video.id));
                     else if (n.post) router.push(`/post/${n.post.id}${n.comment ? `?lc=${n.comment.id}` : ""}`);
+                    else if (n.course) router.push(`/playlist?list=${n.course.id}${n.comment ? `&lc=${n.comment.id}` : ""}`);
                     else if (n.video) router.push(n.video.isShort && !n.comment ? `/shorts/${n.video.id}` : `/watch?v=${n.video.id}${n.comment ? `&lc=${n.comment.id}` : ""}`);
                   }}
                   onHide={() => {

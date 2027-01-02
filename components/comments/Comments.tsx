@@ -19,8 +19,8 @@ import Composer from "./Composer";
 import { CommentsContext, type CommentsEnv, LINE } from "./context";
 
 type Props = {
-  videoId?: string;
-  postId?: string;
+  kind?: Target["kind"];
+  id: string;
   count: number;
   mode?: CommentMode;
   owner: ChannelRef;
@@ -45,6 +45,12 @@ type Limit = { block: "subscribe" | "wait" | "join"; wait: number };
 const limitText = ({ block, wait }: Limit) =>
   block === "join" ? "Only channel members can comment." : wait ? `Only people subscribed for ${WAITS.find(([ms]) => ms === wait)?.[1]} or longer can comment.` : "Only subscribers can comment.";
 
+const PAGES = {
+  video: (id: string) => `/watch?v=${id}&`,
+  post: (id: string) => `/post/${id}?`,
+  course: (id: string) => `/playlist?list=${id}&`,
+};
+
 const SORTS: [CommentSort, string, string][] = [
   ["top", "Top", "Show featured comments"],
   ["newest", "Newest", "Show recent comments, including potential spam"],
@@ -60,7 +66,7 @@ export function Spinner() {
   );
 }
 
-export default function Comments({ videoId, postId, count: initialCount, mode = "on", owner, me, panel, onCount, restricted = false, emoji, sort: initialSort = "top" }: Props) {
+export default function Comments({ kind = "video", id, count: initialCount, mode = "on", owner, me, panel, onCount, restricted = false, emoji, sort: initialSort = "top" }: Props) {
   const [sort, setSort] = useState<CommentSort>(initialSort);
   const [items, setItems] = useState<CommentItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -83,15 +89,12 @@ export default function Comments({ videoId, postId, count: initialCount, mode = 
   const loading = useRef(false);
   const channel = me.channel ?? created;
   const inPanel = Boolean(panel);
-  const target = useMemo<Target>(() => (postId ? { kind: "post", id: postId } : { kind: "video", id: videoId! }), [postId, videoId]);
+  const target = useMemo<Target>(() => ({ kind, id }), [kind, id]);
 
   const env = useMemo<CommentsEnv>(
     () => ({
       target,
-      link: (c: CommentItem) => {
-        const id = c.parentId ? `${c.parentId}.${c.id}` : c.id;
-        return target.kind === "post" ? `/post/${target.id}?lc=${id}` : `/watch?v=${target.id}&lc=${id}`;
-      },
+      link: (c: CommentItem) => `${PAGES[target.kind](target.id)}lc=${c.parentId ? `${c.parentId}.` : ""}${c.id}`,
       highlight,
       now,
       signedIn: me.signedIn,

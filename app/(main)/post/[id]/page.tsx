@@ -40,7 +40,8 @@ async function PostPage({ params }: { params: PageProps<"/post/[id]">["params"] 
       {!post.locked && post.scheduledAt === null && (
         <section id="comments" className="mt-6 max-w-[836px]">
           <Comments
-            postId={post.id}
+            kind="post"
+            id={post.id}
             count={post.commentCount}
             mode={post.comments}
             owner={owner}

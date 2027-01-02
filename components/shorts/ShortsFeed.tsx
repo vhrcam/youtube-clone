@@ -265,7 +265,7 @@ export default function ShortsFeed({ initial, more: initialMore, gate, me, restr
           ) : (
             <Comments
               key={current.id}
-              videoId={current.id}
+              id={current.id}
               count={counts[current.id] ?? current.commentCount}
               mode={current.commentsMode}
               owner={current.channel}
