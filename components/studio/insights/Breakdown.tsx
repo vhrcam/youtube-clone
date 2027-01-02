@@ -215,6 +215,7 @@ export function Preset({ kind, data, open }: { kind: Special; data: SpecialRepor
   const [picks, toggle] = usePicks(data.series);
   const [hover, setHover] = useState<number | null>(null);
   const people = kind === "demographics";
+  const listed = data.rows.some((r) => data.series.some((s) => s.key === r.key));
   const percent = data.unit === "percent";
   const lines = data.series.flatMap((s, i) => (people ? [{ ...s, slot: [1, 2, 4][i] }] : picks.has(s.key) ? [{ ...s, slot: picks.get(s.key)! }] : []));
   return (
@@ -231,10 +232,11 @@ export function Preset({ kind, data, open }: { kind: Special; data: SpecialRepor
               format={(v) => (percent ? `${v.toFixed(1)}%` : Math.round(v).toLocaleString("en-US"))}
               tick={(v) => (percent ? `${Math.round(v * 10) / 10}%` : formatTick("views", v))}
               cap={kind === "retention" ? 100 : undefined}
+              typical={data.typical}
               hover={hover}
               onHover={setHover}
             />
-            {people && <Legend lines={lines} />}
+            {!listed && <Legend lines={lines} />}
           </>
         ) : (
           <p className="py-16 text-center text-sm text-muted">{kind === "first24" ? "None of these videos have views from their first 24 hours" : "Not enough views to show this report"}</p>
@@ -245,7 +247,7 @@ export function Preset({ kind, data, open }: { kind: Special; data: SpecialRepor
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-studio-border align-bottom">
-                <th className={`${head} w-[390px] min-w-[300px] pl-0 text-left`}>{people ? "Viewer age" : "Content"}</th>
+                <th className={`${head} w-[390px] min-w-[300px] pl-0 text-left`}>{data.name}</th>
                 {data.columns.map((c) => (
                   <th key={c} className={`${head} text-right`}>
                     {c}
@@ -259,8 +261,8 @@ export function Preset({ kind, data, open }: { kind: Special; data: SpecialRepor
                 <tr key={r.key} className="border-b border-studio-border hover:bg-chip/50">
                   <td className="max-w-0 border-r border-studio-border pr-3">
                     <span className="flex items-center gap-3">
-                      {!people && data.series.some((s) => s.key === r.key) && <Check label={r.label} slot={picks.get(r.key)} onChange={() => toggle(r.key)} />}
-                      <Name row={r} open={people ? undefined : () => open(r.key)} />
+                      {listed && data.series.some((s) => s.key === r.key) && <Check label={r.label} slot={picks.get(r.key)} onChange={() => toggle(r.key)} />}
+                      <Name row={r} open={r.thumbnail ? () => open(r.key) : undefined} />
                     </span>
                   </td>
                   {r.cells.map((c, i) => (

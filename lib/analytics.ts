@@ -83,15 +83,6 @@ export const SOURCE_LABELS: Record<string, string> = {
   ad: "YouTube advertising",
 };
 
-export async function retentionCurve(videoId: string) {
-  const { rows } = await run("select bucket, count from retention where video_id = ? order by bucket", [videoId]);
-  if (!rows.length) return null;
-  const counts = Array<number>(100).fill(0);
-  for (const r of rows) counts[Number(r.bucket)] = Number(r.count);
-  const base = Math.max(1, counts[0] || Math.max(...counts));
-  return counts.map((c) => Math.min(1.2, c / base));
-}
-
 export const WHO = "case when vv.viewer = 'seed' then 'seed' || substr(vv.id, 1, 2) else coalesce(vv.user_id, vv.viewer, vv.id) end";
 
 export async function funnel(scope: Scope, from: number, to: number) {
@@ -172,17 +163,4 @@ export async function liveAudiences(channelId: string, from: number, to: number)
     [channelId, from, to],
   );
   return rows.map((r) => ({ id: r.id as string, title: r.title as string, thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"), peak: Number(r.peak_viewers), average: Number(r.average ?? 0) }));
-}
-
-// How many viewers are still there 30 seconds into the channel's 10 latest videos.
-export async function introHolds(channelId: string) {
-  const { rows } = await run(
-    `select v.id, v.title, v.updated_at, min(1.0 * later.count / start.count, 1) held from videos v
-       join retention start on start.video_id = v.id and start.bucket = 0 and start.count > 0
-       join retention later on later.video_id = v.id and later.bucket = cast(3000 / v.duration as integer)
-     where v.channel_id = ? and v.is_short = 0 and v.visibility = 'public' and v.duration > 30 order by v.published_at desc limit 10`,
-    [channelId],
-  );
-  const held = rows.map((r) => Number(r.held)).sort((a, b) => a - b);
-  return { typical: held[Math.floor(held.length / 2)] ?? 0, videos: rows.map((r) => ({ id: r.id as string, title: r.title as string, thumbnail: thumbnailUrl(r.id as string, r.updated_at, "mqdefault"), held: Number(r.held) })) };
 }

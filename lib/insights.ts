@@ -1,7 +1,7 @@
 import "server-only";
 import type { Unit } from "@/components/studio/TrendChart";
 import { access } from "./access";
-import { retentionCurve, type Scope, scopeOf, SOURCE_LABELS, TYPE, WHO } from "./analytics";
+import { type Scope, scopeOf, SOURCE_LABELS, TYPE, WHO } from "./analytics";
 import { type Groups, viewerGroups } from "./audience";
 import { placeholders, run } from "./db";
 import { formatDate } from "./format";
@@ -11,6 +11,7 @@ import { memberHistory, membershipsOpen } from "./memberships";
 import { isPartner } from "./partner";
 import { COUNTED } from "./playlists";
 import { regionName } from "./regions";
+import { curves, type KeyMoments, partOf, videoRetention } from "./retention";
 import { addUp, adTypes, ledger, salesByKind } from "./revenue";
 import { studioPlaylists } from "./studioPlaylists";
 import { thumbnailUrl } from "./videos";
@@ -41,8 +42,10 @@ export type Report = {
   partner: boolean;
 };
 export type SpecialReport = {
+  name: string;
   unit: "percent" | "count";
   labels: string[];
+  typical?: KeyMoments["typical"];
   series: { key: string; label: string; values: number[] }[];
   columns: string[];
   rows: { key: string; label: string; duration?: number; thumbnail?: string; short?: boolean; cells: string[] }[];
@@ -586,6 +589,7 @@ async function demographics(c: Context): Promise<SpecialReport> {
   const of = (age: string, gender: string) => rows.find((r) => r.age === age && r.gender === gender);
   const genders = ["female", "male", "unknown"];
   return {
+    name: "Viewer age",
     unit: "percent",
     labels: ages.map((a) => labelFor("age", a)),
     series: all ? genders.map((g) => ({ key: g, label: GENDERS[g], values: ages.map((a) => (Number(of(a, g)?.n ?? 0) / all) * 100) })) : [],
@@ -627,13 +631,14 @@ const strip = ({ key, label, duration, thumbnail, short }: Awaited<ReturnType<ty
 
 async function retention(c: Context): Promise<SpecialReport> {
   const videos = await topVideos(c, "n desc");
-  const curves = await Promise.all(videos.map((v) => retentionCurve(v.key)));
+  const found = await curves(`v.id in (${placeholders(videos.length)})`, videos.map((v) => v.key), videos.length);
   return {
+    name: "Content",
     unit: "percent",
     labels: Array.from({ length: 100 }, (_, i) => `${i}% of the video`),
-    series: videos.flatMap((v, i) => (curves[i] ? [{ key: v.key, label: v.label, values: curves[i].map((n) => n * 100) }] : [])),
+    series: videos.flatMap((v) => found.filter((f) => f.id === v.key).map((f) => ({ key: v.key, label: v.label, values: f.curve.map((n) => n * 100) }))),
     columns: ["Average view duration", "Average percentage viewed", "Views"],
-    rows: videos.map((v) => strip(v, [formatMetric("average", v.average), v.duration ? `${Math.min(100, (v.average / v.duration) * 100).toFixed(1)}%` : "–", v.views.toLocaleString("en-US")])),
+    rows: videos.map((v) => strip(v, [formatMetric("average", v.average), partOf(v), v.views.toLocaleString("en-US")])),
   };
 }
 
@@ -658,6 +663,7 @@ async function first24(c: Context): Promise<SpecialReport> {
     return hours!(id).map((n) => (sum += n));
   };
   return {
+    name: "Content",
     unit: "count",
     labels: Array.from({ length: 24 }, (_, i) => `${i + 1} hour${i ? "s" : ""}`),
     series: videos.map((v) => ({ key: v.key, label: v.label, values: upTo(v.key) })),
@@ -672,6 +678,7 @@ async function realtime(c: Context, now: number): Promise<SpecialReport> {
   const [videos, minutes] = await Promise.all([topVideos(live, "n desc"), topVideos({ ...live, from: now - HOUR }, "n desc")]);
   const hours = videos.length ? await hourly(videos.map((v) => v.key), String(start), 48) : null;
   return {
+    name: "Content",
     unit: "count",
     labels: Array.from({ length: 48 }, (_, i) => new Date(start + i * HOUR).toLocaleString("en-US", { weekday: "short", hour: "numeric" })),
     series: videos.map((v) => ({ key: v.key, label: v.label, values: hours!(v.key) })),
@@ -682,8 +689,9 @@ async function realtime(c: Context, now: number): Promise<SpecialReport> {
 
 export async function specialReport(channelId: string, q: ReportQuery, kind: Special, now: number): Promise<SpecialReport & { text: string }> {
   const c = await context(channelId, { ...q, filters: {} }, now);
-  const report = kind === "demographics" ? await demographics(c) : kind === "retention" ? await retention(c) : kind === "first24" ? await first24(c) : await realtime(c, now);
-  return { ...report, text: kind === "realtime" ? "Last 48 hours" : kind === "first24" ? "Since published" : rangeText(c) };
+  const one = kind === "retention" && q.entity.startsWith("video:");
+  const report = kind === "demographics" ? await demographics(c) : one ? await videoRetention((await topVideos({ ...c, from: 0 }, "n desc"))[0], channelId, q) : kind === "retention" ? await retention(c) : kind === "first24" ? await first24(c) : await realtime(c, now);
+  return { ...report, text: kind === "realtime" ? "Last 48 hours" : kind === "first24" || one ? "Since published" : rangeText(c) };
 }
 
 export async function filterOptions(channelId: string) {

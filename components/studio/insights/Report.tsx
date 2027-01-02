@@ -8,7 +8,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { unsaveReport } from "@/lib/actions/insights";
 import type { Report as Data, SpecialReport } from "@/lib/insights";
-import { DETAILED, type Dimension, dimensionName, DIMENSIONS, isMoney, METRICS, parseReport, periodLabel, reportHref, reportParams, type ReportQuery, SPECIALS, type Special, switchTo } from "@/lib/insightTypes";
+import { DETAILED, type Dimension, dimensionName, DIMENSIONS, isMoney, METRICS, parseReport, periodLabel, reportHref, reportParams, type ReportQuery, RETENTION, SEGMENTS, SPECIALS, type Special, switchTo } from "@/lib/insightTypes";
 import { secondary } from "../styles";
 import Switch from "../Switch";
 import { Breakdown, Preset } from "./Breakdown";
@@ -69,6 +69,7 @@ export default function Report({ q, channel, back, months, videos, playlists, gr
   const text = report?.text ?? special?.text ?? "";
   const views = report ? `${q.by}|${q.period}|${q.entity}|${q.vs}|${q.sort}|${q.up}|${JSON.stringify(q.filters)}` : q.special;
   const chosen = find(q.entity);
+  const graph = q.special === "retention" && q.entity.startsWith("video:");
   return (
     <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-studio-bg text-text">
       <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-studio-border bg-studio-bg pr-3 pl-6">
@@ -202,12 +203,24 @@ export default function Report({ q, channel, back, months, videos, playlists, gr
                 />
               )}
             </Dropdown>
-            {q.special === "realtime" || q.special === "first24" ? (
+            {graph || q.special === "realtime" || q.special === "first24" ? (
               <p className="text-sm text-muted">{text}</p>
             ) : (
               <PeriodPicker key={q.period} value={q.period} text={text} months={months} onChange={(period) => go({ period, special: q.special, ...(period === "lifetime" && q.vs === "previous" && { vs: null }) })} />
             )}
           </Section>
+          {graph && (
+            <>
+              <Section title="Metrics">
+                <Choice name="Metrics" className={box} value={q.view} options={RETENTION} onChange={(view) => go({ special: q.special, view })} />
+              </Section>
+              {q.view === "absolute" && (
+                <Section title="Segments">
+                  <Choice name="Segments" className={box} value={q.segment} options={SEGMENTS} onChange={(segment) => go({ special: q.special, segment })} />
+                </Section>
+              )}
+            </>
+          )}
           {report && (
             <>
               <Section title="Breakdown">
@@ -224,7 +237,7 @@ export default function Report({ q, channel, back, months, videos, playlists, gr
         </aside>
         <main className="min-w-0 flex-1 px-6 pt-2 pb-10 lg:pl-14">
           <div className="flex h-16 items-center gap-1">
-            <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{q.special ? SPECIALS[q.special] : `${METRICS[report?.metric ?? q.metric].label} by ${dimensionName(q)}`}</h2>
+            <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{graph ? RETENTION[q.view] : q.special ? SPECIALS[q.special] : `${METRICS[report?.metric ?? q.metric].label} by ${dimensionName(q)}`}</h2>
             {report && (
               <div className="mr-3 flex items-center gap-2 text-sm text-muted">
                 Show chart
@@ -265,7 +278,7 @@ export default function Report({ q, channel, back, months, videos, playlists, gr
               go={go}
             />
           )}
-          {special && q.special && <Preset key={`${views}${q.entity}${q.period}`} kind={q.special} data={special} open={(id) => go({ entity: `video:${id}`, by: "source", special: null })} />}
+          {special && q.special && <Preset key={`${views}${q.entity}${q.period}${q.view}${q.segment}`} kind={q.special} data={special} open={(id) => go({ entity: `video:${id}`, by: "source", special: q.special === "retention" && !graph ? q.special : null })} />}
         </main>
       </div>
       {saving && <SaveDialog suggested={suggested} query={query} onClose={() => setSaving(false)} />}

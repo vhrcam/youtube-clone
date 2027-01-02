@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { acrossFormats, introHolds, liveAudiences } from "@/lib/analytics";
+import type { acrossFormats, liveAudiences } from "@/lib/analytics";
 import type { Post } from "@/lib/posts";
 import { Panel } from "../AnalyticsParts";
 
@@ -103,30 +103,6 @@ export function AcrossFormats({ viewers: { all, video, short, live, several } }:
         </div>
       ) : (
         <Empty>Not enough views to show this report</Empty>
-      )}
-    </Panel>
-  );
-}
-
-export function KeyMoments({ typical, videos }: Awaited<ReturnType<typeof introHolds>>) {
-  const against = (held: number) => (held > typical + 0.05 ? "Above typical" : held < typical - 0.05 ? "Below typical" : "Typical");
-  return (
-    <Panel title="Key moments for audience retention">
-      {videos.length ? (
-        <>
-          <p className="px-6 pb-2 text-sm text-muted">{percent(typical)} of viewers are typically still watching at 0:30 in your {videos.length} latest videos</p>
-          <Table
-            name="Intro"
-            cell={VideoCell}
-            rows={videos}
-            columns={[
-              ["Still watching at 0:30", (v) => percent(v.held)],
-              ["Compared to your videos", (v) => against(v.held)],
-            ]}
-          />
-        </>
-      ) : (
-        <Empty>Not enough views to show audience retention yet</Empty>
       )}
     </Panel>
   );

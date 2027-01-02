@@ -45,8 +45,12 @@ export default function ReportChart({
   format,
   tick = format,
   cap,
+  typical,
+  marks = [],
+  head,
   hover,
   onHover,
+  onPick,
 }: {
   lines: Line[];
   labels: string[];
@@ -61,8 +65,12 @@ export default function ReportChart({
   format: (value: number) => string;
   tick?: (value: number) => string;
   cap?: number;
+  typical?: { low: number[]; high: number[] } | null;
+  marks?: { from: number; to: number }[];
+  head?: number;
   hover: number | null;
   onHover: (index: number | null) => void;
+  onPick?: (index: number) => void;
 }) {
   const [box, width] = useWidth();
   const count = labels.length;
@@ -73,7 +81,7 @@ export default function ReportChart({
   const full = floor + BOTTOM;
   const stacked = kind === "bar" && stack;
   const sums = labels.map((_, i) => lines.reduce((sum, l) => sum + (l.values[i] ?? 0), 0));
-  const peak = Math.max(0, ...(stacked ? sums : lines.flatMap((l) => l.values.map((v) => v ?? 0))));
+  const peak = Math.max(0, ...(stacked ? sums : [...lines.map((l) => l.values), typical?.high ?? []].flatMap((values) => values.map((v) => v ?? 0))));
   const capped = cap && peak <= cap && peak > cap * 0.6;
   const top = capped ? cap : niceTop(peak, time, whole);
   const grid = capped ? 4 : 3;
@@ -114,6 +122,10 @@ export default function ReportChart({
               </g>
             );
           })}
+          {typical && <path d={`M${typical.high.map((v, i) => `${x(i)},${y(v)}`).join("L")}L${typical.low.map((v, i) => `${x(i)},${y(v)}`).reverse().join("L")}Z`} className="fill-muted" opacity={0.3} />}
+          {marks.map((m) => (
+            <rect key={m.from} x={x(m.from)} width={Math.max(2, x(m.to) - x(m.from))} y={TOP} height={height} className="fill-[var(--viz-main)]" opacity={0.18} />
+          ))}
           {at != null && kind === "line" && <line x1={x(at)} x2={x(at)} y1={TOP} y2={base} className="stroke-muted" />}
           {kind === "line"
             ? lines.map((l) => {
@@ -122,6 +134,9 @@ export default function ReportChart({
                   <g key={l.key} style={{ color: seriesColor(l.slot) }}>
                     {lines.length === 1 && count > 1 && <path d={`${d}L${x(count - 1)},${y(0)}L${x(0)},${y(0)}Z`} fill="currentColor" opacity={0.15} />}
                     <path d={d} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                    {marks.map((m) => (
+                      <path key={m.from} d={`M${l.values.slice(m.from, m.to + 1).map((v, i) => `${x(m.from + i)},${y(v ?? 0)}`).join("L")}`} fill="none" stroke="currentColor" strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
+                    ))}
                     {(at != null || count === 1) && l.values[at ?? 0] != null && <circle cx={x(at ?? 0)} cy={y(l.values[at ?? 0]!)} r={5} fill="currentColor" className="stroke-studio-card" strokeWidth={2} />}
                   </g>
                 );
@@ -150,20 +165,23 @@ export default function ReportChart({
                   </g>
                 );
               })}
+          {head != null && <path d={`M${x(head) - 5},${TOP - 8}h10l-5,7ZM${x(head)},${TOP}V${base}`} className="fill-text stroke-text" strokeWidth={1.5} />}
           <rect
             x={start}
             width={plot}
             height={base}
             fill="transparent"
             tabIndex={0}
-            aria-label="Move with the arrow keys to read each point"
-            className="outline-none"
+            aria-label={`Move with the arrow keys to read each point${onPick ? ", and press Enter to play from there" : ""}`}
+            className={`outline-none ${onPick ? "cursor-pointer" : ""}`}
+            onClick={() => at != null && onPick?.(at)}
             onPointerMove={(e) => point(e.clientX, e.currentTarget)}
             onPointerLeave={() => onHover(null)}
             onBlur={() => onHover(null)}
             onKeyDown={(e) => {
               const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
               if (step) onHover(Math.max(0, Math.min(count - 1, (at ?? (step > 0 ? -1 : count)) + step)));
+              if (e.key === "Enter" && at != null) onPick?.(at);
             }}
           />
         </svg>
@@ -183,6 +201,15 @@ export default function ReportChart({
               <span className="min-w-0 truncate text-muted">{l.tip ?? l.label}</span>
             </p>
           ))}
+          {typical && (
+            <p className="mt-1.5 flex items-center gap-2">
+              <span className="h-2 w-3 shrink-0 rounded-sm bg-muted/40" />
+              <span className="font-medium tabular-nums">
+                {format(typical.low[at])} – {format(typical.high[at])}
+              </span>
+              <span className="text-muted">Typical</span>
+            </p>
+          )}
           {stacked && listed.length > 1 && (
             <p className="mt-1.5 flex items-center gap-2 border-t border-studio-border pt-1.5">
               <span className="w-3 shrink-0" />

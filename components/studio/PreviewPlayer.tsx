@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { FullscreenExitIcon, FullscreenIcon, VolumeHighIcon, VolumeMutedIcon } from "@/components/player/icons";
 import { formatDuration } from "@/lib/format";
@@ -9,7 +9,9 @@ import PlaybackMenu from "./PlaybackMenu";
 
 const button = "flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-white/15";
 
-export default function PreviewPlayer({ src, poster, duration }: { src: string; poster: string; duration: number }) {
+export type Preview = { seek: (t: number) => void };
+
+export default function PreviewPlayer({ src, poster, duration, onTime, ref }: { src: string; poster: string; duration: number; onTime?: (t: number) => void; ref?: Ref<Preview> }) {
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
@@ -31,11 +33,16 @@ export default function PreviewPlayer({ src, poster, duration }: { src: string; 
     else if (el?.paused) el.play().catch(() => {});
     else el?.pause();
   };
-  const seek = (t: number) => {
+  const move = (t: number) => {
     setTime(t);
+    onTime?.(t);
+  };
+  const seek = (t: number) => {
+    move(t);
     if (started && video.current) video.current.currentTime = t;
     else setStarted(true);
   };
+  useImperativeHandle(ref, () => ({ seek }));
 
   return (
     <div ref={box} className="group relative aspect-video w-full bg-black text-white">
@@ -48,7 +55,7 @@ export default function PreviewPlayer({ src, poster, duration }: { src: string; 
         onClick={toggle}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => move(e.currentTarget.currentTime)}
         className="size-full object-contain"
       />
       <div className={`absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-3 pt-8 text-sm transition-opacity has-[[role=menu]]:opacity-100 ${playing ? "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100" : ""}`}>

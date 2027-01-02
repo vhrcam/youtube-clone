@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const lines: string[][] = [];
   if (q.special) {
     const report = await specialReport(me.channel.id, q, q.special, now);
-    lines.push([q.special === "demographics" ? "Viewer age" : "Content", ...report.columns.map(quote)]);
+    lines.push([quote(report.name), ...report.columns.map(quote)]);
     for (const r of report.rows) lines.push([label(r.label), ...r.cells.map(quote)]);
   } else {
     const report = await getReport(me.channel.id, q, now);

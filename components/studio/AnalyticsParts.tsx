@@ -2,7 +2,6 @@ import Link from "next/link";
 import { formatDuration } from "@/lib/format";
 import LiveCount from "./insights/LiveCount";
 import { secondary } from "./styles";
-import TrendChart from "./TrendChart";
 
 export type Top = { id: string; title: string; thumbnail: string; views: number };
 
@@ -113,26 +112,6 @@ export function Shares({ title, note, rows, empty = "Not enough views to show th
           <Bars rows={rows} />
         ) : (
           <p className="py-6 text-center text-sm text-muted">{empty}</p>
-        )}
-      </div>
-    </Panel>
-  );
-}
-
-export function Retention({ curve, duration, average, more }: { curve: number[] | null; duration: number; average: number; more?: string }) {
-  return (
-    <Panel title="Audience retention" more={more}>
-      <div className="px-6 pb-5">
-        <p className="text-sm text-muted">
-          Average view duration <span className="text-text">{formatDuration(average)}</span>
-          {duration > 0 && ` (${Math.round((average / duration) * 100)}%)`}
-        </p>
-        {curve ? (
-          <div className="mt-4">
-            <TrendChart name="Still watching" values={curve.map((n) => n * 100)} labels={curve.map((_, i) => formatDuration((i / 99) * duration))} unit="%" cap={100} />
-          </div>
-        ) : (
-          <p className="py-10 text-center text-sm text-muted">Not enough views to show audience retention yet</p>
         )}
       </div>
     </Panel>

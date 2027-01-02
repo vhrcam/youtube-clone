@@ -82,6 +82,9 @@ export const SPECIALS = {
 } as const;
 export type Special = keyof typeof SPECIALS;
 
+export const RETENTION = { absolute: "Audience retention", relative: "Compared to similar videos", activity: "Detailed activity" } as const;
+export const SEGMENTS = { all: "All viewers", loyalty: "New, casual, and regular viewers", subscription: "Subscribers and non-subscribers", traffic: "Organic and paid traffic" } as const;
+
 export const FILTERS = ["geography", "source", "subscription", "type", "device", "os", "age", "gender"] as const;
 export type FilterKey = (typeof FILTERS)[number];
 
@@ -102,6 +105,8 @@ export type ReportQuery = {
   up: boolean;
   filters: Partial<Record<FilterKey, string>>;
   special: Special | null;
+  view: keyof typeof RETENTION;
+  segment: keyof typeof SEGMENTS;
 };
 
 export const dimensionName = ({ by, filters }: ReportQuery) => (by === "detail" && DETAILED[filters.source ?? ""]) || DIMENSIONS[by];
@@ -144,6 +149,8 @@ export function parseReport(params: Record<string, string | string[] | undefined
     up: get("up") === "1",
     filters: Object.fromEntries(FILTERS.filter((f) => get(`f.${f}`)).map((f) => [f, get(`f.${f}`).slice(0, 40)])),
     special: get("special") ? oneOf<Special>(get("special"), SPECIALS, "demographics") : null,
+    view: oneOf<ReportQuery["view"]>(get("view"), RETENTION, "absolute"),
+    segment: oneOf<ReportQuery["segment"]>(get("segment"), SEGMENTS, "all"),
   };
 }
 
@@ -153,6 +160,8 @@ export function reportParams(q: ReportQuery) {
   const put = (key: string, value: string | null, fallback: string | null) => value != null && value !== fallback && out.set(key, value);
   put("entity", q.entity, "channel");
   put("special", q.special, null);
+  put("view", q.view, base.view);
+  put("segment", q.segment, base.segment);
   put("by", q.by, base.by);
   put("period", q.period, base.period);
   put("vs", q.vs, null);

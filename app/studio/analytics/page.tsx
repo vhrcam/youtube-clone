@@ -6,8 +6,9 @@ import PageSuspense from "@/components/PageSuspense";
 import { Funnel, Headline, Panel, Realtime, Shares, TopContent } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
 import ContentReport from "@/components/studio/ContentReport";
-import { AcrossFormats, ConcurrentViewers, KeyMoments, PublishedContent, TopPosts } from "@/components/studio/insights/ContentCards";
+import { AcrossFormats, ConcurrentViewers, PublishedContent, TopPosts } from "@/components/studio/insights/ContentCards";
 import Highlights from "@/components/studio/insights/Highlights";
+import { ChannelMoments } from "@/components/studio/insights/KeyMoments";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
 import Revenue from "@/components/studio/insights/Revenue";
 import { Audience } from "@/components/studio/insights/Sections";
@@ -18,7 +19,7 @@ import NoAccess from "@/components/studio/NoAccess";
 import ResearchReport from "@/components/studio/ResearchReport";
 import { secondary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
-import { acrossFormats, funnel, introHolds, liveAudiences, playlistTotals, postImpressions, publishedCounts, realtime, topContent } from "@/lib/analytics";
+import { acrossFormats, funnel, liveAudiences, playlistTotals, postImpressions, publishedCounts, realtime, topContent } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
 import { highlights } from "@/lib/highlights";
 import { audienceTrend, breakdowns, getReport, insightPeriod, postTrend, published, recentMonths, trend } from "@/lib/insights";
@@ -28,6 +29,7 @@ import { isPartner } from "@/lib/partner";
 import { channelPosts, type Post } from "@/lib/posts";
 import { researchVideos, searchTrends } from "@/lib/research";
 import { parseResearch, type ResearchQuery } from "@/lib/researchTypes";
+import { latestMoments } from "@/lib/retention";
 import { can } from "@/lib/roles";
 import { studioPlaylists } from "@/lib/studioPlaylists";
 import { requestTime } from "@/lib/time";
@@ -135,11 +137,11 @@ async function Content({ channelId, period, now, type }: Tab & { type: string })
   const shorts = type === "Shorts";
   const { columns, ...base } = parseReport({});
   const key: Metric[] = shorts ? ["views", "likes", "subscribers"] : ["views", "average", "impressions", "ctr"];
-  const [{ metrics, labels, tips }, { source }, report, intros, streams, steps] = await Promise.all([
+  const [{ metrics, labels, tips }, { source }, report, latest, streams, steps] = await Promise.all([
     trend(channelId, q, key, now),
     breakdowns(channelId, q, now, ["source"]),
     getReport(channelId, { ...base, ...q, columns: shorts ? [...columns, "stayed"] : columns, vs: "previous" }, now),
-    type === "Videos" && introHolds(channelId),
+    type === "Videos" && latestMoments(channelId),
     type === "Live" && liveAudiences(channelId, from, to),
     type === "All" && funnel({ channelId }, from, to),
   ]);
@@ -151,7 +153,7 @@ async function Content({ channelId, period, now, type }: Tab & { type: string })
         <Panel>
           <MetricTabs metrics={metrics} labels={labels} tips={tips} more={q} />
         </Panel>
-        {intros && <KeyMoments {...intros} />}
+        {latest && <ChannelMoments videos={latest} />}
         <ContentReport title={`Top ${name}`} rows={report.rows.slice(0, 10)} more={reportHref(q)} />
         {streams && <ConcurrentViewers streams={streams} />}
         {steps && <Funnel {...steps} />}

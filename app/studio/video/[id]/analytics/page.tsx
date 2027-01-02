@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageSuspense from "@/components/PageSuspense";
 import { AbPanel } from "@/components/studio/AbTesting";
-import { Funnel, Headline, Panel, Realtime, Retention, Shares } from "@/components/studio/AnalyticsParts";
+import { Funnel, Headline, Panel, Realtime, Shares } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
+import { VideoMoments } from "@/components/studio/insights/KeyMoments";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
 import Revenue from "@/components/studio/insights/Revenue";
 import { Audience } from "@/components/studio/insights/Sections";
@@ -12,11 +13,12 @@ import NoAccess from "@/components/studio/NoAccess";
 import { secondary } from "@/components/studio/styles";
 import { abReport } from "@/lib/abStudio";
 import { access } from "@/lib/access";
-import { bellsSent, elementRates, funnel, realtime, retentionCurve } from "@/lib/analytics";
+import { bellsSent, elementRates, funnel, realtime } from "@/lib/analytics";
 import { analyticsVideo } from "@/lib/collabs";
 import { breakdowns, insightPeriod, recentMonths, sourceDetails, trend } from "@/lib/insights";
 import { isPeriod, type Metric, type Period, reportHref } from "@/lib/insightTypes";
 import { isPartner } from "@/lib/partner";
+import { videoMoments } from "@/lib/retention";
 import { can } from "@/lib/roles";
 import { studioVideo } from "@/lib/studio";
 import { requestTime } from "@/lib/time";
@@ -63,8 +65,9 @@ async function Sources(tab: Tab) {
 }
 
 async function Watched({ id, now, own, video }: Tab) {
-  const [curve, { values }] = await Promise.all([retentionCurve(id), trend(video.channel_id as string, { entity: `video:${id}`, period: "lifetime" }, ["average"], now)]);
-  return <Retention curve={curve} duration={Number(video.duration)} average={values.average ?? 0} more={more(id, own, { special: "retention" })} />;
+  const channelId = video.channel_id as string;
+  const [moments, { values }] = await Promise.all([videoMoments(id, channelId, Boolean(video.is_short)), trend(channelId, { entity: `video:${id}`, period: "lifetime" }, ["average", "percentage"], now)]);
+  return <VideoMoments video={moments} average={values.average ?? 0} watched={values.percentage ?? 0} more={more(id, own, { special: "retention" })} />;
 }
 
 async function Overview(tab: Tab) {
