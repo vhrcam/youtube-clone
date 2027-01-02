@@ -6,6 +6,7 @@ import { type MovieCard, movies } from "./movies";
 import { PLAYLIST_ORDER, type PlaylistCard } from "./playlists";
 import { categoryPosts, type Post } from "./posts";
 import { shoppableVideos, trendingProducts, type Product } from "./shopping";
+import { localizePlaylists } from "./translations";
 import { CARD_COLUMNS, progressColumn, PUBLIC, thumbnailUrl, toCard, type VideoCard } from "./videos";
 
 type Format = "podcast" | "course";
@@ -76,7 +77,7 @@ export async function formatPlaylists(
      limit 24`,
     [format, ...(channelId ? [channelId] : []), ...(sort === "recent" ? [] : [now - 30 * 86_400_000])],
   );
-  return rows.flatMap((r) => {
+  const cards = rows.flatMap((r) => {
     if (!Number(r.count)) return [];
     const [first, version] = String(r.first).split(":");
     return {
@@ -91,6 +92,7 @@ export async function formatPlaylists(
       owner: { name: r.channel_name as string, handle: r.handle as string },
     };
   });
+  return localizePlaylists(cards);
 }
 
 export type ExploreShelf =

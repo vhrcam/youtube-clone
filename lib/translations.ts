@@ -87,3 +87,15 @@ export async function playlistTexts(playlistId: string): Promise<PlaylistText[]>
   const { rows } = await run("select lang, title, description from playlist_languages where playlist_id = ?", [playlistId]);
   return rows.map((r) => ({ lang: r.lang as string, title: r.title as string, description: r.description as string }));
 }
+
+export async function localizePlaylists<T extends { id: string; title: string; description?: string }>(playlists: T[]): Promise<T[]> {
+  const found = await textsFor(
+    playlists,
+    `select l.playlist_id id, l.lang, l.title, l.description, p.language original from playlist_languages l join playlists p on p.id = l.playlist_id
+     where l.playlist_id in (select value from json_each(?))`,
+  );
+  return playlists.map((p) => {
+    const text = found.get(p.id);
+    return text ? { ...p, title: text.title as string, ...(p.description != null && { description: (text.description as string) || p.description }) } : p;
+  });
+}

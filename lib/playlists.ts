@@ -8,6 +8,7 @@ import { newId, playlistId } from "./ids";
 import { mediaUrl, videoDir } from "./media";
 import path from "./path";
 import { setVideoReaction } from "./reactions";
+import { localizePlaylists } from "./translations";
 import { CARD_COLUMNS, progressColumn, thumbnailUrl, toCard, type VideoCard } from "./videos";
 
 // The person, and the owner of the channel they act as. Custom playlists belong to the channel; Watch later, Liked, saves and votes stay with the person.
@@ -112,19 +113,19 @@ export async function channelPlaylists(channelId: string, viewerId: string | nul
     CARD_SQL(`c.id = ? and p.kind = 'custom' and p.visibility = 'public' and ${SHOWN}`, sort === "updated" ? "p.updated_at desc" : "p.created_at desc"),
     [viewerId, channelId],
   );
-  return rows.map(toPlaylistCard).filter((p) => p.count > 0);
+  return localizePlaylists(rows.map(toPlaylistCard).filter((p) => p.count > 0));
 }
 
 export async function searchPlaylists(q: string, viewerId: string | null, limit: number) {
   const words = q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   if (!words.length) return [];
-  const matches = words.map(() => "(lower(p.title) like ? or lower(p.description) like ?)").join(" and ");
+  const matches = words.map(() => "(lower(p.title) like ? or lower(p.description) like ? or p.id in (select l.playlist_id from playlist_languages l where lower(l.title) like ?))").join(" and ");
   const { rows } = await run(`${CARD_SQL(`p.kind = 'custom' and p.visibility = 'public' and ${SHOWN} and ${matches}`, "p.updated_at desc")} limit ?`, [
     viewerId,
-    ...words.flatMap((w) => [`%${w}%`, `%${w}%`]),
+    ...words.flatMap((w) => Array(3).fill(`%${w}%`)),
     limit,
   ]);
-  const found = rows.map(toPlaylistCard).filter((p) => p.count > 0);
+  const found = await localizePlaylists(rows.map(toPlaylistCard).filter((p) => p.count > 0));
   return Promise.all(
     found.map(async (playlist) => ({
       playlist,
@@ -139,7 +140,7 @@ export async function savedPlaylists(userId: string, viewerId: string | null, { 
     CARD_SQL(`s.user_id = ? and p.kind = 'custom' and ${shown} and ${SHOWN}`, "s.saved_at desc", "join saved_playlists s on s.playlist_id = p.id"),
     [viewerId, userId],
   );
-  return rows.map(toPlaylistCard);
+  return localizePlaylists(rows.map(toPlaylistCard));
 }
 
 export async function likedCard(userId: string): Promise<PlaylistCard> {
@@ -184,7 +185,7 @@ export async function courseFor(videoId: string, viewerId: string | null, list =
   const where = `p.format = 'course' and (p.visibility = 'public' or (${linked})) and ${SHOWN} and p.id in (select i.playlist_id from playlist_items i where i.video_id = ?)`;
   const { rows } = await run(`${CARD_SQL(where, "p.id = ? desc, p.created_at desc")} limit 1`, [viewerId, list, videoId, list]);
   if (!rows[0]) return null;
-  const { id, title, owner, thumbnail, count } = toPlaylistCard(rows[0]);
+  const [{ id, title, owner, thumbnail, count }] = await localizePlaylists([toPlaylistCard(rows[0])]);
   return { id, title, owner: owner.name, thumbnail, count, done: await finishedLessons(id, viewerId) };
 }
 
@@ -436,10 +437,13 @@ export async function getPlaylist(list: string, viewerId: string | null, { owner
   const open = Boolean(Number(r.collab_open));
   const [people, views, color] = await Promise.all([on ? collaboratorsOf(id) : [], card.kind === "custom" ? playlistViews(id) : 0, thumbColor(card.firstVideo)]);
   const member = people.some((p) => p.userId === viewerId);
+  const original = { id, title: card.title, description: r.description as string };
+  const [{ title, description }] = own ? [original] : await localizePlaylists([original]);
   return {
     ...card,
     dbId: id,
-    description: r.description as string,
+    title,
+    description,
     owner: { userId: r.user_id as string, name: card.owner.name, handle: card.owner.handle, avatar: mediaUrl(r.avatar_id as string | null) },
     own,
     saved: Boolean(r.saved_by_me),
