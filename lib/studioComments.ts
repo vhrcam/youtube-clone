@@ -48,6 +48,8 @@ const SUBSCRIBED = `exists (select 1 from subscriptions s join users u on u.id =
 const MEMBER = `exists (select 1 from memberships m where m.user_id = a.user_id and m.channel_id = ${COMMUNITY} and (m.cancelled_at is null or m.renews_at > unixepoch() * 1000))`;
 const RELEVANT = "(c.likes + c.reply_count * 2 + 1.0) / ((unixepoch() * 1000 - c.created_at) / 86400000.0 + 2) desc";
 
+const COMMENTS_ON = "coalesce(v.comments, p.comments) != 'off' and coalesce(v.made_for_kids, 0) = 0";
+
 const RESPONSE = {
   unresponded: `not exists (select 1 ${ANSWER})`,
   responded: `exists (select 1 ${ANSWER})`,
@@ -124,7 +126,7 @@ async function hydrate(ids: string[], me: Me): Promise<StudioComment[]> {
 export async function studioComments(me: Me, f: CommentFilters, cursor: string | null = null) {
   const now = await requestTime();
   const start = Math.max(0, Number(cursor) || 0);
-  const where = [`${COMMUNITY} = ?`, "c.status = ?", "a.hidden_at is null"];
+  const where = [`${COMMUNITY} = ?`, "c.status = ?", "a.hidden_at is null", COMMENTS_ON];
   const args: InValue[] = [me.channelId, f.status];
   const also = (sql: string, ...values: InValue[]) => {
     where.push(sql);

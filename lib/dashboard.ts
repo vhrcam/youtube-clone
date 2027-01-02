@@ -153,7 +153,7 @@ export async function dashboard(channelId: string, handle: string, ownerId: stri
     run(
       `select m.id, m.text, m.created_at, a.handle, a.avatar_id, a.verified, v.id video_id, v.updated_at from comments m
        join videos v on v.id = m.video_id join channels a on a.id = m.channel_id
-       where v.channel_id = ?1 and m.channel_id != ?1 and m.parent_id is null and m.status = 'published'
+       where v.channel_id = ?1 and m.channel_id != ?1 and m.parent_id is null and m.status = 'published' and v.comments != 'off' and v.made_for_kids = 0
          and not exists (select 1 from comments r where r.parent_id = m.id and r.channel_id = ?1) order by m.created_at desc limit 3`,
       [channelId],
     ),
