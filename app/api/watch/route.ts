@@ -4,6 +4,8 @@ import { viewer } from "@/lib/session";
 import { getVideo } from "@/lib/videos";
 import { startView, trackView } from "@/lib/watch";
 
+const places = (list: unknown) => (Array.isArray(list) ? list.slice(0, 500).filter((n) => Number.isInteger(n) && n >= 0 && n < 100) : []);
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body.v !== "string") return new Response(null, { status: 400 });
@@ -23,9 +25,8 @@ export async function POST(request: Request) {
     return Response.json({ view });
   }
   if (body.type === "beat" && typeof body.view === "string") {
-    const buckets = Array.isArray(body.buckets) ? body.buckets.slice(0, 100).map(Number) : [];
     const subtitles = typeof body.subtitles === "string" && /^[\w-]{2,20}$/.test(body.subtitles) ? body.subtitles : null;
-    const finished = await trackView(body.view, body.v, who, { position: Number(body.t) || 0, watched: Number(body.watched) || 0, buckets, subtitles });
+    const finished = await trackView(body.view, body.v, who, { position: Number(body.t) || 0, watched: Number(body.watched) || 0, parts: places(body.parts), starts: places(body.starts), subtitles });
     return Response.json({ finished });
   }
   return new Response(null, { status: 400 });

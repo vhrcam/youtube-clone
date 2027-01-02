@@ -6,6 +6,7 @@ import { batch, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { regionName } from "./regions";
+import { groupsOf, partAt, played } from "./retention";
 import { thumbnailUrl, videoFiles } from "./videos";
 import { newView, visitor } from "./visitor";
 
@@ -162,26 +163,33 @@ export async function trackAd(id: string, event: AdEvent, seconds: number) {
     );
     if (event === "impression") return;
   }
-  const { rows } = await run("select s.shown_at, s.cost, v.id video_id, v.duration from ad_serves s join promotions p on p.id = s.promotion_id join videos v on v.id = p.video_id where s.id = ?", [token.n]);
+  const { rows } = await run("select s.shown_at, s.cost, s.seconds, s.viewed_at, v.id video_id, v.duration from ad_serves s join promotions p on p.id = s.promotion_id join videos v on v.id = p.video_id where s.id = ?", [token.n]);
   const row = rows[0];
   if (!row) return;
   const elapsed = (now - Number(row.shown_at)) / 1000;
-  const watched = Math.max(0, Math.min(seconds, elapsed + 2, Number(row.duration)));
+  const duration = Number(row.duration);
+  const watched = Math.max(0, Math.min(seconds, elapsed + 2, duration));
+  const reached = async (from: number) => {
+    const { rows: views } = await run("select source, subscribed, months from video_views where id = ?", [token.n]);
+    const parts = Array.from({ length: Math.max(0, partAt(watched, duration) - from + 1) }, (_, i) => from + i);
+    if (views[0] && parts.length) await batch(played(row.video_id as string, groupsOf(views[0], "skippable"), parts, from ? [] : [0]));
+  };
   if (event === "skip") await run("update ad_serves set skipped_at = coalesce(skipped_at, ?), seconds = max(seconds, ?) where id = ?", [now, watched, token.n]);
   if (event === "complete") await run("update ad_serves set completed_at = coalesce(completed_at, ?), seconds = max(seconds, ?) where id = ?", [now, watched, token.n]);
   if (event === "click") {
     await run("update ad_serves set clicked_at = coalesce(clicked_at, ?), seconds = max(seconds, ?) where id = ?", [now, watched, token.n]);
     await bill(token);
   }
-  if (event === "view" && !inFeed && watched >= Math.min(token.s === "shorts" ? 10 : 30, Number(row.duration)) - 2) {
+  if (event === "view" && !inFeed && watched >= Math.min(token.s === "shorts" ? 10 : 30, duration) - 2) {
     const { rowsAffected } = await run("update ad_serves set viewed_at = ?, seconds = max(seconds, ?) where id = ? and viewed_at is null", [now, watched, token.n]);
     if (!rowsAffected) return;
     await batch([
       { sql: "update videos set views = views + 1 where id = ?", args: [row.video_id] },
-      await newView({ id: newId(), videoId: row.video_id as string, userId: who.me?.id ?? null, viewer: who.me ? null : who.owner || null, source: "ad", seconds: watched, at: now }),
+      await newView({ id: token.n, videoId: row.video_id as string, userId: who.me?.id ?? null, viewer: who.me ? null : who.owner || null, source: "ad", seconds: watched, at: now }),
     ]);
     await bill(token);
-  }
+    await reached(0);
+  } else if (row.viewed_at != null) await reached(partAt(Number(row.seconds), duration) + 1);
 }
 
 async function bill(token: Token) {

@@ -188,9 +188,13 @@ const TABLES = [
     watch_seconds real not null default 0, created_at integer not null)`,
   `create index if not exists video_views_video on video_views (video_id, created_at)`,
   "create index if not exists video_views_viewer on video_views (viewer, created_at)",
+  "create index if not exists video_views_user on video_views (user_id, created_at) where user_id is not null",
   `create table if not exists retention (
     video_id text not null references videos(id) on delete cascade,
     bucket integer not null, count integer not null default 0, primary key (video_id, bucket))`,
+  `create table if not exists retention_by (
+    video_id text not null references videos(id) on delete cascade, segment text not null,
+    bucket integer not null, count integer not null default 0, primary key (video_id, segment, bucket)) without rowid`,
 
   `create table if not exists search_history (
     user_id text not null references users(id) on delete cascade,
@@ -538,6 +542,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["subscriptions", "post_id", "text references posts(id) on delete set null"],
   ["video_views", "detail", "text"],
   ["video_views", "subtitles", "text"],
+  ["video_views", "months", "integer"],
+  ["retention", "started", "integer not null default 0"],
   ["playlists", "collab_open", "integer not null default 1"],
   ["playlists", "voting", "text"],
   ["playlists", "sort", "text"],

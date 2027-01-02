@@ -3,6 +3,7 @@ import type { InStatement } from "@libsql/client";
 import { batch, run } from "./db";
 import { newId } from "./ids";
 import { toMessages } from "./livestream";
+import { average, groupsOf, played } from "./retention";
 import { newView } from "./visitor";
 
 export function parseStart(t: unknown) {
@@ -56,9 +57,9 @@ export async function startView(videoId: string, who: Watcher, from: { source: s
   return id;
 }
 
-export async function trackView(viewId: string, videoId: string, who: Watcher, beat: { position: number; watched: number; buckets: number[]; subtitles: string | null }) {
+export async function trackView(viewId: string, videoId: string, who: Watcher, beat: { position: number; watched: number; parts: number[]; starts: number[]; subtitles: string | null }) {
   const { rows } = await run(
-    `select w.watch_seconds, v.duration, v.is_short, v.live from video_views w join videos v on v.id = w.video_id
+    `select w.watch_seconds, w.source, w.subscribed, w.months, v.duration, v.is_short, v.live from video_views w join videos v on v.id = w.video_id
      where w.id = ? and w.video_id = ? and (w.user_id = ? or w.viewer = ?)`,
     [viewId, videoId, who.userId, who.viewer],
   );
@@ -67,15 +68,11 @@ export async function trackView(viewId: string, videoId: string, who: Watcher, b
   const before = Number(row.watch_seconds);
   const after = before + Math.min(30, Math.max(0, beat.watched));
   const threshold = countsAfter(Number(row.duration), Boolean(row.is_short));
-  const statements: InStatement[] = [{ sql: "update video_views set watch_seconds = ?, subtitles = coalesce(?, subtitles) where id = ?", args: [after, beat.subtitles, viewId] }];
+  const statements: InStatement[] = [
+    { sql: "update video_views set watch_seconds = ?, subtitles = coalesce(?, subtitles) where id = ?", args: [after, beat.subtitles, viewId] },
+    ...played(videoId, groupsOf(row), beat.parts, beat.starts),
+  ];
   if (before < threshold && after >= threshold) statements.push({ sql: "update videos set views = views + 1 where id = ?", args: [videoId] });
-  for (const bucket of new Set(beat.buckets)) {
-    if (!Number.isInteger(bucket) || bucket < 0 || bucket > 99) continue;
-    statements.push({
-      sql: "insert into retention (video_id, bucket, count) values (?, ?, 1) on conflict (video_id, bucket) do update set count = count + 1",
-      args: [videoId, bucket],
-    });
-  }
   const position = row.live === "live" ? 0 : Math.max(0, beat.position);
   const finished = position > 0 && position >= Number(row.duration) * 0.9;
   if (who.userId && who.record) statements.push(history(who.userId, videoId, position, finished));
@@ -86,14 +83,6 @@ export async function trackView(viewId: string, videoId: string, who: Watcher, b
 export type Heat = { values: number[]; peak: number | null };
 
 export const REPLAY_VIEWS = 10_000;
-
-function average(list: number[], at: number, radius: number) {
-  const from = Math.max(0, at - radius);
-  const to = Math.min(list.length - 1, at + radius);
-  let sum = 0;
-  for (let i = from; i <= to; i++) sum += list[i];
-  return sum / (to - from + 1);
-}
 
 export async function mostReplayed(videoId: string, views: number): Promise<Heat | null> {
   if (views < REPLAY_VIEWS) return null;

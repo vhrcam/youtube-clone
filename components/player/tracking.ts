@@ -63,8 +63,9 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
     let watched = 0;
     let since = 0;
     let last = el.currentTime;
-    const sent = new Set<number>();
-    const fresh = new Set<number>();
+    let part = -1;
+    let parts: number[] = [];
+    let starts: number[] = [];
 
     const tally = () => {
       if (!since) return;
@@ -75,16 +76,17 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
 
     const beat = (beacon = false) => {
       tally();
-      if (!view || (watched < 0.5 && !fresh.size)) return;
-      const buckets = [...fresh];
-      for (const b of buckets) sent.add(b);
-      fresh.clear();
-      post({ type: "beat", view, v: videoId, t: el.currentTime, watched, buckets, subtitles: reading(), anon }, beacon)
+      if (!view || (watched < 0.5 && !parts.length)) return;
+      post({ type: "beat", view, v: videoId, t: el.currentTime, watched, parts, starts, subtitles: reading(), anon }, beacon)
         ?.then((r) => (r.ok ? r.json() : null))
         .then((d: { finished: boolean } | null) => d?.finished && markFinished(videoId))
         .catch(() => {});
       watched = 0;
+      parts = [];
+      starts = [];
     };
+
+    const partAt = (t: number) => Math.min(99, Math.floor((t / duration) * 100));
 
     const onPlaying = () => {
       since = performance.now();
@@ -106,14 +108,20 @@ export function useViewTracking(media: RefObject<HTMLVideoElement | null>, video
     const onTime = () => {
       const t = el.currentTime;
       if (!el.paused && duration > 0 && t >= last && t - last < 2) {
-        const from = Math.min(99, Math.floor((last / duration) * 100));
-        const to = Math.min(99, Math.floor((t / duration) * 100));
-        for (let b = from; b <= to; b++) if (!sent.has(b)) fresh.add(b);
+        if (part < 0) {
+          part = partAt(last);
+          parts.push(part);
+          starts.push(part);
+        }
+        while (part < partAt(t)) parts.push(++part);
       }
       last = t;
     };
 
-    const onSeeked = () => (last = el.currentTime);
+    const onSeeked = () => {
+      last = el.currentTime;
+      if (partAt(last) !== part) part = -1;
+    };
     const onHide = () => document.visibilityState === "hidden" && beat(true);
     const timer = setInterval(() => !el.paused && beat(), 10000);
 
