@@ -214,7 +214,7 @@ export async function saveSettings(s: ChannelSettings) {
   const defaults = {
     title: d.title.trim().slice(0, 100),
     description: d.description.slice(0, 5000),
-    tags: d.tags.map((t) => t.trim()).filter(Boolean).slice(0, 30),
+    tags: tagList(d.tags),
     visibility: ["public", "unlisted", "private"].includes(d.visibility) ? d.visibility : "private",
     category: CATEGORIES.includes(d.category) ? d.category : "People & Blogs",
     license: d.license === "cc" ? "cc" : "youtube",
