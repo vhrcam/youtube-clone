@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
 import { useEscape } from "@/components/useEscape";
 import { submitReport } from "@/lib/actions/report";
+import { SPAM_REASON } from "@/lib/reportReasons";
 
 type Target = { videoId?: string; channelId?: string; commentId?: string; postId?: string; chatId?: string; perks?: boolean };
 
@@ -26,7 +27,7 @@ const VIDEO_REASONS = [
   "Captions issue",
 ];
 
-const OTHER_REASONS = ["Unwanted commercial content or spam", "Pornography or sexually explicit material", "Child abuse", "Hate speech or graphic violence", "Promotes terrorism", "Harassment or bullying", "Suicide or self injury", "Misinformation"];
+const OTHER_REASONS = [SPAM_REASON, "Pornography or sexually explicit material", "Child abuse", "Hate speech or graphic violence", "Promotes terrorism", "Harassment or bullying", "Suicide or self injury", "Misinformation"];
 
 const PERK_REASONS = ["Sexual content", "Violent content", "Hateful content", "Misleading offers", "Spam"];
 

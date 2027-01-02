@@ -24,6 +24,7 @@ export type StudioComment = {
   hearted: boolean;
   pinned: boolean;
   held: boolean;
+  spam: boolean;
   parent: { handle: string; text: string } | null;
   subscriber: boolean;
   badge: { url: string; label: string } | null;
@@ -111,6 +112,7 @@ async function hydrate(ids: string[], me: Me): Promise<StudioComment[]> {
       hearted: r.hearted_at != null,
       pinned: r.pinned_at != null,
       held: r.status === "held",
+      spam: r.spam === 1,
       parent: r.parent ? (JSON.parse(r.parent as string) as StudioComment["parent"]) : null,
       subscriber: Boolean(r.subscriber),
       badge: badge ? { url: badge.url, label: badge.label } : null,
@@ -137,7 +139,7 @@ export async function studioComments(me: Me, f: CommentFilters, cursor: string |
   if (f.audience) also("a.subscriber_count >= ?", Number(f.audience));
   if (f.subscribers) also(SUBSCRIBED);
   if (f.members) also(MEMBER);
-  const matched = `${FROM} where ${where.join(" and ")} order by ${f.sort === "newest" ? "c.created_at desc" : RELEVANT}`;
+  const matched = `${FROM} where ${where.join(" and ")} order by c.spam is 1, ${f.sort === "newest" ? "c.created_at desc" : RELEVANT}`;
 
   let ids: string[];
   if (f.similar || f.search) {

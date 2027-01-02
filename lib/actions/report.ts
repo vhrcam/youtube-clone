@@ -1,7 +1,9 @@
 "use server";
 
+import { holdSpam } from "../comments";
 import { run } from "../db";
 import { newId } from "../ids";
+import { SPAM_REASON } from "../reportReasons";
 import { viewer } from "../session";
 
 export async function submitReport(target: { videoId?: string; channelId?: string; commentId?: string; postId?: string; chatId?: string }, reason: string, details: string) {
@@ -20,5 +22,6 @@ export async function submitReport(target: { videoId?: string; channelId?: strin
     text,
     Date.now(),
   ]);
+  if (target.commentId && reason === SPAM_REASON) await holdSpam(target.commentId, me.channel?.id ?? null);
   return { ok: true as const };
 }

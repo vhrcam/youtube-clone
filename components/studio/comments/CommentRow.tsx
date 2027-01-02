@@ -196,6 +196,7 @@ export default function CommentRow({ c: initial, now, me, single, onAct, onHide,
           <Link href={c.place.href} suppressHydrationWarning className="hover:text-text">
             {`${formatAgo(c.createdAt, now)}${c.edited ? " (edited)" : ""}`}
           </Link>
+          {c.held && c.spam && <span className="rounded bg-chip px-1.5 text-xs leading-[18px] font-medium text-text">Likely spam</span>}
         </p>
         {c.parent && !nested && <p className="mt-0.5 truncate text-xs leading-[18px] text-muted">{`Replied to @${c.parent.handle}: ${c.parent.text}`}</p>}
         <p className="mt-1 text-sm leading-5 break-words whitespace-pre-wrap">{c.text}</p>

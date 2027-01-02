@@ -610,6 +610,7 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "watch_terms_at", "integer"],
   ["channels", "shorts_terms_at", "integer"],
   ["channels", "commerce_terms_at", "integer"],
+  ["comments", "spam", "integer"],
 ];
 
 async function addMissingColumns() {

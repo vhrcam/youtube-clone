@@ -7,6 +7,7 @@ import { mediaUrl } from "./media";
 import { memberBadges } from "./memberships";
 import { handlesIn } from "./mentions";
 import { notify } from "./notifications";
+import { SPAM_REASON } from "./reportReasons";
 import { isRisky } from "./risky";
 import type { ChannelRef } from "./session";
 import type { CommentMode, Commenters } from "./videoOptions";
@@ -158,7 +159,7 @@ async function getComment(id: string, reader: Reader) {
 
 async function context(commentId: string) {
   const { rows } = await run(
-    `select c.id, c.video_id, c.post_id, c.parent_id, c.status, c.channel_id, a.user_id author_user, o.id target_channel,
+    `select c.id, c.video_id, c.post_id, c.parent_id, c.status, c.spam, c.channel_id, a.user_id author_user, o.id target_channel,
        coalesce(v.comments, p.comments) mode, v.made_for_kids,
        (select gp.parent_id from comments gp where gp.id = c.parent_id) grandparent
      from comments c join channels a on a.id = c.channel_id
@@ -301,13 +302,28 @@ export async function setCommentStatus(channelId: string, commentId: string, sta
   const c = await context(commentId);
   if (!c || c.target_channel !== channelId || c.status === status) return false;
   const delta = status === "published" ? 1 : c.status === "published" ? -1 : 0;
-  const statements: InStatement[] = [{ sql: "update comments set status = ?, pinned_at = case when ? = 'published' then pinned_at end where id = ?", args: [status, status, commentId] }];
+  const statements: InStatement[] = [
+    { sql: "update comments set status = ?1, pinned_at = iif(?1 = 'published', pinned_at, null), spam = iif(?1 = 'published' and spam = 1, 0, spam) where id = ?2", args: [status, commentId] },
+  ];
   if (delta) {
     statements.push(bump(targetOf(c), delta));
     if (c.parent_id) statements.push({ sql: "update comments set reply_count = max(0, reply_count + ?) where id = ?", args: [delta, c.parent_id as string] });
   }
   await batch(statements);
   return true;
+}
+
+const SPAM_REPORTS = 3;
+
+export async function holdSpam(commentId: string, reporter: string | null) {
+  const c = await context(commentId);
+  if (!c || c.status !== "published" || c.spam != null) return;
+  const owner = c.target_channel as string;
+  const { rows } = await run("select count(distinct user_id) n from reports where comment_id = ? and reason like ?", [commentId, `${SPAM_REASON}%`]);
+  if (Number(rows[0].n) < SPAM_REPORTS && !(await isModerator(owner, reporter))) return;
+  if ((await screenText(owner, c.channel_id as string, "", () => true)) !== "held") return;
+  await setCommentStatus(owner, commentId, "held");
+  await run("update comments set spam = 1 where id = ?", [commentId]);
 }
 
 export async function replyAsCreator(channel: ChannelRef, userId: string, commentId: string, text: string) {
