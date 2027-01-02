@@ -7,10 +7,11 @@ import { ChevronDownIcon } from "@/components/watch/icons";
 import Modal from "@/components/watch/Modal";
 import type { Visibility, Voting } from "@/lib/playlists";
 import { PlaylistIcon } from "./icons";
-import { titleError, VIS } from "./visibility";
+import { textError, VIS } from "./labels";
 
 const VOTING: Record<Voting, string> = { everyone: "Everyone", collaborators: "Collaborators only", off: "Off" };
 const LABEL = "block text-xs leading-4 text-[#909090] group-focus-within:text-text dark:text-[#717171]";
+const ERROR = "mt-1 block text-xs leading-[18px] text-[#d32f2f] dark:text-[#ff4e45]";
 const FIELD = "block w-full border-b border-muted bg-transparent pt-1 pb-1.5 outline-none focus:border-text focus:shadow-[0_1px_0_0_var(--text)]";
 
 export type Settings = { title: string; description: string; visibility: Visibility; voting: Voting | null };
@@ -103,6 +104,7 @@ export default function SettingsDialog({
   const [menu, setMenu] = useState<"visibility" | "voting" | null>(null);
   const [busy, setBusy] = useState(false);
   const isPrivate = visibility === "private";
+  const errors = [textError("title", title), textError("description", description)];
   const openVisibility = useCallback((open: boolean) => setMenu(open ? "visibility" : null), []);
   const openVoting = useCallback((open: boolean) => setMenu(open ? "voting" : null), []);
 
@@ -144,7 +146,7 @@ export default function SettingsDialog({
         <label className="group mb-8 block">
           <span className={LABEL}>Title</span>
           <input value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} className={`${FIELD} text-base leading-6`} />
-          {titleError(title) && <span className="mt-1 block text-xs leading-[18px] text-[#d32f2f] dark:text-[#ff4e45]">{titleError(title)}</span>}
+          {errors[0] && <span className={ERROR}>{errors[0]}</span>}
         </label>
         <label className="group mb-8 block">
           <span className={LABEL}>Description</span>
@@ -155,6 +157,7 @@ export default function SettingsDialog({
             onChange={(e) => setDescription(e.target.value)}
             className={`${FIELD} max-h-[125px] resize-none text-base leading-6 [field-sizing:content]`}
           />
+          {errors[1] && <span className={ERROR}>{errors[1]}</span>}
         </label>
         <div className="mb-8">
           <Dropdown
@@ -198,7 +201,7 @@ export default function SettingsDialog({
         </button>
       </div>
       <div className="flex justify-end px-6 pt-2 pb-4">
-        <button disabled={busy || !title.trim() || titleError(title) !== null} onClick={save} className="h-9 rounded-full bg-cta px-4 text-sm font-medium text-cta-text disabled:bg-chip disabled:text-muted">
+        <button disabled={busy || !title.trim() || errors.some(Boolean)} onClick={save} className="h-9 rounded-full bg-cta px-4 text-sm font-medium text-cta-text disabled:bg-chip disabled:text-muted">
           Save
         </button>
       </div>

@@ -14,16 +14,7 @@ import { SortIcon } from "@/components/watch/icons";
 import { formatCount } from "@/lib/format";
 import type { PlaylistEntry, PlaylistKind, PlaylistSort } from "@/lib/playlists";
 import { PlaylistIcon } from "./icons";
-
-const SORTS: [PlaylistSort, string][] = [
-  ["manual", "Manual"],
-  ["votes", "Top voted"],
-  ["added_new", "Date added (newest)"],
-  ["added_old", "Date added (oldest)"],
-  ["popular", "Most popular"],
-  ["published_new", "Date published (newest)"],
-  ["published_old", "Date published (oldest)"],
-];
+import { SORTS } from "./labels";
 
 export function sorted(items: PlaylistEntry[], sort: PlaylistSort) {
   const by: Record<PlaylistSort, (a: PlaylistEntry, b: PlaylistEntry) => number> = {

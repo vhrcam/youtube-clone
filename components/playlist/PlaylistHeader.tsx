@@ -20,7 +20,7 @@ import AddVideosDialog from "./AddVideosDialog";
 import CollaborateDialog from "./CollaborateDialog";
 import { PlaylistIcon } from "./icons";
 import SettingsDialog, { type Settings } from "./SettingsDialog";
-import { VIS } from "./visibility";
+import { VIS } from "./labels";
 
 const round = "grid size-10 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30";
 

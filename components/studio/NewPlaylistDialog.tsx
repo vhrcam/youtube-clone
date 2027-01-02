@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { titleError } from "@/components/playlist/visibility";
+import { textError } from "@/components/playlist/labels";
 import { toast } from "@/components/Toast";
 import { createStudioPlaylist } from "@/lib/actions/studio";
 import { Box } from "./DetailsForm";
@@ -18,7 +18,7 @@ export default function NewPlaylistDialog({ onClose, onCreated }: { onClose: () 
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<Made["visibility"]>("public");
   const [pending, start] = useTransition();
-  const error = titleError(title);
+  const error = textError("title", title);
   const create = () =>
     start(async () => {
       const res = await createStudioPlaylist(title, description, visibility);

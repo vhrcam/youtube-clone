@@ -1,6 +1,7 @@
 "use server";
 
 import { readdir, rm } from "node:fs/promises";
+import { textError } from "@/components/playlist/labels";
 import { abReport, detailsChanged, startTest } from "../abStudio";
 import { access, DENIED } from "../access";
 import { videoAds } from "../adBreaks";
@@ -257,7 +258,8 @@ export async function createStudioPlaylist(title: string, description: string, v
   if (!me) return { error: DENIED };
   const name = title.trim().slice(0, 150);
   if (!name) return { error: "Your playlist needs a title" };
-  if (/[<>]/.test(name)) return { error: "Playlist title cannot contain < or >" };
+  const wrong = textError("title", name) ?? textError("description", description);
+  if (wrong) return { error: wrong };
   const id = await createPlaylist(me.ownerId, name, ["public", "unlisted", "private"].includes(visibility) ? visibility : "private", description.slice(0, 5000));
   return { id };
 }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { openCreateChannel } from "@/components/channel/CreateChannel";
 import { Icon } from "@/components/icons";
 import { MenuPanel, useDismiss } from "@/components/Menu";
-import { titleError } from "@/components/playlist/visibility";
+import { textError } from "@/components/playlist/labels";
 import SignInCard from "@/components/SignInCard";
 import { toast } from "@/components/Toast";
 import { createPlaylistWith, loadSaveOptions, setSaved } from "@/lib/actions/playlists";
@@ -102,7 +102,7 @@ function NewPlaylist({ videoId, onClose }: { videoId: string; onClose: () => voi
   const closeMenu = useCallback(() => setMenu(false), []);
   const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu);
   const name = title.trim();
-  const error = titleError(title);
+  const error = textError("title", title);
 
   const create = () =>
     start(async () => {
