@@ -101,9 +101,9 @@ async function Dashboard() {
           <Card title="Channel insights">
             <p className="mt-2 text-sm">Current subscribers</p>
             <p className="mt-1 text-[32px] leading-10 font-bold">{d.subscribers.toLocaleString("en-US")}</p>
-            {d.gained > 0 && (
+            {d.gained !== 0 && (
               <p className="mt-1.5 text-xs text-muted">
-                <span className="text-[#107516] dark:text-[#2ba640]">+{d.gained.toLocaleString("en-US")}</span> in last 28 days
+                <span className={d.gained > 0 ? "text-[#107516] dark:text-[#2ba640]" : ""}>{d.gained.toLocaleString("en-US", { signDisplay: "always" })}</span> in last 28 days
               </p>
             )}
             <div className="mt-5 border-t border-studio-border pt-3.5">

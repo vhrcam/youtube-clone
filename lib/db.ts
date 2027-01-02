@@ -93,6 +93,9 @@ const TABLES = [
     post_id text not null references posts(id) on delete cascade, day integer not null,
     count integer not null default 0, primary key (post_id, day))`,
 
+  `create table if not exists subscriber_days (
+    channel_id text not null references channels(id) on delete cascade, day integer not null, page text not null default '',
+    gained integer not null default 0, lost integer not null default 0, primary key (channel_id, day, page))`,
   `create table if not exists element_stats (
     video_id text not null references videos(id) on delete cascade, element_id text not null, day integer not null,
     shown integer not null default 0, clicked integer not null default 0, primary key (video_id, element_id, day))`,
@@ -538,8 +541,6 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "hidden_at", "integer"],
   ["playlists", "collab_token", "text"],
   ["ab_tests", "chances", "text"],
-  ["subscriptions", "video_id", "text references videos(id) on delete set null"],
-  ["subscriptions", "post_id", "text references posts(id) on delete set null"],
   ["video_views", "detail", "text"],
   ["video_views", "subtitles", "text"],
   ["video_views", "months", "integer"],

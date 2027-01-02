@@ -23,7 +23,7 @@ const RATES: Metric[] = ["average", "percentage", "stayed", "ctr", "listAverage"
 const ADDITIVE = METRIC_KEYS.filter((m) => !RATES.includes(m));
 const LIST_METRICS: Metric[] = ["listViews", "listHours", "listAverage"];
 const MEMBER_METRICS: Metric[] = ["members", "active", "gained", "canceled", "lost"];
-const FROM = `case when s.post_id is not null then 'post' when v.id is null then 'other' else ${TYPE} end`;
+const FROM = `case when s.page like 'post:%' then 'post' when v.id is null then 'other' else ${TYPE} end`;
 const ENGAGED = "vv.watch_seconds >= 3";
 const TYPES: Record<string, string> = { video: "Videos", short: "Shorts", live: "Live streams", post: "Posts", other: "Others" };
 const GENDERS: Record<string, string> = { male: "Male", female: "Female", unknown: "User-specified" };
@@ -243,8 +243,8 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
     const whole = c.entity === "channel";
     jobs.push(
       run(
-        `select ${key({ type: FROM })} k, ${at("s.created_at")} b, count(*) n from subscriptions s left join videos v on v.id = s.video_id
-         where s.channel_id = ?${whole ? "" : ` and ${scope}`} and s.created_at >= ? and s.created_at < ?${filters} group by 1, 2`,
+        `select ${key({ type: FROM })} k, ${at("s.day")} b, sum(s.gained - s.lost) n from subscriber_days s left join videos v on v.id = s.page
+         where s.channel_id = ?${whole ? "" : ` and ${scope}`} and s.day >= ? and s.day < ?${filters} group by 1, 2`,
         [c.channelId, ...(whole ? [] : ids), ...span, ...values],
       ).then(({ rows }) => rows.forEach((r) => add(r.k, r.b, { subscribers: Number(r.n) }))),
     );
@@ -528,7 +528,7 @@ export async function trend(channelId: string, q: Partial<ReportQuery>, metrics:
     metrics: metrics.map((m) => ({
       key: m,
       label: m === "views" && c.entity.startsWith("playlist:") ? "Total views" : METRICS[m].label,
-      total: `${m === "subscribers" ? "+" : ""}${shortMetric(m, values[m])}`,
+      total: `${m === "subscribers" && Number(values[m]) >= 0 ? "+" : ""}${shortMetric(m, values[m])}`,
       ...(values[m] != null && compare(m, values[m], usual[m], before?.[m], daysBetween(c.from, c.to))),
       values: report.rows.map((r) => (CENTS.includes(m) ? Number(r.values[m]) / 100 : (r.values[m] ?? null))),
       unit: UNITS[m],
@@ -553,7 +553,7 @@ export async function audienceTrend(channelId: string, q: { entity?: string; per
 const POSTS = {
   impressions: "select i.day at, i.count n from post_impressions i join posts p on p.id = i.post_id where p.channel_id = ?",
   likes: "select r.created_at at, 1 n from post_reactions r join posts p on p.id = r.post_id where p.channel_id = ? and r.value = 1",
-  subscribers: "select s.created_at at, 1 n from subscriptions s where s.channel_id = ? and s.post_id is not null",
+  subscribers: "select day at, gained n from subscriber_days where channel_id = ? and page like 'post:%'",
 };
 
 export async function postTrend(channelId: string, period: string, now: number) {

@@ -132,7 +132,7 @@ export async function dashboard(channelId: string, handle: string, ownerId: stri
   const month = now - 28 * DAY;
   const [channel, periods, top, videos, comments, subscribers, posts, notices, tips] = await Promise.all([
     run(
-      `select c.subscriber_count, (select count(*) from subscriptions where channel_id = c.id and created_at >= ?2) gained,
+      `select c.subscriber_count, (select coalesce(sum(gained - lost), 0) from subscriber_days where channel_id = c.id and day >= ?2) gained,
          (select coalesce(sum(views), 0) from videos where channel_id = c.id) views, (select coalesce(sum(w.watch_seconds), 0) from video_views w join videos v on v.id = w.video_id where v.channel_id = c.id) seconds
        from channels c where c.id = ?1`,
       [channelId, month],
