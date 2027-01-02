@@ -5,7 +5,7 @@ import { Panel } from "./AnalyticsParts";
 
 const COLUMNS: [Metric, string][] = [["views", "Views"], ["hours", "Watch time (hours)"], ["average", "Average view duration"], ["ctr", "Click-through rate"]];
 
-export default function ContentReport({ title, rows, more }: { title: string; rows: ReportRow[]; more: string }) {
+export default function ContentReport({ title, rows, more, columns = COLUMNS }: { title: string; rows: ReportRow[]; more: string; columns?: [Metric, string][] }) {
   return (
     <Panel title={title} more={rows.length ? more : undefined}>
       {rows.length ? (
@@ -14,7 +14,7 @@ export default function ContentReport({ title, rows, more }: { title: string; ro
             <thead>
               <tr className="text-xs text-muted">
                 <th className="py-2 text-left font-normal">Content</th>
-                {COLUMNS.map(([key, label]) => (
+                {columns.map(([key, label]) => (
                   <th key={key} className="py-2 pl-4 text-right font-normal">
                     {label}
                   </th>
@@ -33,7 +33,7 @@ export default function ContentReport({ title, rows, more }: { title: string; ro
                       <span className="line-clamp-2">{r.label}</span>
                     </Link>
                   </td>
-                  {COLUMNS.map(([key]) => (
+                  {columns.map(([key]) => (
                     <td key={key} className="py-2 pl-4 text-right tabular-nums">
                       {formatMetric(key, r.values[key])}
                     </td>

@@ -10,12 +10,12 @@ function number(metric: Metric, value: number | null | undefined) {
   return String(Math.round((metric === "revenue" ? value / 100 : value) * 10_000) / 10_000);
 }
 
-const UNITS: Partial<Record<Metric, string>> = { average: " (seconds)", percentage: " (%)", ctr: " (%)", revenue: " (USD)" };
+const UNITS: Partial<Record<Metric, string>> = { average: " (seconds)", listAverage: " (seconds)", percentage: " (%)", ctr: " (%)", revenue: " (USD)" };
 
 export async function GET(request: Request) {
   const me = await access("view");
   if (!me) return new Response(null, { status: 403 });
-  const { q } = await askedReport(me.channel.id, Object.fromEntries(new URL(request.url).searchParams));
+  const { q } = await askedReport(me.channel.id, me.ownerId, Object.fromEntries(new URL(request.url).searchParams));
   const now = Date.now();
   const lines: string[][] = [];
   if (q.special) {

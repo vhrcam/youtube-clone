@@ -13,7 +13,7 @@ import { secondary } from "../styles";
 import Switch from "../Switch";
 import { Breakdown, Preset } from "./Breakdown";
 import { GroupDialog, SaveDialog } from "./Dialogs";
-import { box, Choice, ContentList, Dropdown, Filters, type Group, MetricPicker, type Options, PeriodPicker, type Video } from "./Pickers";
+import { box, Choice, ContentList, Dropdown, Filters, type Group, MetricPicker, type Options, PeriodPicker, type Playlist, type Video } from "./Pickers";
 
 type Props = {
   q: ReportQuery;
@@ -21,6 +21,7 @@ type Props = {
   back: string;
   months: string[];
   videos: Video[];
+  playlists: Playlist[];
   groups: Group[];
   options: Options;
   saved: { id: string; name: string; query: string }[];
@@ -44,7 +45,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export default function Report({ q, channel, back, months, videos, groups, options, saved, report, special }: Props) {
+export default function Report({ q, channel, back, months, videos, playlists, groups, options, saved, report, special }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [saving, setSaving] = useState(false);
@@ -57,8 +58,8 @@ export default function Report({ q, channel, back, months, videos, groups, optio
   };
   const find = (entity: string) => {
     const [kind, id] = entity.split(":");
-    const video = kind === "video" ? videos.find((v) => v.id === id) : undefined;
-    return { video, name: video?.title ?? (kind === "group" ? groups.find((g) => g.id === id)?.name : null) ?? channel.name };
+    const one = (kind === "video" ? videos : kind === "playlist" ? playlists : []).find((x) => x.id === id);
+    return { thumbnail: one?.thumbnail, name: one?.title ?? (kind === "group" ? groups.find((g) => g.id === id)?.name : null) ?? channel.name };
   };
   const query = reportParams(q);
   const kept = saved.find((s) => s.query === query);
@@ -147,6 +148,7 @@ export default function Report({ q, channel, back, months, videos, groups, optio
                     <ContentList
                       channel={q.entity === "channel" ? undefined : channel.name}
                       videos={videos.filter((v) => q.entity !== `video:${v.id}`)}
+                      playlists={playlists.filter((p) => q.entity !== `playlist:${p.id}`)}
                       groups={groups.filter((g) => q.entity !== `group:${g.id}`)}
                       current={null}
                       onPick={(entity) => {
@@ -165,9 +167,9 @@ export default function Report({ q, channel, back, months, videos, groups, optio
               panel="w-[min(480px,calc(100vw-48px))]"
               label={
                 <>
-                  {chosen.video ? (
+                  {chosen.thumbnail ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={chosen.video.thumbnail} alt="" className="h-7 w-12 shrink-0 rounded object-cover" />
+                    <img src={chosen.thumbnail} alt="" className="h-7 w-12 shrink-0 rounded object-cover" />
                   ) : (
                     q.entity === "channel" && <Avatar src={channel.avatar} name={channel.name} size={28} />
                   )}
@@ -180,10 +182,11 @@ export default function Report({ q, channel, back, months, videos, groups, optio
                 <ContentList
                   channel={channel.name}
                   videos={videos}
+                  playlists={playlists}
                   groups={groups}
                   current={q.entity}
                   onPick={(entity) => {
-                    go({ entity, by: entity.startsWith("video") && q.by === "content" ? "source" : q.by, ...(q.special && { special: q.special }) });
+                    go({ entity, by: entity.startsWith("video") && q.by === "content" ? "source" : entity.startsWith("playlist") && q.by === "playlist" ? "content" : q.by, ...(q.special && { special: q.special }) });
                     close();
                   }}
                   onNew={() => {
@@ -256,6 +259,7 @@ export default function Report({ q, channel, back, months, videos, groups, optio
               q={q}
               data={report}
               names={{ now: q.vs === "previous" ? report.text : chosen.name, before: q.vs === "previous" ? (report.beforeText ?? "") : find(q.vs ?? "channel").name }}
+              own={playlists.map((p) => p.id)}
               go={go}
             />
           )}

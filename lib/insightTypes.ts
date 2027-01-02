@@ -29,6 +29,9 @@ export const METRICS = {
   dislikes: { label: "Dislikes", group: "Interactions" },
   comments: { label: "Comments added", group: "Interactions" },
   revenue: { label: "Estimated revenue", group: "Revenue" },
+  listViews: { label: "Views from playlist", group: "Playlist" },
+  listHours: { label: "Playlist watch time (hours)", group: "Playlist" },
+  listAverage: { label: "Playlist average view duration", group: "Playlist" },
   members: { label: "Total members", group: "Memberships" },
   active: { label: "Active members", group: "Memberships" },
   gained: { label: "Members gained", group: "Memberships" },
@@ -80,7 +83,7 @@ export const isMetric = (v: unknown): v is Metric => typeof v === "string" && v 
 const oneOf = <T extends string>(v: unknown, map: Record<T, unknown>, fallback: T) => (typeof v === "string" && Object.hasOwn(map, v) ? (v as T) : fallback);
 
 export const isPeriod = (p: string) => p in PERIODS || /^20\d\d(-(0[1-9]|1[0-2]))?$/.test(p) || /^20\d\d-\d\d-\d\d\.\.20\d\d-\d\d-\d\d$/.test(p);
-const isEntity = (e: string) => e === "channel" || /^(video|group):[\w-]{6,40}$/.test(e);
+const isEntity = (e: string) => e === "channel" || /^(video|group|playlist):[\w-]{6,40}$/.test(e);
 
 export const defaultSort = (by: Dimension) => (by === "date" ? "name" : "views");
 
@@ -137,21 +140,22 @@ export function metricHref(metric: Metric, q: Partial<ReportQuery>) {
   return reportHref({ ...q, metric, columns: columns.includes(metric) ? columns : [metric, ...columns], ...(byDate && { by: "date", sort: "name" }) });
 }
 
+const TIMES: Metric[] = ["average", "listAverage"];
 const MONEY = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export function formatMetric(metric: Metric, value: number | null | undefined) {
   if (value == null) return "–";
-  if (metric === "average") return formatDuration(value);
+  if (TIMES.includes(metric)) return formatDuration(value);
   if (metric === "percentage" || metric === "ctr") return `${value.toFixed(1)}%`;
   if (metric === "revenue") return MONEY.format(value / 100);
-  if (metric === "hours") return value.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  if (metric === "hours" || metric === "listHours") return value.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   return Math.round(value).toLocaleString("en-US");
 }
 
 const compact = (n: number) => (Math.abs(n) >= 10_000 ? `${Math.round(n / 100) / 10}K`.replace(".0K", "K") : Math.round(n * 10) / 10 + "");
 
 export function formatTick(metric: Metric, value: number) {
-  if (metric === "average") return formatDuration(value);
+  if (TIMES.includes(metric)) return formatDuration(value);
   if (metric === "percentage" || metric === "ctr") return `${Math.round(value * 10) / 10}%`;
   if (metric === "revenue") return value >= 1000 ? `$${compact(value / 100)}` : MONEY.format(value / 100);
   return compact(value);
@@ -159,7 +163,7 @@ export function formatTick(metric: Metric, value: number) {
 
 const SHORT = new Intl.NumberFormat("en-US", { notation: "compact", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const shortMetric = (metric: Metric, value: number | null | undefined) =>
-  value != null && Math.abs(value) >= 1000 && metric !== "average" && metric !== "revenue" ? SHORT.format(value) : formatMetric(metric, value);
+  value != null && Math.abs(value) >= 1000 && !TIMES.includes(metric) && metric !== "revenue" ? SHORT.format(value) : formatMetric(metric, value);
 
 export type Period = { period: string; from: number; to: number; days: number; text: string };
 export type Range = { low: number; high: number };

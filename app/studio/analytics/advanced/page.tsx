@@ -14,16 +14,16 @@ async function Advanced({ searchParams }: Props) {
   const [me, now, params] = await Promise.all([access("view"), requestTime(), searchParams]);
   if (!me) return <NoAccess />;
   const { id, name, avatar } = me.channel;
-  const { q, videos, groups } = await askedReport(id, params);
+  const { q, ...content } = await askedReport(id, me.ownerId, params);
+  const [kind, entity] = q.entity.split(":");
   const [report, special, saved, options] = await Promise.all([q.special ? null : getReport(id, q, now), q.special && specialReport(id, q, q.special, now), savedReports(id), filterOptions(id)]);
   return (
     <Report
       q={q}
       channel={{ name, avatar }}
-      back={q.entity.startsWith("video:") ? `/studio/video/${q.entity.slice(6)}/analytics` : "/studio/analytics"}
+      back={kind === "video" || kind === "playlist" ? `/studio/${kind}/${entity}/analytics` : "/studio/analytics"}
       months={recentMonths(now)}
-      videos={videos}
-      groups={groups}
+      {...content}
       options={options}
       saved={saved}
       report={report}

@@ -93,8 +93,8 @@ export function Shares({ title, rows, empty = "Not enough views to show this rep
     <Panel title={title} more={more}>
       <div className="px-6 pb-5">
         {rows.length ? (
-          rows.map((r) => (
-            <div key={r.label} className="py-2 text-sm">
+          rows.map((r, i) => (
+            <div key={i} className="py-2 text-sm">
               <div className="flex justify-between">
                 <span>{r.label}</span>
                 <span>{(r.share * 100).toFixed(1)}%</span>
@@ -159,9 +159,9 @@ export function Funnel({ impressions, ctr, clicks, hours }: { impressions: numbe
   );
 }
 
-export function TopContent({ rows, more }: { more?: string; rows: { id: string; title: string; thumbnail: string; views: number; avgDuration: number; duration: number }[] }) {
+export function TopContent({ title = "Your top content in this period", rows, more }: { title?: string; more?: string; rows: { id: string; title: string; thumbnail: string; views: number; avgDuration: number; duration: number }[] }) {
   return (
-    <Panel title="Your top content in this period" more={more}>
+    <Panel title={title} more={more}>
       <div className="px-6 pb-5">
         {rows.length ? (
           <table className="w-full text-sm">

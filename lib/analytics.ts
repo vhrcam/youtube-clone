@@ -10,6 +10,7 @@ export type Scope = { channelId: string; entity?: string };
 const SETS: Record<string, string> = {
   video: " and v.id = ?",
   group: " and v.id in (select gi.video_id from insight_group_items gi join insight_groups g on g.id = gi.group_id where g.id = ? and g.channel_id = v.channel_id)",
+  playlist: " and v.id in (select pi.video_id from playlist_items pi where pi.playlist_id = ?)",
 };
 
 export function scopeOf({ channelId, entity = "channel" }: Scope): [string, string[]] {

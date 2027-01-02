@@ -7,6 +7,7 @@ import { input, primary, secondary } from "../styles";
 
 export type Video = { id: string; title: string; thumbnail: string; short: boolean };
 export type Group = { id: string; name: string; videos: string[] };
+export type Playlist = { id: string; title: string; thumbnail: string | null; count: number };
 export type Options = Record<FilterKey, { value: string; label: string }[]>;
 
 const row = "flex min-h-10 w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-hover disabled:text-muted disabled:hover:bg-transparent";
@@ -82,6 +83,7 @@ export function Choice<T extends string>({ value, options, onChange, name, label
 export function ContentList({
   channel,
   videos,
+  playlists,
   groups,
   current,
   onPick,
@@ -90,16 +92,18 @@ export function ContentList({
 }: {
   channel?: string;
   videos: Video[];
+  playlists: Playlist[];
   groups: Group[];
   current: string | null;
   onPick: (entity: string) => void;
   onNew?: () => void;
   onEdit?: (group: Group) => void;
 }) {
-  const [tab, setTab] = useState<"videos" | "groups">(current?.startsWith("group") ? "groups" : "videos");
+  const [tab, setTab] = useState<"videos" | "playlists" | "groups">(current?.startsWith("group") ? "groups" : current?.startsWith("playlist") ? "playlists" : "videos");
   const [q, setQ] = useState("");
   const match = (text: string) => text.toLowerCase().includes(q.trim().toLowerCase());
   const found = videos.filter((v) => match(v.title));
+  const lists = playlists.filter((p) => match(p.title));
   const sets = groups.filter((g) => match(g.name));
   return (
     <div className="flex flex-col">
@@ -108,7 +112,7 @@ export function ContentList({
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your content" aria-label="Search your content" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
       </label>
       <div role="tablist" className="flex border-b border-studio-border px-2">
-        {(["videos", "groups"] as const).map((t) => (
+        {(["videos", "playlists", "groups"] as const).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`h-10 border-b-2 px-3 text-sm capitalize ${tab === t ? "border-text font-medium" : "border-transparent text-muted"}`}>
             {t}
           </button>
@@ -131,6 +135,25 @@ export function ContentList({
           ))
         ) : (
           <p className="px-4 py-6 text-center text-sm text-muted">No videos found</p>
+        )
+      ) : tab === "playlists" ? (
+        lists.length ? (
+          lists.map((p) => (
+            <button key={p.id} type="button" onClick={() => onPick(`playlist:${p.id}`)} className={`${row} ${current === `playlist:${p.id}` ? "bg-hover" : ""}`}>
+              <span className="h-9 w-16 shrink-0 overflow-hidden rounded bg-skeleton">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {p.thumbnail && <img src={p.thumbnail} alt="" className="size-full object-cover" />}
+              </span>
+              <span className="min-w-0">
+                <span className="line-clamp-1">{p.title}</span>
+                <span className="block text-xs text-muted">
+                  {p.count} video{p.count === 1 ? "" : "s"}
+                </span>
+              </span>
+            </button>
+          ))
+        ) : (
+          <p className="px-4 py-6 text-center text-sm text-muted">No playlists found</p>
         )
       ) : (
         <>

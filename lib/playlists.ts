@@ -334,10 +334,10 @@ export type Collab = { on: boolean; open: boolean; token: string | null; member:
 const NO_COLLAB: Collab = { on: false, open: false, token: null, member: false, invite: null, people: [] };
 const UNRANKED = { sort: "manual", voting: null, ranked: false, canVote: false } as const;
 
-const COUNTED = "(v.is_short = 1 or w.watch_seconds >= case when v.duration > 0 then min(30, v.duration * 0.9) else 30 end)";
+export const COUNTED = "(v.is_short = 1 or vv.watch_seconds >= case when v.duration > 0 then min(30, v.duration * 0.9) else 30 end)";
 
 export async function playlistViews(id: string) {
-  const { rows } = await run(`select count(*) n from video_views w join videos v on v.id = w.video_id where w.list_id = ? and ${COUNTED}`, [id]);
+  const { rows } = await run(`select count(*) n from video_views vv join videos v on v.id = vv.video_id where vv.list_id = ? and ${COUNTED}`, [id]);
   return Number(rows[0].n);
 }
 

@@ -80,7 +80,7 @@ function Legend({ lines }: { lines: Line[] }) {
   );
 }
 
-export function Breakdown({ q, data, names, go }: { q: ReportQuery; data: Data; names: { now: string; before: string }; go: (patch: Partial<ReportQuery>) => void }) {
+export function Breakdown({ q, data, names, own, go }: { q: ReportQuery; data: Data; names: { now: string; before: string }; own: string[]; go: (patch: Partial<ReportQuery>) => void }) {
   const [picks, toggle] = usePicks(data.rows);
   const compared = data.beforeText != null;
   const plottable = q.by !== "date" && !compared;
@@ -95,7 +95,8 @@ export function Breakdown({ q, data, names, go }: { q: ReportQuery; data: Data; 
   ];
   const drill = (row: ReportRow) => {
     if (q.by === "content") return () => go({ entity: `video:${row.key}`, by: "source", vs: null });
-    if (q.by === "date" || q.by === "playlist") return undefined;
+    if (q.by === "playlist") return own.includes(row.key) ? () => go({ entity: `playlist:${row.key}`, by: "content", sort: q.sort, vs: null }) : undefined;
+    if (q.by === "date") return undefined;
     const key = q.by as (typeof FILTERS)[number];
     return () => go({ filters: { ...q.filters, [key]: row.key }, by: q.entity.startsWith("video") ? "date" : "content" });
   };

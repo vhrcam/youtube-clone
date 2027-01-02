@@ -7,15 +7,18 @@ import { formatDate } from "./format";
 import { bucketLabel, compare, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
 import { memberHistory, membershipsOpen } from "./memberships";
 import { isPartner } from "./partner";
+import { COUNTED } from "./playlists";
 import { regionName } from "./regions";
 import { dailyRevenue, revenueOf, topEarning } from "./revenue";
+import { studioPlaylists } from "./studioPlaylists";
 import { thumbnailUrl } from "./videos";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const TYPE = "case when v.is_short = 1 then 'short' when v.live is not null then 'live' else 'video' end";
 const VIEW_METRICS: Metric[] = ["views", "hours", "average", "percentage", "viewers"];
-const ADDITIVE: Metric[] = ["views", "hours", "viewers", "impressions", "likes", "dislikes", "comments", "subscribers", "revenue"];
+const ADDITIVE: Metric[] = ["views", "hours", "viewers", "impressions", "likes", "dislikes", "comments", "subscribers", "revenue", "listViews", "listHours"];
+const LIST_METRICS: Metric[] = ["listViews", "listHours", "listAverage"];
 const MEMBER_METRICS: Metric[] = ["members", "active", "gained", "canceled", "lost"];
 const TYPES: Record<string, string> = { video: "Videos", short: "Shorts", live: "Live streams" };
 const GENDERS: Record<string, string> = { male: "Male", female: "Female", unknown: "User-specified" };
@@ -118,6 +121,12 @@ const rangeText = ({ from, to }: Range) => {
   return `${a.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(!sameYear && { year: "numeric" }) })} – ${formatDate(to - 1)}`;
 };
 
+// Views that started in a playlist, whoever owns the video.
+function listScope({ entity, channelId }: Context): [string, string[]] {
+  const [kind, id] = entity.split(":");
+  return kind === "playlist" ? ["vv.list_id = ?", [id]] : ["vv.list_id in (select p.id from playlists p join channels o on o.user_id = p.user_id where o.id = ? and p.kind = 'custom')", [channelId]];
+}
+
 function filterSql(c: Context, over: Partial<Record<FilterKey, string>> = {}): [string, string[]] {
   const used = Object.entries(c.filters) as [FilterKey, string][];
   return [used.map(([key]) => ` and ${over[key] ?? KEYS[key]} = ?`).join(""), used.map(([, value]) => value)];
@@ -131,6 +140,7 @@ function works(metric: Metric, by: Dimension | null, c: Context) {
   if (metric === "subscribers") return only("date") && c.entity === "channel" && !filters.length;
   if (MEMBER_METRICS.includes(metric)) return c.members && only("date") && c.entity === "channel" && !filters.length;
   if (metric === "revenue") return c.partner && !filters.length && only("content", "date");
+  if (LIST_METRICS.includes(metric)) return c.entity.startsWith("playlist:") ? by !== "playlist" : c.entity === "channel" && only("playlist", "date");
   return only("content", "type", "date") && filters.every((f) => f === "type");
 }
 
@@ -162,6 +172,19 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
           const views = Number(r.views);
           add(r.k, r.b, { views, hours: Number(r.seconds) / 3600, average: Number(r.seconds) / views, percentage: Number(r.part ?? 0) * 100, ...(has("viewers") && { viewers: Number(r.viewers) }) });
         }
+      }),
+    );
+  }
+  if (has(...LIST_METRICS)) {
+    const [filters, values] = filterSql(c);
+    const [lists, owner] = listScope(c);
+    jobs.push(
+      run(
+        `select ${key()} k, ${at("vv.created_at")} b, count(*) views, coalesce(sum(vv.watch_seconds), 0) seconds from video_views vv join videos v on v.id = vv.video_id
+         where ${lists} and ${COUNTED}${by === "content" ? " and v.channel_id = ?" : ""} and vv.created_at >= ? and vv.created_at < ?${filters} group by 1, 2`,
+        [...owner, ...(by === "content" ? [c.channelId] : []), ...span, ...values],
+      ).then(({ rows }) => {
+        for (const r of rows) add(r.k, r.b, { listViews: Number(r.views), listHours: Number(r.seconds) / 3600, listAverage: Number(r.seconds) / Number(r.views) });
       }),
     );
   }
@@ -228,7 +251,7 @@ const fill = (values: Values | undefined, columns: Metric[], ok: (m: Metric) => 
 
 const line = (cells: Map<string, Values> | undefined, list: string[], metric: Metric | null) => (metric ? list.map((b) => cells?.get(b)?.[metric] ?? (ADDITIVE.includes(metric) ? 0 : null)) : []);
 
-async function describe(by: Dimension, keys: string[], grain: Grain): Promise<Map<string, Omit<ReportRow, "key" | "values" | "series">>> {
+async function describe(by: Dimension, keys: string[], grain: Grain, channelId: string): Promise<Map<string, Omit<ReportRow, "key" | "values" | "series">>> {
   if (by === "date") return new Map(keys.map((k) => [k, { label: bucketLabel(k, grain, true) }]));
   if (by === "content") {
     const { rows } = keys.length ? await run(`select id, title, updated_at, duration, is_short, published_at from videos where id in (${placeholders(keys.length)})`, keys) : { rows: [] };
@@ -246,29 +269,31 @@ async function describe(by: Dimension, keys: string[], grain: Grain): Promise<Ma
     );
   }
   if (by === "playlist") {
-    const { rows } = keys.length ? await run(`select id, title from playlists where kind = 'custom' and visibility != 'private' and id in (${placeholders(keys.length)})`, keys) : { rows: [] };
+    const { rows } = keys.length ? await run(`select id, title from playlists where kind = 'custom' and (visibility != 'private' or user_id = (select user_id from channels where id = ?)) and id in (${placeholders(keys.length)})`, [channelId, ...keys]) : { rows: [] };
     const titles = new Map(rows.map((p) => [p.id as string, p.title as string]));
     return new Map(keys.map((k) => [k, { label: titles.get(k) ?? (k.startsWith("RD") ? "Mix" : k.startsWith("OL") ? "Chart" : k === "LL" ? "Liked videos" : "Private playlist") }]));
   }
   return new Map(keys.map((k) => [k, { label: labelFor(by, k) }]));
 }
 
-export async function insightEntities(channelId: string) {
-  const [videos, groups] = await Promise.all([
+export async function insightEntities(channelId: string, ownerId: string) {
+  const [videos, groups, playlists] = await Promise.all([
     run("select id, title, updated_at, is_short, published_at from videos where channel_id = ? and status = 'ready' order by coalesce(published_at, created_at) desc limit 500", [channelId]),
     run("select g.id, g.name, group_concat(i.video_id) videos from insight_groups g left join insight_group_items i on i.group_id = g.id where g.channel_id = ? group by g.id order by g.created_at desc", [channelId]),
+    studioPlaylists(ownerId),
   ]);
   return {
     videos: videos.rows.map((v) => ({ id: v.id as string, title: v.title as string, thumbnail: thumbnailUrl(v.id as string, v.updated_at, "mqdefault"), short: Boolean(v.is_short) })),
     groups: groups.rows.map((g) => ({ id: g.id as string, name: g.name as string, videos: g.videos ? (g.videos as string).split(",") : [] })),
+    playlists: playlists.map((p) => ({ id: p.id, title: p.title, thumbnail: p.image ?? p.thumbnail, count: p.count })),
   };
 }
 
-export async function askedReport(channelId: string, params: Record<string, string | string[] | undefined>) {
-  const [q, content] = [parseReport(params), await insightEntities(channelId)];
+export async function askedReport(channelId: string, ownerId: string, params: Record<string, string | string[] | undefined>) {
+  const [q, content] = [parseReport(params), await insightEntities(channelId, ownerId)];
   const known = (entity: string) => {
     const [kind, id] = entity.split(":");
-    return kind === "channel" || (kind === "video" ? content.videos : content.groups).some((x) => x.id === id);
+    return kind === "channel" || { video: content.videos, group: content.groups, playlist: content.playlists }[kind]!.some((x) => x.id === id);
   };
   return { q: { ...q, entity: known(q.entity) ? q.entity : "channel", vs: q.vs === "previous" || (q.vs && known(q.vs)) ? q.vs : null }, ...content };
 }
@@ -280,13 +305,12 @@ export async function savedReports(channelId: string) {
 
 async function context(channelId: string, q: ReportQuery, now: number): Promise<Context> {
   const [scope, ids] = scopeOf({ entity: q.entity, channelId });
+  const [kind, id] = q.entity.split(":");
+  const [also, more] = kind === "channel" ? [" union all select min(created_at) from purchases where channel_id = ?", channelId] : kind === "playlist" ? [" union all select min(created_at) from video_views where list_id = ?", id] : ["", null];
   const [{ rows }, partner, money, open] = await Promise.all([
     q.period !== "lifetime"
       ? { rows: [] }
-      : run(`select min(at) at from (select min(vv.created_at) at from video_views vv join videos v on v.id = vv.video_id where ${scope}${q.entity === "channel" ? " union all select min(created_at) from purchases where channel_id = ?" : ""})`, [
-          ...ids,
-          ...(q.entity === "channel" ? [channelId] : []),
-        ]),
+      : run(`select min(at) at from (select min(vv.created_at) at from video_views vv join videos v on v.id = vv.video_id where ${scope}${also})`, [...ids, ...(more ? [more] : [])]),
     isPartner(channelId),
     access("revenue"),
     membershipsOpen(channelId),
@@ -317,7 +341,7 @@ export async function getReport(channelId: string, q: ReportQuery, now: number):
   const ok = (x: Context) => (m: Metric) => works(m, q.by, x);
   const cell = (cells: Cells, key: string, position?: string) => (by ? cells.get(key)?.get("") : cells.get("")?.get(position ?? key));
   const keys = by ? [...new Set([...table.keys(), ...before.keys()])].filter((k) => by !== "age" || k) : list;
-  const names = await describe(q.by, keys, q.grain);
+  const names = await describe(q.by, keys, q.grain, channelId);
   const rows = keys
     .filter((key) => names.has(key))
     .map((key, i): ReportRow => ({
@@ -399,7 +423,7 @@ async function usualRanges(c: Context, metrics: Metric[]): Promise<Partial<Recor
   );
 }
 
-const UNITS: Partial<Record<Metric, Unit>> = { hours: "hours", average: "time", percentage: "%", ctr: "%", revenue: "$" };
+const UNITS: Partial<Record<Metric, Unit>> = { hours: "hours", average: "time", percentage: "%", ctr: "%", revenue: "$", listHours: "hours", listAverage: "time" };
 
 export async function trend(channelId: string, q: Partial<ReportQuery>, metrics: Metric[], now: number) {
   const query = { ...parseReport({ by: "date" }), ...q, columns: metrics, vs: "previous" };
@@ -414,7 +438,7 @@ export async function trend(channelId: string, q: Partial<ReportQuery>, metrics:
     tips: report.buckets.map((b) => bucketLabel(b, "day", true)),
     metrics: metrics.map((m) => ({
       key: m,
-      label: METRICS[m].label,
+      label: m === "views" && c.entity.startsWith("playlist:") ? "Total views" : METRICS[m].label,
       total: `${m === "subscribers" ? "+" : ""}${shortMetric(m, values[m])}`,
       ...(values[m] != null && compare(m, values[m], usual[m], before?.[m], daysBetween(c.from, c.to))),
       values: report.rows.map((r) => (m === "revenue" ? Number(r.values[m]) / 100 : (r.values[m] ?? null))),

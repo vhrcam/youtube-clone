@@ -13,6 +13,7 @@ export default function PlaylistNav({ playlist }: { playlist: StudioPlaylist }) 
       items={[
         { label: "Details", href: `${base}/edit`, icon: "edit" },
         { label: "Videos", href: `${base}/videos`, icon: "content" },
+        { label: "Insights", href: `${base}/analytics`, icon: "analytics" },
         { label: "Languages", href: `${base}/translations`, icon: "subtitles" },
       ]}
       active={(href) => pathname === href}
