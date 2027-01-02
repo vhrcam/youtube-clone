@@ -1,5 +1,5 @@
 import "server-only";
-import { audience } from "./analytics";
+import { viewerGroups } from "./audience";
 import { breakdowns, getReport, type ReportRow } from "./insights";
 import { formatMetric, parseReport, type Period, reportHref } from "./insightTypes";
 import { outliers } from "./research";
@@ -13,10 +13,10 @@ const video = (r: ReportRow) => ({ title: r.label, thumbnail: r.thumbnail!, shor
 const best = <T>(list: T[], score: (item: T) => number) => list.reduce<T | null>((top, item) => (score(item) > (top ? score(top) : 0) ? item : top), null);
 
 export async function highlights(channelId: string, { period, from, to, days }: Period, now: number): Promise<Shelf[]> {
-  const [report, parts, people, scores] = await Promise.all([
+  const [report, parts, groups, scores] = await Promise.all([
     getReport(channelId, { ...parseReport({ period }), columns: ["views", "percentage", "impressions", "ctr"], vs: "previous" }, now),
     breakdowns(channelId, { period }, now, ["type", "source", "geography", "device", "age"]),
-    audience({ channelId }, from, to),
+    viewerGroups({ channelId }, from, to),
     outliers(channelId),
   ]);
   const { rows, total } = report;
@@ -38,12 +38,14 @@ export async function highlights(channelId: string, { period, from, to, days }: 
   if (held) content.push({ title: "Watched the longest", text: `Viewers watch ${percent((held.values.percentage ?? 0) / 100)} of it on average`, href: reportHref({ period, metric: "percentage", sort: "percentage", columns: ["views", "average", "percentage"] }), video: video(held) });
 
   const viewers: Highlight[] = [];
-  if (people.unique)
+  const { fresh, casual, regular } = groups.at(-1)!;
+  const everyone = fresh + casual + regular;
+  if (everyone)
     viewers.push({
       title: "Coming back",
-      text: `${percent(people.returning / people.unique)} of your viewers had watched you before`,
+      text: `${percent(1 - fresh / everyone)} of your monthly audience had watched you before`,
       href: `/studio/analytics?tab=audience&period=${period}`,
-      bars: [{ label: "Returning viewers", share: people.returning / people.unique }, { label: "New viewers", share: people.newViewers / people.unique }],
+      bars: [{ label: "New viewers", share: fresh / everyone }, { label: "Casual viewers", share: casual / everyone }, { label: "Regular viewers", share: regular / everyone }],
     });
   if (geography[0]) viewers.push({ title: "Where they are", text: `${geography[0].label} is your top location, with ${percent(geography[0].share)} of your views`, href: reportHref({ by: "geography", period }), bars: top3(geography) });
   if (age[0]) viewers.push({ title: "Age", text: `People aged ${age[0].label.replace(" years", "")} watch you the most`, href: reportHref({ special: "demographics", period }), bars: top3(age) });

@@ -13,6 +13,7 @@ export const DIMENSIONS = {
   playlist: "Playlist",
   device: "Device type",
   os: "Operating system",
+  subtitles: "Subtitles and CC",
 } as const;
 
 export type Dimension = keyof typeof DIMENSIONS;

@@ -20,7 +20,7 @@ import { access } from "@/lib/access";
 import { acrossFormats, funnel, introHolds, liveAudiences, playlistTotals, postImpressions, publishedCounts, realtime, topContent } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
 import { highlights } from "@/lib/highlights";
-import { breakdowns, getReport, insightPeriod, postTrend, published, recentMonths, trend } from "@/lib/insights";
+import { audienceTrend, breakdowns, getReport, insightPeriod, postTrend, published, recentMonths, trend } from "@/lib/insights";
 import { isPeriod, type Metric, parseReport, type Period, periodPhrase, type ReportQuery, reportHref } from "@/lib/insightTypes";
 import { membershipsOpen } from "@/lib/memberships";
 import { isPartner } from "@/lib/partner";
@@ -101,10 +101,21 @@ async function Overview({ channelId, ownerId, period: p, now, partner }: Tab & {
 
 async function WholeChannel({ channelId, period: { period, from, to }, now }: Tab) {
   const q = { period, by: "type", metric: "subscribers", sort: "subscribers", columns: ["subscribers"] } satisfies Partial<ReportQuery>;
-  const [gained, viewers, counts] = await Promise.all([getReport(channelId, { ...parseReport({}), ...q }, now), acrossFormats({ channelId }, from, to), publishedCounts(channelId, from, to)]);
+  const [gained, viewers, counts, [everyone, ...groups]] = await Promise.all([
+    getReport(channelId, { ...parseReport({}), ...q }, now),
+    acrossFormats({ channelId }, from, to),
+    publishedCounts(channelId, from, to),
+    audienceTrend(channelId, { period }, now),
+  ]);
   const all = Number(gained.total.values.subscribers);
   return (
     <>
+      <Shares
+        title="Monthly audience"
+        note={`${count(everyone.count)} viewers in 28 days`}
+        rows={everyone.count ? groups.map((g) => ({ label: `${g.label} (${count(g.count)})`, share: g.count / everyone.count })) : []}
+        more={`/studio/analytics?tab=audience&period=${period}`}
+      />
       <Shares
         title="Subscribers"
         empty="No new subscribers in this period"

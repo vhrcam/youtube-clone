@@ -2,9 +2,11 @@ import "server-only";
 import type { Unit } from "@/components/studio/TrendChart";
 import { access } from "./access";
 import { retentionCurve, type Scope, scopeOf, SOURCE_LABELS, TYPE, WHO } from "./analytics";
+import { type Groups, viewerGroups } from "./audience";
 import { placeholders, run } from "./db";
 import { formatDate } from "./format";
 import { bucketLabel, compare, DETAILED, type Dimension, FILTERS, type FilterKey, formatMetric, type Grain, isMetric, type Metric, METRIC_KEYS, METRICS, parseReport, type Period, type Range as Usual, type ReportQuery, shortMetric, type Special } from "./insightTypes";
+import { languageName } from "./languages";
 import { memberHistory, membershipsOpen } from "./memberships";
 import { isPartner } from "./partner";
 import { COUNTED } from "./playlists";
@@ -59,6 +61,7 @@ const KEYS: Record<Exclude<Dimension, "date">, string> = {
   playlist: "vv.list_id",
   device: "coalesce(vv.device, '')",
   os: "coalesce(vv.os, '')",
+  subtitles: "coalesce(vv.subtitles, '')",
 };
 
 export function labelFor(dimension: Exclude<Dimension, "date" | "content" | "playlist" | "detail">, key: string) {
@@ -68,6 +71,7 @@ export function labelFor(dimension: Exclude<Dimension, "date" | "content" | "pla
   if (dimension === "gender") return GENDERS[key] ?? "User-specified";
   if (dimension === "subscription") return key === "1" ? "Subscribed" : "Not subscribed";
   if (dimension === "type") return TYPES[key] ?? key;
+  if (dimension === "subtitles") return key ? languageName(key) : "No subtitles/CC";
   return key || "Unknown";
 }
 
@@ -484,6 +488,20 @@ export async function trend(channelId: string, q: Partial<ReportQuery>, metrics:
       unit: UNITS[m],
     })),
   };
+}
+
+const GROUPS = { all: "Monthly audience", fresh: "New viewers", casual: "Casual viewers", regular: "Regular viewers" };
+
+// Always the 28 days up to each day, whatever the period.
+export async function audienceTrend(channelId: string, q: { entity?: string; period: string }, now: number) {
+  const c = await context(channelId, parseReport(q), now);
+  const [before, ...days] = await viewerGroups(c, c.from, c.to);
+  const count = (key: keyof typeof GROUPS, g: Groups) => (key === "all" ? g.fresh + g.casual + g.regular : g[key]);
+  return (Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((key) => {
+    const values = days.map((g) => count(key, g));
+    const total = values.at(-1)!;
+    return { key, label: GROUPS[key], count: total, total: shortMetric("viewers", total), values, ...compare("viewers", total, null, q.period === "lifetime" ? null : count(key, before), daysBetween(c.from, c.to)) };
+  });
 }
 
 const POSTS = {

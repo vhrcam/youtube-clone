@@ -5,12 +5,13 @@ import { AbPanel } from "@/components/studio/AbTesting";
 import { Funnel, Headline, Panel, Realtime, Retention, Shares } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
+import { Audience } from "@/components/studio/insights/Sections";
 import MetricTabs from "@/components/studio/MetricTabs";
 import NoAccess from "@/components/studio/NoAccess";
 import { secondary } from "@/components/studio/styles";
 import { abReport } from "@/lib/abStudio";
 import { access } from "@/lib/access";
-import { audience, bellsSent, elementRates, funnel, realtime, retentionCurve, watchFromSubscribers } from "@/lib/analytics";
+import { bellsSent, elementRates, funnel, realtime, retentionCurve } from "@/lib/analytics";
 import { analyticsVideo } from "@/lib/collabs";
 import { breakdowns, insightPeriod, recentMonths, sourceDetails, trend } from "@/lib/insights";
 import { isPeriod, type Metric, type Period, reportHref } from "@/lib/insightTypes";
@@ -179,44 +180,9 @@ async function Engagement(tab: Tab) {
   );
 }
 
-async function Audience(tab: Tab) {
-  const scope = { channelId: tab.video.channel_id as string, entity: `video:${tab.id}` };
-  const { from, to } = tab.period;
-  const [people, subscribed] = await Promise.all([audience(scope, from, to), watchFromSubscribers(scope, from, to)]);
-  const part = (n: number) => (people.unique ? n / people.unique : 0);
-  return (
-    <Columns
-      side={
-        <Shares
-          title="Watch time from subscribers"
-          rows={
-            subscribed == null
-              ? []
-              : [
-                  { label: "Not subscribed", share: 1 - subscribed },
-                  { label: "Subscribed", share: subscribed },
-                ]
-          }
-        />
-      }
-    >
-      <Chart tab={tab} metrics={["viewers", "views"]} />
-      <Shares
-        title="Returning and new viewers"
-        rows={
-          people.unique
-            ? [
-                { label: `New viewers (${count(people.newViewers)})`, share: part(people.newViewers) },
-                { label: `Returning viewers (${count(people.returning)})`, share: part(people.returning) },
-              ]
-            : []
-        }
-      />
-    </Columns>
-  );
-}
+const Viewers = ({ id, period, now, own, video }: Tab) => <Audience channelId={video.channel_id as string} entity={`video:${id}`} period={period} now={now} own={own} />;
 
-const VIEWS = { overview: Overview, reach: Reach, engagement: Engagement, audience: Audience };
+const VIEWS = { overview: Overview, reach: Reach, engagement: Engagement, audience: Viewers };
 
 async function VideoAnalytics({ params, searchParams }: Props) {
   const [{ id }, asked, me, now] = await Promise.all([params, searchParams, access("view"), requestTime()]);

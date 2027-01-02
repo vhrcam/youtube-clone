@@ -13,7 +13,7 @@ type Metric = { key: string; label: string; total: string; values: (number | nul
 export default function MetricTabs({ metrics, labels, tips, published, more }: { metrics: Metric[]; labels: string[]; tips?: string[]; published?: Published; more?: Partial<ReportQuery> }) {
   const [active, setActive] = useState(metrics[0].key);
   const metric = metrics.find((m) => m.key === active) ?? metrics[0];
-  const asked = [metric.key, metrics[0].key].find(isMetric);
+  const asked = [metric.key, metrics[0].key, more?.columns?.[0]].find(isMetric);
   return (
     <div>
       <div role="tablist" className="no-scrollbar grid auto-cols-[minmax(150px,1fr)] grid-flow-col overflow-x-auto rounded-t-2xl">
