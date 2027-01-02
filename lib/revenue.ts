@@ -5,6 +5,7 @@ import { run } from "./db";
 import { addMonths, PREMIUM_PLANS } from "./premium";
 import type { PurchaseKind } from "./purchases";
 import { CREATOR_SHARE } from "./supers";
+import { CLAIMED } from "./videos";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -12,7 +13,7 @@ const SAME_BREAK = 5 * 60_000;
 const CENT = 10_000;
 const PREMIUM_SHARE = 0.55;
 const VIEWS = "from video_views w join videos v on v.id = w.video_id join channels c on c.id = v.channel_id";
-const EARNING = "v.ads_on = 1 and c.partner = 'partner' and w.created_at >= iif(v.is_short = 1, c.shorts_terms_at, c.watch_terms_at)";
+const EARNING = `v.ads_on = 1 and c.partner = 'partner' and w.created_at >= iif(v.is_short = 1, c.shorts_terms_at, c.watch_terms_at) and not ${CLAIMED}`;
 const SHORTS = `${VIEWS} where v.is_short = 1 and w.watch_seconds >= 3 and w.source != 'ad' and ${EARNING}`;
 const SUPERS = "('super_chat', 'super_sticker', 'super_thanks')";
 const SOLD = "('membership', 'gift', 'super_chat', 'super_sticker', 'super_thanks')";
@@ -29,7 +30,7 @@ function within(scope: Scope, channel: string, video: string, kinds = ""): [stri
   const [where, ids] = scopeOf(scope);
   return (scope.entity ?? "channel") === "channel" ? [`${channel} = ?`, ids] : [`${video} in (select v.id from videos v where ${where})${kinds}`, ids];
 }
-const hosted = (scope: Scope) => within(scope, "host_channel_id", "host_video_id");
+const hosted = (scope: Scope) => within(scope, "host_channel_id", "host_video_id", " and host_channel_id = (select channel_id from videos where id = host_video_id)");
 const sales = (scope: Scope) => within(scope, "channel_id", "video_id", ` and kind in ${SUPERS}`);
 
 async function shortsRates(since: number, until: number) {

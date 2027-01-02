@@ -2,12 +2,13 @@ import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { type Ad, type AdEvent, type AdSlot, type Goal, GOALS, MID_ROLL_SECONDS, MIN_AD_SECONDS } from "./adTypes";
 import { SITE } from "./brand";
+import { payOut } from "./claims";
 import { batch, run } from "./db";
 import { newId } from "./ids";
 import { mediaUrl } from "./media";
 import { regionName } from "./regions";
 import { groupsOf, partAt, played } from "./retention";
-import { thumbnailUrl, videoFiles } from "./videos";
+import { CLAIMED, thumbnailUrl, videoFiles } from "./videos";
 import { newView, visitor } from "./visitor";
 
 const DAY = 86_400_000;
@@ -128,7 +129,8 @@ function toAd(r: Record<string, unknown>, slot: AdSlot, token: Token): Ad {
 export async function adBreak(videoId: string, slot: "pre" | "mid") {
   const { rows } = await run(
     `select v.channel_id, v.category, v.duration, v.made_for_kids or c.contextual_ads contextual from videos v join channels c on c.id = v.channel_id
-     where v.id = ? and v.status = 'ready' and c.partner = 'partner' and c.watch_terms_at is not null and v.ads_on = 1 and coalesce(v.ad_rating, '[]') = '[]' and v.age_restricted = 0 and (v.live is null or v.live = 'ended')`,
+     where v.id = ? and v.status = 'ready' and v.age_restricted = 0 and (v.live is null or v.live = 'ended')
+       and (${CLAIMED} or (c.partner = 'partner' and c.watch_terms_at is not null and v.ads_on = 1 and coalesce(v.ad_rating, '[]') = '[]'))`,
     [videoId],
   );
   const v = rows[0];
@@ -158,9 +160,10 @@ export async function trackAd(id: string, event: AdEvent, seconds: number) {
   if (event === "impression" || (event === "click" && inFeed)) {
     await run(
       `insert or ignore into ad_serves (id, promotion_id, slot, host_video_id, host_channel_id, user_id, viewer, shown_at)
-       select ?, p.id, ?, h.id, h.channel_id, ?, ?, ? from promotions p left join videos h on h.id = ? where p.id = ?`,
+       select ?, p.id, ?, v.id, iif(${CLAIMED}, null, v.channel_id), ?, ?, ? from promotions p left join videos v on v.id = ? where p.id = ?`,
       [token.n, token.s, who.me?.id ?? null, who.me ? null : who.owner || null, now, token.h, token.p],
     );
+    if (token.h) await payOut(token.h);
     if (event === "impression") return;
   }
   const { rows } = await run("select s.shown_at, s.cost, s.seconds, s.viewed_at, v.id video_id, v.duration from ad_serves s join promotions p on p.id = s.promotion_id join videos v on v.id = p.video_id where s.id = ?", [token.n]);
