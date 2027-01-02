@@ -81,7 +81,7 @@ export default function Songs({ onClose, onSaved }: { onClose: () => void; onSav
   const { value: songs, change, steps } = useHistory<Item[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
-  const [starred, setStarred] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [query, setQuery] = useState("");
   const [sample, setSample] = useState<string | null>(null);
   const trackOf = (song: Song) => tracks.find((t) => t.id === song.track)!;
@@ -91,7 +91,7 @@ export default function Songs({ onClose, onSaved }: { onClose: () => void; onSav
   }, []);
 
   const q = query.trim().toLowerCase();
-  const shown = tracks.filter((t) => (starred ? t.starred : t.kind === "music") && [t.title, t.artist, t.genre, t.mood].some((v) => v?.toLowerCase().includes(q)));
+  const shown = tracks.filter((t) => (saved ? t.saved : t.kind === "music") && [t.title, t.artist, t.genre, t.mood].some((v) => v?.toLowerCase().includes(q)));
 
   const add = (track: AudioTrack) => {
     const now = player.current!.currentTime;
@@ -116,8 +116,8 @@ export default function Songs({ onClose, onSaved }: { onClose: () => void; onSav
       </Slot>
       <Slot name="panel">
         <div className="flex h-12 shrink-0 items-center gap-10 border-b border-studio-border px-6">
-          {["Music", "Starred"].map((name, i) => (
-            <button key={name} type="button" role="tab" aria-selected={starred === Boolean(i)} onClick={() => setStarred(Boolean(i))} className={tab(starred === Boolean(i))}>
+          {["Music", "Saved"].map((name, i) => (
+            <button key={name} type="button" role="tab" aria-selected={saved === Boolean(i)} onClick={() => setSaved(Boolean(i))} className={tab(saved === Boolean(i))}>
               {name}
             </button>
           ))}

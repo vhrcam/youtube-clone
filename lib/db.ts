@@ -306,6 +306,10 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     track_id text not null references audio_tracks(id) on delete cascade,
     created_at integer not null, primary key (user_id, track_id))`,
+  `create table if not exists audio_downloads (
+    user_id text not null references users(id) on delete cascade,
+    track_id text not null references audio_tracks(id) on delete cascade,
+    created_at integer not null, primary key (user_id, track_id))`,
 
   `create table if not exists products (
     id text primary key, channel_id text not null references channels(id) on delete cascade,

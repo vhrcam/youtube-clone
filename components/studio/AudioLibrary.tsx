@@ -1,154 +1,248 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { toast } from "@/components/Toast";
-import { setStarred } from "@/lib/actions/audio";
+import { addDownload, setSaved } from "@/lib/actions/audio";
 import type { AudioTrack } from "@/lib/audio";
 import { formatDuration } from "@/lib/format";
-import { Choice } from "./insights/Pickers";
+import FilterBar, { type Filter, type FilterKind, passes } from "./FilterBar";
 import usePages from "./Pager";
-import { chip, secondary, tab as tabStyle, tabs } from "./styles";
+import StudioDialog from "./StudioDialog";
+import { chip, primary, secondary, tab as tabStyle, tabs } from "./styles";
 
-type Tab = "music" | "sfx" | "starred";
-type Filters = { genre: string; mood: string; category: string; license: string; length: string };
+type Tab = "music" | "sfx" | "library";
+type Shelf = "saved" | "downloaded";
 
-const NONE: Filters = { genre: "", mood: "", category: "", license: "", length: "" };
-const LENGTHS: [string, string, (s: number) => boolean][] = [
-  ["short", "Under 1 minute", (s) => s < 60],
-  ["medium", "1–3 minutes", (s) => s >= 60 && s < 180],
-  ["long", "3 minutes or more", (s) => s >= 180],
+const TABS: [Tab, string][] = [
+  ["music", "Music"],
+  ["sfx", "Sound effects"],
+  ["library", "Your library"],
+];
+const SHELVES: [Shelf, string, string, string][] = [
+  ["saved", "Saved", "No saved tracks yet", "Click the heart next to a track to find it here later."],
+  ["downloaded", "Downloaded", "No downloaded tracks yet", "Tracks you download will show up here."],
 ];
 
-function Svg({ d, size = 24, className = "" }: { d: string; size?: number; className?: string }) {
+const PLAY = "M8 5v14l11-7z";
+const PAUSE = "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
+const PREVIOUS = "M6 6h2v12H6zm3.5 6l8.5 6V6z";
+const NEXT = "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z";
+const DOWNLOAD = "M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z";
+const HEART = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+
+const round = "flex shrink-0 items-center justify-center rounded-full hover:bg-hover disabled:opacity-40 disabled:hover:bg-transparent";
+const added = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+const choices = (tracks: AudioTrack[], key: "genre" | "mood" | "category") => [...new Set(tracks.map((t) => t[key]).filter((v) => v !== null))].sort().map((v) => [v, v] as const);
+
+function kindsFor(tab: Tab, tracks: AudioTrack[]): FilterKind<AudioTrack>[] {
+  const title: FilterKind<AudioTrack> = { key: "title", label: "Track title", get: (t) => t.title };
+  const duration: FilterKind<AudioTrack> = { key: "duration", label: "Duration (sec)", number: true, get: (t) => t.duration };
+  if (tab === "sfx") return [title, { key: "category", label: "Category", options: choices(tracks, "category"), get: (t) => [t.category] }, duration];
+  return [
+    title,
+    { key: "genre", label: "Genre", options: choices(tracks, "genre"), get: (t) => [t.genre] },
+    { key: "mood", label: "Mood", options: choices(tracks, "mood"), get: (t) => [t.mood] },
+    { key: "artist", label: "Artist name", get: (t) => t.artist ?? "" },
+    {
+      key: "vocals",
+      label: "Vocals",
+      options: [
+        ["yes", "With vocals"],
+        ["no", "Instrumental"],
+      ],
+      get: (t) => [t.kind === "music" && (t.vocals ? "yes" : "no")],
+    },
+    { key: "bpm", label: "BPM", number: true, get: (t) => t.bpm ?? NaN },
+    duration,
+    { key: "free", label: "Attribution not required", flag: true, not: "credit", get: (t) => !t.attribution },
+    { key: "credit", label: "Attribution required", flag: true, not: "free", get: (t) => Boolean(t.attribution) },
+  ];
+}
+
+function Svg({ d, size = 24 }: { d: string; size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" className={className} aria-hidden>
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden>
       <path d={d} />
     </svg>
   );
 }
 
-const PLAY = "M8 5v14l11-7z";
-const PAUSE = "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
-const DOWNLOAD = "M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z";
-const STAR = "M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z";
-const STAR_FILLED = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
+function Heart({ track, onSave, className }: { track: AudioTrack; onSave: (t: AudioTrack) => void; className: string }) {
+  const label = track.saved ? "Remove from your library" : "Save to your library";
+  return (
+    <button type="button" onClick={() => onSave(track)} aria-label={label} title={label} className={`${round} ${className} ${track.saved ? "" : "text-muted"}`}>
+      {track.saved ? <Svg d={HEART} size={20} /> : <Icon name="heart" size={20} />}
+    </button>
+  );
+}
 
-const added = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+const licenseName = (t: AudioTrack) => (t.attribution ? "Creative Commons Attribution 4.0 license" : "YouTube Audio Library License");
 
-function Filter({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
-  const all = Object.fromEntries([["", `Any ${label.toLowerCase()}`], ...options]);
-  return <Choice name={label} label={value ? all[value] : label} className={chip(Boolean(value))} align="right" panel="w-56" value={value} options={all} onChange={onChange} />;
+function Terms({ track }: { track: AudioTrack }) {
+  if (!track.attribution) return <p className="text-sm">You can use this audio track in any of your videos, including videos that you monetize. No attribution is required.</p>;
+  return (
+    <>
+      <p className="text-sm">You&apos;re free to use this song in any of your videos, but you must include the following in your video description:</p>
+      <p className="mt-3 rounded-lg bg-chip p-3 text-xs break-words whitespace-pre-wrap">{track.attribution}</p>
+      <button
+        type="button"
+        onClick={async () => {
+          await navigator.clipboard.writeText(track.attribution!);
+          toast("Copied to clipboard");
+        }}
+        className={`${secondary} mt-3`}
+      >
+        Copy
+      </button>
+    </>
+  );
 }
 
 function License({ track }: { track: AudioTrack }) {
   const id = `license-${track.id}`;
-  if (!track.attribution) {
-    return (
-      <span title="You're free to use this in any of your videos" className="text-muted">
-        <Icon name="public" size={20} />
-      </span>
-    );
-  }
   return (
     <>
-      <button type="button" popoverTarget={id} aria-label="License details" title="Attribution required" style={{ anchorName: `--${id}` }} className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-hover">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
-          <text x="12" y="15.5" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor" fontFamily="Roboto, Arial, sans-serif">cc</text>
+      <button type="button" popoverTarget={id} aria-label={licenseName(track)} title={licenseName(track)} style={{ anchorName: `--${id}` }} className={`${round} size-8 text-muted`}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+          {track.attribution ? (
+            <>
+              <circle cx="12" cy="12" r="10" />
+              <text x="12" y="15.5" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor" stroke="none" fontFamily="Roboto, Arial, sans-serif">
+                cc
+              </text>
+            </>
+          ) : (
+            <>
+              <rect x="2" y="5" width="20" height="14" rx="4" />
+              <path d="M10 9v6l5-3z" fill="currentColor" stroke="none" />
+            </>
+          )}
         </svg>
       </button>
-      <div id={id} popover="auto" style={{ positionAnchor: `--${id}`, positionArea: "bottom span-left", positionTryFallbacks: "flip-block" }} className="m-0 my-1 w-[360px] rounded-xl bg-menu p-4 text-text shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
-        <p className="text-sm">You&apos;re free to use this song in any of your videos, but you must include the following in your video description:</p>
-        <p className="mt-3 rounded-lg bg-chip p-3 text-xs break-words whitespace-pre-wrap">{track.attribution}</p>
-        <button
-          type="button"
-          popoverTarget={id}
-          popoverTargetAction="hide"
-          onClick={async () => {
-            await navigator.clipboard.writeText(track.attribution!);
-            toast("Copied to clipboard");
-          }}
-          className={`${secondary} mt-3`}
-        >
-          Copy to clipboard
-        </button>
+      <div
+        id={id}
+        popover="auto"
+        style={{ positionAnchor: `--${id}`, positionArea: "bottom span-left", positionTryFallbacks: "flip-block" }}
+        className="m-0 my-1 w-[360px] rounded-xl bg-menu p-4 text-text shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]"
+      >
+        <Terms track={track} />
       </div>
     </>
+  );
+}
+
+type PlayerProps = {
+  track: AudioTrack;
+  audio: React.RefObject<HTMLAudioElement | null>;
+  paused: boolean;
+  onPaused: (paused: boolean) => void;
+  onToggle: () => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
+  onSave: (t: AudioTrack) => void;
+  onDownload: () => void;
+  onClose: () => void;
+};
+
+function Player({ track, audio, paused, onPaused, onToggle, onPrevious, onNext, onSave, onDownload, onClose }: PlayerProps) {
+  const [time, setTime] = useState(0);
+  return (
+    <div role="region" aria-label="Audio player" className="fixed right-0 bottom-0 left-0 z-20 flex h-16 items-center gap-4 border-t border-studio-border bg-studio-card px-4 max-sm:gap-1 mini:left-18 lg:left-[255px]">
+      <audio ref={audio} src={track.url} autoPlay onPlay={() => onPaused(false)} onPause={() => onPaused(true)} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} />
+      <div className="flex shrink-0">
+        <button type="button" disabled={!onPrevious} onClick={onPrevious} aria-label="Previous track" title="Previous track" className={`${round} size-10`}>
+          <Svg d={PREVIOUS} />
+        </button>
+        <button type="button" onClick={onToggle} aria-label={paused ? "Play" : "Pause"} className={`${round} size-10`}>
+          <Svg d={paused ? PLAY : PAUSE} />
+        </button>
+        <button type="button" disabled={!onNext} onClick={onNext} aria-label="Next track" title="Next track" className={`${round} size-10`}>
+          <Svg d={NEXT} />
+        </button>
+      </div>
+      <div className="min-w-0 flex-1 sm:w-56 sm:flex-none">
+        <p className="truncate text-sm font-medium">{track.title}</p>
+        <p className="truncate text-xs text-muted">{track.artist ?? track.category}</p>
+      </div>
+      <span className="shrink-0 text-xs text-muted tabular-nums max-sm:hidden">{formatDuration(time)}</span>
+      <input
+        type="range"
+        min={0}
+        max={track.duration}
+        step={0.1}
+        value={Math.min(time, track.duration)}
+        onChange={(e) => {
+          setTime(Number(e.target.value));
+          audio.current!.currentTime = Number(e.target.value);
+        }}
+        aria-label="Seek"
+        className="h-1 min-w-0 flex-1 accent-text max-sm:absolute max-sm:inset-x-0 max-sm:top-0"
+      />
+      <span className="shrink-0 text-xs text-muted tabular-nums max-sm:hidden">{formatDuration(track.duration)}</span>
+      <div className="flex shrink-0">
+        <Heart track={track} onSave={onSave} className="size-10" />
+        <button type="button" onClick={onDownload} aria-label="Download" title="Download" className={`${round} size-10 text-muted`}>
+          <Svg d={DOWNLOAD} size={20} />
+        </button>
+        <button type="button" onClick={onClose} aria-label="Close player" className={`${round} size-10 text-muted`}>
+          <Icon name="close" />
+        </button>
+      </div>
+    </div>
   );
 }
 
 export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[] }) {
   const [tracks, setTracks] = useState(initial);
   const [tab, setTab] = useState<Tab>("music");
+  const [shelf, setShelf] = useState<Shelf>("saved");
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<Filters>(NONE);
-  const [playing, setPlaying] = useState<AudioTrack | null>(null);
+  const [filters, setFilters] = useState<Filter[]>([]);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [queue, setQueue] = useState<string[]>([]);
   const [paused, setPaused] = useState(true);
-  const [time, setTime] = useState(0);
+  const [asking, setAsking] = useState<AudioTrack | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
 
-  const values = (key: "genre" | "mood" | "category") => [...new Set(tracks.map((t) => t[key]).filter((v): v is string => Boolean(v)))].sort().map((v) => [v, v] as [string, string]);
-
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const length = LENGTHS.find((l) => l[0] === filters.length)?.[2];
-    return tracks.filter(
-      (t) =>
-        (tab === "starred" ? t.starred : t.kind === tab) &&
-        (!q || [t.title, t.artist, t.genre, t.mood, t.category].some((v) => v?.toLowerCase().includes(q))) &&
-        (!filters.genre || t.genre === filters.genre) &&
-        (!filters.mood || t.mood === filters.mood) &&
-        (!filters.category || t.category === filters.category) &&
-        (!filters.license || (filters.license === "free") === !t.attribution) &&
-        (!length || length(t.duration)),
-    );
-  }, [tracks, tab, query, filters]);
-
-  useEffect(() => {
-    const el = audio.current;
-    if (!el || !playing) return;
-    el.src = playing.url;
-    el.play().catch(() => {});
-  }, [playing]);
-
-  const toggle = (t: AudioTrack) => {
-    if (playing?.id === t.id) {
-      if (audio.current?.paused) audio.current.play().catch(() => {});
-      else audio.current?.pause();
-      return;
-    }
-    setTime(0);
-    setPlaying(t);
-  };
-
-  const star = async (t: AudioTrack) => {
-    const next = !t.starred;
-    setTracks((all) => all.map((x) => (x.id === t.id ? { ...x, starred: next } : x)));
-    if (playing?.id === t.id) setPlaying({ ...t, starred: next });
-    await setStarred(t.id, next);
-    toast(next ? "Added to Starred" : "Removed from Starred");
-  };
-
+  const kinds = kindsFor(tab, tracks);
+  const listed = tab === "library" ? tracks.filter((t) => t[shelf]).sort((a, b) => b[shelf]! - a[shelf]!) : tracks.filter((t) => t.kind === tab);
+  const q = query.trim().toLowerCase();
+  const shown = listed.filter((t) => [t.title, t.artist, t.genre, t.mood, t.category].some((v) => v?.toLowerCase().includes(q)) && passes(t, kinds, filters));
   const pages = usePages(shown);
   const music = tab !== "sfx";
-  const filtered = query || Object.values(filters).some(Boolean);
+  const current = tracks.find((t) => t.id === playing);
+  const at = queue.indexOf(playing!);
+  const [, , nothing, hint] = SHELVES.find(([key]) => key === shelf)!;
+  const bare = tab === "library" && !listed.length;
+
+  const mark = (id: string, change: Partial<AudioTrack>) => setTracks((all) => all.map((t) => (t.id === id ? { ...t, ...change } : t)));
+  const toggle = (t: AudioTrack) => {
+    if (t.id !== playing) {
+      setQueue(shown.map((x) => x.id));
+      setPlaying(t.id);
+    } else if (paused) audio.current?.play().catch(() => {});
+    else audio.current?.pause();
+  };
+  const save = async (t: AudioTrack) => {
+    mark(t.id, { saved: t.saved ? null : Date.now() });
+    await setSaved(t.id, !t.saved);
+    toast(t.saved ? "Removed from your library" : "Saved to your library");
+  };
+  const step = (by: number) => (queue[at + by] ? () => setPlaying(queue[at + by]) : undefined);
 
   return (
-    <div className={playing ? "pb-20" : ""}>
-      <div className={`${tabs} mt-4`}>
-        {(
-          [
-            ["music", "Free music"],
-            ["sfx", "Sound effects"],
-            ["starred", "Starred"],
-          ] as const
-        ).map(([key, label]) => (
+    <div className={current ? "pb-20" : ""}>
+      <div role="tablist" className={`${tabs} mt-4`}>
+        {TABS.map(([key, label]) => (
           <button
             key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
             onClick={() => {
               setTab(key);
-              setFilters(NONE);
+              setFilters([]);
             }}
             className={tabStyle(tab === key)}
           >
@@ -156,85 +250,63 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
           </button>
         ))}
       </div>
-      <div className="-mx-8 flex min-h-14 flex-wrap items-center gap-2 border-b border-studio-border px-8 py-2">
-        <Icon name="filterList" className="shrink-0" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search or filter library" className="h-8 min-w-[200px] flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
-        {tab === "music" && (
-          <>
-            <Filter label="Genre" value={filters.genre} options={values("genre")} onChange={(genre) => setFilters({ ...filters, genre })} />
-            <Filter label="Mood" value={filters.mood} options={values("mood")} onChange={(mood) => setFilters({ ...filters, mood })} />
-            <Filter
-              label="License type"
-              value={filters.license}
-              options={[
-                ["free", "No attribution required"],
-                ["cc", "Attribution required"],
-              ]}
-              onChange={(license) => setFilters({ ...filters, license })}
-            />
-          </>
-        )}
-        {tab === "sfx" && <Filter label="Category" value={filters.category} options={values("category")} onChange={(category) => setFilters({ ...filters, category })} />}
-        <Filter label="Duration" value={filters.length} options={LENGTHS.map(([v, l]) => [v, l])} onChange={(length) => setFilters({ ...filters, length })} />
-        {filtered && (
-          <button
-            onClick={() => {
-              setQuery("");
-              setFilters(NONE);
-            }}
-            className="h-8 rounded-lg px-3 text-sm font-medium hover:bg-hover"
-          >
-            Clear
-          </button>
-        )}
-      </div>
+      {tab === "library" && (
+        <div role="tablist" className="flex gap-3 pt-4 pb-1">
+          {SHELVES.map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={shelf === key} onClick={() => setShelf(key)} className={chip(shelf === key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      <FilterBar kinds={kinds} filters={filters} onChange={setFilters} search={{ text: query, placeholder: "Search or filter library", onChange: setQuery }} />
       {shown.length ? (
         <>
-          <div className="-mx-8 overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+          <div className="-mx-8 overflow-x-auto border-t border-studio-border">
+            <table className="w-full min-w-[960px] border-collapse text-left text-sm">
               <thead>
                 <tr className="h-12 border-b border-studio-border text-xs text-muted">
                   <th className="w-20" />
                   <th className="font-medium">Track title</th>
                   <th className="w-44 font-medium">{music ? "Genre" : "Category"}</th>
                   {music && <th className="w-32 font-medium">Mood</th>}
-                  {music && <th className="w-36 font-medium">Artist name</th>}
-                  <th className="w-24 font-medium">Duration</th>
+                  {music && <th className="w-40 font-medium">Artist name</th>}
+                  <th className="w-32 font-medium">Duration</th>
                   {music && <th className="w-28 font-medium">License type</th>}
-                  <th className="w-28 font-medium">Added</th>
-                  <th className="w-48" />
+                  <th className="w-24 font-medium">Added</th>
+                  <th className="w-36" />
                 </tr>
               </thead>
               <tbody>
                 {pages.shown.map((t) => {
-                  const current = playing?.id === t.id;
+                  const on = playing === t.id;
                   return (
-                    <tr key={t.id} className={`group h-14 border-b border-studio-border hover:bg-chip/50 ${current ? "bg-chip" : ""}`}>
+                    <tr key={t.id} className={`group h-14 border-b border-studio-border hover:bg-chip/50 ${on ? "bg-chip" : ""}`}>
                       <td className="pl-6">
-                        <button onClick={() => toggle(t)} aria-label={current && !paused ? "Pause" : "Play"} className="flex size-9 items-center justify-center rounded-full hover:bg-hover">
-                          <Svg d={current && !paused ? PAUSE : PLAY} />
+                        <button type="button" onClick={() => toggle(t)} aria-label={`${on && !paused ? "Pause" : "Play"} ${t.title}`} className={`${round} size-9`}>
+                          <Svg d={on && !paused ? PAUSE : PLAY} />
                         </button>
                       </td>
-                      <td className={current ? "font-medium" : ""}>{t.title}</td>
-                      <td>{t.kind === "music" ? t.genre : t.category}</td>
+                      <td className={on ? "font-medium" : ""}>{t.title}</td>
+                      <td>{t.genre ?? t.category}</td>
                       {music && <td>{t.mood ?? "–"}</td>}
                       {music && <td>{t.artist ?? "–"}</td>}
-                      <td>{formatDuration(t.duration)}</td>
+                      <td>
+                        <span className="flex items-center gap-2 tabular-nums">
+                          <span className="w-9">{formatDuration(t.duration)}</span>
+                          <Heart track={t} onSave={save} className="size-9" />
+                        </span>
+                      </td>
                       {music && (
                         <td>
                           <License track={t} />
                         </td>
                       )}
                       <td>{added(t.addedAt)}</td>
-                      <td className="pr-8">
-                        <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => star(t)} aria-label={t.starred ? "Unstar" : "Star"} title={t.starred ? "Unstar" : "Star"} className={`flex size-9 items-center justify-center rounded-full hover:bg-hover ${t.starred ? "" : "text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100"}`}>
-                            <Svg d={t.starred ? STAR_FILLED : STAR} size={20} />
-                          </button>
-                          <a href={`${t.url}?download=1`} download aria-label="Download" title="Download" className={`${secondary} opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}>
-                            Download
-                          </a>
-                        </div>
+                      <td className="pr-8 text-right">
+                        <button type="button" onClick={() => setAsking(t)} className={`${secondary} opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}>
+                          Download
+                        </button>
                       </td>
                     </tr>
                   );
@@ -245,62 +317,57 @@ export default function AudioLibrary({ tracks: initial }: { tracks: AudioTrack[]
           {pages.pager}
         </>
       ) : (
-        <div className="flex flex-col items-center py-24 text-center">
+        <div className="-mx-8 flex flex-col items-center border-t border-studio-border px-8 py-24 text-center">
           <Icon name="audioLibrary" size={96} className="text-muted" />
-          <p className="mt-6 text-base">{tab === "starred" && !filtered ? "No starred tracks yet" : "No results found"}</p>
-          <p className="mt-1 text-sm text-muted">{tab === "starred" && !filtered ? "Star tracks to find them here later." : "Try different keywords or remove filters."}</p>
+          <p className="mt-6 text-base">{bare ? nothing : "No results found"}</p>
+          <p className="mt-1 text-sm text-muted">{bare ? hint : "Try different keywords or remove filters."}</p>
         </div>
       )}
-      <audio
-        ref={audio}
-        onPlay={() => setPaused(false)}
-        onPause={() => setPaused(true)}
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onEnded={() => setPaused(true)}
-        className="hidden"
-      />
-      {playing && (
-        <div className="fixed right-0 bottom-0 left-0 z-20 flex h-16 items-center gap-4 border-t border-studio-border bg-studio-card px-4 lg:left-[255px] mini:left-18">
-          <button onClick={() => toggle(playing)} aria-label={paused ? "Play" : "Pause"} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover">
-            <Svg d={paused ? PLAY : PAUSE} />
-          </button>
-          <div className="w-56 min-w-0 shrink-0">
-            <p className="truncate text-sm font-medium">{playing.title}</p>
-            <p className="truncate text-xs text-muted">{playing.artist ?? playing.category}</p>
-          </div>
-          <span className="shrink-0 text-xs text-muted tabular-nums">{formatDuration(time)}</span>
-          <input
-            type="range"
-            min={0}
-            max={playing.duration}
-            step={0.1}
-            value={Math.min(time, playing.duration)}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              setTime(v);
-              if (audio.current) audio.current.currentTime = v;
-            }}
-            aria-label="Seek"
-            className="h-1 min-w-0 flex-1 accent-text"
-          />
-          <span className="shrink-0 text-xs text-muted tabular-nums">{formatDuration(playing.duration)}</span>
-          <button onClick={() => star(playing)} aria-label={playing.starred ? "Unstar" : "Star"} className={`flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover ${playing.starred ? "" : "text-muted"}`}>
-            <Svg d={playing.starred ? STAR_FILLED : STAR} size={20} />
-          </button>
-          <a href={`${playing.url}?download=1`} download aria-label="Download" title="Download" className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover">
-            <Svg d={DOWNLOAD} size={20} />
-          </a>
-          <button
-            onClick={() => {
-              audio.current?.pause();
-              setPlaying(null);
-            }}
-            aria-label="Close player"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover"
-          >
-            <Icon name="close" />
-          </button>
-        </div>
+      {current && (
+        <Player
+          key={current.id}
+          track={current}
+          audio={audio}
+          paused={paused}
+          onPaused={setPaused}
+          onToggle={() => toggle(current)}
+          onPrevious={step(-1)}
+          onNext={step(1)}
+          onSave={save}
+          onDownload={() => setAsking(current)}
+          onClose={() => setPlaying(null)}
+        />
+      )}
+      {asking && (
+        <StudioDialog
+          title="Download track"
+          width={480}
+          onClose={() => setAsking(null)}
+          actions={
+            <>
+              <button type="button" onClick={() => setAsking(null)} className={secondary}>
+                Cancel
+              </button>
+              <a
+                href={`${asking.url}?download=1`}
+                download
+                onClick={() => {
+                  setAsking(null);
+                  mark(asking.id, { downloaded: Date.now() });
+                  void addDownload(asking.id);
+                }}
+                className={primary}
+              >
+                Download
+              </a>
+            </>
+          }
+        >
+          <p className="font-medium">{asking.title}</p>
+          <p className="mt-0.5 text-sm text-muted">{[asking.artist ?? asking.category, formatDuration(asking.duration)].join(" • ")}</p>
+          <h3 className="mt-5 mb-1 text-sm font-medium">{licenseName(asking)}</h3>
+          <Terms track={asking} />
+        </StudioDialog>
       )}
     </div>
   );
