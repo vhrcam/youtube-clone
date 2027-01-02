@@ -138,7 +138,7 @@ async function renderEpisode(feedId: string, e: Episode, id: string) {
       await download(e.audio, audio);
       await exec("ffmpeg", [
         "-nostdin", "-loglevel", "error", "-y", "-loop", "1", "-framerate", "2", "-i", frame, "-i", audio,
-        "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-shortest", "-f", "mp4", source,
+        "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage,zerolatency", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-shortest", "-f", "mp4", source,
       ]);
       await processVideo(id, source, undefined, () => publishEpisode(feed.playlist_id as string, e, id));
     } catch (err) {
