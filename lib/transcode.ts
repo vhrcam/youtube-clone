@@ -153,27 +153,45 @@ export async function grabFrame(source: string, at: number) {
   return stdout;
 }
 
+const SIDE = 32;
+const DARK = 24;
+const LINES = Array.from({ length: SIDE }, (_, i) => i);
+
+// 64 bits that say where a picture gets brighter from left to right, leaving out black bars around it.
+function pictureHash(frame: Buffer) {
+  const lit = (y: number, x: number) => frame[y * SIDE + x] > DARK;
+  const rows = LINES.filter((y) => LINES.some((x) => lit(y, x)));
+  const columns = LINES.filter((x) => LINES.some((y) => lit(y, x)));
+  if (rows.length < 8 || columns.length < 9) return "0".repeat(16);
+  const [top, left] = [rows[0], columns[0]];
+  const [high, wide] = [rows.at(-1)! + 1 - top, columns.at(-1)! + 1 - left];
+  const light = (row: number, column: number) => {
+    let sum = 0;
+    for (let k = 0; k < 16; k++) {
+      const y = top + ((row + (Math.floor(k / 4) + 0.5) / 4) * high) / 8;
+      const x = left + ((column + ((k % 4) + 0.5) / 4) * wide) / 9;
+      sum += frame[Math.floor(y) * SIDE + Math.floor(x)];
+    }
+    return sum;
+  };
+  let hex = "";
+  for (let row = 0; row < 8; row++) {
+    const cells = Array.from({ length: 9 }, (_, column) => light(row, column));
+    const byte = cells.slice(1).reduce((bits, cell, i) => (bits << 1) | Number(cells[i] < cell), 0);
+    hex += byte.toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
 export async function fingerprint(id: string, lowest: number, rung = `${lowest}p`) {
   const input = path.join(videoDir(id), "hls", rung, "index.m3u8");
   const { stdout } = await exec(
     FFMPEG,
-    ["-v", "error", "-i", input, "-vf", "fps=1,scale=9:8:flags=area,format=gray", "-f", "rawvideo", "pipe:1"],
+    ["-v", "error", "-i", input, "-vf", `fps=1,scale=${SIDE}:${SIDE}:flags=area,format=gray`, "-f", "rawvideo", "pipe:1"],
     { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
   );
   const hashes: string[] = [];
-  for (let f = 0; f + 72 <= stdout.length; f += 72) {
-    let hex = "";
-    for (let nibble = 0; nibble < 16; nibble++) {
-      let v = 0;
-      for (let b = 0; b < 4; b++) {
-        const i = nibble * 4 + b;
-        const at = f + Math.floor(i / 8) * 9 + (i % 8);
-        v = (v << 1) | (stdout[at] < stdout[at + 1] ? 1 : 0);
-      }
-      hex += v.toString(16);
-    }
-    hashes.push(hex);
-  }
+  for (let f = 0; f + SIDE * SIDE <= stdout.length; f += SIDE * SIDE) hashes.push(pictureHash(stdout.subarray(f, f + SIDE * SIDE)));
   await run("update videos set fingerprint = ? where id = ?", [JSON.stringify(hashes), id]);
 }
 
