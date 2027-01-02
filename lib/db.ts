@@ -110,6 +110,9 @@ const TABLES = [
   `create table if not exists caption_drafts (
     video_id text not null references videos(id) on delete cascade, lang text not null, path text not null,
     updated_at integer not null, primary key (video_id, lang))`,
+  `create table if not exists playlist_languages (
+    playlist_id text not null references playlists(id) on delete cascade, lang text not null,
+    title text not null, description text not null default '', updated_at integer not null, primary key (playlist_id, lang))`,
   `create table if not exists channel_languages (
     channel_id text not null references channels(id) on delete cascade, lang text not null,
     name text not null, description text not null default '', updated_at integer not null, primary key (channel_id, lang))`,

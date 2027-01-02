@@ -64,16 +64,26 @@ export async function saveChannelTexts(channelId: string, language: string, text
   ]);
 }
 
+async function textsFor(items: { id: string }[], sql: string) {
+  const [preferred, { rows }] = await Promise.all([preferredLanguages(), run(sql, [JSON.stringify([...new Set(items.map((i) => i.id))])])]);
+  return pickRows(rows, preferred);
+}
+
 export async function localizeChannels<T extends { id: string; name: string; description?: string }>(channels: T[]): Promise<T[]> {
-  const preferred = await preferredLanguages();
-  const { rows } = await run(
+  const found = await textsFor(
+    channels,
     `select l.channel_id id, l.lang, l.name, l.description, c.language original from channel_languages l join channels c on c.id = l.channel_id
      where l.channel_id in (select value from json_each(?))`,
-    [JSON.stringify([...new Set(channels.map((c) => c.id))])],
   );
-  const found = pickRows(rows, preferred);
   return channels.map((c) => {
     const text = found.get(c.id);
     return text ? { ...c, name: text.name as string, ...(c.description != null && { description: (text.description as string) || c.description }) } : c;
   });
+}
+
+export type PlaylistText = { lang: string; title: string; description: string };
+
+export async function playlistTexts(playlistId: string): Promise<PlaylistText[]> {
+  const { rows } = await run("select lang, title, description from playlist_languages where playlist_id = ?", [playlistId]);
+  return rows.map((r) => ({ lang: r.lang as string, title: r.title as string, description: r.description as string }));
 }

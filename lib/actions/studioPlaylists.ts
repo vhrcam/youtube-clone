@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { textError } from "@/components/playlist/labels";
 import { access, DENIED } from "../access";
 import { run } from "../db";
-import { isLanguage } from "../languages";
+import { isLanguage, languageName } from "../languages";
 import { saveUpload } from "../media";
 import { pickerUploads } from "../picker";
 import {
@@ -43,6 +43,11 @@ async function courseError(channelId: string, videos: string[]) {
   return Number(rows[0].others) ? "Courses can't include videos from other channels" : Number(rows[0].adult) ? "Courses can't include age-restricted videos" : null;
 }
 
+async function languageError(id: string, lang: string) {
+  const { rows } = await run("select 1 from playlist_languages where playlist_id = ? and lang = ?", [id, lang]);
+  return rows.length ? `Delete the ${languageName(lang)} translation before you make it the original language` : null;
+}
+
 export async function createStudioPlaylist(form: FormData) {
   const me = await access("edit");
   if (!me) return { error: DENIED };
@@ -57,15 +62,40 @@ export async function createStudioPlaylist(form: FormData) {
   return { id };
 }
 
-export async function saveStudioPlaylist(id: string, form: FormData) {
+export async function saveStudioPlaylist(id: string, form: FormData): Promise<{ error: string } | { id: string }> {
   const me = await access("edit");
   const playlist = me && (await studioPlaylist(id));
   if (!playlist) return { error: DENIED };
   const result = await read(form, me.ownerId);
   if ("error" in result) return result;
   const { patch } = result;
+  const error = patch.language && (await languageError(id, patch.language));
+  if (error) return { error };
   if ((patch.format ?? playlist.format) === "podcast" && !playlist.image && !patch.image_id) return { error: "Add a square podcast thumbnail" };
   await updatePlaylist(me.ownerId, id, patch);
+  refresh();
+  return { id };
+}
+
+export async function setPlaylistLanguage(id: string, language: string) {
+  const me = await access("edit");
+  if (!me || !isLanguage(language)) return { error: DENIED };
+  const error = await languageError(id, language);
+  if (error) return { error };
+  await updatePlaylist(me.ownerId, id, { language });
+  refresh();
+  return { id };
+}
+
+export async function savePlaylistText(id: string, lang: string, text: { title: string; description: string } | null) {
+  const [me, playlist] = await Promise.all([access("edit"), studioPlaylist(id)]);
+  if (!me || !playlist?.language || !isLanguage(lang) || lang === playlist.language) return { error: DENIED };
+  if (text) {
+    const [title, description] = [String(text.title).trim().slice(0, 150), String(text.description).trim().slice(0, 5000)];
+    const error = title ? (textError("title", title) ?? textError("description", description)) : "Add a title";
+    if (error) return { error };
+    await run("insert or replace into playlist_languages (playlist_id, lang, title, description, updated_at) values (?, ?, ?, ?, ?)", [id, lang, title, description, Date.now()]);
+  } else await run("delete from playlist_languages where playlist_id = ? and lang = ?", [id, lang]);
   refresh();
   return { id };
 }
