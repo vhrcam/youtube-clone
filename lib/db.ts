@@ -492,7 +492,7 @@ const TABLES = [
     value text not null, created_at integer not null, primary key (owner, channel_id))`,
 ];
 
-const COLUMNS: [table: string, column: string, type: string][] = [
+const COLUMNS: [table: string, column: string, type: string, fill?: string][] = [
   ["users", "notify_subscriptions", "integer not null default 1"],
   ["users", "notify_recommended", "integer not null default 1"],
   ["users", "notify_channel_activity", "integer not null default 1"],
@@ -654,14 +654,19 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["podcast_feeds", "since", "integer not null default 0"],
   ["podcast_feeds", "paid", "integer not null default 0"],
   ["podcast_episodes", "text", "text"],
+  ["channels", "phone", "text"],
+  ["channels", "phone_at", "integer", "update channels set phone_at = created_at"],
+  ["channels", "established", "integer not null default 0", "update channels set established = 1"],
 ];
 
 async function addMissingColumns() {
   for (const table of new Set(COLUMNS.map((c) => c[0]))) {
     const { rows } = await db.execute(`pragma table_info(${table})`);
     const have = new Set(rows.map((r) => r.name as string));
-    for (const [t, column, type] of COLUMNS) {
-      if (t === table && !have.has(column)) await db.execute(`alter table ${table} add column ${column} ${type}`);
+    for (const [t, column, type, fill] of COLUMNS) {
+      if (t !== table || have.has(column)) continue;
+      await db.execute(`alter table ${table} add column ${column} ${type}`);
+      if (fill) await db.execute(fill);
     }
   }
 }
