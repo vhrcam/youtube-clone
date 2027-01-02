@@ -19,7 +19,7 @@ import Options, { type Option } from "./Options";
 import { audioStatus, subtitleStatus } from "./status";
 import SubtitleEditor, { type SubtitleFile } from "./SubtitleEditor";
 
-type Task = { kind: "add" | "upload" | "edit" | "audio" | "video language"; lang: string; file?: SubtitleFile | null } | { kind: "delete"; title: string; text: string; run: () => Promise<{ error?: string }> };
+type Task = { kind: "add" | "edit" | "audio" | "video language"; lang: string; file?: SubtitleFile | null } | { kind: "delete"; title: string; text: string; run: () => Promise<{ error?: string }> };
 
 const iconButton = "flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-hover";
 const head = "font-medium";
@@ -143,7 +143,7 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
           <button type="button" onClick={() => setTask({ kind: "edit", lang: own.lang })} className={secondary}>
             Edit subtitles
           </button>
-          <button type="button" onClick={() => setTask({ kind: "upload", lang: own.lang })} className={secondary}>
+          <button type="button" onClick={() => setTask({ kind: "add", lang: own.lang })} className={secondary}>
             Upload manual
           </button>
         </div>
@@ -213,9 +213,7 @@ export default function VideoLanguages({ video }: { video: LanguageVideo }) {
         />
       )}
       {task?.kind === "video language" && <PickVideoLanguage video={video} onClose={close} />}
-      {(task?.kind === "add" || task?.kind === "upload") && (
-        <AddSubtitles name={newLanguage(task.lang).name} upload={task.kind === "upload"} onOpen={(file) => setTask({ kind: "edit", lang: task.lang, file })} onClose={close} />
-      )}
+      {task?.kind === "add" && <AddSubtitles video={video} lang={task.lang} onOpen={(file) => setTask({ kind: "edit", lang: task.lang, file })} onClose={close} />}
       {task?.kind === "audio" && <AudioDialog videoId={video.id} lang={task.lang} name={newLanguage(task.lang).name} onClose={close} />}
       {task?.kind === "edit" && <SubtitleEditor videoId={video.id} lang={task.lang} file={task.file} onClose={close} />}
       {task?.kind === "delete" && (
