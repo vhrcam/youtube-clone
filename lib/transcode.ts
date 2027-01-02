@@ -23,27 +23,29 @@ export const LADDER = [
   { p: 144, kbps: 160 },
 ];
 
-export type Probe = { width: number; height: number; duration: number; audio: boolean };
+export type Probe = { width: number; height: number; duration: number; audio: boolean; still: boolean };
 
 export async function probe(file: string): Promise<Probe> {
   const { stdout } = await exec(FFPROBE, [
     "-v", "error",
-    "-show_entries", "stream=codec_type,width,height:stream_side_data=rotation:format=duration",
+    "-show_entries", "stream=codec_type,width,height,avg_frame_rate:stream_side_data=rotation:format=duration",
     "-of", "json", file,
   ]);
   const info = JSON.parse(stdout) as {
-    streams?: { codec_type?: string; width?: number; height?: number; side_data_list?: { rotation?: number }[] }[];
+    streams?: { codec_type?: string; width?: number; height?: number; avg_frame_rate?: string; side_data_list?: { rotation?: number }[] }[];
     format?: { duration?: string };
   };
   const video = info.streams?.find((s) => s.codec_type === "video");
   if (!video) throw new Error("No video stream");
   const turned = Math.abs(Number(video.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0)) === 90;
   const [w, h] = [Number(video.width) || 1, Number(video.height) || 1];
+  const [frames, seconds] = (video.avg_frame_rate ?? "").split("/").map(Number);
   return {
     width: turned ? h : w,
     height: turned ? w : h,
     duration: Number(info.format?.duration) || (await measureDuration(file)),
     audio: Boolean(info.streams?.some((s) => s.codec_type === "audio")),
+    still: frames / seconds <= 5,
   };
 }
 
@@ -87,22 +89,22 @@ function encodeArgs(source: string, dir: string, p: Probe) {
   rungs.forEach((r, i) => {
     args.push("-map", `[o${i}]`);
     if (p.audio) args.push("-map", "0:a:0");
-    const hw = i === 0 && r.p >= 720;
+    const hw = i === 0 && r.p >= 720 && !p.still;
     args.push(
       `-c:v:${i}`, hw ? "h264_videotoolbox" : "libx264",
-      `-b:v:${i}`, `${r.kbps}k`,
+      ...(hw ? [`-b:v:${i}`, `${r.kbps}k`] : [`-crf:v:${i}`, "21"]),
       `-maxrate:v:${i}`, `${Math.round(r.kbps * 1.5)}k`,
       `-bufsize:v:${i}`, `${r.kbps * 2}k`,
     );
   });
   args.push(
     "-preset", "veryfast", "-profile:v", "high", "-sc_threshold", "0",
-    "-force_key_frames", "expr:gte(t,n_forced*2)",
+    "-force_key_frames", `expr:gte(t,n_forced*${p.still ? 10 : 2})`,
   );
   if (p.audio) args.push("-af", `apad=whole_dur=${p.duration}`, "-c:a", "aac", "-b:a", "128k", "-ac", "2");
   const streams = rungs.map((r, i) => (p.audio ? `v:${i},a:${i},name:${r.p}p` : `v:${i},name:${r.p}p`)).join(" ");
   args.push(
-    "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod",
+    "-f", "hls", "-hls_time", p.still ? "10" : "4", "-hls_playlist_type", "vod",
     "-hls_segment_type", "fmp4", "-hls_flags", "independent_segments",
     "-hls_fmp4_init_filename", "init.mp4",
     "-hls_segment_filename", path.join(dir, "hls", "%v", "%03d.m4s"),
