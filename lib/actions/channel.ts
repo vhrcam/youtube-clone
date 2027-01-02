@@ -7,6 +7,7 @@ import { type BannerClip, MAX_BANNER, MIN_BANNER } from "../bannerTypes";
 import { run } from "../db";
 import { cleanHandle, handleProblem } from "../handles";
 import { channelId, newId } from "../ids";
+import { webAddress } from "../links";
 import { saveUpload } from "../media";
 import { MAX_PRONOUNS, PRONOUNS } from "../pronouns";
 import { viewer, type ChannelRef } from "../session";
@@ -95,12 +96,12 @@ export async function updateChannel(form: FormData): Promise<{ error: string } |
   const description = String(form.get("description") ?? "").slice(0, 1000);
   const email = String(form.get("email") ?? "").trim();
   const links = (JSON.parse(String(form.get("links") ?? "[]")) as { title: string; url: string }[])
-    .map((l) => ({ title: String(l.title).trim().slice(0, 100), url: String(l.url).trim() }))
-    .filter((l) => l.title && /^https?:\/\/\S+$/i.test(l.url))
-    .slice(0, 14);
+    .slice(0, 14)
+    .map((l) => ({ title: String(l.title).trim().slice(0, 100), url: webAddress(String(l.url).trim()) }));
   if (!name) return { error: "Enter a channel name" };
   if (name.length > 50) return { error: "Name must be 50 characters or fewer" };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email address" };
+  if (links.some((l) => !l.title || !l.url)) return { error: "Every link needs a title and a valid URL" };
   const renamed = name !== me.channel.name;
   const moved = handle.toLowerCase() !== me.channel.handle.toLowerCase();
   if (renamed && (await changedTwice(me.channel.id, "name"))) return { error: "You can change your channel name twice within a 14-day period" };
