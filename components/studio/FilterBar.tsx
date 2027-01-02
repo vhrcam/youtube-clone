@@ -5,12 +5,13 @@ import { Icon } from "@/components/icons";
 import { fit, useDismiss } from "@/components/Menu";
 import { input, secondary } from "./styles";
 
-export type Filter = { kind: string } & ({ values: string[] } | { text: string } | { op: "gte" | "lte"; n: number });
-export type FilterKind<T> = { key: string; label: string; options?: readonly (readonly [string, string])[]; number?: boolean; get: (row: T) => string | number | (string | false | null)[] };
+export type Filter = { kind: string } & ({ values: string[] } | { text: string } | { op: "gte" | "lte"; n: number } | { on: true });
+export type FilterKind<T> = { key: string; label: string; options?: readonly (readonly [string, string])[]; number?: boolean; flag?: boolean; not?: string; get: (row: T) => string | number | boolean | (string | false | null)[] };
 
 export function passes<T>(row: T, kinds: FilterKind<T>[], filters: Filter[]) {
   return filters.every((f) => {
     const value = kinds.find((k) => k.key === f.kind)!.get(row);
+    if ("on" in f) return Boolean(value);
     if ("values" in f) return [value].flat().some((v) => f.values.includes(v as string));
     if ("n" in f) return f.op === "gte" ? Number(value) >= f.n : Number(value) <= f.n;
     return String(value).toLowerCase().includes(f.text.toLowerCase());
@@ -18,6 +19,7 @@ export function passes<T>(row: T, kinds: FilterKind<T>[], filters: Filter[]) {
 }
 
 function describe<T>(kind: FilterKind<T>, f: Filter) {
+  if ("on" in f) return kind.label;
   if ("values" in f) return `${kind.label}: ${kind.options!.filter(([key]) => f.values.includes(key)).map(([, name]) => name).join(", ")}`;
   if ("n" in f) return `${kind.label} ${f.op === "gte" ? "≥" : "≤"} ${f.n.toLocaleString("en-US")}`;
   return `${kind.label} contains: ${f.text}`;
@@ -59,7 +61,7 @@ function Editor<T>({ kind, initial, onApply }: { kind: FilterKind<T>; initial?: 
   );
 }
 
-export default function FilterBar<T>({ kinds, filters, onChange }: { kinds: FilterKind<T>[]; filters: Filter[]; onChange: (f: Filter[]) => void }) {
+export default function FilterBar<T>({ kinds, filters, onChange, search }: { kinds: FilterKind<T>[]; filters: Filter[]; onChange: (f: Filter[]) => void; search?: { text: string; placeholder: string; onChange: (text: string) => void } }) {
   const [open, setOpen] = useState<string | null>(null);
   const close = useCallback(() => setOpen(null), []);
   const ref = useDismiss<HTMLDivElement>(open != null, close);
@@ -71,7 +73,7 @@ export default function FilterBar<T>({ kinds, filters, onChange }: { kinds: Filt
         const text = describe(kinds.find((k) => k.key === f.kind)!, f);
         return (
           <span key={f.kind} className="flex h-8 items-center gap-1 rounded-lg bg-chip pr-1 pl-3 text-sm font-medium">
-            <button type="button" onClick={() => setOpen(f.kind)} className="max-w-[260px] truncate">
+            <button type="button" disabled={"on" in f} onClick={() => setOpen(f.kind)} className="max-w-[260px] truncate">
               {text}
             </button>
             <button type="button" onClick={() => onChange(filters.filter((x) => x !== f))} aria-label={`Remove filter ${text}`} className="flex size-6 items-center justify-center rounded-full hover:bg-hover">
@@ -80,9 +82,24 @@ export default function FilterBar<T>({ kinds, filters, onChange }: { kinds: Filt
           </span>
         );
       })}
-      <button type="button" onClick={() => setOpen(open ? null : "menu")} className="h-8 px-1 text-sm text-muted hover:text-text">
-        Filter
-      </button>
+      {search ? (
+        <input
+          type="search"
+          value={search.text}
+          onFocus={() => setOpen("menu")}
+          onClick={() => setOpen("menu")}
+          onChange={(e) => {
+            close();
+            search.onChange(e.target.value);
+          }}
+          placeholder={search.placeholder}
+          className="h-8 min-w-[200px] flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
+        />
+      ) : (
+        <button type="button" onClick={() => setOpen(open ? null : "menu")} className="h-8 px-1 text-sm text-muted hover:text-text">
+          Filter
+        </button>
+      )}
       {open && (
         <div key={open} ref={fit} className="absolute top-full left-0 z-20 mt-1 overflow-y-auto rounded-lg bg-menu shadow-[0_4px_32px_0_rgba(0,0,0,0.2)]">
           {editing ? (
@@ -98,7 +115,16 @@ export default function FilterBar<T>({ kinds, filters, onChange }: { kinds: Filt
           ) : (
             <div className="w-56 py-2">
               {kinds.map((k) => (
-                <button key={k.key} type="button" onClick={() => setOpen(k.key)} className="flex h-10 w-full items-center px-4 text-sm hover:bg-hover">
+                <button
+                  key={k.key}
+                  type="button"
+                  onClick={() => {
+                    if (!k.flag) return setOpen(k.key);
+                    onChange([...filters.filter((f) => f.kind !== k.key && f.kind !== k.not), { kind: k.key, on: true }]);
+                    close();
+                  }}
+                  className="flex h-10 w-full items-center px-4 text-sm hover:bg-hover"
+                >
                   {k.label}
                 </button>
               ))}
