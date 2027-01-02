@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Cards, inline, Row, Section, Title } from "@/components/google/cards";
+import PageSuspense from "@/components/PageSuspense";
 import { formatDate } from "@/lib/format";
 import { accountInfo, accountOwner } from "@/lib/google";
 import { formatPhone } from "@/lib/phone";
@@ -65,8 +65,8 @@ async function Info() {
 
 export default function PersonalInfo() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Info />
-    </Suspense>
+    </PageSuspense>
   );
 }

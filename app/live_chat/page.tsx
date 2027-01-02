@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import CreateChannelHost from "@/components/channel/CreateChannel";
 import JoinDialogHost from "@/components/channel/JoinDialog";
+import PageSuspense from "@/components/PageSuspense";
 import CheckoutHost from "@/components/purchase/Checkout";
 import ReportDialog from "@/components/shell/ReportDialog";
 import { Toaster } from "@/components/Toast";
@@ -66,9 +66,9 @@ async function Chat({ searchParams }: Pick<PageProps<"/live_chat">, "searchParam
 export default function LiveChatPage({ searchParams }: PageProps<"/live_chat">) {
   return (
     <>
-      <Suspense>
+      <PageSuspense>
         <Chat searchParams={searchParams} />
-      </Suspense>
+      </PageSuspense>
       <Toaster />
     </>
   );

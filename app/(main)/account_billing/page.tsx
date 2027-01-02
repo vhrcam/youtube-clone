@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { formatDate } from "@/lib/format";
@@ -45,8 +45,8 @@ async function Billing() {
 
 export default function BillingSettings() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Billing />
-    </Suspense>
+    </PageSuspense>
   );
 }

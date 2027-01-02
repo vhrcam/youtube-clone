@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import ChannelHeader from "@/components/channel/ChannelHeader";
 import ChannelTabs from "@/components/channel/ChannelTabs";
+import PageSuspense from "@/components/PageSuspense";
 import { destinationByChannel } from "@/lib/destinations";
 import { joinState } from "@/lib/memberships";
 import { viewer } from "@/lib/session";
@@ -56,9 +56,9 @@ function HeaderSkeleton() {
 export default function ChannelLayout({ children, params }: LayoutProps<"/[handle]">) {
   return (
     <div className="pb-10">
-      <Suspense fallback={<HeaderSkeleton />}>
+      <PageSuspense fallback={<HeaderSkeleton />}>
         <Header params={params} />
-      </Suspense>
+      </PageSuspense>
       <div className={COLUMN}>{children}</div>
     </div>
   );

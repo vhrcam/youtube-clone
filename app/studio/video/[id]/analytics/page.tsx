@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import { AbPanel } from "@/components/studio/AbTesting";
 import { Funnel, Headline, Panel, Realtime, Retention, Shares } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
@@ -187,8 +187,8 @@ async function VideoAnalytics({ params, searchParams }: Props) {
 
 export default function VideoAnalyticsPage(props: Props) {
   return (
-    <Suspense>
+    <PageSuspense>
       <VideoAnalytics {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

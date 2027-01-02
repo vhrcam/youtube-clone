@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
+import PageSuspense from "@/components/PageSuspense";
 import CommunityComposer from "@/components/posts/CommunityComposer";
 import PostList from "@/components/posts/PostList";
 import Unavailable from "@/components/Unavailable";
@@ -91,8 +91,8 @@ async function Community({ params, searchParams }: PageProps<"/[handle]/communit
 
 export default function CommunityPage(props: PageProps<"/[handle]/community">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Community {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

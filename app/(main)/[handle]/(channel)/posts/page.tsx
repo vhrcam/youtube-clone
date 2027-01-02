@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import Chips from "@/components/home/Chips";
+import PageSuspense from "@/components/PageSuspense";
 import PostComposer from "@/components/posts/PostComposer";
 import PostList from "@/components/posts/PostList";
 import Unavailable from "@/components/Unavailable";
@@ -43,8 +43,8 @@ async function Posts({ params, searchParams }: PageProps<"/[handle]/posts">) {
 
 export default function ChannelPosts(props: PageProps<"/[handle]/posts">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Posts {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

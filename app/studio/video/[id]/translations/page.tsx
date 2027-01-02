@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import VideoLanguages from "@/components/studio/languages/VideoLanguages";
 import NoAccess from "@/components/studio/NoAccess";
 import { viewer } from "@/lib/session";
@@ -16,8 +16,8 @@ async function Languages({ params }: { params: PageProps<"/studio/video/[id]/tra
 
 export default function VideoTranslations({ params }: PageProps<"/studio/video/[id]/translations">) {
   return (
-    <Suspense fallback={<h1 className="px-8 pt-6 text-[32px] leading-10 font-bold">Languages</h1>}>
+    <PageSuspense fallback={<h1 className="px-8 pt-6 text-[32px] leading-10 font-bold">Languages</h1>}>
       <Languages params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

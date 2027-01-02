@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { readdir } from "node:fs/promises";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import { ReadOnly } from "@/components/studio/Access";
 import EditVideo from "@/components/studio/EditVideo";
 import NoAccess from "@/components/studio/NoAccess";
@@ -66,8 +66,8 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/edit">
 
 export default function EditVideoPage({ params }: PageProps<"/studio/video/[id]/edit">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Editor params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

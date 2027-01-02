@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { AuthPage } from "@/components/auth/AuthCard";
 import RemoveContent from "@/components/auth/RemoveContent";
+import PageSuspense from "@/components/PageSuspense";
 import { run } from "@/lib/db";
 import { removalSummary } from "@/lib/removal";
 import { can } from "@/lib/roles";
@@ -21,9 +21,9 @@ async function Flow() {
 export default function RemoveContentPage() {
   return (
     <AuthPage>
-      <Suspense>
+      <PageSuspense>
         <Flow />
-      </Suspense>
+      </PageSuspense>
     </AuthPage>
   );
 }

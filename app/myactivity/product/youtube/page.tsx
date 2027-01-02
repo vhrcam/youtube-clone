@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import ActivityList from "@/components/history/ActivityList";
 import { ActivityHeading, Spinner } from "@/components/history/activity";
 import HistoryTools from "@/components/history/HistoryTools";
+import PageSuspense from "@/components/PageSuspense";
 import { searchHistoryPaused, youtubeActivity } from "@/lib/history";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -28,9 +28,9 @@ export default function Page({ searchParams }: PageProps<"/myactivity/product/yo
   return (
     <div className="mx-auto max-w-[720px]">
       <ActivityHeading title="YouTube History" />
-      <Suspense fallback={<Spinner />}>
+      <PageSuspense fallback={<Spinner />}>
         <YouTubeHistory searchParams={searchParams} />
-      </Suspense>
+      </PageSuspense>
     </div>
   );
 }

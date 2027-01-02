@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import Logo from "@/components/Logo";
+import PageSuspense from "@/components/PageSuspense";
 import { BRAND } from "@/lib/brand";
 import { destination } from "@/lib/leave";
 
@@ -39,9 +39,9 @@ export default function LeavePage({ searchParams }: PageProps<"/redirect">) {
           <Logo />
         </Link>
       </header>
-      <Suspense>
+      <PageSuspense>
         <Warning searchParams={searchParams} />
-      </Suspense>
+      </PageSuspense>
     </>
   );
 }

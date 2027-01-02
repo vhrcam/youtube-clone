@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import SettingControl from "@/components/settings/SettingControl";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
@@ -33,8 +33,8 @@ async function Privacy() {
 
 export default function PrivacySettings() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Privacy />
-    </Suspense>
+    </PageSuspense>
   );
 }

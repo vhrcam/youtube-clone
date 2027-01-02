@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import ChannelSwitcher from "@/components/settings/ChannelSwitcher";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { signedInAccounts, viewer } from "@/lib/session";
@@ -21,8 +21,8 @@ async function Channels() {
 
 export default function ChannelSwitcherPage() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Channels />
-    </Suspense>
+    </PageSuspense>
   );
 }

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import ExploreView, { ExploreSkeleton } from "@/components/explore/ExploreView";
+import PageSuspense from "@/components/PageSuspense";
 import Unavailable from "@/components/Unavailable";
 import { getChannel } from "@/lib/channels";
 import { destinationByChannel } from "@/lib/destinations";
@@ -19,8 +19,8 @@ async function ChannelRedirect({ params, searchParams }: { params: PageProps<"/c
 
 export default function ChannelById({ params, searchParams }: PageProps<"/channel/[id]">) {
   return (
-    <Suspense fallback={<ExploreSkeleton />}>
+    <PageSuspense fallback={<ExploreSkeleton />}>
       <ChannelRedirect params={params} searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AuthPage } from "@/components/auth/AuthCard";
 import SignInFlow from "@/components/auth/SignInFlow";
+import PageSuspense from "@/components/PageSuspense";
 
 export const metadata: Metadata = { title: { absolute: "YouTube" } };
 
@@ -13,9 +13,9 @@ async function Flow({ searchParams }: { searchParams: PageProps<"/signin">["sear
 export default function SignIn({ searchParams }: PageProps<"/signin">) {
   return (
     <AuthPage>
-      <Suspense>
+      <PageSuspense>
         <Flow searchParams={searchParams} />
-      </Suspense>
+      </PageSuspense>
     </AuthPage>
   );
 }

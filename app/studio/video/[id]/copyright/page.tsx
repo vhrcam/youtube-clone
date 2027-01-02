@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import Claims from "@/components/studio/copyright/Claims";
 import NoAccess from "@/components/studio/NoAccess";
 import { access } from "@/lib/access";
@@ -25,8 +25,8 @@ async function VideoClaims({ params }: { params: PageProps<"/studio/video/[id]/c
 
 export default function VideoClaimsPage({ params }: PageProps<"/studio/video/[id]/copyright">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <VideoClaims params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import RemovalForm from "@/components/studio/copyright/RemovalForm";
 import NoAccess from "@/components/studio/NoAccess";
 import { access } from "@/lib/access";
@@ -44,8 +44,8 @@ async function NewRequest({ searchParams }: { searchParams: PageProps<"/studio/c
 
 export default function NewRequestPage(props: PageProps<"/studio/copyright/new">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <NewRequest searchParams={props.searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

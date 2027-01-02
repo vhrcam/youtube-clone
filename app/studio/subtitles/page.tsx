@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import ChannelLanguages from "@/components/studio/languages/ChannelLanguages";
 import NoAccess from "@/components/studio/NoAccess";
 import { viewer } from "@/lib/session";
@@ -20,8 +20,8 @@ async function Languages() {
 
 export default function StudioLanguages() {
   return (
-    <Suspense fallback={<h1 className="px-8 pt-6 text-[32px] leading-10 font-bold">Channel languages</h1>}>
+    <PageSuspense fallback={<h1 className="px-8 pt-6 text-[32px] leading-10 font-bold">Channel languages</h1>}>
       <Languages />
-    </Suspense>
+    </PageSuspense>
   );
 }

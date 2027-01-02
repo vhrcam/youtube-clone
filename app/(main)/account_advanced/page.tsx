@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import CopyText from "@/components/settings/CopyText";
 import HideChannel from "@/components/settings/HideChannel";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
@@ -60,8 +60,8 @@ async function Advanced() {
 
 export default function AdvancedSettings() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Advanced />
-    </Suspense>
+    </PageSuspense>
   );
 }

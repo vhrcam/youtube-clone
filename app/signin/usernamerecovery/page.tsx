@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AuthPage } from "@/components/auth/AuthCard";
 import FindEmailFlow from "@/components/google/FindEmailFlow";
+import PageSuspense from "@/components/PageSuspense";
 import { ownPath } from "@/lib/leave";
 
 export const metadata: Metadata = { title: { absolute: "Google Account Recovery" } };
@@ -14,9 +14,9 @@ async function Flow({ searchParams }: { searchParams: PageProps<"/signin/usernam
 export default function FindEmail({ searchParams }: PageProps<"/signin/usernamerecovery">) {
   return (
     <AuthPage>
-      <Suspense>
+      <PageSuspense>
         <Flow searchParams={searchParams} />
-      </Suspense>
+      </PageSuspense>
     </AuthPage>
   );
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Shelf from "@/components/channel/Shelf";
 import ChartsHeader, { chartsWidth } from "@/components/explore/ChartsHeader";
 import { PanelHero, type HeroItem } from "@/components/explore/HeroCarousel";
 import HypeCard from "@/components/explore/HypeCard";
+import PageSuspense from "@/components/PageSuspense";
 import { hypeDescriptions, hypeShelves } from "@/lib/charts";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -55,9 +55,9 @@ export default function HypePage() {
   return (
     <>
       <ChartsHeader active="/feed/hype" />
-      <Suspense fallback={<div className={`${chartsWidth} pt-6`}><div className="aspect-[2.35/1] max-h-[490px] min-h-[320px] rounded-2xl bg-skeleton" /></div>}>
+      <PageSuspense fallback={<div className={`${chartsWidth} pt-6`}><div className="aspect-[2.35/1] max-h-[490px] min-h-[320px] rounded-2xl bg-skeleton" /></div>}>
         <Hype />
-      </Suspense>
+      </PageSuspense>
     </>
   );
 }

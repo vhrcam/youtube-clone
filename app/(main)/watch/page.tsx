@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import { BRAND } from "@/lib/brand";
 import { viewer } from "@/lib/session";
 import { videoTags } from "@/lib/share";
@@ -20,8 +20,8 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
 
 export default function WatchPage({ searchParams }: PageProps<"/watch">) {
   return (
-    <Suspense fallback={<WatchSkeleton />}>
+    <PageSuspense fallback={<WatchSkeleton />}>
       <Watch searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

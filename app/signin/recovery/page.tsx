@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AuthPage } from "@/components/auth/AuthCard";
 import RecoveryFlow from "@/components/google/RecoveryFlow";
+import PageSuspense from "@/components/PageSuspense";
 import { recoveryWays } from "@/lib/actions/recovery";
 import { ownPath } from "@/lib/leave";
 
@@ -17,9 +17,9 @@ async function Flow({ searchParams }: { searchParams: PageProps<"/signin/recover
 export default function Recovery({ searchParams }: PageProps<"/signin/recovery">) {
   return (
     <AuthPage>
-      <Suspense>
+      <PageSuspense>
         <Flow searchParams={searchParams} />
-      </Suspense>
+      </PageSuspense>
     </AuthPage>
   );
 }

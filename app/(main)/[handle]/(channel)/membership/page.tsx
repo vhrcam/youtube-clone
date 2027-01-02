@@ -1,6 +1,6 @@
-import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import JoinButton from "@/components/channel/JoinButton";
+import PageSuspense from "@/components/PageSuspense";
 import Unavailable from "@/components/Unavailable";
 import VideoCard from "@/components/video/VideoCard";
 import { membersOnlyVideos } from "@/lib/channels";
@@ -47,8 +47,8 @@ async function Content({ params }: { params: PageProps<"/[handle]/membership">["
 
 export default function ChannelMembership({ params }: PageProps<"/[handle]/membership">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Content params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

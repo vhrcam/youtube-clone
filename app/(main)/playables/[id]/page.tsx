@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import GamePlayer from "@/components/playables/GamePlayer";
 import { bestScore, playables } from "@/lib/playables";
 import { shareTags } from "@/lib/share";
@@ -22,8 +22,8 @@ async function Play({ params }: PageProps<"/playables/[id]">) {
 
 export default function PlayablePage(props: PageProps<"/playables/[id]">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Play {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

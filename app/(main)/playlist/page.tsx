@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import PlaylistView from "@/components/playlist/PlaylistView";
 import { BRAND } from "@/lib/brand";
 import { chartList, isChart } from "@/lib/charts";
@@ -77,8 +77,8 @@ async function Playlist({ searchParams }: { searchParams: PageProps<"/playlist">
 
 export default function PlaylistPage({ searchParams }: PageProps<"/playlist">) {
   return (
-    <Suspense fallback={<Skeleton />}>
+    <PageSuspense fallback={<Skeleton />}>
       <Playlist searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import { ReadOnly } from "@/components/studio/Access";
 import MonetizationForm from "@/components/studio/MonetizationForm";
 import NoAccess from "@/components/studio/NoAccess";
@@ -52,8 +52,8 @@ async function Monetization({ params }: { params: PageProps<"/studio/video/[id]/
 
 export default function VideoMonetization({ params }: PageProps<"/studio/video/[id]/monetization">) {
   return (
-    <Suspense fallback={<h1 className="px-8 pt-6 text-[32px] leading-10 font-bold">Video monetization</h1>}>
+    <PageSuspense fallback={<h1 className="px-8 pt-6 text-[32px] leading-10 font-bold">Video monetization</h1>}>
       <Monetization params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

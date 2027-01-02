@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import SettingControl from "@/components/settings/SettingControl";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
@@ -29,8 +29,8 @@ async function Notifications() {
 
 export default function NotificationSettings() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Notifications />
-    </Suspense>
+    </PageSuspense>
   );
 }

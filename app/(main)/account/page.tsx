@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
+import PageSuspense from "@/components/PageSuspense";
 import CreateChannelButton from "@/components/settings/CreateChannelButton";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
@@ -72,8 +72,8 @@ async function Account() {
 
 export default function AccountPage() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Account />
-    </Suspense>
+    </PageSuspense>
   );
 }

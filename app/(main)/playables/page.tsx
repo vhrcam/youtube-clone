@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import Shelf from "@/components/channel/Shelf";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import BrowseGames from "@/components/playables/BrowseGames";
 import PlayableCard from "@/components/playables/PlayableCard";
 import { playables } from "@/lib/playables";
@@ -57,8 +57,8 @@ async function Playables({ searchParams }: PageProps<"/playables">) {
 
 export default function PlayablesPage(props: PageProps<"/playables">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Playables {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

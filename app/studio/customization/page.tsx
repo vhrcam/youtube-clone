@@ -1,6 +1,6 @@
 import type { Row } from "@libsql/client";
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import { ReadOnly } from "@/components/studio/Access";
 import Customize from "@/components/studio/customize/Customize";
 import type { Profile } from "@/components/studio/customize/ProfileTab";
@@ -81,8 +81,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cust
 
 export default function Customization({ searchParams }: PageProps<"/studio/customization">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Content searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

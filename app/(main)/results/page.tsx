@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import FeedAd from "@/components/ads/FeedAd";
 import Chips from "@/components/home/Chips";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import ChannelResult from "@/components/search/ChannelResult";
 import AlsoWatched from "@/components/search/AlsoWatched";
 import PlaylistResult from "@/components/search/PlaylistResult";
@@ -145,8 +145,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/results">["
 
 export default function ResultsPage({ searchParams }: PageProps<"/results">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Results searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

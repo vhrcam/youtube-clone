@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AuthPage } from "@/components/auth/AuthCard";
 import VerifyFlow from "@/components/google/VerifyFlow";
+import PageSuspense from "@/components/PageSuspense";
 import { accountOwner } from "@/lib/google";
 import { ownPath } from "@/lib/leave";
 
@@ -17,9 +17,9 @@ async function Flow({ searchParams }: { searchParams: PageProps<"/signin/challen
 export default function Challenge({ searchParams }: PageProps<"/signin/challenge">) {
   return (
     <AuthPage>
-      <Suspense>
+      <PageSuspense>
         <Flow searchParams={searchParams} />
-      </Suspense>
+      </PageSuspense>
     </AuthPage>
   );
 }

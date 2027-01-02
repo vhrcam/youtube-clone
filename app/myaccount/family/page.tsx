@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Cards, Row, Section, Title } from "@/components/google/cards";
 import { InviteCard, InviteForm, LeaveGroup, RemovePerson } from "@/components/google/Family";
+import PageSuspense from "@/components/PageSuspense";
 import { FAMILY_LIMIT, type FamilyGroup, familyGroup, familyInvites, type FamilyPerson } from "@/lib/family";
 import { formatDate } from "@/lib/format";
 import { accountOwner } from "@/lib/google";
@@ -110,8 +110,8 @@ async function Family() {
 
 export default function FamilyGroupPage() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Family />
-    </Suspense>
+    </PageSuspense>
   );
 }

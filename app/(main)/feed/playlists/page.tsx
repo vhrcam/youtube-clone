@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import LibraryGrid from "@/components/playlist/LibraryGrid";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { libraryPlaylists } from "@/lib/playlists";
@@ -24,8 +24,8 @@ async function Playlists() {
 
 export default function PlaylistsPage() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Playlists />
-    </Suspense>
+    </PageSuspense>
   );
 }

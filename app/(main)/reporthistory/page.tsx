@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import VideoListItem from "@/components/video/VideoListItem";
 import { formatDate } from "@/lib/format";
 import { reportedVideos } from "@/lib/reports";
@@ -42,8 +42,8 @@ async function History() {
 
 export default function ReportHistory() {
   return (
-    <Suspense>
+    <PageSuspense>
       <History />
-    </Suspense>
+    </PageSuspense>
   );
 }

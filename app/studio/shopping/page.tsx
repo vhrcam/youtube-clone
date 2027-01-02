@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import { Only } from "@/components/studio/Access";
 import { TermsButton } from "@/components/studio/EarnActions";
 import NoAccess from "@/components/studio/NoAccess";
@@ -48,8 +48,8 @@ async function Shopping() {
 
 export default function StudioShopping() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Shopping />
-    </Suspense>
+    </PageSuspense>
   );
 }

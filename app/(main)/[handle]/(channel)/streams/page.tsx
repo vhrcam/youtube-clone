@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import ChannelGrid from "@/components/channel/ChannelGrid";
+import PageSuspense from "@/components/PageSuspense";
 
 async function Content({ params, searchParams }: PageProps<"/[handle]/streams">) {
   const [{ handle }, { sort }] = await Promise.all([params, searchParams]);
@@ -8,8 +8,8 @@ async function Content({ params, searchParams }: PageProps<"/[handle]/streams">)
 
 export default function ChannelStreams(props: PageProps<"/[handle]/streams">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Content {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

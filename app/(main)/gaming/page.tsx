@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import ExploreView, { ExploreSkeleton } from "@/components/explore/ExploreView";
+import PageSuspense from "@/components/PageSuspense";
 import { destination } from "@/lib/destinations";
 
 export const metadata: Metadata = { title: "Gaming" };
@@ -12,8 +12,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/gaming">["s
 
 export default function Gaming({ searchParams }: PageProps<"/gaming">) {
   return (
-    <Suspense fallback={<ExploreSkeleton />}>
+    <PageSuspense fallback={<ExploreSkeleton />}>
       <Content searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

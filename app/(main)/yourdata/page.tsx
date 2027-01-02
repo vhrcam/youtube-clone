@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { can } from "@/lib/roles";
 import { viewer } from "@/lib/session";
@@ -94,8 +94,8 @@ async function YourData() {
 
 export default function YourDataPage() {
   return (
-    <Suspense>
+    <PageSuspense>
       <YourData />
-    </Suspense>
+    </PageSuspense>
   );
 }

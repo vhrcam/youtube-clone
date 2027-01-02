@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import DownloadsView from "@/components/watch/DownloadsView";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -14,8 +14,8 @@ async function Downloads() {
 
 export default function DownloadsPage() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Downloads />
-    </Suspense>
+    </PageSuspense>
   );
 }

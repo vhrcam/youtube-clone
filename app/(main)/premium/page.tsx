@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { Icon } from "@/components/icons";
 import Logo from "@/components/Logo";
+import PageSuspense from "@/components/PageSuspense";
 import PremiumButton, { IndividualChoice, type PremiumAccess } from "@/components/premium/PremiumButton";
 import { BRAND } from "@/lib/brand";
 import { SWITCHES, type PremiumPlanId } from "@/lib/premium";
@@ -140,7 +141,7 @@ export default function Premium() {
         <h2 className={`${head} text-[56px] leading-tight`}>Join over 150 million Premium members</h2>
         <div className="mt-16 grid gap-8 text-left md:grid-cols-3">
           <Plan icon={<Icon name="account" />} name="Individual">
-            <Suspense
+            <PageSuspense
               fallback={
                 <IndividualChoice
                   access="signedOut"
@@ -153,7 +154,7 @@ export default function Premium() {
                 monthly={<Price period="Monthly" price="$15.99/month" line="1-month trial for $0" note={<>Free trial for eligible new members only. {restrictions}</>} />}
                 annual={<Price period="Annual" price="12 months for $159.99" line="Save 15% vs. monthly plan" note={<>Doesn&apos;t automatically renew. {restrictions}</>} />}
               />
-            </Suspense>
+            </PageSuspense>
           </Plan>
           <Plan icon={FAMILY} name="Family">
             <Price

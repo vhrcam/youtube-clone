@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AuthPage } from "@/components/auth/AuthCard";
 import SignUpFlow from "@/components/auth/SignUpFlow";
+import PageSuspense from "@/components/PageSuspense";
 
 export const metadata: Metadata = { title: { absolute: "Create your Google Account" } };
 
@@ -13,9 +13,9 @@ async function Flow({ searchParams }: { searchParams: PageProps<"/signup">["sear
 export default function SignUp({ searchParams }: PageProps<"/signup">) {
   return (
     <AuthPage>
-      <Suspense>
+      <PageSuspense>
         <Flow searchParams={searchParams} />
-      </Suspense>
+      </PageSuspense>
     </AuthPage>
   );
 }

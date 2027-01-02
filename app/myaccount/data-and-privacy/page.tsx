@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import AdsSwitch from "@/components/google/AdsSwitch";
 import { Cards, Chip, inline, Row, Section, soft, State, Title } from "@/components/google/cards";
+import PageSuspense from "@/components/PageSuspense";
 import { accountInfo, accountOwner } from "@/lib/google";
 
 export const metadata: Metadata = { title: "Data & privacy" };
@@ -63,8 +63,8 @@ async function Privacy() {
 
 export default function DataAndPrivacy() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Privacy />
-    </Suspense>
+    </PageSuspense>
   );
 }

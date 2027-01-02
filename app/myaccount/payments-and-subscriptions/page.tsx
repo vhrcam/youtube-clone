@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Cards, Row, Section, Title } from "@/components/google/cards";
+import PageSuspense from "@/components/PageSuspense";
 import { accountOwner } from "@/lib/google";
 import { userMemberships } from "@/lib/memberships";
 import { PREMIUM_PLANS } from "@/lib/premium";
@@ -45,8 +45,8 @@ async function Subscriptions() {
 
 export default function Wallet() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Subscriptions />
-    </Suspense>
+    </PageSuspense>
   );
 }

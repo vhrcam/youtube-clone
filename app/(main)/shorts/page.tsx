@@ -1,10 +1,10 @@
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import ShortsPage, { ShortsSkeleton } from "@/components/shorts/ShortsPage";
 
 export default function Shorts() {
   return (
-    <Suspense fallback={<ShortsSkeleton />}>
+    <PageSuspense fallback={<ShortsSkeleton />}>
       <ShortsPage id={Promise.resolve(null)} />
-    </Suspense>
+    </PageSuspense>
   );
 }

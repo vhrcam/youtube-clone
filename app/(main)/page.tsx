@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { Suspense } from "react";
 import FeedAd from "@/components/ads/FeedAd";
 import Chips from "@/components/home/Chips";
 import HomeGrid from "@/components/home/HomeGrid";
 import ShortsShelf from "@/components/home/ShortsShelf";
+import PageSuspense from "@/components/PageSuspense";
 import PostTile from "@/components/posts/PostTile";
 import MixCard from "@/components/video/MixCard";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
@@ -110,8 +110,8 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <Suspense fallback={<HomeSkeleton />}>
+    <PageSuspense fallback={<HomeSkeleton />}>
       <Feed searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

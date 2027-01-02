@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import ActivityList from "@/components/history/ActivityList";
 import { ActivityHeading, Spinner } from "@/components/history/activity";
+import PageSuspense from "@/components/PageSuspense";
 import { ACTIVITY } from "@/lib/brand";
 import { chatActivity, commentActivity, postActivity } from "@/lib/history";
 import { viewer } from "@/lib/session";
@@ -50,9 +50,9 @@ async function Activity({ searchParams }: { searchParams: PageProps<"/myactivity
 export default function Page({ searchParams }: PageProps<"/myactivity/page">) {
   return (
     <div className="mx-auto max-w-[720px]">
-      <Suspense fallback={<Spinner />}>
+      <PageSuspense fallback={<Spinner />}>
         <Activity searchParams={searchParams} />
-      </Suspense>
+      </PageSuspense>
     </div>
   );
 }

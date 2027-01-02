@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import ChannelInvitation from "@/components/channel/ChannelInvitation";
 import InviteNotice from "@/components/channel/InviteNotice";
+import PageSuspense from "@/components/PageSuspense";
 import { channelInvite, memberRole } from "@/lib/members";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -27,8 +27,8 @@ async function Page({ params }: { params: PageProps<"/channel_invite/[id]">["par
 
 export default function ChannelInvitePage({ params }: PageProps<"/channel_invite/[id]">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Page params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

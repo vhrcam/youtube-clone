@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import CommentFilterBar from "@/components/studio/comments/CommentFilterBar";
 import CommentsInbox from "@/components/studio/comments/CommentsInbox";
 import Mentions from "@/components/studio/comments/Mentions";
@@ -59,8 +59,8 @@ async function Community({ searchParams }: { searchParams: PageProps<"/studio/co
 
 export default function StudioCommunity({ searchParams }: PageProps<"/studio/comments">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Community searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

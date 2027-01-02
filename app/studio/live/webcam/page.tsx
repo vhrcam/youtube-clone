@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import RoomStart from "@/components/studio/live/RoomStart";
 import WebcamRoom from "@/components/studio/live/WebcamRoom";
 import NoAccess from "@/components/studio/NoAccess";
@@ -24,8 +24,8 @@ async function Room({ searchParams }: { searchParams: Promise<{ v?: string | str
 
 export default function WebcamPage({ searchParams }: PageProps<"/studio/live/webcam">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Room searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

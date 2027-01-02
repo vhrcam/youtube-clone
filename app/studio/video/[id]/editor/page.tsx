@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import VideoEditor from "@/components/studio/editor/VideoEditor";
 import NoAccess from "@/components/studio/NoAccess";
 import { access } from "@/lib/access";
@@ -27,8 +27,8 @@ async function Editor({ params }: { params: PageProps<"/studio/video/[id]/editor
 
 export default function VideoEditorPage({ params }: PageProps<"/studio/video/[id]/editor">) {
   return (
-    <Suspense fallback={<h1 className="px-6 pt-3 text-[32px] leading-10 font-bold">Video editor</h1>}>
+    <PageSuspense fallback={<h1 className="px-6 pt-3 text-[32px] leading-10 font-bold">Video editor</h1>}>
       <Editor params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

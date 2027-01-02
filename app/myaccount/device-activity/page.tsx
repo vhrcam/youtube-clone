@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Cards, inline, Row, Section, Title } from "@/components/google/cards";
 import SignOutDevice from "@/components/google/SignOutDevice";
+import PageSuspense from "@/components/PageSuspense";
 import { formatDate } from "@/lib/format";
 import { accountOwner, devices } from "@/lib/google";
 
@@ -47,8 +47,8 @@ async function DeviceList() {
 
 export default function Devices() {
   return (
-    <Suspense>
+    <PageSuspense>
       <DeviceList />
-    </Suspense>
+    </PageSuspense>
   );
 }

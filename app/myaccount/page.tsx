@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Chip, inline, soft } from "@/components/google/cards";
 import { Symbol } from "@/components/google/icons";
 import SearchAccount from "@/components/google/SearchAccount";
+import PageSuspense from "@/components/PageSuspense";
 import { accountOwner } from "@/lib/google";
 
 export const metadata: Metadata = { title: { absolute: "Google Account" } };
@@ -45,8 +45,8 @@ async function Home() {
 
 export default function AccountHome() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Home />
-    </Suspense>
+    </PageSuspense>
   );
 }

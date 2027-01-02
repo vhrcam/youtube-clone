@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { PlayMark } from "@/components/Logo";
+import PageSuspense from "@/components/PageSuspense";
 import MembershipCard, { type MembershipView } from "@/components/premium/MembershipCard";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import Avatar from "@/components/Avatar";
@@ -126,8 +126,8 @@ async function Purchases() {
 
 export default function PaidMemberships() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Purchases />
-    </Suspense>
+    </PageSuspense>
   );
 }

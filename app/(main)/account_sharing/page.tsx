@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { viewer } from "@/lib/session";
@@ -20,8 +20,8 @@ async function Apps() {
 
 export default function ConnectedApps() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Apps />
-    </Suspense>
+    </PageSuspense>
   );
 }

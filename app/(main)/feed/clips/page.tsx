@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import ClipCard from "@/components/clips/ClipCard";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { channelClips } from "@/lib/clips";
 import { viewer } from "@/lib/session";
@@ -48,8 +48,8 @@ async function Clips() {
 
 export default function ClipsPage() {
   return (
-    <Suspense fallback={<Skeleton />}>
+    <PageSuspense fallback={<Skeleton />}>
       <Clips />
-    </Suspense>
+    </PageSuspense>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import CollabTable, { CollabShelf } from "@/components/studio/CollabTable";
 import ContentTable from "@/components/studio/ContentTable";
 import NoAccess from "@/components/studio/NoAccess";
@@ -94,8 +94,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/studio/cont
 
 export default function StudioContent({ searchParams }: PageProps<"/studio/content">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Content searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

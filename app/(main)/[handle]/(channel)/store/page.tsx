@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import ProductCard from "@/components/shopping/ProductCard";
 import Unavailable from "@/components/Unavailable";
 import { channelProducts } from "@/lib/shopping";
@@ -23,8 +23,8 @@ async function Store({ params }: PageProps<"/[handle]/store">) {
 
 export default function ChannelStore(props: PageProps<"/[handle]/store">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Store {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

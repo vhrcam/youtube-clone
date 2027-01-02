@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import Unavailable from "@/components/Unavailable";
 import { getChannel } from "@/lib/channels";
 
@@ -12,8 +12,8 @@ async function ChannelTabRedirect({ params }: { params: PageProps<"/channel/[id]
 
 export default function ChannelTab({ params }: PageProps<"/channel/[id]/[...tab]">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <ChannelTabRedirect params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

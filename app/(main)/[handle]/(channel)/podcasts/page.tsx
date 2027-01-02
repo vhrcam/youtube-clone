@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import FormatPlaylists from "@/components/channel/FormatPlaylists";
+import PageSuspense from "@/components/PageSuspense";
 
 async function Content({ params }: PageProps<"/[handle]/podcasts">) {
   return <FormatPlaylists handle={(await params).handle} format="podcast" />;
@@ -7,8 +7,8 @@ async function Content({ params }: PageProps<"/[handle]/podcasts">) {
 
 export default function ChannelPodcasts(props: PageProps<"/[handle]/podcasts">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Content {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

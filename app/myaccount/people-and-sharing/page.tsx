@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Cards, Row, Section, Title } from "@/components/google/cards";
+import PageSuspense from "@/components/PageSuspense";
 import { blockedPeople } from "@/lib/blocks";
 import { FAMILY_LIMIT, familyGroup, familyInvites } from "@/lib/family";
 import { accountOwner } from "@/lib/google";
@@ -46,8 +46,8 @@ async function People() {
 
 export default function PeopleAndSharing() {
   return (
-    <Suspense>
+    <PageSuspense>
       <People />
-    </Suspense>
+    </PageSuspense>
   );
 }

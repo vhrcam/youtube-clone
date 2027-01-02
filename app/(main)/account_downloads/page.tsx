@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import DownloadQuality from "@/components/settings/DownloadQuality";
 import SettingsShell, { Section } from "@/components/settings/SettingsShell";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
@@ -31,8 +31,8 @@ async function Downloads() {
 
 export default function DownloadSettings() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Downloads />
-    </Suspense>
+    </PageSuspense>
   );
 }

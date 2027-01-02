@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import HistoryList from "@/components/history/HistoryList";
 import HistorySide from "@/components/history/HistorySide";
 import Chips from "@/components/home/Chips";
+import PageSuspense from "@/components/PageSuspense";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { HISTORY_CHIPS, historyPage } from "@/lib/history";
 import { viewer } from "@/lib/session";
@@ -54,8 +54,8 @@ async function History({ searchParams }: { searchParams: PageProps<"/feed/histor
 
 export default function HistoryPage({ searchParams }: PageProps<"/feed/history">) {
   return (
-    <Suspense fallback={<Skeleton />}>
+    <PageSuspense fallback={<Skeleton />}>
       <History searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

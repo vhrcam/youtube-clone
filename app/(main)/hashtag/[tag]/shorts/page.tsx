@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import HashtagView from "@/components/hashtag/HashtagView";
+import PageSuspense from "@/components/PageSuspense";
 
 export async function generateMetadata({ params }: PageProps<"/hashtag/[tag]/shorts">): Promise<Metadata> {
   return { title: `#${decodeURIComponent((await params).tag)}` };
@@ -12,8 +12,8 @@ async function Content({ params }: PageProps<"/hashtag/[tag]/shorts">) {
 
 export default function HashtagShorts(props: PageProps<"/hashtag/[tag]/shorts">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Content {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

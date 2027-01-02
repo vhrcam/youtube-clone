@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import VideoNav from "@/components/studio/VideoNav";
 import { access } from "@/lib/access";
 import { analyticsVideo } from "@/lib/collabs";
@@ -17,9 +17,9 @@ async function Nav({ params }: { params: Promise<{ id: string }> }) {
 export default function StudioVideoLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   return (
     <>
-      <Suspense>
+      <PageSuspense>
         <Nav params={params} />
-      </Suspense>
+      </PageSuspense>
       {children}
     </>
   );

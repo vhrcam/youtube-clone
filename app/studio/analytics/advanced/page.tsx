@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import Report from "@/components/studio/insights/Report";
 import NoAccess from "@/components/studio/NoAccess";
 import { access } from "@/lib/access";
@@ -34,8 +34,8 @@ async function Advanced({ searchParams }: Props) {
 
 export default function AdvancedMode(props: Props) {
   return (
-    <Suspense fallback={<div className="fixed inset-0 z-50 bg-studio-bg" />}>
+    <PageSuspense fallback={<div className="fixed inset-0 z-50 bg-studio-bg" />}>
       <Advanced {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

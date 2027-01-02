@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import { getClip } from "@/lib/clips";
 import { viewer } from "@/lib/session";
 import WatchView, { Blocked, WatchSkeleton } from "../../watch/WatchView";
@@ -20,8 +20,8 @@ async function Clip({ params }: { params: PageProps<"/clip/[id]">["params"] }) {
 
 export default function ClipPage({ params }: PageProps<"/clip/[id]">) {
   return (
-    <Suspense fallback={<WatchSkeleton />}>
+    <PageSuspense fallback={<WatchSkeleton />}>
       <Clip params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

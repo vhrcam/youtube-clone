@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Comments from "@/components/comments/Comments";
+import PageSuspense from "@/components/PageSuspense";
 import PostCard from "@/components/posts/PostCard";
 import Unavailable from "@/components/Unavailable";
 import { isModerator } from "@/lib/community";
@@ -55,8 +55,8 @@ async function PostPage({ params }: { params: PageProps<"/post/[id]">["params"] 
 
 export default function Post({ params }: PageProps<"/post/[id]">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <PostPage params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

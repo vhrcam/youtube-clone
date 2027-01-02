@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import OpenJoin from "@/components/channel/OpenJoin";
+import PageSuspense from "@/components/PageSuspense";
 import ChannelHome from "../page";
 import { channelFromParam } from "../../data";
 
@@ -12,9 +12,9 @@ export default function ChannelJoin(props: PageProps<"/[handle]/join">) {
   return (
     <>
       <ChannelHome {...props} />
-      <Suspense>
+      <PageSuspense>
         <Opener params={props.params} />
-      </Suspense>
+      </PageSuspense>
     </>
   );
 }

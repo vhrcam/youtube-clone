@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import { Only, ReadOnly } from "@/components/studio/Access";
 import { ApplyAgainButton, NotifyButton, PayeeButton, TermsButton } from "@/components/studio/EarnActions";
 import EarnTabs from "@/components/studio/EarnTabs";
@@ -425,8 +425,8 @@ async function Earn({ searchParams }: { searchParams: PageProps<"/studio/earn">[
 
 export default function StudioEarn({ searchParams }: PageProps<"/studio/earn">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Earn searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

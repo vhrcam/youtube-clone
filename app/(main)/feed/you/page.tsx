@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import LibraryCard from "@/components/playlist/LibraryCard";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import SmallCard from "@/components/video/SmallCard";
@@ -100,8 +100,8 @@ async function You() {
 
 export default function YouPage() {
   return (
-    <Suspense>
+    <PageSuspense>
       <You />
-    </Suspense>
+    </PageSuspense>
   );
 }

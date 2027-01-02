@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import AudioLibrary from "@/components/studio/AudioLibrary";
 import NoAccess from "@/components/studio/NoAccess";
 import { access } from "@/lib/access";
@@ -21,8 +21,8 @@ async function Library() {
 
 export default function StudioAudioLibrary() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Library />
-    </Suspense>
+    </PageSuspense>
   );
 }

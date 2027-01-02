@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 import { inline, Title } from "@/components/google/cards";
 import { BirthdayForm, ContactForm, GenderForm, NameForm, PasswordForm } from "@/components/google/Forms";
+import PageSuspense from "@/components/PageSuspense";
 import { accountInfo, accountOwner } from "@/lib/google";
 
 type Info = Awaited<ReturnType<typeof accountInfo>>;
@@ -55,8 +56,8 @@ async function Edit({ params }: PageProps<"/myaccount/[setting]">) {
 
 export default function EditSetting(props: PageProps<"/myaccount/[setting]">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Edit {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

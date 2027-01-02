@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 import Avatar from "@/components/Avatar";
 import EmptyChannel from "@/components/channel/EmptyChannel";
 import MemberShelf from "@/components/channel/MemberShelf";
@@ -8,6 +8,7 @@ import Shelf from "@/components/channel/Shelf";
 import SubscribeButton from "@/components/channel/SubscribeButton";
 import ClipTile from "@/components/clips/ClipTile";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import PostTile from "@/components/posts/PostTile";
 import ProductCard from "@/components/shopping/ProductCard";
 import Unavailable from "@/components/Unavailable";
@@ -208,8 +209,8 @@ async function Home({ params }: { params: PageProps<"/[handle]">["params"] }) {
 
 export default function ChannelHome({ params }: PageProps<"/[handle]">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Home params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

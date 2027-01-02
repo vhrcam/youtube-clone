@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import ShortsPage, { ShortsSkeleton } from "@/components/shorts/ShortsPage";
 import { BRAND } from "@/lib/brand";
 import { viewer } from "@/lib/session";
@@ -16,8 +16,8 @@ export async function generateMetadata({ params }: PageProps<"/shorts/[id]">): P
 
 export default function ShortPage({ params }: PageProps<"/shorts/[id]">) {
   return (
-    <Suspense fallback={<ShortsSkeleton />}>
+    <PageSuspense fallback={<ShortsSkeleton />}>
       <ShortsPage id={params.then((p) => p.id)} />
-    </Suspense>
+    </PageSuspense>
   );
 }

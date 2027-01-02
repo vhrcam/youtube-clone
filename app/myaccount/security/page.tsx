@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Cards, Chip, Row, Section, Title } from "@/components/google/cards";
+import PageSuspense from "@/components/PageSuspense";
 import { formatDate } from "@/lib/format";
 import { accountInfo, accountOwner, type Device, devices } from "@/lib/google";
 import { formatPhone } from "@/lib/phone";
@@ -77,8 +77,8 @@ async function SignIn() {
 
 export default function Security() {
   return (
-    <Suspense>
+    <PageSuspense>
       <SignIn />
-    </Suspense>
+    </PageSuspense>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { cache, Suspense } from "react";
+import { cache } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import SoundView from "@/components/shorts/SoundView";
 import Unavailable from "@/components/Unavailable";
 import { BRAND } from "@/lib/brand";
@@ -24,8 +25,8 @@ async function Content({ params }: PageProps<"/source/[id]/shorts">) {
 
 export default function SoundPage(props: PageProps<"/source/[id]/shorts">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Content {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

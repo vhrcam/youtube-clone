@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import SortMenu from "@/components/channel/SortMenu";
 import NoSubscriptions from "@/components/NoSubscriptions";
+import PageSuspense from "@/components/PageSuspense";
 import ChannelResult from "@/components/search/ChannelResult";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import { viewer } from "@/lib/session";
@@ -32,8 +32,8 @@ async function Channels({ searchParams }: { searchParams: PageProps<"/feed/chann
 
 export default function ManageSubscriptions({ searchParams }: PageProps<"/feed/channels">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Channels searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

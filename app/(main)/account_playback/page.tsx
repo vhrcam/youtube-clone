@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import PreferredLanguages from "@/components/settings/PreferredLanguages";
 import { BrowserSetting, PreviewSetting } from "@/components/settings/SettingControl";
 import SettingsShell, { Row, Section } from "@/components/settings/SettingsShell";
@@ -40,8 +40,8 @@ async function Playback() {
 
 export default function PlaybackSettings() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Playback />
-    </Suspense>
+    </PageSuspense>
   );
 }

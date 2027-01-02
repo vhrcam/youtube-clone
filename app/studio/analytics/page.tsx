@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import Chips from "@/components/home/Chips";
+import PageSuspense from "@/components/PageSuspense";
 import { Headline, Panel, Realtime, Shares, TopContent } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
 import AudienceReport from "@/components/studio/AudienceReport";
@@ -214,8 +215,8 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
 
 export default function ChannelInsights({ searchParams }: PageProps<"/studio/analytics">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Insights searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

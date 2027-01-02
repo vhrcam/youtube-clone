@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Invitation from "@/components/channel/Invitation";
 import InviteNotice from "@/components/channel/InviteNotice";
+import PageSuspense from "@/components/PageSuspense";
 import { getInvite } from "@/lib/collabs";
 import { viewer } from "@/lib/session";
 import { requestTime } from "@/lib/time";
@@ -27,8 +27,8 @@ async function Page({ params }: { params: PageProps<"/collab/[id]">["params"] })
 
 export default function CollabPage({ params }: PageProps<"/collab/[id]">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Page params={params} />
-    </Suspense>
+    </PageSuspense>
   );
 }

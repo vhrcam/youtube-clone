@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import SortMenu from "@/components/channel/SortMenu";
+import PageSuspense from "@/components/PageSuspense";
 import Unavailable from "@/components/Unavailable";
 import PlaylistCard from "@/components/video/PlaylistCard";
 import { channelPlaylists } from "@/lib/playlists";
@@ -32,8 +32,8 @@ async function Playlists({ params, searchParams }: PageProps<"/[handle]/playlist
 
 export default function ChannelPlaylists(props: PageProps<"/[handle]/playlists">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Playlists {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

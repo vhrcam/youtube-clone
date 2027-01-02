@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Shelf from "@/components/channel/Shelf";
 import ChartCard from "@/components/explore/ChartCard";
 import ChartsHeader, { chartsWidth } from "@/components/explore/ChartsHeader";
+import PageSuspense from "@/components/PageSuspense";
 import PlaylistCard from "@/components/video/PlaylistCard";
 import { musicCharts } from "@/lib/charts";
 import { formatPlaylists } from "@/lib/explore";
@@ -40,9 +40,9 @@ export default function ChartsPage() {
   return (
     <>
       <ChartsHeader active="/feed/charts" />
-      <Suspense fallback={<div className={`${chartsWidth} pt-6`}><div className="h-56 rounded-lg bg-skeleton" /></div>}>
+      <PageSuspense fallback={<div className={`${chartsWidth} pt-6`}><div className="h-56 rounded-lg bg-skeleton" /></div>}>
         <Charts />
-      </Suspense>
+      </PageSuspense>
     </>
   );
 }

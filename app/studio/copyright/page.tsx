@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import { Only } from "@/components/studio/Access";
 import Matches from "@/components/studio/copyright/Matches";
 import Messages from "@/components/studio/copyright/Messages";
@@ -94,8 +94,8 @@ async function Detection({ searchParams }: { searchParams: PageProps<"/studio/co
 
 export default function ContentDetection(props: PageProps<"/studio/copyright">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Detection searchParams={props.searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

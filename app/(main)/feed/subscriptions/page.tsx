@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import HomeGrid from "@/components/home/HomeGrid";
 import ShortsShelf from "@/components/home/ShortsShelf";
 import NoSubscriptions from "@/components/NoSubscriptions";
+import PageSuspense from "@/components/PageSuspense";
 import SignedOutPrompt from "@/components/SignedOutPrompt";
 import VideoCard, { ShortsCard } from "@/components/video/VideoCard";
 import { viewer } from "@/lib/session";
@@ -38,8 +38,8 @@ async function Feed() {
 
 export default function Subscriptions() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Feed />
-    </Suspense>
+    </PageSuspense>
   );
 }

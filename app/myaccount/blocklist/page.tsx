@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Cards, inline, Row, Title } from "@/components/google/cards";
 import Unblock from "@/components/google/Unblock";
+import PageSuspense from "@/components/PageSuspense";
 import { blockedPeople } from "@/lib/blocks";
 import { accountOwner } from "@/lib/google";
 import { viewer } from "@/lib/session";
@@ -44,8 +44,8 @@ async function List() {
 
 export default function Blocklist() {
   return (
-    <Suspense>
+    <PageSuspense>
       <List />
-    </Suspense>
+    </PageSuspense>
   );
 }

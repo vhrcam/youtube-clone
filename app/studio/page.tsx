@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import PageSuspense from "@/components/PageSuspense";
 import Strikes from "@/components/studio/copyright/Strikes";
 import Actions from "@/components/studio/dashboard/Actions";
 import Card, { compact, Counts, Row } from "@/components/studio/dashboard/Card";
@@ -199,8 +199,8 @@ async function Dashboard() {
 
 export default function StudioDashboard() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Dashboard />
-    </Suspense>
+    </PageSuspense>
   );
 }

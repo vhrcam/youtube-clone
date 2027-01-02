@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import AllowGifts from "@/components/channel/AllowGifts";
+import PageSuspense from "@/components/PageSuspense";
 import { run } from "@/lib/db";
 import { viewer } from "@/lib/session";
 import ChannelHome from "../page";
@@ -16,9 +16,9 @@ export default function ChannelAllowGifts(props: PageProps<"/[handle]/allow_gift
   return (
     <>
       <ChannelHome {...props} />
-      <Suspense>
+      <PageSuspense>
         <Prompt params={props.params} />
-      </Suspense>
+      </PageSuspense>
     </>
   );
 }

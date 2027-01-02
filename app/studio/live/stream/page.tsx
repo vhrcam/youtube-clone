@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import RoomStart from "@/components/studio/live/RoomStart";
 import StreamRoom from "@/components/studio/live/StreamRoom";
 import NoAccess from "@/components/studio/NoAccess";
@@ -39,8 +39,8 @@ async function Room({ searchParams }: { searchParams: Promise<{ v?: string | str
 
 export default function StreamPage({ searchParams }: PageProps<"/studio/live/stream">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Room searchParams={searchParams} />
-    </Suspense>
+    </PageSuspense>
   );
 }

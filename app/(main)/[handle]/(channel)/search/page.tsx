@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import Unavailable from "@/components/Unavailable";
 import VideoListItem from "@/components/video/VideoListItem";
 import { channelSearch } from "@/lib/channels";
@@ -25,8 +25,8 @@ async function Results({ params, searchParams }: PageProps<"/[handle]/search">) 
 
 export default function ChannelSearch(props: PageProps<"/[handle]/search">) {
   return (
-    <Suspense>
+    <PageSuspense>
       <Results {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }

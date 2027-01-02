@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import PageSuspense from "@/components/PageSuspense";
 import ManageStreams from "@/components/studio/live/ManageStreams";
 import NoAccess from "@/components/studio/NoAccess";
 import { access } from "@/lib/access";
@@ -17,8 +17,8 @@ async function Manage() {
 
 export default function ManagePage() {
   return (
-    <Suspense>
+    <PageSuspense>
       <Manage />
-    </Suspense>
+    </PageSuspense>
   );
 }
