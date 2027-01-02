@@ -44,6 +44,7 @@ export async function startUpload(file: File, playlist?: string): Promise<{ id: 
     return { error };
   };
   if (!file.type.startsWith("video/")) return fail("Invalid file format.");
+  if (file.size < 2048) return fail("Rejected (file too small)");
   const res = await fetch("/api/upload", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fileName: file.name, playlist }) }).catch(() => null);
   const { id, error } = ((await res?.json().catch(() => null)) ?? {}) as { id?: string; error?: string };
   if (!id) return fail(error ?? "Upload failed. Try again.");
