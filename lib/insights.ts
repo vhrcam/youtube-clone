@@ -310,11 +310,16 @@ export async function savedReports(channelId: string) {
 async function context(channelId: string, q: ReportQuery, now: number): Promise<Context> {
   const [scope, ids] = scopeOf({ entity: q.entity, channelId });
   const [kind, id] = q.entity.split(":");
-  const [also, more] = kind === "channel" ? [" union all select min(created_at) from purchases where channel_id = ?", channelId] : kind === "playlist" ? [" union all select min(created_at) from video_views where list_id = ?", id] : ["", null];
+  const [also, more] =
+    kind === "channel"
+      ? [" union all select min(created_at) from purchases where channel_id = ? union all select min(created_at) from posts where channel_id = ?", [channelId, channelId]]
+      : kind === "playlist"
+        ? [" union all select min(created_at) from video_views where list_id = ?", [id]]
+        : ["", []];
   const [{ rows }, partner, money, open] = await Promise.all([
     q.period !== "lifetime"
       ? { rows: [] }
-      : run(`select min(at) at from (select min(vv.created_at) at from video_views vv join videos v on v.id = vv.video_id where ${scope}${also})`, [...ids, ...(more ? [more] : [])]),
+      : run(`select min(at) at from (select min(vv.created_at) at from video_views vv join videos v on v.id = vv.video_id where ${scope}${also})`, [...ids, ...more]),
     isPartner(channelId),
     access("revenue"),
     membershipsOpen(channelId),
@@ -448,6 +453,32 @@ export async function trend(channelId: string, q: Partial<ReportQuery>, metrics:
       values: report.rows.map((r) => (m === "revenue" ? Number(r.values[m]) / 100 : (r.values[m] ?? null))),
       unit: UNITS[m],
     })),
+  };
+}
+
+const POSTS = {
+  impressions: "select i.day at, i.count n from post_impressions i join posts p on p.id = i.post_id where p.channel_id = ?",
+  likes: "select r.created_at at, 1 n from post_reactions r join posts p on p.id = r.post_id where p.channel_id = ? and r.value = 1",
+  subscribers: "select s.created_at at, 1 n from subscriptions s where s.channel_id = ? and s.post_id is not null",
+};
+
+export async function postTrend(channelId: string, period: string, now: number) {
+  const c = await context(channelId, parseReport({ period }), now);
+  const { from } = previous(period, c) ?? c;
+  const days = buckets(c, "day");
+  return {
+    labels: days.map((d) => bucketLabel(d, "day")),
+    tips: days.map((d) => bucketLabel(d, "day", true)),
+    metrics: await Promise.all(
+      (["impressions", "likes", "subscribers"] as const).map(async (key) => {
+        const { rows } = await run(`select ${bucketOf("day", "at")} day, sum(n) n from (${POSTS[key]}) where at >= ? and at < ? group by 1`, [channelId, from, c.to]);
+        const counts = new Map(rows.map((r) => [r.day as string, Number(r.n)]));
+        const values = days.map((d) => counts.get(d) ?? 0);
+        const total = values.reduce((a, b) => a + b, 0);
+        const before = [...counts.values()].reduce((a, b) => a + b, 0) - total;
+        return { key, label: METRICS[key].label, total: `${key === "subscribers" ? "+" : ""}${shortMetric(key, total)}`, values, ...compare(key, total, null, from < c.from ? before : null, daysBetween(c.from, c.to)) };
+      }),
+    ),
   };
 }
 

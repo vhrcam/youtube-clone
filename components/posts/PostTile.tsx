@@ -8,7 +8,7 @@ export default function PostTile({ post, ago }: { post: Post; ago: string }) {
   const href = `/post/${post.id}`;
   const thumb = post.cover;
   return (
-    <article className="flex h-[236px] flex-col rounded-xl border border-divider p-4">
+    <article data-post={post.id} className="flex h-[236px] flex-col rounded-xl border border-divider p-4">
       <div className="flex items-center gap-2 text-[13px]">
         <Link href={`/@${post.channel.handle}`} className="flex min-w-0 items-center gap-2">
           <Avatar src={post.channel.avatar} name={post.channel.name} size={24} />

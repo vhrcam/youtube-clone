@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { acrossFormats, introHolds, liveAudiences } from "@/lib/analytics";
+import type { Post } from "@/lib/posts";
 import { Panel } from "../AnalyticsParts";
 
 const count = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -126,6 +127,35 @@ export function KeyMoments({ typical, videos }: Awaited<ReturnType<typeof introH
         </>
       ) : (
         <Empty>Not enough views to show audience retention yet</Empty>
+      )}
+    </Panel>
+  );
+}
+
+export function TopPosts({ posts }: { posts: (Post & { impressions: number })[] }) {
+  return (
+    <Panel title="Top posts">
+      {posts.length ? (
+        <Table
+          name="Post"
+          cell={(p) => (
+            <Link href={`/post/${p.id}`} className="flex min-w-0 items-center gap-3 hover:underline">
+              {p.cover && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.cover} alt="" className="size-9 shrink-0 rounded object-cover" />
+              )}
+              <span className="line-clamp-2">{p.text || "Post"}</span>
+            </Link>
+          )}
+          rows={posts}
+          columns={[
+            ["Impressions", (p) => count(p.impressions)],
+            ["Likes", (p) => count(p.likes)],
+            ["Votes", (p) => (p.poll ? count(p.poll.total) : "–")],
+          ]}
+        />
+      ) : (
+        <Empty>No posts yet</Empty>
       )}
     </Panel>
   );

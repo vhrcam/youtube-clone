@@ -108,6 +108,11 @@ export async function publishedCounts(channelId: string, from: number, to: numbe
   return ["video", "short", "live", "post"].map((kind) => Number(rows.find((r) => r.kind === kind)?.n ?? 0));
 }
 
+export async function postImpressions(channelId: string, from: number, to: number) {
+  const { rows } = await run("select i.post_id, sum(i.count) n from post_impressions i join posts p on p.id = i.post_id where p.channel_id = ? and i.day >= ? and i.day < ? group by 1", [channelId, from, to]);
+  return new Map(rows.map((r) => [r.post_id as string, Number(r.n)]));
+}
+
 export async function acrossFormats(scope: Scope, from: number, to: number) {
   const [where, ids] = scopeOf(scope);
   const { rows } = await run(

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const THUMBS = 'a[href^="/watch"] img[src^="/vi/"]';
+const SHOWN = 'a[href^="/watch"] img[src^="/vi/"], article[data-post]';
 
 function surface(link: HTMLAnchorElement) {
   const path = location.pathname;
@@ -17,25 +17,31 @@ export default function Impressions() {
     const timers = new Map<Element, number>();
     const counted = new WeakMap<Element, string>();
     const waiting = new Map<string, { id: string; ab?: string }[]>();
+    const posts = new Set<string>();
     let sending = 0;
 
     const send = () => {
       window.clearTimeout(sending);
       sending = 0;
-      for (const [source, items] of waiting) navigator.sendBeacon("/api/impressions", JSON.stringify({ source, items }));
+      const report = (body: object) => navigator.sendBeacon("/api/impressions", JSON.stringify(body));
+      for (const [source, items] of waiting) report({ source, items });
+      if (posts.size) report({ posts: [...posts] });
       waiting.clear();
+      posts.clear();
     };
 
-    const count = (img: HTMLImageElement) => {
-      timers.delete(img);
-      const link = img.closest("a");
-      const page = `${location.href} ${img.src}`;
-      if (!link || counted.get(img) === page || img.closest("[data-player]")) return;
-      counted.set(img, page);
-      const { pathname, searchParams } = new URL(img.src);
-      const source = surface(link);
-      const list = waiting.get(source) ?? [];
-      waiting.set(source, [...list, { id: pathname.split("/")[2], ab: searchParams.get("ab") ?? undefined }]);
+    const count = (el: HTMLElement) => {
+      timers.delete(el);
+      const src = el instanceof HTMLImageElement ? el.src : "";
+      const page = `${location.href} ${src}`;
+      if (counted.get(el) === page || el.closest("[data-player]")) return;
+      counted.set(el, page);
+      if (src) {
+        const { pathname, searchParams } = new URL(src);
+        const source = surface(el.closest("a")!);
+        const list = waiting.get(source) ?? [];
+        waiting.set(source, [...list, { id: pathname.split("/")[2], ab: searchParams.get("ab") ?? undefined }]);
+      } else posts.add(el.dataset.post!);
       sending ||= window.setTimeout(send, 1500);
     };
 
@@ -51,10 +57,10 @@ export default function Impressions() {
     );
 
     const watch = (el: Element) => {
-      if (el.matches(THUMBS)) {
+      if (el.matches(SHOWN)) {
         seen.unobserve(el);
         seen.observe(el);
-      } else el.querySelectorAll(THUMBS).forEach((img) => seen.observe(img));
+      } else el.querySelectorAll(SHOWN).forEach((shown) => seen.observe(shown));
     };
 
     const changes = new MutationObserver((list) => {

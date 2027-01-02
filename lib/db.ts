@@ -89,6 +89,9 @@ const TABLES = [
   `create table if not exists impressions (
     video_id text not null references videos(id) on delete cascade, day integer not null, source text not null,
     count integer not null default 0, first_at integer not null, primary key (video_id, day, source))`,
+  `create table if not exists post_impressions (
+    post_id text not null references posts(id) on delete cascade, day integer not null,
+    count integer not null default 0, primary key (post_id, day))`,
 
   `create table if not exists insight_groups (
     id text primary key, channel_id text not null references channels(id) on delete cascade,

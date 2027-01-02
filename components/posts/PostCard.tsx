@@ -154,7 +154,7 @@ export default function PostCard({ post, now, me, standalone = false, inCommunit
   );
 
   return (
-    <article className="grid grid-cols-[56px_minmax(0,1fr)_40px] rounded-xl border border-outline px-4 pt-4 pb-2">
+    <article data-post={post.id} className="grid grid-cols-[56px_minmax(0,1fr)_40px] rounded-xl border border-outline px-4 pt-4 pb-2">
       <Link href={home} tabIndex={-1} aria-hidden className="self-start justify-self-start sm:row-span-2">
         <Avatar src={channel.avatar} name={channel.name} size={40} />
       </Link>

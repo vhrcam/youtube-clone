@@ -6,7 +6,7 @@ import PageSuspense from "@/components/PageSuspense";
 import { Funnel, Headline, Panel, Realtime, Shares, TopContent } from "@/components/studio/AnalyticsParts";
 import AnalyticsTabs from "@/components/studio/AnalyticsTabs";
 import ContentReport from "@/components/studio/ContentReport";
-import { AcrossFormats, ConcurrentViewers, KeyMoments, PublishedContent } from "@/components/studio/insights/ContentCards";
+import { AcrossFormats, ConcurrentViewers, KeyMoments, PublishedContent, TopPosts } from "@/components/studio/insights/ContentCards";
 import Highlights from "@/components/studio/insights/Highlights";
 import PeriodMenu from "@/components/studio/insights/PeriodMenu";
 import { Audience, Revenue } from "@/components/studio/insights/Sections";
@@ -17,13 +17,14 @@ import NoAccess from "@/components/studio/NoAccess";
 import ResearchReport from "@/components/studio/ResearchReport";
 import { secondary } from "@/components/studio/styles";
 import { access } from "@/lib/access";
-import { acrossFormats, funnel, introHolds, liveAudiences, playlistTotals, publishedCounts, realtime, topContent } from "@/lib/analytics";
+import { acrossFormats, funnel, introHolds, liveAudiences, playlistTotals, postImpressions, publishedCounts, realtime, topContent } from "@/lib/analytics";
 import { getChannel } from "@/lib/channels";
 import { highlights } from "@/lib/highlights";
-import { breakdowns, getReport, insightPeriod, published, recentMonths, trend } from "@/lib/insights";
+import { breakdowns, getReport, insightPeriod, postTrend, published, recentMonths, trend } from "@/lib/insights";
 import { isPeriod, type Metric, parseReport, type Period, periodPhrase, type ReportQuery, reportHref } from "@/lib/insightTypes";
 import { membershipsOpen } from "@/lib/memberships";
 import { isPartner } from "@/lib/partner";
+import { channelPosts, type Post } from "@/lib/posts";
 import { researchVideos, searchTrends } from "@/lib/research";
 import { parseResearch, type ResearchQuery } from "@/lib/researchTypes";
 import { can } from "@/lib/roles";
@@ -158,6 +159,21 @@ async function Content({ channelId, period, now, type }: Tab & { type: string })
   );
 }
 
+const liked = ({ likes, poll }: Post) => likes + (poll?.total ?? 0);
+
+async function Posts({ channelId, ownerId, period: { period, from, to }, now }: Tab & { ownerId: string }) {
+  const [trends, { items }, shown] = await Promise.all([postTrend(channelId, period, now), channelPosts(channelId, ownerId, { limit: 100 }), postImpressions(channelId, from, to)]);
+  const top = items.sort((a, b) => liked(b) - liked(a)).slice(0, 5);
+  return (
+    <div className="mt-6 space-y-6">
+      <Panel>
+        <MetricTabs {...trends} />
+      </Panel>
+      <TopPosts posts={top.map((p) => ({ ...p, impressions: shown.get(p.id) ?? 0 }))} />
+    </div>
+  );
+}
+
 async function Lists({ channelId, ownerId, period: { period }, now, type }: Tab & { ownerId: string; type: string }) {
   const q = { period, by: "playlist", metric: "listViews", sort: "listViews", columns: ["listViews", "listHours", "listAverage"] } satisfies Partial<ReportQuery>;
   const [report, playlists] = await Promise.all([getReport(channelId, { ...parseReport({}), ...q }, now), studioPlaylists(ownerId)]);
@@ -183,7 +199,7 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
   const { id } = me.channel;
   const partner = can(me.role, "revenue") && (await isPartner(id));
   const tab = params.tab === "content" || params.tab === "audience" || params.tab === "research" || (partner && params.tab === "revenue") ? params.tab : "overview";
-  const chips = ["All", ...Object.keys(TYPES), ...LISTS];
+  const chips = ["All", ...Object.keys(TYPES), "Posts", ...LISTS];
   const type = chips.find((t) => t === params.type) ?? "All";
   const period = await insightPeriod(id, { period: typeof params.period === "string" && isPeriod(params.period) ? params.period : "28" }, now);
   const props = { channelId: id, period, now };
@@ -213,6 +229,8 @@ async function Insights({ searchParams }: { searchParams: PageProps<"/studio/ana
             <div className="mt-6">
               <Lists {...props} ownerId={me.ownerId} type={type} />
             </div>
+          ) : type === "Posts" ? (
+            <Posts {...props} ownerId={me.ownerId} />
           ) : (
             <Content {...props} type={type} />
           )}
