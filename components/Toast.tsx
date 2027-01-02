@@ -30,7 +30,7 @@ export function Toaster() {
   return (
     <div
       role="status"
-      className="fixed bottom-3 left-3 z-[2200] flex min-h-12 max-w-[min(568px,calc(100vw-24px))] items-center gap-6 rounded-lg bg-cta px-4 py-2.5 text-cta-text shadow-lg"
+      className="fixed bottom-3 left-3 z-[2500] flex min-h-12 max-w-[min(568px,calc(100vw-24px))] items-center gap-6 rounded-lg bg-cta px-4 py-2.5 text-cta-text shadow-lg"
     >
       <span className="py-1">{item.text}</span>
       {item.action && (
