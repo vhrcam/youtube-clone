@@ -1,12 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import Avatar from "@/components/Avatar";
 import { MENTION, TYPED_MENTION } from "@/lib/handles";
+import { leave } from "@/lib/leave";
 
 type Person = { id: string; handle: string; name: string; avatar: string | null };
 
-export function mentionText(text: string, handle: string | null | undefined): ReactNode {
+function mentionText(text: string, handle: string | null | undefined): ReactNode {
   if (!handle || !text.toLowerCase().includes(`@${handle.toLowerCase()}`)) return text;
   return text.split(MENTION).map((part, i) =>
     i % 2 && part.slice(1).toLowerCase() === handle.toLowerCase() ? (
@@ -18,6 +19,17 @@ export function mentionText(text: string, handle: string | null | undefined): Re
     ),
   );
 }
+
+export const chatText = (text: string, handle?: string | null): ReactNode =>
+  text.split(/(https?:\/\/\S+)/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={leave(part, "live_chat")} target="_blank" rel="nofollow" className="break-words text-blue">
+        {part}
+      </a>
+    ) : (
+      <Fragment key={i}>{mentionText(part, handle)}</Fragment>
+    ),
+  );
 
 export function mentionQuery(text: string, caret: number) {
   const word = TYPED_MENTION.exec(text.slice(0, caret));

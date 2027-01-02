@@ -9,7 +9,7 @@ import { EmojiText } from "@/components/watch/emoji";
 import { ArrowDownIcon, ChevronDownIcon, MoreVertIcon, PinIcon } from "@/components/watch/icons";
 import { MemberBadge, PaidMessage } from "@/components/watch/Supers";
 import { formatDuration } from "@/lib/format";
-import { mentionText } from "./Mentions";
+import { chatText } from "./Mentions";
 import type { LiveChatMessage } from "./useLiveViewer";
 
 export type ChatMessage = LiveChatMessage & { offset?: number };
@@ -130,7 +130,7 @@ function Row({ m, owner, stamps, handle, actions, onReview }: { m: ChatMessage; 
         {m.moderator && !owner && <Icon name="wrench" size={16} className="ml-1 inline align-top text-[#5e84f1]" />}
         {badge}
         <span className={`ml-2 ${m.giftedBy ? "text-muted italic" : ""}`}>
-          {m.giftedBy ? m.text : <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} render={(part) => mentionText(part, handle)} />}
+          {m.giftedBy ? m.text : <EmojiText text={m.text} author={m.author.id} member={Boolean(m.badge)} render={(part) => chatText(part, handle)} />}
         </span>
         {m.held && onReview && (
           <div className="mt-2 text-xs text-muted">

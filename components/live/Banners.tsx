@@ -10,6 +10,7 @@ import { DeleteIcon, MoreVertIcon, PinIcon, SuperChatIcon } from "@/components/w
 import type { LiveGoal } from "@/lib/goals";
 import type { LiveQuestion } from "@/lib/qna";
 import { formatMoney } from "@/lib/supers";
+import { chatText } from "./Mentions";
 import type { LiveChatMessage, LivePoll } from "./useLiveViewer";
 
 export async function liveAction(videoId: string, action: "poll" | "qna" | "goal" | "moderate" | "settings", body: unknown) {
@@ -88,7 +89,7 @@ export function PinnedBanner({ message, owner, handle, crowded, onUnpin }: { mes
       onToggle={() => setOpen(!open)}
       end={owner && <Options label="Unpin" icon={<PinIcon className="size-6" />} onPick={onUnpin} />}
     >
-      <Said author={message.author} text={<EmojiText text={message.text} author={message.author.id} member={Boolean(message.badge)} />} open={open} />
+      <Said author={message.author} text={<EmojiText text={message.text} author={message.author.id} member={Boolean(message.badge)} render={(part) => chatText(part)} />} open={open} />
     </Banner>
   );
 }
