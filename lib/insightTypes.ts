@@ -136,7 +136,7 @@ export const reportHref = (q: Partial<ReportQuery> = {}) => {
 
 export function metricHref(metric: Metric, q: Partial<ReportQuery>) {
   const columns = q.columns ?? COLUMNS;
-  const byDate = metric === "subscribers" || METRICS[metric].group === "Memberships";
+  const byDate = (metric === "subscribers" && q.entity?.startsWith("video")) || METRICS[metric].group === "Memberships";
   return reportHref({ ...q, metric, columns: columns.includes(metric) ? columns : [metric, ...columns], ...(byDate && { by: "date", sort: "name" }) });
 }
 

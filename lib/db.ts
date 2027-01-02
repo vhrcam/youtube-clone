@@ -527,6 +527,8 @@ const COLUMNS: [table: string, column: string, type: string][] = [
   ["channels", "hidden_at", "integer"],
   ["playlists", "collab_token", "text"],
   ["ab_tests", "chances", "text"],
+  ["subscriptions", "video_id", "text references videos(id) on delete set null"],
+  ["subscriptions", "post_id", "text references posts(id) on delete set null"],
   ["playlists", "collab_open", "integer not null default 1"],
   ["playlists", "voting", "text"],
   ["playlists", "sort", "text"],

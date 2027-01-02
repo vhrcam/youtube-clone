@@ -20,7 +20,8 @@ const VIEW_METRICS: Metric[] = ["views", "hours", "average", "percentage", "view
 const ADDITIVE: Metric[] = ["views", "hours", "viewers", "impressions", "likes", "dislikes", "comments", "subscribers", "revenue", "listViews", "listHours"];
 const LIST_METRICS: Metric[] = ["listViews", "listHours", "listAverage"];
 const MEMBER_METRICS: Metric[] = ["members", "active", "gained", "canceled", "lost"];
-const TYPES: Record<string, string> = { video: "Videos", short: "Shorts", live: "Live streams" };
+const FROM = `case when s.post_id is not null then 'post' when v.id is null then 'other' else ${TYPE} end`;
+const TYPES: Record<string, string> = { video: "Videos", short: "Shorts", live: "Live streams", post: "Posts", other: "Others" };
 const GENDERS: Record<string, string> = { male: "Male", female: "Female", unknown: "User-specified" };
 
 export type Values = Partial<Record<Metric, number | null>>;
@@ -137,7 +138,7 @@ function works(metric: Metric, by: Dimension | null, c: Context) {
   const only = (...dims: (Dimension | null)[]) => by === null || dims.includes(by);
   if (VIEW_METRICS.includes(metric)) return true;
   if (metric === "impressions" || metric === "ctr") return only("content", "source", "type", "date") && filters.every((f) => f === "source" || f === "type");
-  if (metric === "subscribers") return only("date") && c.entity === "channel" && !filters.length;
+  if (metric === "subscribers") return only("content", "type", "date") && !c.entity.startsWith("playlist:") && filters.every((f) => f === "type");
   if (MEMBER_METRICS.includes(metric)) return c.members && only("date") && c.entity === "channel" && !filters.length;
   if (metric === "revenue") return c.partner && !filters.length && only("content", "date");
   if (LIST_METRICS.includes(metric)) return c.entity.startsWith("playlist:") ? by !== "playlist" : c.entity === "channel" && only("playlist", "date");
@@ -217,10 +218,14 @@ async function measure(c: Context, by: Exclude<Dimension, "date"> | null, grain:
     );
   }
   if (has("subscribers")) {
+    const [filters, values] = filterSql(c, { type: FROM });
+    const whole = c.entity === "channel";
     jobs.push(
-      run(`select ${at("s.created_at")} b, count(*) n from subscriptions s where s.channel_id = ? and s.created_at >= ? and s.created_at < ? group by 1`, [c.channelId, ...span]).then(({ rows }) =>
-        rows.forEach((r) => add("", r.b, { subscribers: Number(r.n) })),
-      ),
+      run(
+        `select ${key({ type: FROM })} k, ${at("s.created_at")} b, count(*) n from subscriptions s left join videos v on v.id = s.video_id
+         where s.channel_id = ?${whole ? "" : ` and ${scope}`} and s.created_at >= ? and s.created_at < ?${filters} group by 1, 2`,
+        [c.channelId, ...(whole ? [] : ids), ...span, ...values],
+      ).then(({ rows }) => rows.forEach((r) => add(r.k, r.b, { subscribers: Number(r.n) }))),
     );
   }
   if (has(...MEMBER_METRICS)) {

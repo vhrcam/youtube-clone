@@ -75,7 +75,7 @@ async function Overview(tab: Tab) {
       }
     >
       <Headline title={`${own ? "Your" : "This"} video has gotten ${count(views)} view${views === 1 ? "" : "s"} since it was published`} />
-      <Chart tab={tab} metrics={["views", "hours"]} />
+      <Chart tab={tab} metrics={["views", "hours", ...(own ? (["subscribers"] as const) : [])]} />
       <Watched {...tab} />
     </Columns>
   );
