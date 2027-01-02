@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import { countElement } from "@/components/player/tracking";
 import { BRAND } from "@/lib/brand";
 import { formatDuration } from "@/lib/format";
 import Modal, { CloseButton } from "./Modal";
@@ -105,7 +106,10 @@ export default function EmbedDialog({ videoId, start, onClose }: { videoId: stri
         <div className="flex shrink-0 justify-end border-t border-divider px-4 py-2">
           <button
             className="h-9 rounded-full border border-black/20 px-[15px] text-sm font-medium hover:bg-hover active:bg-press dark:border-white/20"
-            onClick={() => void navigator.clipboard.writeText(code).catch(() => {})}
+            onClick={() => {
+              countElement(videoId, "share:");
+              void navigator.clipboard.writeText(code).catch(() => {});
+            }}
           >
             Copy
           </button>

@@ -51,6 +51,8 @@ const post = (body: object, beacon = false) => {
 
 type Options = { short?: boolean; anon?: string; subtitles?: string | null };
 
+export const countElement = (video: string, element: string, clicked = true) => navigator.sendBeacon("/api/impressions", JSON.stringify({ video, element, clicked }));
+
 export function useViewTracking(media: RefObject<HTMLVideoElement | null>, videoId: string, duration: number, { short = false, anon, subtitles }: Options) {
   const reading = useEffectEvent(() => subtitles);
   useEffect(() => {

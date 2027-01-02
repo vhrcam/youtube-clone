@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { Icon } from "@/components/icons";
+import { countElement } from "@/components/player/tracking";
 import { useEscape } from "@/components/useEscape";
 import { formatPrice } from "@/lib/format";
 import { leave } from "@/lib/leave";
 import type { Product } from "@/lib/shopping";
 
-export const openProduct = (product: Product) => window.dispatchEvent(new CustomEvent<Product>("yt:product", { detail: product }));
+export function openProduct(product: Product, videoId?: string) {
+  if (videoId) countElement(videoId, `product:${product.id}`);
+  window.dispatchEvent(new CustomEvent<Product>("yt:product", { detail: product }));
+}
 
 export default function ProductDialog() {
   const [product, setProduct] = useState<Product | null>(null);

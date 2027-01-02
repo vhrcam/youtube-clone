@@ -31,7 +31,7 @@ export default function ProductsPanel({ videoId, products }: { videoId: string; 
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto py-2">
         {products.map((p) => (
-          <button key={p.id} className="flex w-full items-start gap-3 px-4 py-2 text-left hover:bg-hover" onClick={() => openProduct(p)}>
+          <button key={p.id} className="flex w-full items-start gap-3 px-4 py-2 text-left hover:bg-hover" onClick={() => openProduct(p, videoId)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.image ?? ""} alt="" className="size-20 shrink-0 rounded-lg bg-white object-cover" />
             <div className="min-w-0 flex-1">

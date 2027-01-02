@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { playerStore } from "@/components/player/store";
+import { countElement } from "@/components/player/tracking";
 import { PlaylistIcon } from "@/components/playlist/icons";
 import { toast } from "@/components/Toast";
 import { shareInfo } from "@/lib/actions/watch";
@@ -91,7 +92,10 @@ export default function ShareDialog({
     setText(formatDuration(t));
   };
 
+  const shared = () => videoId && countElement(videoId, "share:");
+
   const copy = async () => {
+    shared();
     await navigator.clipboard.writeText(url).catch(() => {});
     toast("Link copied to clipboard");
   };
@@ -130,7 +134,10 @@ export default function ShareDialog({
             <button
               key={t.name}
               className="flex h-[93px] w-[70px] shrink-0 flex-col items-center rounded-[3px] pt-[5px]"
-              onClick={() => openShareLink(t.href({ url, title: info.title, description: info.description, image: image ? location.origin + image : "" }))}
+              onClick={() => {
+                shared();
+                openShareLink(t.href({ url, title: info.title, description: info.description, image: image ? location.origin + image : "" }));
+              }}
             >
               <span className="block size-[60px] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: t.icon }} />
               <span className="mt-2 w-[68px] truncate text-center text-xs leading-[18px]">{t.name}</span>

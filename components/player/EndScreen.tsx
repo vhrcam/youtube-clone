@@ -11,7 +11,7 @@ import type { ShownCard, ShownElement } from "@/lib/endscreens";
 import { formatDuration, formatSubscribers } from "@/lib/format";
 import type { Notify } from "@/lib/subscriptions";
 import { HideIcon, ShowIcon } from "./icons";
-import { openedFrom } from "./tracking";
+import { countElement, openedFrom } from "./tracking";
 
 export type EndScreenData = { elements: ShownElement[]; cards: ShownCard[]; notify: Notify | null; signedIn: boolean; own: boolean };
 
@@ -20,7 +20,7 @@ type Frame = { x: number; y: number; w: number; h: number };
 const TEASE = 5;
 
 function Element({ e, videoId, frame, visible, data }: { e: ShownElement; videoId: string; frame: Frame; visible: boolean; data: EndScreenData }) {
-  const report = (clicked: boolean) => navigator.sendBeacon("/api/impressions", JSON.stringify({ video: videoId, element: e.id, clicked }));
+  const report = (clicked: boolean) => countElement(videoId, e.id, clicked);
   const shown = useEffectEvent(() => report(false));
   useEffect(() => {
     if (visible) shown();
@@ -104,7 +104,16 @@ export default function EndScreen({ videoId, data, time, size, show, hidden, cha
   const teaser = active.findLast((c) => time < c.at + TEASE);
   const showing = (e: ShownElement) => time >= e.start && (e.end === undefined || time < e.end);
   const ending = data.elements.some(showing);
+  const teased = hidden ? undefined : teaser?.id;
+  useEffect(() => {
+    if (teased) countElement(videoId, `teaser:${teased}`, false);
+  }, [videoId, teased]);
   if (hidden) return null;
+
+  const open = () => {
+    countElement(videoId, `teaser:${(teaser ?? active.at(-1)!).id}`);
+    openCards();
+  };
 
   return (
     <>
@@ -123,11 +132,11 @@ export default function EndScreen({ videoId, data, time, size, show, hidden, cha
       {active.length > 0 && (show || teaser) && (
         <div className="absolute top-1.5 right-[11px] z-30 flex items-center gap-2">
           {teaser && (
-            <button className="h-10 max-w-[min(360px,45vw)] truncate rounded-full bg-black/60 px-4 text-sm font-medium hover:bg-black/80" onClick={openCards}>
+            <button className="h-10 max-w-[min(360px,45vw)] truncate rounded-full bg-black/60 px-4 text-sm font-medium hover:bg-black/80" onClick={open}>
               {cardText(teaser)}
             </button>
           )}
-          <button aria-label="Show cards" title={`More from ${channelName}`} className="grid size-10 place-items-center" onClick={openCards}>
+          <button aria-label="Show cards" title={`More from ${channelName}`} className="grid size-10 place-items-center" onClick={open}>
             <Icon name="info" />
           </button>
         </div>

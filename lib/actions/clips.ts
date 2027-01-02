@@ -3,6 +3,7 @@
 import { MAX_CLIP, MIN_CLIP, clipId } from "../clips";
 import { screenText } from "../community";
 import { run } from "../db";
+import { countElement } from "../impressions";
 import { viewer } from "../session";
 
 export async function createClip(input: { videoId: string; title: string; start: number; end: number }): Promise<{ error: string } | { id: string }> {
@@ -47,5 +48,6 @@ export async function deleteClip(id: string) {
 }
 
 export async function viewClip(id: string) {
-  await run("update clips set views = views + 1 where id = ?", [id]);
+  const { rows } = await run("update clips set views = views + 1 where id = ? returning video_id", [id]);
+  if (rows.length) await countElement(rows[0].video_id as string, `clip:${id}`, false);
 }

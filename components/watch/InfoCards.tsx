@@ -1,18 +1,34 @@
 import Link from "next/link";
+import { useEffect, useEffectEvent, useRef } from "react";
 import Avatar from "@/components/Avatar";
-import { openedFrom } from "@/components/player/tracking";
+import { countElement, openedFrom } from "@/components/player/tracking";
 import { creditLine } from "@/lib/credits";
 import type { ShownCard } from "@/lib/endscreens";
 import { formatDuration, formatSubscribers } from "@/lib/format";
 
 const small = "block truncate text-xs leading-[18px] text-muted";
 
-function Card({ card: { video, playlist, channel, message }, owner }: { card: ShownCard; owner: string }) {
+function Card({ videoId, card: { id, video, playlist, channel, message }, owner }: { videoId: string; card: ShownCard; owner: string }) {
   const media = video ?? playlist;
+  const shown = useEffectEvent(() => countElement(videoId, `card:${id}`, false));
+  const link = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      shown();
+    });
+    seen.observe(link.current!);
+    return () => seen.disconnect();
+  }, []);
   return (
     <Link
+      ref={link}
       href={channel ? `/@${channel.handle}` : video ? `/watch?v=${video.id}` : `/watch?v=${playlist!.firstVideo}&list=${playlist!.id}`}
-      onClick={(e) => media && openedFrom("card", video?.id ?? playlist!.firstVideo, e)}
+      onClick={(e) => {
+        countElement(videoId, `card:${id}`);
+        if (media) openedFrom("card", video?.id ?? playlist!.firstVideo, e);
+      }}
       className="flex h-16 gap-4"
     >
       <span className="relative flex w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black">
@@ -34,11 +50,11 @@ function Card({ card: { video, playlist, channel, message }, owner }: { card: Sh
   );
 }
 
-export default function InfoCards({ cards, owner }: { cards: ShownCard[]; owner: string }) {
+export default function InfoCards({ videoId, cards, owner }: { videoId: string; cards: ShownCard[]; owner: string }) {
   return (
     <div className="mt-4 space-y-3">
       {cards.map((card) => (
-        <Card key={card.id} card={card} owner={owner} />
+        <Card key={card.id} videoId={videoId} card={card} owner={owner} />
       ))}
     </div>
   );

@@ -440,7 +440,7 @@ function Box({ open, setOpen, section, ...p }: Props & { open: boolean; setOpen:
                   </a>
                 ))}
               </div>
-              {p.cards.length > 0 && <InfoCards cards={p.cards} owner={p.channel.name} />}
+              {p.cards.length > 0 && <InfoCards videoId={p.videoId} cards={p.cards} owner={p.channel.name} />}
             </section>
 
             <section className="w-[318px] max-w-full">

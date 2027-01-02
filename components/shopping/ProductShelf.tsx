@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import type { Product } from "@/lib/shopping";
 import ProductCard from "./ProductCard";
 
-export default function ProductShelf({ products, title }: { products: Product[]; title?: string }) {
+export default function ProductShelf({ videoId, products, title }: { videoId: string; products: Product[]; title?: string }) {
   const row = useRef<HTMLDivElement>(null);
   if (!products.length) return null;
   const store = products[0].store;
@@ -23,7 +23,7 @@ export default function ProductShelf({ products, title }: { products: Product[];
       <div className="group/shelf relative">
         <div ref={row} className="no-scrollbar flex gap-3 overflow-x-auto">
           {products.map((p) => (
-            <ProductCard key={p.id} product={p} size="sm" />
+            <ProductCard key={p.id} product={p} size="sm" videoId={videoId} />
           ))}
         </div>
         {products.length > 3 && (

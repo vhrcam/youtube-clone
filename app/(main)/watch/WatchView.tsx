@@ -435,7 +435,7 @@ export default async function WatchView({ id, t, clip, list, index }: { id: stri
             ageRestricted={video.ageRestricted && !gated}
             made={video.altered ? "ai" : video.audioTracks.some((t) => t.auto) ? "dubbed" : null}
           />
-          <ProductShelf products={products} />
+          <ProductShelf videoId={video.id} products={products} />
         </div>
       }
       side={
